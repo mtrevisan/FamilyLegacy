@@ -24,7 +24,12 @@
  */
 package io.github.mtrevisan.familylegacy.ai.mcp;
 
+import io.github.mtrevisan.familylegacy.ai.context.AiContextProvider;
+import io.github.mtrevisan.familylegacy.externalcontext.ContextKind;
+import io.github.mtrevisan.familylegacy.externalcontext.ContextRequest;
+import io.github.mtrevisan.familylegacy.externalcontext.ContextResult;
 import io.github.mtrevisan.familylegacy.externalcontext.ExternalAccessCall;
+import io.github.mtrevisan.familylegacy.externalcontext.PromptInfo;
 import io.github.mtrevisan.familylegacy.io.model.record.RecordAddress;
 import io.github.mtrevisan.familylegacy.util.MiniJson;
 import org.apache.commons.lang3.StringUtils;
@@ -32,6 +37,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -66,7 +72,7 @@ final class McpProtocol{
 	private static final String INSTRUCTIONS = """
 		This server reads a genealogy file (FLEF); it cannot change it. The only thing it accepts is a proposal (propose_task, propose_note, \
 		propose_conclusion): it goes to an inbox, the user reviews it and decides, and nothing is in the file until then; say why you propose \
-		it. Start with describe_project, then search for individuals and read their \
+		it. The prompts are genealogy tasks with their rules: check your answer with check_answer before you finish. Start with describe_project, then search for individuals and read their \
 		context (get_person_context, get_family_context, get_research_context). Every record is named by its address (flef:I12): cite the \
 		addresses you rely on, say what is a fact (it comes from a record), what is an inference and what is a hypothesis, and say so when data \
 		is missing. People who may be living are not given, and what the user marked private or confidential is left out.""";
@@ -138,7 +144,8 @@ final class McpProtocol{
 				case "resources/list" -> resourceList();
 				case "resources/templates/list" -> resourceTemplates();
 				case "resources/read" -> readResource(params);
-				case "prompts/list" -> properties("prompts", List.of());
+				case "prompts/list" -> promptList();
+				case "prompts/get" -> getPrompt(params);
 				default -> {
 					if(notification || method.startsWith("notifications/"))
 						yield null;
@@ -197,6 +204,65 @@ final class McpProtocol{
 					"destructiveHint", false, "idempotentHint", !tool.name().startsWith("propose_"), "openWorldHint", false)));
 		return properties("tools", list);
 	}
+
+	/* ======================================================================
+	 *                          Prompts
+	 * ====================================================================== */
+
+	/** The genealogy prompts: a task, the rules of how to answer, and the context the task needs. */
+	private Object promptList(){
+		final List<Object> list = new ArrayList<>();
+		for(final PromptInfo info : new AiContextProvider().prompts())
+			list.add(properties("name", info.id(), "title", info.title(), "description", info.description(), "arguments", List.of(
+				properties("name", "id", "description", (info.needsIndividual()
+					? "The address of the individual (flef:I12)": "The address of the individual; leave out for the whole file"),
+					"required", info.needsIndividual()),
+				properties("name", "focus", "description", "What you want to know in particular (optional)", "required", false),
+				properties("name", "max_tokens", "description", "About how many tokens of context at most (optional, default "
+					+ info.tokenBudget() + ")", "required", false))));
+		return properties("prompts", list);
+	}
+
+	private Object getPrompt(final Object params){
+		if(!(params instanceof Map<?, ?> map) || !(map.get("name") instanceof String name))
+			throw new ProtocolException(INVALID_PARAMS, "prompts/get needs a name");
+
+		final Map<String, Object> arguments = argumentsOf(map.get("arguments"));
+		final long start = System.nanoTime();
+		try{
+			final McpSession session = sessions.get();
+			final String id = (arguments.get("id") instanceof String text && !text.isBlank()? McpTools.individualOf(session, text): null);
+			final String focus = (arguments.get("focus") instanceof String text && !text.isBlank()? text: null);
+			int tokens = ContextRequest.DEFAULT_TOKEN_BUDGET;
+			if(arguments.get("max_tokens") != null)
+				try{
+					tokens = Math.max(500, Math.min(McpTools.MAX_TOKENS, Integer.parseInt(String.valueOf(arguments.get("max_tokens")).strip())));
+				}
+				catch(final NumberFormatException e){
+					throw new McpError("invalid_argument", "'max_tokens' must be a whole number", "For example 6000");
+				}
+
+			final ContextResult result = new AiContextProvider().prompt(new ContextRequest(session.model(),
+				(id != null? ContextKind.PERSON: ContextKind.RESEARCH), id, true, session.allowFreeText(), tokens, session.findings(),
+				LocalDate.now()), name, focus);
+			if(!result.isAvailable())
+				throw new McpError("not_available", result.problem(), "Check the name of the prompt and the address of the individual");
+
+			log("prompts/get " + name, arguments, null, start);
+			final String description = new AiContextProvider().prompts().stream()
+				.filter(info -> info.id().equals(name))
+				.map(PromptInfo::description)
+				.findFirst()
+				.orElse(name);
+			return properties("description", description, "messages", List.of(properties("role", "user",
+				"content", properties("type", "text", "text", result.markdown()))));
+		}
+		catch(final McpError e){
+			log("prompts/get " + name, arguments, e.getMessage(), start);
+			throw new ProtocolException(INVALID_PARAMS, e.getMessage());
+		}
+	}
+
 
 	private Object resourceList(){
 		return properties("resources", List.of(properties("uri", RESOURCE_PREFIX + "project", "name", "project",

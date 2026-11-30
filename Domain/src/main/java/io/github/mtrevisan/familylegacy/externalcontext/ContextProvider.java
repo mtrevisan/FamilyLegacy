@@ -24,6 +24,8 @@
  */
 package io.github.mtrevisan.familylegacy.externalcontext;
 
+import java.util.List;
+
 
 /**
  * What makes the context that is given to an AI. It is a plugin (the application works without it, and without any AI): found as a
@@ -39,5 +41,22 @@ public interface ContextProvider{
 	 * @return	The context, or the reason why there is none; never {@code null}.
 	 */
 	ContextResult build(ContextRequest request);
+
+	/** @return	The genealogy prompts the provider offers (none by default). */
+	default List<PromptInfo> prompts(){
+		return List.of();
+	}
+
+	/**
+	 * Makes a prompt: the task and the rules of how to answer, followed by the context it needs.
+	 *
+	 * @param request	The file and for whom; the individual it is about (the kind of the request is replaced by the one the prompt needs).
+	 * @param promptId	The prompt.
+	 * @param focus	What the researcher wants to know in particular, {@code null} if nothing.
+	 * @return	The prompt as one text (the Markdown of the result), or the reason why there is none; never {@code null}.
+	 */
+	default ContextResult prompt(final ContextRequest request, final String promptId, final String focus){
+		return ContextResult.unavailable("This provider has no prompts");
+	}
 
 }

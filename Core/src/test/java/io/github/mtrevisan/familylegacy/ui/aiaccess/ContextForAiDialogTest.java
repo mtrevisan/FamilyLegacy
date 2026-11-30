@@ -33,6 +33,8 @@ import io.github.mtrevisan.familylegacy.externalcontext.ContextKind;
 import io.github.mtrevisan.familylegacy.externalcontext.ContextProvider;
 import io.github.mtrevisan.familylegacy.externalcontext.ContextRequest;
 import io.github.mtrevisan.familylegacy.externalcontext.ContextResult;
+import io.github.mtrevisan.familylegacy.externalcontext.PromptInfo;
+import io.github.mtrevisan.familylegacy.i18n.I18N;
 import io.github.mtrevisan.familylegacy.io.FLEFParser;
 import io.github.mtrevisan.familylegacy.io.model.FLEFModel;
 import io.github.mtrevisan.familylegacy.ui.assistant.AiContextAssistantContributor;
@@ -68,6 +70,7 @@ class ContextForAiDialogTest{
 	private static final class RecordingProvider implements ContextProvider{
 
 		private final List<ContextRequest> requests = new ArrayList<>();
+		private final List<String> prompts = new ArrayList<>();
 
 
 		@Override
@@ -79,6 +82,19 @@ class ContextForAiDialogTest{
 		public ContextResult build(final ContextRequest request){
 			requests.add(request);
 			return new ContextResult("# Context of " + request.kind(), "{\"kind\":\"" + request.kind() + "\"}", 42, List.of(), null);
+		}
+
+		@Override
+		public List<PromptInfo> prompts(){
+			return List.of(new PromptInfo("missing_records", "Missing records", "Suggest the records that may exist", ContextKind.PERSON, true, 6000),
+				new PromptInfo("research_planning", "Research planning", "Plan the research", ContextKind.RESEARCH, false, 8000));
+		}
+
+		@Override
+		public ContextResult prompt(final ContextRequest request, final String promptId, final String focus){
+			requests.add(request);
+			prompts.add(promptId + "|" + focus);
+			return new ContextResult("PROMPT " + promptId + " " + focus, "{}", 7, List.of(), null);
 		}
 
 		private ContextRequest last(){
@@ -163,6 +179,42 @@ class ContextForAiDialogTest{
 
 		Assertions.assertEquals(before + 1, provider.requests.size());
 		Assertions.assertEquals(1, provider.last().findings().size());
+		dialog.dispose();
+	}
+
+	@Test
+	void aTaskForTheAiIsOfferedForWhatTheContextIsAboutAndTheFocusGoesToThePrompt(){
+		Assumptions.assumeFalse(GraphicsEnvironment.isHeadless(), "The dialogs need a display");
+		final RecordingProvider provider = new RecordingProvider();
+		final ContextForAiDialog dialog = new ContextForAiDialog(null, model(), "I1", provider);
+		//no task chosen: just the context
+		Assertions.assertTrue(provider.prompts.isEmpty());
+		Assertions.assertTrue(dialog.previewText().contains("Context of PERSON"));
+
+		dialog.chooseTask("missing_records");
+		dialog.typeFocus("the baptism");
+
+		Assertions.assertEquals("missing_records|the baptism", provider.prompts.getLast());
+		Assertions.assertEquals("I1", provider.last().recordId());
+		Assertions.assertTrue(dialog.previewText().contains("PROMPT missing_records the baptism"), dialog.previewText());
+		//the prompt has its own rules: the general instructions are not put before it
+		Assertions.assertFalse(dialog.previewText().contains(I18N.t("assistant.ai_context.header")));
+		//a research prompt does not fit a person
+		Assertions.assertThrows(IllegalArgumentException.class, () -> dialog.chooseTask("research_planning"));
+		dialog.dispose();
+	}
+
+	@Test
+	void withNoIndividualOnlyThePromptsOfTheResearchAreOffered(){
+		Assumptions.assumeFalse(GraphicsEnvironment.isHeadless(), "The dialogs need a display");
+		final RecordingProvider provider = new RecordingProvider();
+		final ContextForAiDialog dialog = new ContextForAiDialog(null, model(), "S1", provider);
+
+		dialog.chooseTask("research_planning");
+
+		Assertions.assertEquals("research_planning|null", provider.prompts.getLast());
+		Assertions.assertNull(provider.last().recordId());
+		Assertions.assertThrows(IllegalArgumentException.class, () -> dialog.chooseTask("missing_records"));
 		dialog.dispose();
 	}
 

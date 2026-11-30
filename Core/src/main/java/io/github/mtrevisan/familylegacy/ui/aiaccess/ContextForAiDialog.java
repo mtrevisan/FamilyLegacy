@@ -30,11 +30,13 @@ import io.github.mtrevisan.familylegacy.externalcontext.ContextProvider;
 import io.github.mtrevisan.familylegacy.externalcontext.ContextProviders;
 import io.github.mtrevisan.familylegacy.externalcontext.ContextRequest;
 import io.github.mtrevisan.familylegacy.externalcontext.ContextResult;
+import io.github.mtrevisan.familylegacy.externalcontext.PromptInfo;
 import io.github.mtrevisan.familylegacy.i18n.I18N;
 import io.github.mtrevisan.familylegacy.io.model.FLEFModel;
 import io.github.mtrevisan.familylegacy.io.model.readers.IndividualReader;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecord;
 import io.github.mtrevisan.familylegacy.ui.helpers.GUIHelper;
+import org.apache.commons.lang3.StringUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -47,6 +49,10 @@ import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTextArea;
+import javax.swing.JTextField;
+import javax.swing.Timer;
+import javax.swing.event.DocumentEvent;
+import javax.swing.event.DocumentListener;
 import javax.swing.SwingUtilities;
 import java.awt.BorderLayout;
 import java.awt.Dimension;
@@ -57,6 +63,7 @@ import java.awt.Insets;
 import java.awt.Toolkit;
 import java.awt.Window;
 import java.awt.datatransfer.StringSelection;
+import java.awt.event.ActionListener;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
@@ -120,6 +127,10 @@ public final class ContextForAiDialog extends JDialog{
 	private final JCheckBox freeTextBox = new JCheckBox(I18N.t("assistant.ai_context.free_text"));
 	private final JCheckBox instructionsBox = new JCheckBox(I18N.t("assistant.ai_context.instructions"), true);
 	private final JComboBox<Integer> budgetBox = new JComboBox<>(BUDGETS);
+	/** The task for the AI: nothing (just the context), or one of the genealogy prompts that fit what the context is about. */
+	private final JComboBox<Object> taskBox = new JComboBox<>();
+	private final JTextField focusField = new JTextField(30);
+	private final Timer focusTimer = new Timer(400, e -> refresh());
 	private final JTextArea preview = new JTextArea();
 	private final JLabel status = new JLabel(I18N.t("assistant.ai_context.looking"));
 	private final JButton copyButton = new JButton(I18N.t("assistant.ai_context.copy"));
@@ -151,7 +162,31 @@ public final class ContextForAiDialog extends JDialog{
 		add(createCenter(), BorderLayout.CENTER);
 		add(createSouth(), BorderLayout.SOUTH);
 
-		kindBox.addActionListener(e -> refresh());
+		focusTimer.setRepeats(false);
+		focusField.getDocument().addDocumentListener(new DocumentListener(){
+			@Override
+			public void insertUpdate(final DocumentEvent e){
+				focusTimer.restart();
+			}
+
+			@Override
+			public void removeUpdate(final DocumentEvent e){
+				focusTimer.restart();
+			}
+
+			@Override
+			public void changedUpdate(final DocumentEvent e){
+				focusTimer.restart();
+			}
+		});
+		taskBox.addActionListener(e -> {
+			updateTaskState();
+			refresh();
+		});
+		kindBox.addActionListener(e -> {
+			fillTasks();
+			refresh();
+		});
 		destinationBox.addActionListener(e -> {
 			freeTextBox.setEnabled(isExternal());
 			refresh();
@@ -160,8 +195,9 @@ public final class ContextForAiDialog extends JDialog{
 		budgetBox.addActionListener(e -> refresh());
 		instructionsBox.addActionListener(e -> refresh());
 
+		fillTasks();
 		setDefaultCloseOperation(DISPOSE_ON_CLOSE);
-		setPreferredSize(new Dimension(900, 620));
+		setPreferredSize(new Dimension(900, 660));
 		GUIHelper.installEscapeToClose(this);
 		pack();
 		setLocationRelativeTo(owner);
@@ -198,6 +234,16 @@ public final class ContextForAiDialog extends JDialog{
 		options.add(freeTextBox, c);
 		c.gridx = 0;
 		c.gridy = 2;
+		c.gridwidth = 1;
+		options.add(new JLabel(I18N.t("assistant.ai_context.task")), c);
+		c.gridx = 1;
+		options.add(taskBox, c);
+		c.gridx = 2;
+		options.add(new JLabel(I18N.t("assistant.ai_context.focus")), c);
+		c.gridx = 3;
+		options.add(focusField, c);
+		c.gridx = 0;
+		c.gridy = 3;
 		c.gridwidth = 4;
 		options.add(instructionsBox, c);
 		north.add(options, BorderLayout.CENTER);
@@ -265,7 +311,10 @@ public final class ContextForAiDialog extends JDialog{
 			return;
 
 		try{
-			result = provider.build(request());
+			final String task = selectedTask();
+			result = (task != null
+				? provider.prompt(request(), task, StringUtils.trimToNull(focusField.getText()))
+				: provider.build(request()));
 		}
 		catch(final RuntimeException e){
 			LOGGER.warn("Cannot make the context for an AI", e);
@@ -289,7 +338,64 @@ public final class ContextForAiDialog extends JDialog{
 	}
 
 	private String textToCopy(){
-		return (instructionsBox.isSelected()? I18N.t("assistant.ai_context.header") + "\n\n": "") + result.markdown();
+		//a prompt carries its own rules: the general instructions would repeat them
+		return (selectedTask() == null && instructionsBox.isSelected()? I18N.t("assistant.ai_context.header") + "\n\n": "") + result.markdown();
+	}
+
+	/** @return	The identifier of the prompt chosen, {@code null} if the user wants just the context. */
+	private String selectedTask(){
+		return (taskBox.getSelectedItem() instanceof PromptInfo info? info.id(): null);
+	}
+
+	/** The prompts that fit what the context is about now (a person, a family, the research); what was chosen stays if it still fits. */
+	private void fillTasks(){
+		final Object before = taskBox.getSelectedItem();
+		final Choice choice = (Choice)kindBox.getSelectedItem();
+		final ActionListener[] listeners = taskBox.getActionListeners();
+		for(final ActionListener listener : listeners)
+			taskBox.removeActionListener(listener);
+		try{
+			taskBox.removeAllItems();
+			taskBox.addItem(I18N.t("assistant.ai_context.task.none"));
+			if(choice != null)
+				for(final PromptInfo info : provider.prompts())
+					if(info.kind() == choice.kind)
+						taskBox.addItem(info);
+			taskBox.setSelectedItem(before);
+			if(taskBox.getSelectedItem() == null)
+				taskBox.setSelectedIndex(0);
+		}
+		finally{
+			for(final ActionListener listener : listeners)
+				taskBox.addActionListener(listener);
+		}
+		taskBox.setEnabled(taskBox.getItemCount() > 1);
+		updateTaskState();
+	}
+
+	private void updateTaskState(){
+		final boolean task = (selectedTask() != null);
+		instructionsBox.setEnabled(!task);
+		focusField.setEnabled(task);
+		taskBox.setToolTipText(task? ((PromptInfo)taskBox.getSelectedItem()).description(): null);
+	}
+
+	/** Chooses the task of the given prompt (for the tests). */
+	void chooseTask(final String promptId){
+		for(int i = 0; i < taskBox.getItemCount(); i ++)
+			if(taskBox.getItemAt(i) instanceof PromptInfo info && info.id().equals(promptId)){
+				taskBox.setSelectedIndex(i);
+
+				return;
+			}
+		throw new IllegalArgumentException("No task " + promptId + " here");
+	}
+
+	/** Types what the researcher wants to know in particular, and makes the text at once (for the tests). */
+	void typeFocus(final String text){
+		focusField.setText(text);
+		focusTimer.stop();
+		refresh();
 	}
 
 	private void copy(final boolean json){

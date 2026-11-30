@@ -253,7 +253,7 @@ class McpServerTest{
 		final List<Object> tools = (List<Object>)((Map<String, Object>)rpc("tools/list", null).get("result")).get("tools");
 
 		Assertions.assertEquals(List.of("describe_project", "search", "get_record", "get_person_context", "get_family_context",
-			"get_research_context", "get_timeline", "trace_evidence", "list_findings", "list_conflicts", "list_proposals", "propose_task",
+			"get_research_context", "get_timeline", "trace_evidence", "list_findings", "list_conflicts", "check_answer", "list_proposals", "propose_task",
 			"propose_note", "propose_conclusion"), tools.stream()
 				.map(tool -> ((Map<String, Object>)tool).get("name"))
 				.toList());
@@ -289,14 +289,112 @@ class McpServerTest{
 	}
 
 	@Test
-	void thereAreNoPromptsYetAndTheResourcesAreTheContexts() throws Exception{
-		@SuppressWarnings("unchecked")
-		final Map<String, Object> prompts = (Map<String, Object>)rpc("prompts/list", null).get("result");
+	void theResourcesAreTheContextsAndThePromptsAreTheGenealogyTasks() throws Exception{
 		@SuppressWarnings("unchecked")
 		final Map<String, Object> templates = (Map<String, Object>)rpc("resources/templates/list", null).get("result");
 
-		Assertions.assertEquals(List.of(), prompts.get("prompts"));
 		Assertions.assertEquals(3, ((List<?>)templates.get("resourceTemplates")).size());
+	}
+
+	@Test
+	@SuppressWarnings("unchecked")
+	void thePromptsAreListedWithTheirArguments() throws Exception{
+		final List<Object> prompts = (List<Object>)((Map<String, Object>)rpc("prompts/list", null).get("result")).get("prompts");
+
+		Assertions.assertEquals(List.of("missing_records", "conflict_analysis", "migration_analysis", "evidence_review", "research_planning",
+			"historical_interpretation"), prompts.stream()
+				.map(prompt -> ((Map<String, Object>)prompt).get("name"))
+				.toList());
+		final Map<String, Object> missing = (Map<String, Object>)prompts.getFirst();
+		final List<Object> arguments = (List<Object>)missing.get("arguments");
+		Assertions.assertEquals(List.of("id", "focus", "max_tokens"), arguments.stream()
+			.map(argument -> ((Map<String, Object>)argument).get("name"))
+			.toList());
+		Assertions.assertEquals(true, ((Map<String, Object>)arguments.getFirst()).get("required"));
+		//the research plan may be of the whole file
+		final Map<String, Object> planning = (Map<String, Object>)prompts.get(4);
+		Assertions.assertEquals(false, ((Map<String, Object>)((List<Object>)planning.get("arguments")).getFirst()).get("required"));
+	}
+
+	@Test
+	@SuppressWarnings("unchecked")
+	void aPromptIsAUserMessageWithTheTaskTheRulesAndTheContext() throws Exception{
+		final Map<String, Object> result = (Map<String, Object>)rpc("prompts/get",
+			"{\"name\":\"missing_records\",\"arguments\":{\"id\":\"flef:I3\",\"focus\":\"the baptism\"}}").get("result");
+
+		final Map<String, Object> message = (Map<String, Object>)((List<Object>)result.get("messages")).getFirst();
+		final String text = (String)((Map<String, Object>)message.get("content")).get("text");
+		Assertions.assertEquals("user", message.get("role"));
+		Assertions.assertFalse(((String)result.get("description")).isBlank());
+		for(final String expected : List.of("# Task: Missing records", "## How to answer", "check_answer", "the baptism", "## Context",
+				"# Person: Antonio Rossi (flef:I3)"))
+			Assertions.assertTrue(text.contains(expected), expected);
+		Assertions.assertEquals(text, ((Map<String, Object>)((Map<String, Object>)((List<Object>)((Map<String, Object>)rpc("prompts/get",
+			"{\"name\":\"missing_records\",\"arguments\":{\"id\":\"I3\",\"focus\":\"the baptism\"}}").get("result")).get("messages")).getFirst())
+				.get("content")).get("text"));
+	}
+
+	@Test
+	@SuppressWarnings("unchecked")
+	void aPromptOfTheWholeResearchNeedsNoIndividualAndTheTokensCanBeLimited() throws Exception{
+		final Map<String, Object> planning = (Map<String, Object>)rpc("prompts/get", "{\"name\":\"research_planning\"}").get("result");
+		final Map<String, Object> small = (Map<String, Object>)rpc("prompts/get",
+			"{\"name\":\"evidence_review\",\"arguments\":{\"id\":\"I3\",\"max_tokens\":\"500\"}}").get("result");
+
+		final String text = (String)((Map<String, Object>)((Map<String, Object>)((List<Object>)planning.get("messages")).getFirst())
+			.get("content")).get("text");
+		final String cut = (String)((Map<String, Object>)((Map<String, Object>)((List<Object>)small.get("messages")).getFirst())
+			.get("content")).get("text");
+		Assertions.assertTrue(text.contains("# Research of the file"));
+		Assertions.assertTrue(cut.contains("What is not in this context"));
+	}
+
+	@Test
+	void aPromptThatCannotBeMadeIsAnInvalidParameterWithWhatToDo() throws Exception{
+		final String[] bad = {"{\"name\":\"nothing\"}", "{\"name\":\"missing_records\"}", "{\"name\":\"missing_records\",\"arguments\":{\"id\":\"I4\"}}",
+			"{\"name\":\"missing_records\",\"arguments\":{\"id\":\"E1\"}}", "{\"name\":\"missing_records\",\"arguments\":{\"id\":\"I3\",\"max_tokens\":\"lots\"}}",
+			"{}"};
+		for(final String params : bad){
+			final Map<String, Object> answer = rpc("prompts/get", params);
+
+			Assertions.assertEquals(-32602L, ((Map<?, ?>)answer.get("error")).get("code"), params);
+			Assertions.assertFalse(((String)((Map<?, ?>)answer.get("error")).get("message")).isBlank(), params);
+		}
+	}
+
+	@Test
+	@SuppressWarnings("unchecked")
+	void aPromptNamesNobodyWhoMayBeLivingAndIsLogged() throws Exception{
+		final Map<String, Object> result = (Map<String, Object>)rpc("prompts/get",
+			"{\"name\":\"historical_interpretation\",\"arguments\":{\"id\":\"I6\"}}").get("result");
+
+		final String text = (String)((Map<String, Object>)((Map<String, Object>)((List<Object>)result.get("messages")).getFirst()).get("content"))
+			.get("text");
+		Assertions.assertTrue(text.contains("Living (flef:I6)"));
+		for(final String secret : List.of("Paolo", "Verdi", "1930", "XYZ123"))
+			Assertions.assertFalse(text.contains(secret), secret);
+		Assertions.assertEquals("prompts/get historical_interpretation", calls.getLast().tool());
+		Assertions.assertEquals(List.of("I6"), calls.getLast().recordIds());
+	}
+
+	@Test
+	@SuppressWarnings("unchecked")
+	void anAnswerIsCheckedAgainstTheFileBeforeItIsGiven() throws Exception{
+		final Map<String, Object> good = tool("check_answer", "{\"text\":\"Antonio was born in 1806 (flef:E5), son of flef:I1.\"}");
+		final Map<String, Object> bad = tool("check_answer", "{\"text\":\"See flef:E5, flef:E99, flef:I4 and the birth flef:E10.\"}");
+		final Map<String, Object> uncited = tool("check_answer", "{\"text\":\"The family certainly moved to the coast because of the war, "
+			+ "as everybody knows in that region.\"}");
+
+		Assertions.assertEquals(true, good.get("passed"));
+		Assertions.assertEquals(2L, good.get("addressesCited"));
+		Assertions.assertEquals(false, bad.get("passed"));
+		//invented, asked not to be given, and about somebody who may be living: not told apart
+		Assertions.assertEquals(List.of("flef:E99", "flef:I4", "flef:E10"), bad.get("unresolved"));
+		Assertions.assertTrue(((String)bad.get("advice")).contains("do not invent"));
+		Assertions.assertEquals(true, uncited.get("passed"));
+		Assertions.assertEquals(1L, uncited.get("paragraphsWithoutAddress"));
+		Assertions.assertTrue(((String)uncited.get("advice")).contains("cite"));
+		Assertions.assertEquals("missing_argument", error(tool("check_answer", "{}")).get("code"));
 	}
 
 	@Test

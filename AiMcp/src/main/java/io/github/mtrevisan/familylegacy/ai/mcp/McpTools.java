@@ -26,6 +26,7 @@ package io.github.mtrevisan.familylegacy.ai.mcp;
 
 import io.github.mtrevisan.familylegacy.ai.context.AiContextProvider;
 import io.github.mtrevisan.familylegacy.ai.context.EvidenceWording;
+import io.github.mtrevisan.familylegacy.ai.context.GroundingCheck;
 import io.github.mtrevisan.familylegacy.ai.privacy.Exposure;
 import io.github.mtrevisan.familylegacy.externalcontext.ContextFinding;
 import io.github.mtrevisan.familylegacy.externalcontext.ContextKind;
@@ -180,6 +181,11 @@ final class McpTools{
 				"limit", integer("How many at most (default " + DEFAULT_LIMIT + ", at most " + MAX_LIMIT + ")."),
 				"offset", integer("How many to skip.")
 			)), McpTools::conflicts));
+		tools.add(new Tool("check_answer", "Check an answer against the file",
+			"Checks that the answer you are about to give is grounded: every address you cite (flef:E5) must be a record of the file that you may rely "
+				+ "on. It reports the addresses that are not (invented, or not given to you), and how many paragraphs say something and cite nothing. "
+				+ "Call it with your answer before you finish, and correct what it reports.",
+			schema(properties("text", string("Your answer, as you would give it.")), "text"), McpTools::checkAnswer));
 		tools.add(new Tool("list_proposals", "List the proposals waiting",
 			"The proposals that are waiting for the user to review (so that you do not propose the same twice): kind, title, records, who proposed "
 				+ "it and when.",
@@ -434,7 +440,7 @@ final class McpTools{
 	}
 
 	/** @return	The identifier of the individual the text addresses (the record must exist and be an individual). */
-	private static String individualOf(final McpSession session, final String text){
+	static String individualOf(final McpSession session, final String text){
 		final RecordAddress address = RecordAddress.parse(text)
 			.orElseThrow(() -> new McpError("invalid_address", "'" + text + "' is not the address of a record", ID_HINT));
 		final FLEFRecord record = address.resolve(session.model());
@@ -630,6 +636,27 @@ final class McpTools{
 			list.add(entry);
 		}
 		return list;
+	}
+
+
+	/* ======================================================================
+	 *                          Grounding
+	 * ====================================================================== */
+
+	private static Object checkAnswer(final McpSession session, final Map<String, Object> args){
+		final GroundingCheck.Result result = GroundingCheck.check(session.model(), session.gate(), stringArgument(args, "text"));
+		final Map<String, Object> answer = new LinkedHashMap<>();
+		answer.put("passed", result.passed());
+		answer.put("addressesCited", result.addresses().size());
+		answer.put("unresolved", result.unresolved());
+		answer.put("paragraphsWithoutAddress", result.uncitedParagraphs());
+		answer.put("examples", result.uncitedExamples());
+		answer.put("advice", (!result.passed()
+			? "Remove or correct the addresses that are not records you may rely on: do not invent addresses"
+			: (result.uncitedParagraphs() > 0
+				? "Every address is right, but some paragraphs cite nothing: cite the record that supports each, or say that it is a guess"
+				: "Every address you cite is a record of the file")));
+		return answer;
 	}
 
 

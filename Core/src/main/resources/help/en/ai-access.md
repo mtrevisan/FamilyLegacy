@@ -30,6 +30,10 @@ The window shows what to type or paste, and the buttons copy it:
 
 The token is a secret of your computer: keep it out of files you share. A program that does not know it gets nothing.
 
+## Prompts
+
+A program that speaks the protocol also finds six *prompts*, the same tasks as in *Copy Context for AI...*: *missing_records*, *conflict_analysis*, *evidence_review* and *historical_interpretation* (about a person: they take its address), *migration_analysis* (about a family) and *research_planning* (about the research of a person, or of the whole file). A prompt gives the program the task, the rules of how to answer (name every record by its address, tell facts from inferences from hypotheses, never fill a gap, change nothing the application computed, decide nothing) and the context the task needs, already passed through the same privacy rules as everything else. In Claude Desktop they appear in the list of prompts of the server. The answer a program gives is its own: it is asked to check the addresses it cites with *check_answer* before it finishes, and to leave what it suggests as proposals (below) rather than only in the text.
+
 ## Proposals
 
 A program can suggest a *research task*, a *note* on a record, or the draft of a *conclusion* about competing records, always with the reason why. The suggestion goes to an inbox, not to your file: a proposal says who made it, what it is about, and why, and it waits there (it is kept next to the file, so it follows it) until you look at it, for up to 30 days.

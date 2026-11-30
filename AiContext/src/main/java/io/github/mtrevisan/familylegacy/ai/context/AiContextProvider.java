@@ -27,6 +27,9 @@ package io.github.mtrevisan.familylegacy.ai.context;
 import io.github.mtrevisan.familylegacy.externalcontext.ContextProvider;
 import io.github.mtrevisan.familylegacy.externalcontext.ContextRequest;
 import io.github.mtrevisan.familylegacy.externalcontext.ContextResult;
+import io.github.mtrevisan.familylegacy.externalcontext.PromptInfo;
+
+import java.util.List;
 
 
 /**
@@ -57,6 +60,16 @@ public final class AiContextProvider implements ContextProvider{
 			return ContextResult.unavailable(problem[0]);
 
 		return document.render(request.tokenBudget());
+	}
+
+	@Override
+	public List<PromptInfo> prompts(){
+		return GenealogyPrompts.all();
+	}
+
+	@Override
+	public ContextResult prompt(final ContextRequest request, final String promptId, final String focus){
+		return PromptBuilder.build(this, request, promptId, focus);
 	}
 
 }

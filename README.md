@@ -163,7 +163,6 @@ Guiding principles (they decide every trade-off below):
 ## Order of work
 
 ```text
-Phase 4  Genealogy-native prompts (MCP prompts + palette)
 Phase 5  Historical knowledge datasets                  <- can run at any time, useful without AI
 Phase 6  Built-in assistant pane (optional, minimal provider layer) + conversational search
 Phase 7  Data extraction proposals
@@ -171,21 +170,6 @@ Phase 8  Narratives with citation verifier
 Phase 9  Reviewer (copilot)
 Phase 10 Success criteria
 ```
-
----
-
-# Phase 4 - Genealogy-Native Prompts
-
-Prompts that start from the deterministic output and ask the model to *explain, rank and word*, not to discover. Published as MCP prompts and as entries of the built-in pane (Phase 6), so there is one text per prompt.
-
-- **Missing records:** "Suggest records that may exist for this person", given the place, the era, the jurisdiction at the time (Phase 5) and the sources already held. Output linked to External Search sites.
-- **Conflict analysis:** "Explain the conflicting dates and which conclusion the evidence supports", given the Conflict Dashboard entry and the Evidence Trace.
-- **Migration analysis:** from the person/family movements (places by date); the model describes, the places and dates are the data.
-- **Evidence review:** the Evidence Trace and the documentation coverage in words, with what would raise the quality.
-- **Research planning:** "Generate a prioritised plan" from the task generation, GPS gaps and the findings weights; result as proposals (the inbox of `propose_task`, done), not as free text.
-- **Historical interpretation:** "What was happening here when this person lived?" (the item of the "WOW Features" Phase 5) answered only from Phase 5 datasets and from the project's own historic events and notes, with the entry ids quoted.
-
-Rules: each prompt declares which context package it needs and its token budget; each has golden questions on the test file; the answer must pass the grounding check of principle 2. These work with any provider because the prompt is plain text plus a package.
 
 ---
 
@@ -224,7 +208,7 @@ Provider layer, minimal:
 - an `AiProvider` abstraction with only the capabilities the application uses: `supportsToolCalling()`, `supportsVision()` (Phase 7), `supportsStreaming()`; `supportsChat()` is implied; `supportsEmbeddings()` is dropped until a feature needs it;
 - first implementation: **one OpenAI-compatible endpoint** (covers OpenAI, Ollama, LM Studio and many local servers), then Anthropic. Gemini only on request;
 - authentication: none / API key (OAuth2 only if a provider needs it); credentials never in `.flef`, `.flef.meta` or logs; stored with the same mechanism as the External Search credentials, in the OS secure store when available;
-- the pane calls the *same tool registry* as the MCP server (one implementation of the tools, two front ends), so the answers are the same in both;
+- the pane calls the *same tool registry* as the MCP server (one implementation of the tools, two front ends), so the answers are the same in both, and offers the same prompts (`GenealogyPrompts` of `ai-context.jar`, already used by the MCP prompts and by "Copy Context for AI"), so there is one text per prompt;
 - the UI adapts to the capabilities; a clear "AI off" state; a per-session token/cost indicator; a visible list of what is sent for each request ("show what will leave") before the first use of each provider;
 - local model as a first-class choice, with the privacy scope `LOCAL_ONLY` allowing living-person data that `EXTERNAL` would not.
 

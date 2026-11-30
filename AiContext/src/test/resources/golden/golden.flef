@@ -494,3 +494,20 @@ research_task T1 {
 	due_date 2027-01-31
 	related.individual I3
 }
+historic_event HE1 {
+	type war
+	title Austro-French war around Treviso
+	date.value.point.value.full_date 1809-07-06
+	place.place P1
+}
+historic_event HE2 {
+	type epidemic
+	title Cholera in the Veneto
+	date.value.point.value.full_date 1855-08-01
+	place.place P1
+}
+historic_event HE3 {
+	type war
+	title A war long after
+	date.value.point.value.full_date 1950-05-01
+}

@@ -1,0 +1,44 @@
+[
+	{
+		"prompt": "missing_records", "id": "I3",
+		"mustContain": ["# Task: Missing records", "Suggest the records that may exist", "## How to answer", "## Context", "# Person: Antonio Rossi",
+			"no source", "(flef:E5)", "do not invent the name of an archive"],
+		"mustNotContain": ["## Historic events of the file"]
+	},
+	{
+		"prompt": "conflict_analysis", "id": "I3",
+		"mustContain": ["# Task: Conflict analysis", "## Evidence", "## Conflicts about this person", "propose_conclusion"],
+		"mustNotContain": []
+	},
+	{
+		"prompt": "migration_analysis", "id": "I3",
+		"mustContain": ["# Task: Migration analysis", "# Family of Antonio Rossi", "## Movements", "Padova", "do not discover"],
+		"mustNotContain": []
+	},
+	{
+		"prompt": "evidence_review", "id": "I1",
+		"mustContain": ["# Task: Evidence review", "Genealogical Proof Standard", "## Evidence", "supported and uncontested"],
+		"mustNotContain": []
+	},
+	{
+		"prompt": "research_planning", "id": null,
+		"mustContain": ["# Task: Research planning", "# Research of the file", "## Open questions", "propose_task", "already an open task"],
+		"mustNotContain": []
+	},
+	{
+		"prompt": "historical_interpretation", "id": "I3",
+		"mustContain": ["# Task: Historical interpretation", "## Historic events of the file", "Austro-French war around Treviso (flef:HE1)",
+			"Cholera in the Veneto (flef:HE2)", "do not use general knowledge of history"],
+		"mustNotContain": ["A war long after"]
+	},
+	{
+		"prompt": "historical_interpretation", "id": "I1",
+		"mustContain": ["Austro-French war around Treviso (flef:HE1)"],
+		"mustNotContain": ["Cholera in the Veneto", "A war long after"]
+	},
+	{
+		"prompt": "historical_interpretation", "id": "I8",
+		"mustContain": ["Details withheld"],
+		"mustNotContain": ["Austro-French", "Cholera"]
+	}
+]
