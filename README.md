@@ -138,3 +138,299 @@ From MyHeritage Family Tree Builder:
 
 - **Page layout panel, next options** (shown for every report, ignored by the formats without pages): cover image, watermark, fonts. Every new option follows the recipe: `ReportConfig` component + `ReportOption` constant + checkbox +
   `tooltip.report.<key>` + help page text; `ReportOptionStateTest` keeps hidden options from changing the output.
+
+
+# FLEF AI Roadmap: Wow Factor Through MCP and Genealogy-Native Intelligence
+
+## Vision
+
+Do not build "an application with an AI button".
+
+Build a genealogy platform that can be explored, queried, and extended by any modern AI system.
+
+The long-term goal is that a user can open Claude, ChatGPT, Copilot, Gemini, or a future local model and interact with a FLEF project as naturally as talking to a human genealogist.
+
+---
+
+# Phase 1 - AI Foundation Layer
+
+Introduce a provider-agnostic AI architecture.
+
+Requirements:
+
+- Define an `AiProvider` abstraction.
+- Support multiple authentication methods:
+  - None
+  - API Key
+  - OAuth2
+  - Custom
+- Credentials must never be stored inside `.flef` files.
+- Credentials should be stored in the operating system secure credential store.
+
+Initial providers:
+
+- OpenAI
+- Anthropic Claude
+- Google Gemini
+- Ollama
+
+Capability flags:
+
+```java
+supportsChat()
+supportsVision()
+supportsStreaming()
+supportsToolCalling()
+supportsEmbeddings()
+```
+
+The UI must adapt dynamically to provider capabilities.
+
+---
+
+# Phase 2 - FLEF MCP Server
+
+This is the most strategic feature.
+
+Implement an MCP server directly inside FLEF.
+
+The MCP layer exposes the genealogy database as tools.
+
+Initial tools:
+
+```text
+find_person
+find_family
+find_event
+find_source
+find_media
+find_task
+create_task
+```
+
+The data returned by tools must be structured and deterministic.
+
+An external AI should be able to discover and navigate the entire project without accessing internal implementation details.
+
+---
+
+# Phase 3 - Genealogy-Aware Context Generation
+
+Create a context builder.
+
+The AI should never receive raw database dumps.
+
+Instead, build curated context packages.
+
+Examples:
+
+### Person Context
+
+Contains:
+
+- person data
+- parents
+- spouses
+- children
+- timeline
+- notes
+- sources
+- media
+- research tasks
+
+### Family Context
+
+Contains:
+
+- family members
+- chronology
+- geographical movements
+- source coverage
+- missing evidence
+
+### Research Context
+
+Contains:
+
+- unresolved questions
+- conflicting facts
+- missing events
+- suggested archives
+
+The objective is to provide high-quality context rather than large context.
+
+---
+
+# Phase 4 - AI Research Assistant
+
+Introduce genealogy-native prompts.
+
+Examples:
+
+## Missing Records
+
+"Suggest records that may exist for this person."
+
+## Conflict Analysis
+
+"Analyze conflicting dates and explain the most probable conclusion."
+
+## Migration Analysis
+
+"Identify likely migration patterns."
+
+## Evidence Review
+
+"Evaluate the quality of available evidence."
+
+## Research Planning
+
+"Generate a prioritized research plan."
+
+These features should work with any AI provider.
+
+---
+
+# Phase 5 - AI-Powered Narrative Generation
+
+Generate narratives using structured genealogy data.
+
+Narratives:
+
+- Biography
+- Ancestor Story
+- Family Story
+- Descendant Story
+- Research Summary
+- Source Summary
+
+Requirements:
+
+- Sources must always be traceable.
+- Distinguish facts from hypotheses.
+- Distinguish evidence from narrative interpretation.
+
+Generated text must contain references to source citations.
+
+---
+
+# Phase 6 - AI Data Extraction
+
+The AI receives:
+
+- transcriptions
+- archival notes
+- OCR text
+- user notes
+
+The AI returns structured objects.
+
+Examples:
+
+```json
+{
+  "persons": [],
+  "events": [],
+  "relationships": [],
+  "citations": []
+}
+```
+
+The user must review suggestions before acceptance.
+
+No automatic database modifications.
+
+---
+
+# Phase 7 - Conversational Genealogy
+
+This is the first major wow feature.
+
+Allow questions such as:
+
+- Who are the descendants of Giovanni Rossi?
+- Which ancestors lived in Treviso before 1750?
+- Which people lack source citations?
+- Show all family branches connected to Venice.
+- Which marriages occurred during the Napoleonic period?
+
+The AI should transform natural language into internal searches and return structured results.
+
+---
+
+# Phase 8 - Historical Intelligence Layer
+
+Create datasets of historical knowledge.
+
+Examples:
+
+- Historical jurisdictions
+- Administrative changes
+- Historical countries
+- Calendar transitions
+- Historical occupations
+- Migration routes
+
+The AI can use these datasets when reasoning.
+
+Example:
+
+"Treviso belonged to the Kingdom of Italy at this date."
+
+or
+
+"This parish was formerly part of another diocese."
+
+This creates a substantial increase in perceived intelligence.
+
+---
+
+# Phase 9 - Research Copilot
+
+Introduce an autonomous research companion.
+
+Capabilities:
+
+- Detect missing records.
+- Detect suspicious dates.
+- Detect duplicate people.
+- Detect impossible timelines.
+- Detect unsupported conclusions.
+- Propose next research actions.
+
+The copilot should continuously observe project consistency.
+
+Think of it as a genealogy reviewer rather than a chatbot.
+
+---
+
+# Phase 10 - Fully AI-Native FLEF
+
+Final target.
+
+A user can interact with FLEF through:
+
+- Traditional UI
+- Built-in AI
+- Claude Desktop
+- ChatGPT
+- Copilot
+- Future MCP-compatible systems
+
+The genealogy database becomes an intelligent knowledge system rather than a static family tree editor.
+
+Success metric:
+
+A user should be able to ask:
+
+"Why do you believe Giovanni Rossi was born before 1810?"
+
+and receive:
+
+- the conclusion,
+- the reasoning,
+- the supporting sources,
+- alternative hypotheses,
+- confidence assessment.
+
+At that point FLEF will feel fundamentally different from traditional genealogy software.
