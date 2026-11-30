@@ -62,6 +62,7 @@ final class McpSession{
 
 	private final FLEFModel model;
 	private final boolean allowFreeText;
+	private final AiScope scope;
 	private final AiPrivacyGate gate;
 	private final IndividualIndex index;
 	private final Supplier<List<ContextFinding>> findingsSupplier;
@@ -72,9 +73,15 @@ final class McpSession{
 
 	McpSession(final FLEFModel model, final boolean allowFreeText, final Supplier<List<ContextFinding>> findings,
 			final ProposalSink proposals){
+		this(model, AiScope.EXTERNAL, allowFreeText, findings, proposals);
+	}
+
+	McpSession(final FLEFModel model, final AiScope scope, final boolean allowFreeText, final Supplier<List<ContextFinding>> findings,
+			final ProposalSink proposals){
 		this.model = model;
+		this.scope = scope;
 		this.allowFreeText = allowFreeText;
-		gate = new AiPrivacyGate(model, AiScope.EXTERNAL, allowFreeText, LocalDate.now());
+		gate = new AiPrivacyGate(model, scope, allowFreeText, LocalDate.now());
 		index = new IndividualIndex(model);
 		findingsSupplier = findings;
 		this.proposals = proposals;
@@ -88,6 +95,11 @@ final class McpSession{
 	/** @return	Where the proposals go, {@code null} if the application has no inbox. */
 	ProposalSink proposals(){
 		return proposals;
+	}
+
+	/** @return	Whether what is given goes outside this computer (the living are masked) or stays on it. */
+	boolean external(){
+		return (scope == AiScope.EXTERNAL);
 	}
 
 	boolean allowFreeText(){

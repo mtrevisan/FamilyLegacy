@@ -49,6 +49,17 @@ public final class GoToRecordAction implements AssistantAction{
 	private static final int RELEVANCE = -5;
 
 
+	/**
+	 * Opens the editor of a record (for the windows that show a link to it).
+	 *
+	 * @param owner	The window the editor belongs to.
+	 * @param model	The file.
+	 * @param recordId	The record.
+	 */
+	public static void open(final Window owner, final FLEFModel model, final String recordId){
+		OpenRecordsAction.openAll(owner, model, List.of(recordId));
+	}
+
 	@Override
 	public String id(){
 		return "tools.go_to_record";

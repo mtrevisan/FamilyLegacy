@@ -435,7 +435,7 @@ final class McpTools{
 	}
 
 	private static ContextResult build(final McpSession session, final ContextKind kind, final String id, final int tokens){
-		return new AiContextProvider().build(new ContextRequest(session.model(), kind, id, true, session.allowFreeText(), tokens,
+		return new AiContextProvider().build(new ContextRequest(session.model(), kind, id, session.external(), session.allowFreeText(), tokens,
 			session.findings(), LocalDate.now()));
 	}
 

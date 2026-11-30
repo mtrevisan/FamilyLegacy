@@ -1,5 +1,7 @@
 # AI access
 
+If you prefer the answers inside the application, see [Ask AI](ai-assistant.md).
+
 This page is about letting an AI program on your computer (Claude Desktop, Claude Code, or any program that speaks the Model Context Protocol) **read** your file, and leave proposals for you to review. It is an optional component: the menu item *Settings > AI Access...* exists only if the component *AI MCP server* (with *AI context*, that it needs) is installed from *Help > Optional Components...*. Without it the application has no such feature at all.
 
 ## What a program can do

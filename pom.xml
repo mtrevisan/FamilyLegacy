@@ -38,6 +38,7 @@
 		<module>ImporterGramps</module>
 		<module>AiContext</module>
 		<module>AiMcp</module>
+		<module>AiAssistant</module>
 		<module>FaceDetector</module>
 		<module>Core</module>
 		<module>Ephemeris</module>

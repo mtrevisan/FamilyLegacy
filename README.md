@@ -158,13 +158,12 @@ Guiding principles (they decide every trade-off below):
 2. **Grounded or silent.** Every statement of an AI answer carries the id of the FLEF record (or of the dataset entry) it comes from; ids that do not exist are rejected before showing the text. Confidence comes from the deterministic evidence (Evidence Trace verdicts), never from the model's own opinion of itself.
 3. **Proposals, never writes.** An AI can only add *proposals* to a review inbox (task, conclusion draft, extraction draft). The user accepts, edits or discards; accepted changes go through the normal editors and the undo stack. This is the data-safety rule already stated in `ui/assistant/README.md`.
 4. **Privacy by construction.** Living persons and private/confidential data are filtered by the `AiPrivacyGate` (in `ai-context.jar`, done: `EXTERNAL` masks the living, hides what is restricted or confidential, and gives the free text only if the user allows it) *before* anything leaves the process. The default scope is local-only.
-5. **Optional and vendor-free.** The whole AI layer is plugin jars downloaded from Help > Optional Components... like the importers (`ai-context.jar` and `ai-mcp.jar` exist; the providers will be their own jars): the application, the Domain and the `.flef` protocol know nothing of them or of any vendor (`PackageDependenciesTest` keeps it so), and without the jars the application is exactly what it is today. Where a piece is useful without AI (record addresses, the structured search, the saved groups) it lives in the Domain, not in the plugin.
+5. **Optional and vendor-free.** The whole AI layer is plugin jars downloaded from Help > Optional Components... like the importers (`ai-context.jar`, `ai-mcp.jar` and `ai-assistant.jar`, that holds the providers, exist): the application, the Domain and the `.flef` protocol know nothing of them or of any vendor (`PackageDependenciesTest` keeps it so), and without the jars the application is exactly what it is today. Where a piece is useful without AI (record addresses, the structured search, the saved groups) it lives in the Domain, not in the plugin.
 
 ## Order of work
 
 ```text
 Phase 5  Historical knowledge datasets                  <- can run at any time, useful without AI
-Phase 6  Built-in assistant pane (optional, minimal provider layer) + conversational search
 Phase 7  Data extraction proposals
 Phase 8  Narratives with citation verifier
 Phase 9  Reviewer (copilot)
@@ -199,30 +198,17 @@ Rules:
 
 ---
 
-# Phase 6 - Built-in Assistant Pane (optional)
+# Left over from the built-in assistant (Phase 6, done)
 
-Only now the provider layer, and the minimum of it. For many users Claude Desktop with the MCP server (`ai-mcp.jar`) is enough; the pane serves those who want the answer inside FLEF, next to the record, with the proposals inbox.
+`ai-assistant.jar` (window *Ask AI*, providers OpenAI, Anthropic, Gemini, DeepSeek, GitHub Models, Ollama, LM Studio; one tool registry shared with the MCP server through `McpToolbox`; see the help page *Ask AI*) is done. What is left, to ask the user when it makes sense:
 
-Provider layer, minimal:
-
-- an `AiProvider` abstraction with only the capabilities the application uses: `supportsToolCalling()`, `supportsVision()` (Phase 7), `supportsStreaming()`; `supportsChat()` is implied; `supportsEmbeddings()` is dropped until a feature needs it;
-- first implementation: **one OpenAI-compatible endpoint** (covers OpenAI, Ollama, LM Studio and many local servers), then Anthropic. Gemini only on request;
-- authentication: none / API key (OAuth2 only if a provider needs it); credentials never in `.flef`, `.flef.meta` or logs; stored with the same mechanism as the External Search credentials, in the OS secure store when available;
-- the pane calls the *same tool registry* as the MCP server (one implementation of the tools, two front ends), so the answers are the same in both, and offers the same prompts (`GenealogyPrompts` of `ai-context.jar`, already used by the MCP prompts and by "Copy Context for AI"), so there is one text per prompt;
-- the UI adapts to the capabilities; a clear "AI off" state; a per-session token/cost indicator; a visible list of what is sent for each request ("show what will leave") before the first use of each provider;
-- local model as a first-class choice, with the privacy scope `LOCAL_ONLY` allowing living-person data that `EXTERNAL` would not.
-
-### Conversational genealogy
-
-The first major wow feature for the built-in pane:
-
-- Who are the descendants of Giovanni Rossi?
-- Which ancestors lived in Treviso before 1750?
-- Which people lack source citations?
-- Show all family branches connected to Venice.
-- Which marriages occurred during the Napoleonic period?
-
-The model turns the question into a **query-model structure** (`QueryNode`, already in the Domain) and calls `search`; the result list comes from FLEF, not from the model, and is shown as a list with links. Where the question has no exact structure ("the Napoleonic period"), the model chooses the date range and says which one it chose, editable by the user. Ambiguous names return the candidates, never a guess.
+- the answer arrives all at once: `supportsStreaming()` is declared false for every provider, and the window does not show the text as it is written;
+- the counter shows requests and tokens, not a cost (it needs a price per model that changes too often to ship);
+- the pane is a window, not a panel docked beside the record, and there is no item in the popup menu of an individual (the palette and the question know the record you look at);
+- the models proposed for each provider are a starting point to be kept up to date; Anthropic and Gemini could use their native forms (the first already does; Gemini uses its OpenAI-compatible address);
+- images (`supportsVision()`) wait for Phase 7;
+- the search of a conversation hides the people who may be living even for a model on this computer (the context does not), because the search runs on the filtered copy of the file;
+- the macOS Keychain takes the key as a command argument for an instant (the system has no way to give it by input); a native binding would avoid it.
 
 ---
 

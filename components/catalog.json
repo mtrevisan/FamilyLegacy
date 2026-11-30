@@ -57,6 +57,16 @@
 			"requires": ["ai-context"]
 		},
 		{
+			"id": "ai-assistant",
+			"name": "AI assistant",
+			"description": "A window to ask questions about your file to an AI (OpenAI, Claude, Gemini, DeepSeek, GitHub Models, or a model on your computer such as Ollama or LM Studio); it reads the file through the privacy rules and changes nothing; it needs the AI MCP server, that is installed with it",
+			"target": "plugins",
+			"asset": "ai-assistant.jar",
+			"release": "components",
+			"files": ["ai-assistant.jar"],
+			"requires": ["ai-mcp"]
+		},
+		{
 			"id": "report-pdf",
 			"name": "PDF reports",
 			"description": "Prints the reports and the charts as PDF files",

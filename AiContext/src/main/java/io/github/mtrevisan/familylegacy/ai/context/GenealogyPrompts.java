@@ -43,7 +43,7 @@ import java.util.Optional;
 public final class GenealogyPrompts{
 
 	/** The rules of every prompt: the grounding that makes an answer checkable ({@link GroundingCheck}). */
-	static final String RULES = """
+	public static final String RULES = """
 		## How to answer
 
 		- Use only the data in this message. Do not use what you remember about these people, places or times, and do not invent records, dates, \

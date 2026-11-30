@@ -21,6 +21,7 @@ editors-research.md
 assistant.md
 citation-assistant.md
 ai-access.md
+ai-assistant.md
 reports.md
 tools.md
 merging.md

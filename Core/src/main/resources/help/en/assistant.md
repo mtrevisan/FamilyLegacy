@@ -71,6 +71,10 @@ Besides the context, the window offers a **Task for the AI**: instead of just th
 
 The rules are the same for all the tasks, and they are what makes the answer checkable: use only the data given, name every record you rely on by its address, mark every statement as a fact (from a record), an inference or a hypothesis, never fill a gap, never change what the application computed (the verdicts of the evidence, the findings), and decide nothing. After you get an answer, look at the addresses it cites: every one must be a record of your file. A program that is connected through [AI access](ai-access.md) can check it itself with the tool *check_answer*.
 
+## Ask AI
+
+**Ask AI...** (in the palette, under *Tools*) opens a window to ask questions about your file to an AI and read the answers next to your work; the people found come from your file, with links to the records. It is there only if the optional component *AI assistant* is installed. See [Ask AI](ai-assistant.md).
+
 ## Review Proposals
 
 **Review Proposals...** (in the palette, under *Research*) lists what an AI program suggested through [AI access](ai-access.md): research tasks, notes and conclusion drafts, each with the reason why. It is in the palette only if the component *AI MCP server* is installed, or if proposals are waiting. **Accept...** opens the usual editor with the values of the proposal (nothing is stored until you confirm it there); **Discard** forgets it. *N proposals to review* also shows at the right end of the toolbar while the inbox is not empty.

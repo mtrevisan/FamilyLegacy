@@ -243,7 +243,7 @@ final class McpProtocol{
 				}
 
 			final ContextResult result = new AiContextProvider().prompt(new ContextRequest(session.model(),
-				(id != null? ContextKind.PERSON: ContextKind.RESEARCH), id, true, session.allowFreeText(), tokens, session.findings(),
+				(id != null? ContextKind.PERSON: ContextKind.RESEARCH), id, session.external(), session.allowFreeText(), tokens, session.findings(),
 				LocalDate.now()), name, focus);
 			if(!result.isAvailable())
 				throw new McpError("not_available", result.problem(), "Check the name of the prompt and the address of the individual");

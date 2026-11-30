@@ -41,6 +41,7 @@ import io.github.mtrevisan.familylegacy.tree.ProjectionMutator;
 import io.github.mtrevisan.familylegacy.ui.aiaccess.AiAccessController;
 import io.github.mtrevisan.familylegacy.ui.aiaccess.AiAccessIndicator;
 import io.github.mtrevisan.familylegacy.ui.api.RecordDialog;
+import io.github.mtrevisan.familylegacy.ui.aiassistant.AiAssistantController;
 import io.github.mtrevisan.familylegacy.ui.proposals.ProposalsController;
 import io.github.mtrevisan.familylegacy.ui.proposals.ProposalsIndicator;
 import io.github.mtrevisan.familylegacy.ui.components.projections.actions.ToolContext;
@@ -177,6 +178,7 @@ public class FamilyLegacyFrame extends JFrame{
 		final ProposalsController proposals = ProposalsController.shared();
 		proposals.install(aiAccess::readSnapshot);
 		aiAccess.setProposalSink(proposals);
+		AiAssistantController.shared().setProposalSink(proposals);
 		switcher = new ProjectionSwitcherPanel(treeType, model);
 		fileController = new FileMenuController(this, this::model, this::replaceModel, history);
 		//there are no unsaved changes: every change of the model is written to the file by itself

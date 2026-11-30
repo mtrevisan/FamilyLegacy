@@ -34,6 +34,7 @@ Family Legacy is a genealogical data manager built on the **Family LEgacy Format
 
 - [The Research Assistant](assistant.md) points out what is missing or doubtful, and helps with dates, places and citations.
 - [The Source Citation Assistant](citation-assistant.md): how to turn an archival reference into a locator.
+- [Ask AI](ai-assistant.md): a window to ask questions about your file to an AI (OpenAI, Claude, Gemini, DeepSeek, a model on your computer), with links to the records it finds.
 - [AI access](ai-access.md): letting an AI program on your computer read (never change) your file, with the token, the privacy rules and the log.
 - [Undo, redo and recent changes](undo.md): how far back you can go, and what cannot be undone.
 - [When something goes wrong](troubleshooting.md): messages, causes and remedies, how to update the application, the files the application writes, and how to report a problem.

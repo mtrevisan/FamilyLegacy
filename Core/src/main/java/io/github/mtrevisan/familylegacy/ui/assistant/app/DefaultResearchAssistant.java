@@ -35,6 +35,7 @@ import io.github.mtrevisan.familylegacy.assistant.source.SourceIdentifierAssista
 import io.github.mtrevisan.familylegacy.assistant.source.SourceKindAssistantContributor;
 import io.github.mtrevisan.familylegacy.assistant.tags.TagsAssistantContributor;
 import io.github.mtrevisan.familylegacy.ui.assistant.AiContextAssistantContributor;
+import io.github.mtrevisan.familylegacy.ui.assistant.AskAiAssistantContributor;
 import io.github.mtrevisan.familylegacy.ui.assistant.DateAssistantContributor;
 import io.github.mtrevisan.familylegacy.ui.assistant.GapAnalysisContributor;
 import io.github.mtrevisan.familylegacy.ui.assistant.ProposalsAssistantContributor;
@@ -116,6 +117,8 @@ public final class DefaultResearchAssistant{
 		//only if the plugin that makes the context is installed
 		service.register(new AiContextAssistantContributor(service::visibleFindings));
 		service.register(new ProposalsAssistantContributor());
+		//only if the plugin of the built-in assistant is installed
+		service.register(new AskAiAssistantContributor());
 		service.register(new RecordAddressAssistantContributor());
 		ServiceLoader.load(AssistantContributor.class)
 			.forEach(service::register);
