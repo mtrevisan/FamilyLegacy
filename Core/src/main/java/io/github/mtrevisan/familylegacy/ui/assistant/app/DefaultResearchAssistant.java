@@ -34,6 +34,7 @@ import io.github.mtrevisan.familylegacy.assistant.fan.FanAssistantContributor;
 import io.github.mtrevisan.familylegacy.assistant.source.SourceIdentifierAssistantContributor;
 import io.github.mtrevisan.familylegacy.assistant.source.SourceKindAssistantContributor;
 import io.github.mtrevisan.familylegacy.assistant.tags.TagsAssistantContributor;
+import io.github.mtrevisan.familylegacy.ui.assistant.AiContextAssistantContributor;
 import io.github.mtrevisan.familylegacy.ui.assistant.DateAssistantContributor;
 import io.github.mtrevisan.familylegacy.ui.assistant.GapAnalysisContributor;
 import io.github.mtrevisan.familylegacy.ui.assistant.ResearchAssistantService;
@@ -110,6 +111,8 @@ public final class DefaultResearchAssistant{
 		service.register(new ResearchToolsAssistantContributor());
 		service.register(new TaskAssistantContributor(service::visibleFindings));
 		service.register(new GapAnalysisContributor(service::visibleFindings));
+		//only if the plugin that makes the context is installed
+		service.register(new AiContextAssistantContributor(service::visibleFindings));
 		ServiceLoader.load(AssistantContributor.class)
 			.forEach(service::register);
 		return service;

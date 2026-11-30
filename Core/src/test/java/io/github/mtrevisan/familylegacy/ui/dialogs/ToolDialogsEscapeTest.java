@@ -90,7 +90,9 @@ class ToolDialogsEscapeTest{
 	/** The dialogs whose constructors take something that is not worth building here: simple results, stores, services. */
 	private static final Set<String> NEEDS_SPECIAL_ARGUMENTS = Set.of(
 		//it outlines the parts of the main window: GuidedTourDialogTest does it with a real frame
-		"GuidedTourDialog");
+		"GuidedTourDialog",
+		//it needs a provider of context (a plugin): ContextForAiDialogTest does it with a fake one and presses ESC
+		"ContextForAiDialog");
 
 
 	private static List<Class<?>> discover() throws IOException, ClassNotFoundException{

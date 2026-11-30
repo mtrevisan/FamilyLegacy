@@ -26,13 +26,12 @@ package io.github.mtrevisan.familylegacy.search.query;
 
 import io.github.mtrevisan.familylegacy.events.EventHelper;
 import io.github.mtrevisan.familylegacy.events.EventSummary;
+import io.github.mtrevisan.familylegacy.individual.IndividualIndex;
 import io.github.mtrevisan.familylegacy.io.model.FLEFModel;
-import io.github.mtrevisan.familylegacy.io.model.readers.EventParticipationReader;
 import io.github.mtrevisan.familylegacy.io.model.readers.EventReader;
 import io.github.mtrevisan.familylegacy.io.model.readers.IndividualAttributeReader;
 import io.github.mtrevisan.familylegacy.io.model.readers.IndividualReader;
 import io.github.mtrevisan.familylegacy.io.model.readers.PreferredSex;
-import io.github.mtrevisan.familylegacy.io.model.readers.RelationshipReader;
 import io.github.mtrevisan.familylegacy.io.model.readers.SourceCitationReader;
 import io.github.mtrevisan.familylegacy.io.model.readers.date.DateNormalizer;
 import io.github.mtrevisan.familylegacy.io.model.readers.date.TemporalSpan;
@@ -47,8 +46,6 @@ import java.time.temporal.JulianFields;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
-import java.util.LinkedHashMap;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -67,21 +64,12 @@ import java.util.Set;
  */
 public final class QueryEvaluator{
 
-	private static final Set<String> CHILD_TYPES = Set.of(RelationshipReader.ENUM_TYPE_CHILD, RelationshipReader.ENUM_TYPE_BIOLOGICAL_CHILD,
-		RelationshipReader.ENUM_TYPE_ADOPTIVE_CHILD, RelationshipReader.ENUM_TYPE_FOSTER_CHILD, RelationshipReader.ENUM_TYPE_GUARDED_CHILD);
-	private static final Set<String> SPOUSE_TYPES = Set.of(RelationshipReader.ENUM_TYPE_SPOUSE, RelationshipReader.ENUM_TYPE_CIVIL_SPOUSE,
-		RelationshipReader.ENUM_TYPE_RELIGIOUS_SPOUSE, RelationshipReader.ENUM_TYPE_CUSTOMARY_SPOUSE);
 	private static final String TAG_SOURCE = SourceCitationReader.TAG_SOURCE;
 
 
 	private final FLEFModel model;
-	private final Map<String, FLEFRecord> individuals = new LinkedHashMap<>();
-	/** Individual id -> the events of which it is a principal. */
-	private final Map<String, List<FLEFRecord>> eventsOf = new HashMap<>();
-	private final Map<String, List<FLEFRecord>> attributesOf = new HashMap<>();
-	private final Map<String, Set<String>> parentsOf = new HashMap<>();
-	private final Map<String, Set<String>> childrenOf = new HashMap<>();
-	private final Map<String, Set<String>> spousesOf = new HashMap<>();
+	private final IndividualIndex index;
+	private final Map<String, FLEFRecord> individuals;
 	private final Map<String, String> namesOf = new HashMap<>();
 	/** Event id -> its span, {@code null} if it has no valid date. */
 	private final Map<String, TemporalSpan> spans = new HashMap<>();
@@ -90,12 +78,8 @@ public final class QueryEvaluator{
 
 	public QueryEvaluator(final FLEFModel model){
 		this.model = model;
-
-		for(final FLEFRecord individual : model.getRecordsByType(IndividualReader.TYPE))
-			individuals.put(individual.getId(), individual);
-		indexEvents();
-		indexAttributes();
-		indexRelationships();
+		index = new IndividualIndex(model);
+		individuals = index.individuals();
 	}
 
 
@@ -227,7 +211,7 @@ public final class QueryEvaluator{
 	 * ====================================================================== */
 
 	private boolean eventMatches(final FLEFRecord individual, final QueryCondition.EventMatches criterion){
-		for(final FLEFRecord event : eventsOf.getOrDefault(individual.getId(), List.of())){
+		for(final FLEFRecord event : index.principalEvents(individual.getId())){
 			if(criterion.eventType() != null && !criterion.eventType().equalsIgnoreCase(EventHelper.eventType(event)))
 				continue;
 			if((criterion.fromYear() != null || criterion.toYear() != null) && !inYears(event, criterion.fromYear(), criterion.toYear()))
@@ -286,16 +270,16 @@ public final class QueryEvaluator{
 			case MARRIAGE -> hasEvent(id, EventReader.ENUM_TYPE_MARRIAGE, false);
 			case BIRTH_SOURCE -> hasEvent(id, EventReader.ENUM_TYPE_BIRTH, true);
 			case DEATH_SOURCE -> hasEvent(id, EventReader.ENUM_TYPE_DEATH, true);
-			case PARENTS -> !parentsOf.getOrDefault(id, Set.of()).isEmpty();
-			case SPOUSE -> !spousesOf.getOrDefault(id, Set.of()).isEmpty();
-			case CHILDREN -> !childrenOf.getOrDefault(id, Set.of()).isEmpty();
+			case PARENTS -> !index.parents(id).isEmpty();
+			case SPOUSE -> !index.spouses(id).isEmpty();
+			case CHILDREN -> !index.children(id).isEmpty();
 			case SOURCES -> !FLEFRecordHelper.findChildren(individual, IndividualReader.TAG_SOURCE).isEmpty();
 			case NOTES -> !FLEFRecordHelper.findChildren(individual, IndividualReader.TAG_NOTE).isEmpty();
 		};
 	}
 
 	private boolean hasEvent(final String individualId, final String type, final boolean cited){
-		for(final FLEFRecord event : eventsOf.getOrDefault(individualId, List.of()))
+		for(final FLEFRecord event : index.principalEvents(individualId))
 			if(type.equalsIgnoreCase(EventHelper.eventType(event))
 					&& (!cited || !FLEFRecordHelper.findChildren(event, TAG_SOURCE).isEmpty()))
 				return true;
@@ -303,7 +287,7 @@ public final class QueryEvaluator{
 	}
 
 	private boolean attributeMatches(final FLEFRecord individual, final QueryCondition.AttributeMatches criterion){
-		for(final FLEFRecord attribute : attributesOf.getOrDefault(individual.getId(), List.of())){
+		for(final FLEFRecord attribute : index.attributes(individual.getId())){
 			if(!criterion.type().equalsIgnoreCase(FLEFRecordHelper.getChildValue(attribute, IndividualAttributeReader.TAG_TYPE)))
 				continue;
 			if(criterion.valueContains() == null)
@@ -317,71 +301,17 @@ public final class QueryEvaluator{
 	}
 
 	private boolean related(final FLEFRecord individual, final QueryCondition.Related related){
-		final Map<String, Set<String>> index = switch(related.relation()){
-			case PARENT -> parentsOf;
-			case SPOUSE -> spousesOf;
-			case CHILD -> childrenOf;
+		final Set<String> relatives = switch(related.relation()){
+			case PARENT -> index.parents(individual.getId());
+			case SPOUSE -> index.spouses(individual.getId());
+			case CHILD -> index.children(individual.getId());
 		};
-		for(final String relativeId : index.getOrDefault(individual.getId(), Set.of())){
+		for(final String relativeId : relatives){
 			final FLEFRecord relative = individuals.get(relativeId);
 			if(relative != null && test(related.query(), relative))
 				return true;
 		}
 		return false;
-	}
-
-
-	/* ======================================================================
-	 *                          Indexes
-	 * ====================================================================== */
-
-	private void indexEvents(){
-		final Map<String, FLEFRecord> events = model.getEventsById();
-		for(final FLEFRecord participation : model.getRecordsByType(EventParticipationReader.TYPE)){
-			final EventHelper.Participation p = EventHelper.toParticipation(participation);
-			if(p.participantId() == null || !IndividualReader.TYPE.equalsIgnoreCase(p.participantType())
-					|| !EventParticipationReader.ENUM_ROLE_PRINCIPAL.equalsIgnoreCase(p.role()))
-				continue;
-
-			final FLEFRecord event = events.get(p.eventId());
-			if(event != null)
-				eventsOf.computeIfAbsent(p.participantId(), k -> new ArrayList<>(3))
-					.add(event);
-		}
-	}
-
-	private void indexAttributes(){
-		for(final FLEFRecord attribute : model.getRecordsByType(IndividualAttributeReader.TYPE)){
-			final String individualId = FLEFRecordHelper.getChildValue(attribute, IndividualAttributeReader.TAG_INDIVIDUAL);
-			if(individualId != null)
-				attributesOf.computeIfAbsent(individualId, k -> new ArrayList<>(3))
-					.add(attribute);
-		}
-	}
-
-	private void indexRelationships(){
-		for(final FLEFRecord relationship : model.getRecordsByType(RelationshipReader.TYPE)){
-			final String subject = FLEFRecordHelper.getChildValue(relationship, RelationshipReader.TAG_SUBJECT_INDIVIDUAL);
-			final String target = FLEFRecordHelper.getChildValue(relationship, RelationshipReader.TAG_TARGET_INDIVIDUAL);
-			final String type = FLEFRecordHelper.getChildValue(relationship, RelationshipReader.TAG_TYPE);
-			if(subject == null || target == null || type == null)
-				continue;
-
-			final String kind = type.toLowerCase(Locale.ROOT);
-			if(CHILD_TYPES.contains(kind)){
-				//the subject is the child, the target the parent
-				parentsOf.computeIfAbsent(subject, k -> new LinkedHashSet<>())
-					.add(target);
-				childrenOf.computeIfAbsent(target, k -> new LinkedHashSet<>())
-					.add(subject);
-			}
-			else if(SPOUSE_TYPES.contains(kind)){
-				spousesOf.computeIfAbsent(subject, k -> new LinkedHashSet<>())
-					.add(target);
-				spousesOf.computeIfAbsent(target, k -> new LinkedHashSet<>())
-					.add(subject);
-			}
-		}
 	}
 
 }

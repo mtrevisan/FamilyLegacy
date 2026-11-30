@@ -28,5 +28,9 @@ open module io.github.mtrevisan.ai.context {
 	requires org.apache.commons.lang3;
 	requires org.slf4j;
 
+	exports io.github.mtrevisan.familylegacy.ai.context;
 	exports io.github.mtrevisan.familylegacy.ai.privacy;
+
+	provides io.github.mtrevisan.familylegacy.externalcontext.ContextProvider
+		with io.github.mtrevisan.familylegacy.ai.context.AiContextProvider;
 }

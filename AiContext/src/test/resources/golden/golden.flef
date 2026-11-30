@@ -17,8 +17,12 @@ place P3 {
 	name.value Padova
 	type city
 }
+repository REP1 {
+	name.value Archivio di Stato di Treviso
+}
 source S1 {
 	title.value Parish register of Treviso
+	repository.repository REP1
 }
 individual I1 {
 	name {
@@ -469,4 +473,24 @@ relationship R11 {
 	subject.individual I7
 	target.individual I6
 	type biological_child
+}
+research_question RQ1 {
+	title Where was Antonio baptised
+	question Which parish
+	status open
+	target.individual I3
+}
+research_question RQ2 {
+	title Origin of the Verdi family
+	question Where from
+	status open
+	target.individual I6
+}
+research_task T1 {
+	description Search the baptism register
+	question RQ1
+	status open
+	priority high
+	due_date 2027-01-31
+	related.individual I3
 }

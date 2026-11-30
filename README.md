@@ -163,11 +163,10 @@ Guiding principles (they decide every trade-off below):
 ## Order of work
 
 ```text
-Phase 1  Context builder + "Copy context for AI"        <- first visible result, zero integration
 Phase 2  Read-only MCP server (optional plugin module)  <- the strategic feature
 Phase 3  Proposals inbox (the only write path)
 Phase 4  Genealogy-native prompts (MCP prompts + palette)
-Phase 5  Historical knowledge datasets                  <- can run in parallel from Phase 1, useful without AI
+Phase 5  Historical knowledge datasets                  <- can run at any time, useful without AI
 Phase 6  Built-in assistant pane (optional, minimal provider layer) + conversational search
 Phase 7  Data extraction proposals
 Phase 8  Narratives with citation verifier
@@ -177,46 +176,9 @@ Phase 10 Success criteria
 
 ---
 
-# Phase 1 - Genealogy-Aware Context Generation
-
-Create the context builder *before* any integration. The AI never receives raw database dumps, only curated packages. Reuses what exists: `AssistantContext`, the FAN table, the historical timeline, Evidence Trace, the place hierarchy across eras, the conflict dashboard, the source workspace.
-
-### Person Context
-
-- person data (names with their language, sex, attributes);
-- parents, spouses, children, siblings only if asked;
-- timeline, with dates already normalised (calendar, precision, margin) and the jurisdiction at the time;
-- notes, stories (marked by kind), sources and citations (with the identifiers);
-- media (name and description, not the file);
-- research tasks and open questions;
-- assistant findings about this person (kind, weight) and the Evidence Trace verdicts.
-
-### Family Context
-
-- members and roles, chronology, geographical movements;
-- source coverage (documentation coverage rules) and missing evidence;
-- conflicts of the family (Conflict Dashboard).
-
-### Research Context
-
-- unresolved questions, conflicting facts, missing events, suggested archives (External Search sites);
-- GPS Workflow gaps.
-
-Rules:
-
-- every fact in a package carries its record id and the id of its citations;
-- each package has a **token budget** and a documented order of cutting (what is dropped first); the package says what was left out;
-- the privacy gate runs inside the builder, not around it;
-- the output is Markdown with stable headings plus a JSON form; same input, same output (deterministic, testable);
-- the objective is high-quality context rather than large context.
-
-**First deliverable, no AI integration needed:** a "Copy context for AI" action on the person, family and research views, with a short prompt header. The user pastes it into whatever chat they use. It validates the package design on real files before the server exists.
-
----
-
 # Phase 2 - FLEF MCP Server
 
-This is the most strategic feature, and it sits on Phase 1.
+This is the most strategic feature, and it sits on the context builder (`ai-context.jar`: `PERSON`, `FAMILY` and `RESEARCH` contexts, Markdown and JSON, token budget, privacy gate; `ContextProvider` is the seam in the Domain).
 
 An MCP server in an optional plugin module. **Read-only.**
 
@@ -227,7 +189,7 @@ Transports (see review point 10):
 
 Implementation: JSON-RPC by hand over `java.net.http`/`com.sun.net.httpserver` or the official Java SDK; decide by dependency weight (the application is jlink/jpackage packaged, see the packaging note) and not to pull a framework for a small protocol.
 
-Initial tools (all return the structures of Phase 1, never internal classes):
+Initial tools (all return the structures of the context builder, never internal classes):
 
 ```text
 search                 (the query model, `search.query` in the Domain; replaces find_person/find_family/find_event/...)
@@ -285,7 +247,7 @@ Rules: each prompt declares which context package it needs and its token budget;
 
 # Phase 5 - Historical Knowledge Datasets
 
-Not an AI feature: structured, citable data that the rule-based assistant and the AI both read. It can start in parallel with Phase 1.
+Not an AI feature: structured, citable data that the rule-based assistant and the AI both read. It can start at any time.
 
 Start from what exists (calendar reforms by land/province, jurisdiction timeline, norm estimates, place hierarchy across eras) and extend:
 
@@ -295,6 +257,8 @@ Start from what exists (calendar reforms by land/province, jurisdiction timeline
 - historical occupations (names, period, what they imply);
 - migration routes and waves;
 - historic events by region and period (also feeds the context assistant).
+- the **jurisdiction at the time** of each event of a person (Treviso belonged to the Kingdom of Italy at this date), to add to the timeline of the context, once the data have a source;
+- the **suggested archives** (the External Search sites that fit a place and a period) for the research context, which today lists only the archives already used; and the siblings, to add to the family context if the use shows they are asked for.
 
 Rules:
 

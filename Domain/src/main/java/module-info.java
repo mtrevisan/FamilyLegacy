@@ -40,6 +40,7 @@ open module io.github.mtrevisan.familylegacy.domain {
 	exports io.github.mtrevisan.familylegacy.dossier;
 	exports io.github.mtrevisan.familylegacy.ego;
 	exports io.github.mtrevisan.familylegacy.events;
+	exports io.github.mtrevisan.familylegacy.externalcontext;
 	exports io.github.mtrevisan.familylegacy.groups;
 	exports io.github.mtrevisan.familylegacy.i18n;
 	exports io.github.mtrevisan.familylegacy.imaging;
@@ -88,6 +89,9 @@ open module io.github.mtrevisan.familylegacy.domain {
 
 	// The formats of the files that can be imported are found as providers, all of them live in modules of their own (plugins)
 	uses io.github.mtrevisan.familylegacy.importer.FileImporter;
+
+	// What an AI is given of a file is made by a plugin, if one is installed
+	uses io.github.mtrevisan.familylegacy.externalcontext.ContextProvider;
 
 	// The formats of the reports are found as providers, the heavy ones (PDF, Word) live in modules of their own
 	uses io.github.mtrevisan.reports.ReportRenderer;
