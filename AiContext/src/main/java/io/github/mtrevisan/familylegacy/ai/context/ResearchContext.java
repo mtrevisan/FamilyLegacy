@@ -25,6 +25,7 @@
 package io.github.mtrevisan.familylegacy.ai.context;
 
 import io.github.mtrevisan.familylegacy.ai.privacy.Exposure;
+import io.github.mtrevisan.familylegacy.externalcontext.ContextOption;
 import io.github.mtrevisan.familylegacy.io.model.readers.ResearchQuestionReader;
 import io.github.mtrevisan.familylegacy.io.model.readers.SourceReader;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecord;
@@ -92,6 +93,8 @@ final class ResearchContext{
 			: facts.findingLines(ids, List.of("gap.", "identity.", "relationship.")));
 		document.add("Gaps of the proof", 5, proofGaps(facts, individualId));
 		document.add("Archives already used", 6, archives(facts, individualId));
+		if(!wholeFile && facts.request.options().contains(ContextOption.ARCHIVES))
+			document.add("Where to look", 7, HistoryLines.whereToLook(facts, individualId));
 		if(facts.withheldTexts > 0)
 			document.omit(facts.withheldTexts + " free texts (titles and descriptions of questions and tasks) were not given: the user did not allow them");
 		if(facts.hiddenRecords > 0)

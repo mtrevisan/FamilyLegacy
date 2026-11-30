@@ -57,6 +57,16 @@
 			"requires": ["ai-context"]
 		},
 		{
+			"id": "ai-history-veneto",
+			"name": "Historical data: Veneto 1450-1900",
+			"description": "Data pack of the Veneto from 1450 to 1900 (Republic of Venice, Napoleonic period, Austria, Kingdom of Italy, dioceses, civil registration, archives), every entry with its source; it is read by the AI context, that is installed with it",
+			"target": "plugins",
+			"asset": "ai-history-veneto.jar",
+			"release": "components",
+			"files": ["ai-history-veneto.jar"],
+			"requires": ["ai-context"]
+		},
+		{
 			"id": "report-pdf",
 			"name": "PDF reports",
 			"description": "Prints the reports and the charts as PDF files",

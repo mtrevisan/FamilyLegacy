@@ -26,6 +26,7 @@ package io.github.mtrevisan.familylegacy.ai.context;
 
 import io.github.mtrevisan.familylegacy.ai.privacy.AiPrivacyGate;
 import io.github.mtrevisan.familylegacy.ai.privacy.Exposure;
+import io.github.mtrevisan.familylegacy.externalcontext.HistoricalKnowledge;
 import io.github.mtrevisan.familylegacy.io.model.FLEFModel;
 import io.github.mtrevisan.familylegacy.io.model.record.RecordAddress;
 import org.apache.commons.lang3.StringUtils;
@@ -79,6 +80,18 @@ public final class GroundingCheck{
 	 * @return	What was found.
 	 */
 	public static Result check(final FLEFModel model, final AiPrivacyGate gate, final String answer){
+		return check(model, gate, answer, null);
+	}
+
+	/**
+	 * @param model	The file.
+	 * @param gate	What may be named.
+	 * @param answer	The answer of the AI.
+	 * @param history	The historical dataset, {@code null} if none is installed (an address of an entry of the dataset is then not a record
+	 * 	it may rely on).
+	 * @return	What was found.
+	 */
+	public static Result check(final FLEFModel model, final AiPrivacyGate gate, final String answer, final HistoricalKnowledge history){
 		final List<String> addresses = new ArrayList<>();
 		final List<String> unresolved = new ArrayList<>();
 		for(final RecordAddress address : RecordAddress.findAll(answer)){
@@ -86,13 +99,19 @@ public final class GroundingCheck{
 			if(!address.exists(model) || gate.exposure(address.id()) == Exposure.HIDDEN)
 				unresolved.add(address.uri());
 		}
+		//the entries of the historical dataset: an answer about history without one that exists is not grounded
+		for(final String id : historyIds(answer)){
+			addresses.add(HistoricalKnowledge.PREFIX + id);
+			if(history == null || !history.knows(id))
+				unresolved.add(HistoricalKnowledge.PREFIX + id);
+		}
 
 		int uncited = 0;
 		final List<String> examples = new ArrayList<>();
 		if(StringUtils.isNotBlank(answer))
 			for(final String paragraph : StringUtils.splitByWholeSeparator(answer.replace("\r", ""), "\n\n")){
 				final String text = paragraph.strip();
-				if(text.length() < MIN_STATEMENT_LENGTH || text.startsWith("#") || !RecordAddress.findAll(text).isEmpty())
+				if(text.length() < MIN_STATEMENT_LENGTH || text.startsWith("#") || !RecordAddress.findAll(text).isEmpty() || !historyIds(text).isEmpty())
 					continue;
 
 				uncited ++;
@@ -100,6 +119,30 @@ public final class GroundingCheck{
 					examples.add(StringUtils.abbreviate(StringUtils.normalizeSpace(text), 80));
 			}
 		return new Result(addresses, unresolved, uncited, examples);
+	}
+
+	/** @return	The identifiers of the entries of the historical dataset that the text cites ({@code hist:J7} gives {@code J7}), each once. */
+	private static List<String> historyIds(final String text){
+		final List<String> ids = new ArrayList<>();
+		if(text == null)
+			return ids;
+
+		int from = 0;
+		while(true){
+			final int index = text.indexOf(HistoricalKnowledge.PREFIX, from);
+			if(index < 0)
+				return ids;
+
+			int end = index + HistoricalKnowledge.PREFIX.length();
+			while(end < text.length() && (Character.isLetterOrDigit(text.charAt(end)) || text.charAt(end) == '_' || text.charAt(end) == '-' || text.charAt(end) == '.'))
+				end ++;
+			String id = text.substring(index + HistoricalKnowledge.PREFIX.length(), end);
+			while(id.endsWith(".") || id.endsWith("-"))
+				id = id.substring(0, id.length() - 1);
+			if(!id.isEmpty() && !ids.contains(id))
+				ids.add(id);
+			from = Math.max(end, index + 1);
+		}
 	}
 
 }

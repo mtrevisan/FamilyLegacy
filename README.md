@@ -163,7 +163,6 @@ Guiding principles (they decide every trade-off below):
 ## Order of work
 
 ```text
-Phase 5  Historical knowledge datasets                  <- can run at any time, useful without AI
 Phase 6  Built-in assistant pane (optional, minimal provider layer) + conversational search
 Phase 7  Data extraction proposals
 Phase 8  Narratives with citation verifier
@@ -173,29 +172,14 @@ Phase 10 Success criteria
 
 ---
 
-# Phase 5 - Historical Knowledge Datasets
+# Left over from the historical data (Phase 5, done)
 
-Not an AI feature: structured, citable data that the rule-based assistant and the AI both read. It can start at any time.
+The engine (inside `ai-context.jar`) and the first data pack (`ai-history-veneto.jar`, Veneto 1450-1900) are done; see the help page *Historical data*. What is left, to ask the user when it makes sense:
 
-Start from what exists (calendar reforms by land/province, jurisdiction timeline, norm estimates, place hierarchy across eras) and extend:
-
-- historical jurisdictions and administrative changes (Treviso belonged to the Kingdom of Italy from ... to ...; this parish was in another diocese until ...);
-- historical countries and rulers;
-- calendar transitions (done, to complete by region);
-- historical occupations (names, period, what they imply);
-- migration routes and waves;
-- historic events by region and period (also feeds the context assistant).
-- the **jurisdiction at the time** of each event of a person (Treviso belonged to the Kingdom of Italy at this date), to add to the timeline of the context, once the data have a source;
-- the **suggested archives** (the External Search sites that fit a place and a period) for the research context, which today lists only the archives already used; and the siblings, to add to the family context if the use shows they are asked for.
-
-**Ask the user before starting this phase**, for each of the three things the context builder could not do without these data (they are listed with the datasets they need, above): *the jurisdiction at the time* of each event in the timeline (which datasets first, and whether to show it in every context or only on request); *the suggested archives* in the research context (from the External Search sites by place and period, or from a list of archives kept in the datasets); *the siblings* in the family context (always, or only if asked). Also ask where the datasets live (catalog download like the fonts, or inside a plugin).
-
-Rules:
-
-- **every entry has a source, a validity period, a region and a dataset version**; an entry without a source is not shipped;
-- datasets are plain files (CSV/JSON) in a catalog downloadable like the fonts and the face-detector model; they are not in the `.flef` file;
-- a test per dataset against published reference dates (as for the calendars);
-- the AI is told to quote the entry id; an answer about history without an entry id is flagged as unsupported (this is what makes the "increase in perceived intelligence" safe).
+- more entries for the Veneto (Verona, Rovigo, the Friuli; the Venetian calendar year starting 1 March *more veneto*);
+- more data kinds in the packs: historical occupations, rulers, migration routes and waves;
+- packs of other areas (each one a folder of five JSON files, the format is in the help page);
+- the suggested archives from the External Search sites by place and period (today only from the archives listed in the packs).
 
 ---
 

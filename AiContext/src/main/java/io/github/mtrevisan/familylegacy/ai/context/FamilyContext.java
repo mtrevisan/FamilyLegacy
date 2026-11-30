@@ -26,6 +26,7 @@ package io.github.mtrevisan.familylegacy.ai.context;
 
 import io.github.mtrevisan.familylegacy.ai.privacy.Exposure;
 import io.github.mtrevisan.familylegacy.events.EventHelper;
+import io.github.mtrevisan.familylegacy.externalcontext.ContextOption;
 import io.github.mtrevisan.familylegacy.io.model.readers.EventReader;
 import io.github.mtrevisan.familylegacy.io.model.readers.IndividualReader;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecord;
@@ -79,6 +80,11 @@ final class FamilyContext{
 			roles.putIfAbsent(id, "spouse");
 		for(final String id : facts.index.children(individualId))
 			roles.putIfAbsent(id, "child");
+		if(facts.request.options().contains(ContextOption.SIBLINGS))
+			for(final String parentId : facts.index.parents(individualId))
+				for(final String id : facts.index.children(parentId))
+					if(!id.equals(individualId))
+						roles.putIfAbsent(id, "sibling");
 
 		//what may be said of each: a masked one is a member whose life is not told
 		final List<String> memberIds = new ArrayList<>();
@@ -99,10 +105,11 @@ final class FamilyContext{
 			"Family of " + facts.gate.label(individualId) + " " + Facts.addr(individualId));
 		document.add("Members", 0, memberLines);
 		document.add("Chronology", 1, chronology(facts, memberIds));
-		document.add("Movements", 2, movements(facts, memberIds));
-		document.add("Source coverage", 3, coverage(facts, memberIds));
-		document.add("Missing evidence", 4, missing(facts, memberIds));
-		document.add("Conflicts", 5, conflicts(facts, memberIds));
+		document.add("Historical setting", 2, HistoryLines.setting(facts));
+		document.add("Movements", 3, movements(facts, memberIds));
+		document.add("Source coverage", 4, coverage(facts, memberIds));
+		document.add("Missing evidence", 5, missing(facts, memberIds));
+		document.add("Conflicts", 6, conflicts(facts, memberIds));
 		if(facts.hiddenRecords > 0)
 			document.omit(facts.hiddenRecords + " records or findings are not given because of their privacy");
 		return document;

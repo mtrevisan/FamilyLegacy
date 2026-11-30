@@ -11,7 +11,7 @@ Read, and propose. It cannot change, add or delete anything in your file, and it
 - the notes and the other free text (that may name living people) are given only if you tick the box in the window;
 - what is given is a curated summary (the same as *Copy Context for AI...*), not the records as they are stored, and every record is named by its address (`flef:I12`).
 
-The tools it finds are: *describe_project*, *search* (a structured search: name, sex, tags, events with years and place, facts a person has or lacks, attributes, relatives), *get_record*, *get_person_context*, *get_family_context*, *get_research_context*, *get_timeline*, *trace_evidence* (why an assertion is believed), *list_findings* and *list_conflicts*. The context of a person, of a family and of the research are also offered as resources.
+The tools it finds are: *describe_project*, *search* (a structured search: name, sex, tags, events with years and place, facts a person has or lacks, attributes, relatives), *get_record*, *get_person_context*, *get_family_context*, *get_research_context*, *get_timeline*, *trace_evidence* (why an assertion is believed), *list_findings*, *list_conflicts* and, if a data pack is installed, *get_historical_context* (the [historical data](historical-data.md) of a place and a year). The context of a person, of a family and of the research are also offered as resources.
 
 ## Switching it on
 

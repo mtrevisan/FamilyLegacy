@@ -42,6 +42,11 @@ public interface ContextProvider{
 	 */
 	ContextResult build(ContextRequest request);
 
+	/** @return	Whether a historical dataset is installed (the contexts then say which state a place was under, and can say where to look). */
+	default boolean hasHistoricalData(){
+		return false;
+	}
+
 	/** @return	The genealogy prompts the provider offers (none by default). */
 	default List<PromptInfo> prompts(){
 		return List.of();

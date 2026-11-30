@@ -30,6 +30,10 @@ import io.github.mtrevisan.familylegacy.ai.context.GroundingCheck;
 import io.github.mtrevisan.familylegacy.ai.privacy.Exposure;
 import io.github.mtrevisan.familylegacy.externalcontext.ContextFinding;
 import io.github.mtrevisan.familylegacy.externalcontext.ContextKind;
+import io.github.mtrevisan.familylegacy.externalcontext.ContextOption;
+import io.github.mtrevisan.familylegacy.externalcontext.HistoricalFact;
+import io.github.mtrevisan.familylegacy.externalcontext.HistoricalKnowledge;
+import io.github.mtrevisan.familylegacy.externalcontext.HistorySource;
 import io.github.mtrevisan.familylegacy.externalcontext.ContextRequest;
 import io.github.mtrevisan.familylegacy.externalcontext.ProposalSink;
 import io.github.mtrevisan.familylegacy.externalcontext.ContextResult;
@@ -65,6 +69,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.EnumSet;
 import java.util.Set;
 import java.util.TreeMap;
 
@@ -148,12 +153,15 @@ final class McpTools{
 			"Curated context of the family of an individual (their parents, partners and children): chronology, places, how well the vital events are "
 				+ "sourced, what is missing and what conflicts.",
 			schema(properties("id", string("The address of the individual."),
+				"siblings", properties("type", "boolean", "description", "Also the brothers and sisters of the individual (default false)."),
 				"max_tokens", integer("About how many tokens at most (default " + DEFAULT_TOKENS + ", at most " + MAX_TOKENS + ").")), "id"),
 			(session, args) -> context(session, args, ContextKind.FAMILY)));
 		tools.add(new Tool("get_research_context", "Context of the research",
 			"The research that is open: questions, tasks, conflicting facts, missing events, gaps of the proof, archives already used. About one "
 				+ "individual, or about the whole file if no id is given.",
 			schema(properties("id", string("The address of the individual; leave out for the whole file."),
+				"archives", properties("type", "boolean", "description", "Also where to look for the records, from the historical data (default false; "
+					+ "only for an individual)."),
 				"max_tokens", integer("About how many tokens at most (default " + DEFAULT_TOKENS + ", at most " + MAX_TOKENS + ").")), new String[0]),
 			(session, args) -> context(session, args, ContextKind.RESEARCH)));
 		tools.add(new Tool("get_timeline", "Timeline",
@@ -181,6 +189,14 @@ final class McpTools{
 				"limit", integer("How many at most (default " + DEFAULT_LIMIT + ", at most " + MAX_LIMIT + ")."),
 				"offset", integer("How many to skip.")
 			)), McpTools::conflicts));
+		tools.add(new Tool("get_historical_context", "Historical context of a place and a time",
+			"What the historical data says of a place in a year (or in a span of years): the states, administrations and dioceses it was under, "
+				+ "how civil status was recorded, the events, and the archives that hold its records. Every entry has its address (hist:pack.J7) and its "
+				+ "sources. Nothing is given for a place or a time that no installed data pack covers.",
+			schema(properties("place", string("The place, as a file writes it: the name with its containers, for example 'Borgo, Treviso, Veneto'."),
+				"year", integer("The year."),
+				"to_year", integer("The last year, for events and archives over a span (default: the year).")), "place", "year"),
+			McpTools::historicalContext));
 		tools.add(new Tool("check_answer", "Check an answer against the file",
 			"Checks that the answer you are about to give is grounded: every address you cite (flef:E5) must be a record of the file that you may rely "
 				+ "on. It reports the addresses that are not (invented, or not given to you), and how many paragraphs say something and cite nothing. "
@@ -277,6 +293,8 @@ final class McpTools{
 		result.put("yearsCovered", years);
 		result.put("privacy", privacy);
 		result.put("addressFormat", "flef:<Id>, for example flef:I12; every record in an answer is named so");
+		result.put("historicalData", (session.history() != null? session.history().description()
+			: "none installed: nothing is said of the history of the places"));
 		result.put("tools", toolNames);
 		result.put("readOnly", true);
 		return result;
@@ -423,7 +441,12 @@ final class McpTools{
 			throw new McpError("missing_argument", "Give the address of an individual", ID_HINT);
 
 		final int tokens = integer(args, "max_tokens", DEFAULT_TOKENS, 500, MAX_TOKENS);
-		final ContextResult result = build(session, kind, id, tokens);
+		final Set<ContextOption> options = EnumSet.noneOf(ContextOption.class);
+		if(Boolean.TRUE.equals(args.get("siblings")) && kind == ContextKind.FAMILY)
+			options.add(ContextOption.SIBLINGS);
+		if(Boolean.TRUE.equals(args.get("archives")) && kind == ContextKind.RESEARCH)
+			options.add(ContextOption.ARCHIVES);
+		final ContextResult result = build(session, kind, id, tokens, options);
 		if(!result.isAvailable())
 			throw new McpError("not_available", result.problem(), ID_HINT);
 
@@ -435,8 +458,13 @@ final class McpTools{
 	}
 
 	private static ContextResult build(final McpSession session, final ContextKind kind, final String id, final int tokens){
-		return new AiContextProvider().build(new ContextRequest(session.model(), kind, id, true, session.allowFreeText(), tokens,
-			session.findings(), LocalDate.now()));
+		return build(session, kind, id, tokens, Set.of());
+	}
+
+	private static ContextResult build(final McpSession session, final ContextKind kind, final String id, final int tokens,
+			final Set<ContextOption> options){
+		return new AiContextProvider(session.history()).build(new ContextRequest(session.model(), kind, id, true, session.allowFreeText(), tokens,
+			session.findings(), LocalDate.now(), options));
 	}
 
 	/** @return	The identifier of the individual the text addresses (the record must exist and be an individual). */
@@ -640,11 +668,62 @@ final class McpTools{
 
 
 	/* ======================================================================
+	 *                          Historical data
+	 * ====================================================================== */
+
+	private static Object historicalContext(final McpSession session, final Map<String, Object> args){
+		final HistoricalKnowledge history = session.history();
+		if(history == null)
+			throw new McpError("no_data", "No historical data is installed", "Install a data pack of the area from Help > Optional Components");
+
+		final String place = stringArgument(args, "place");
+		final int year = integer(args, "year", Integer.MIN_VALUE, -5000, 3000);
+		if(year == Integer.MIN_VALUE)
+			throw new McpError("missing_argument", "'year' is missing", "For example 1806");
+		final int last = integer(args, "to_year", year, year, 3000);
+
+		final Map<String, Object> answer = new LinkedHashMap<>();
+		answer.put("dataset", history.description());
+		answer.put("place", place);
+		answer.put("jurisdictions", facts(history.jurisdictions(place, year)));
+		answer.put("events", facts(history.events(place, year, last)));
+		answer.put("archives", facts(history.archives(place, year, last)));
+		return answer;
+	}
+
+	private static List<Object> facts(final List<HistoricalFact> list){
+		final List<Object> facts = new ArrayList<>();
+		for(final HistoricalFact fact : list){
+			final Map<String, Object> map = new LinkedHashMap<>();
+			map.put("address", fact.address());
+			map.put("kind", fact.kind());
+			map.put("title", fact.title());
+			map.put("years", fact.years());
+			if(fact.when() != null)
+				map.put("when", fact.when());
+			map.put("detail", fact.detail());
+			final List<Object> sources = new ArrayList<>();
+			for(final HistorySource source : fact.sources()){
+				final Map<String, Object> entry = new LinkedHashMap<>();
+				entry.put("address", HistoricalKnowledge.PREFIX + source.id());
+				entry.put("citation", source.citation());
+				if(source.url() != null)
+					entry.put("url", source.url());
+				sources.add(entry);
+			}
+			map.put("sources", sources);
+			facts.add(map);
+		}
+		return facts;
+	}
+
+
+	/* ======================================================================
 	 *                          Grounding
 	 * ====================================================================== */
 
 	private static Object checkAnswer(final McpSession session, final Map<String, Object> args){
-		final GroundingCheck.Result result = GroundingCheck.check(session.model(), session.gate(), stringArgument(args, "text"));
+		final GroundingCheck.Result result = GroundingCheck.check(session.model(), session.gate(), stringArgument(args, "text"), session.history());
 		final Map<String, Object> answer = new LinkedHashMap<>();
 		answer.put("passed", result.passed());
 		answer.put("addressesCited", result.addresses().size());

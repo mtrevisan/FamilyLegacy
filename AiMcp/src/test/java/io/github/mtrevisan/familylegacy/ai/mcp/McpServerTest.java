@@ -28,6 +28,9 @@ import io.github.mtrevisan.familylegacy.externalcontext.ContextFinding;
 import io.github.mtrevisan.familylegacy.externalcontext.ExternalAccessCall;
 import io.github.mtrevisan.familylegacy.externalcontext.ExternalAccessConfig;
 import io.github.mtrevisan.familylegacy.externalcontext.ExternalAccessServer;
+import io.github.mtrevisan.familylegacy.externalcontext.HistoricalFact;
+import io.github.mtrevisan.familylegacy.externalcontext.HistoricalKnowledge;
+import io.github.mtrevisan.familylegacy.externalcontext.HistorySource;
 import io.github.mtrevisan.familylegacy.externalcontext.ProposalSink;
 import io.github.mtrevisan.familylegacy.io.FLEFParser;
 import io.github.mtrevisan.familylegacy.io.model.FLEFModel;
@@ -111,6 +114,7 @@ class McpServerTest{
 	@AfterEach
 	void stopServer(){
 		running.stop();
+		McpAccessServer.historyForTests = null;
 	}
 
 
@@ -253,7 +257,8 @@ class McpServerTest{
 		final List<Object> tools = (List<Object>)((Map<String, Object>)rpc("tools/list", null).get("result")).get("tools");
 
 		Assertions.assertEquals(List.of("describe_project", "search", "get_record", "get_person_context", "get_family_context",
-			"get_research_context", "get_timeline", "trace_evidence", "list_findings", "list_conflicts", "check_answer", "list_proposals", "propose_task",
+			"get_research_context", "get_timeline", "trace_evidence", "list_findings", "list_conflicts", "get_historical_context", "check_answer",
+			"list_proposals", "propose_task",
 			"propose_note", "propose_conclusion"), tools.stream()
 				.map(tool -> ((Map<String, Object>)tool).get("name"))
 				.toList());
@@ -720,6 +725,123 @@ class McpServerTest{
 		Assertions.assertTrue(dashboard.containsKey("available"));
 		if(Boolean.TRUE.equals(dashboard.get("available")))
 			Assertions.assertTrue(dashboard.containsKey("entries"));
+	}
+
+	/* ======================================================================
+	 *                          The historical data
+	 * ====================================================================== */
+
+	/** A dataset of the test: Treviso, a state, an event and an archive. */
+	private static final class TestHistory implements HistoricalKnowledge{
+
+		private static final HistorySource SOURCE = new HistorySource("t.S1", "A history of Treviso", "https://example.org/treviso");
+		private static final HistoricalFact STATE = new HistoricalFact("t.J1", "state", "Kingdom of Italy (Napoleonic)", "Napoleonic rule.", 1806, 1814,
+			null, List.of("Treviso"), List.of(SOURCE));
+		private static final HistoricalFact EVENT = new HistoricalFact("t.E1", "territorial_change", "Annexation", "The Veneto is annexed.", 1806, null,
+			"30 March 1806", List.of("Treviso"), List.of(SOURCE));
+		private static final HistoricalFact ARCHIVE = new HistoricalFact("t.A1", "archive", "Archivio di Stato di Treviso", "civil_registration: the "
+			+ "registers.", 1806, 1815, null, List.of("Treviso"), List.of(SOURCE));
+
+
+		private static boolean here(final String place){
+			return (place != null && place.contains("Treviso"));
+		}
+
+		@Override
+		public String description(){
+			return "Test data, version 0";
+		}
+
+		@Override
+		public List<HistoricalFact> jurisdictions(final String place, final int year){
+			return (here(place) && year >= 1806 && year <= 1814? List.of(STATE): List.of());
+		}
+
+		@Override
+		public List<HistoricalFact> events(final String place, final int fromYear, final int toYear){
+			return (here(place) && fromYear <= 1806 && toYear >= 1806? List.of(EVENT): List.of());
+		}
+
+		@Override
+		public List<HistoricalFact> archives(final String place, final int fromYear, final int toYear){
+			return (here(place) && fromYear <= 1815 && toYear >= 1806? List.of(ARCHIVE): List.of());
+		}
+
+		@Override
+		public java.util.Optional<HistoricalFact> find(final String id){
+			return List.of(STATE, EVENT, ARCHIVE).stream()
+				.filter(fact -> fact.id().equals(id))
+				.findFirst();
+		}
+
+	}
+
+	@Test
+	@SuppressWarnings("unchecked")
+	void theHistoryOfAPlaceIsGivenWithTheAddressesAndTheSourcesOfTheEntries() throws Exception{
+		McpAccessServer.historyForTests = new TestHistory();
+		running.stop();
+		running = start(false, golden());
+
+		final Map<String, Object> history = tool("get_historical_context", "{\"place\":\"Borgo, Treviso, Veneto\",\"year\":1806}");
+
+		Assertions.assertEquals("Test data, version 0", history.get("dataset"));
+		final Map<String, Object> state = (Map<String, Object>)((List<Object>)history.get("jurisdictions")).getFirst();
+		Assertions.assertEquals("hist:t.J1", state.get("address"));
+		Assertions.assertEquals("1806\u20131814", state.get("years"));
+		Assertions.assertEquals("hist:t.S1", ((Map<String, Object>)((List<Object>)state.get("sources")).getFirst()).get("address"));
+		Assertions.assertEquals("30 March 1806", ((Map<String, Object>)((List<Object>)history.get("events")).getFirst()).get("when"));
+		Assertions.assertEquals(1, ((List<Object>)history.get("archives")).size());
+		Assertions.assertEquals("missing_argument", error(tool("get_historical_context", "{\"place\":\"Treviso\"}")).get("code"));
+		//a place or a year the data do not cover has nothing
+		Assertions.assertEquals(List.of(), tool("get_historical_context", "{\"place\":\"Verona\",\"year\":1806}").get("jurisdictions"));
+		Assertions.assertEquals(List.of(), tool("get_historical_context", "{\"place\":\"Treviso\",\"year\":1900}").get("jurisdictions"));
+		//a span
+		Assertions.assertEquals(1, ((List<Object>)tool("get_historical_context", "{\"place\":\"Treviso\",\"year\":1800,\"to_year\":1810}")
+			.get("events")).size());
+	}
+
+	@Test
+	void withoutHistoricalDataTheToolSaysSoAndTheContextsHaveNoHistoricalLine() throws Exception{
+		Assertions.assertEquals("no_data", error(tool("get_historical_context", "{\"place\":\"Treviso\",\"year\":1806}")).get("code"));
+		@SuppressWarnings("unchecked")
+		final Map<String, Object> project = tool("describe_project", "{}");
+		Assertions.assertTrue(((String)project.get("historicalData")).startsWith("none installed"));
+		Assertions.assertFalse(((String)tool("get_person_context", "{\"id\":\"I3\"}").get("markdown")).contains("hist:"));
+	}
+
+	@Test
+	void theContextsUseTheHistoricalDataAndTheOptionsOfTheFamilyAndOfTheResearch() throws Exception{
+		McpAccessServer.historyForTests = new TestHistory();
+		running.stop();
+		running = start(false, golden());
+
+		final String person = (String)tool("get_person_context", "{\"id\":\"I3\"}").get("markdown");
+		final String plainFamily = (String)tool("get_family_context", "{\"id\":\"I5\"}").get("markdown");
+		final String siblings = (String)tool("get_family_context", "{\"id\":\"I5\",\"siblings\":true}").get("markdown");
+		final String plainResearch = (String)tool("get_research_context", "{\"id\":\"I3\"}").get("markdown");
+		final String archives = (String)tool("get_research_context", "{\"id\":\"I3\",\"archives\":true}").get("markdown");
+
+		Assertions.assertTrue(person.contains("under Kingdom of Italy (Napoleonic) (hist:t.J1)"), person);
+		Assertions.assertTrue(person.contains("## Historical setting"));
+		Assertions.assertFalse(plainFamily.contains("sibling:"));
+		Assertions.assertTrue(siblings.contains("sibling: Carlo Rossi (flef:I9)"), siblings);
+		Assertions.assertFalse(plainResearch.contains("Where to look"));
+		Assertions.assertTrue(archives.contains("(hist:t.A1)"), archives);
+		Assertions.assertEquals("Test data, version 0", tool("describe_project", "{}").get("historicalData"));
+	}
+
+	@Test
+	void anAnswerThatCitesTheHistoricalDataIsCheckedAgainstIt() throws Exception{
+		McpAccessServer.historyForTests = new TestHistory();
+		running.stop();
+		running = start(false, golden());
+
+		final Map<String, Object> result = tool("check_answer", "{\"text\":\"Treviso was Napoleonic then (hist:t.J1) and annexed (hist:t.E1), "
+			+ "with a source (hist:t.S9) that does not exist.\"}");
+
+		Assertions.assertEquals(false, result.get("passed"));
+		Assertions.assertEquals(List.of("hist:t.S9"), result.get("unresolved"));
 	}
 
 	/* ======================================================================

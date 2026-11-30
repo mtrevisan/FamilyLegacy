@@ -31,6 +31,8 @@ import io.github.mtrevisan.familylegacy.events.EventHelper;
 import io.github.mtrevisan.familylegacy.events.EventSummary;
 import io.github.mtrevisan.familylegacy.externalcontext.ContextFinding;
 import io.github.mtrevisan.familylegacy.externalcontext.ContextRequest;
+import io.github.mtrevisan.familylegacy.externalcontext.HistoricalFact;
+import io.github.mtrevisan.familylegacy.externalcontext.HistoricalKnowledge;
 import io.github.mtrevisan.familylegacy.individual.IndividualIndex;
 import io.github.mtrevisan.familylegacy.io.model.FLEFModel;
 import io.github.mtrevisan.familylegacy.io.model.readers.EventParticipationReader;
@@ -50,10 +52,13 @@ import org.apache.commons.lang3.Strings;
 import java.time.DateTimeException;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
+import java.util.TreeSet;
 import java.util.function.Predicate;
 
 
@@ -76,19 +81,55 @@ final class Facts{
 	final ContextRequest request;
 	final AiPrivacyGate gate;
 	final IndividualIndex index;
+	/** The historical dataset, {@code null} if none is installed. */
+	final HistoricalKnowledge history;
+	/** The jurisdictions that applied to the events written so far, each once, with the places it was seen for. */
+	final Map<String, Setting> setting = new LinkedHashMap<>();
 	/** How many free texts the gate kept back (said once in the context). */
 	int withheldTexts;
 	/** How many records the privacy left out of the lists. */
 	int hiddenRecords;
 
 
-	Facts(final ContextRequest request){
+	/** A jurisdiction of the dataset that applied to some place of the context, and the places. */
+	record Setting(HistoricalFact fact, Set<String> places){}
+
+
+	Facts(final ContextRequest request, final HistoricalKnowledge history){
 		this.request = request;
+		this.history = history;
 		model = request.model();
 		gate = new AiPrivacyGate(model, (request.external()? AiScope.EXTERNAL: AiScope.LOCAL_ONLY), request.allowFreeText(), request.today());
 		index = new IndividualIndex(model);
 	}
 
+
+	/** @return	The address of an entry of the historical dataset, as written in a line: {@code (hist:J7)}. */
+	static String historyAddr(final String id){
+		return "(" + HistoricalKnowledge.PREFIX + id + ")";
+	}
+
+	/**
+	 * Notes which jurisdictions the place was under in the year of the event, for the section that tells the setting, and says which state it
+	 * was: {@code under Republic of Venice (hist:J1)}.
+	 *
+	 * @return	The note for the line of the event, {@code null} if there is no dataset, or it has nothing for this place and year.
+	 */
+	private String jurisdictionNote(final FLEFRecord event, final String place){
+		final Integer year = yearOf(event);
+		if(history == null || year == null || StringUtils.isBlank(place))
+			return null;
+
+		final List<String> states = new ArrayList<>();
+		for(final HistoricalFact fact : history.jurisdictions(place, year)){
+			setting.computeIfAbsent(fact.id(), k -> new Setting(fact, new TreeSet<>()))
+				.places()
+				.add(place);
+			if(fact.kind().equals("state"))
+				states.add(fact.title() + " " + historyAddr(fact.id()));
+		}
+		return (states.isEmpty()? null: "under " + String.join(" / ", states));
+	}
 
 	/** @return	The address of the record, as written in a line: {@code (flef:I12)}. */
 	static String addr(final String id){
@@ -197,6 +238,9 @@ final class Facts{
 		final String place = placeOf(event);
 		if(StringUtils.isNotBlank(place))
 			line.append(SEPARATOR).append(place);
+		final String under = jurisdictionNote(event, place);
+		if(under != null)
+			line.append(SEPARATOR).append(under);
 		final String description = freeText(event, EventHelper.eventDescription(event));
 		if(description != null)
 			line.append(SEPARATOR).append(description);

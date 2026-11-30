@@ -1,0 +1,74 @@
+[
+	{
+		"id": "E1", "kind": "political_change", "title": "Treviso comes under the Republic of Venice", "from": 1339,
+		"places": ["Treviso", "Marca Trevigiana"],
+		"detail": "The March of Treviso becomes part of the Venetian Republic.",
+		"sources": ["S2", "S3"]
+	},
+	{
+		"id": "E2", "kind": "war", "title": "War of Padua", "from": 1404, "to": 1405, "when": "April 1404 - November 1405",
+		"places": ["Padova", "Padua", "Vicenza", "Belluno", "Feltre"],
+		"detail": "The war in which Venice took Vicenza (25 April 1404), Belluno (18 May 1404), Feltre (15 June 1404) and Padua (17 November 1405).",
+		"sources": ["S4"]
+	},
+	{
+		"id": "E3", "kind": "political_change", "title": "The Patriarchate of Venice is created", "from": 1451, "when": "8 October 1451",
+		"places": ["Venezia", "Venice"],
+		"detail": "The Patriarchate of Grado and the Diocese of Castello are united in the Patriarchate of Venice.",
+		"sources": ["S16"]
+	},
+	{
+		"id": "E4", "kind": "epidemic", "title": "Plague of 1630-1631 in Venice", "from": 1630, "to": 1631,
+		"places": ["Venezia", "Venice"],
+		"detail": "About 46,000 of the 140,000 inhabitants of Venice died (Wikipedia); the parish records that Lazzari et al. (2020) used give 43,088 deaths in all, which they call a lower bound of the deaths of the plague.",
+		"sources": ["S17"]
+	},
+	{
+		"id": "E5", "kind": "political_change", "title": "Fall of the Republic of Venice and the treaty of Campo Formio", "from": 1797,
+		"places": ["Veneto", "Venezia", "Venice", "Treviso", "Padova", "Padua", "Vicenza", "Belluno", "Feltre"],
+		"detail": "The Republic ends in 1797 and Napoleon hands what remained of it to Austria (the treaty of Campo Formio).",
+		"sources": ["S8", "S9"]
+	},
+	{
+		"id": "E6", "kind": "territorial_change", "title": "Treaty of Pressburg: Austria cedes the Veneto to the Kingdom of Italy", "from": 1805,
+		"places": ["Veneto", "Venezia", "Venice", "Treviso", "Padova", "Padua", "Vicenza", "Belluno", "Feltre"],
+		"detail": "After Austerlitz Austria cedes the Venetian lands to the Napoleonic Kingdom of Italy.",
+		"sources": ["S9", "S10"]
+	},
+	{
+		"id": "E7", "kind": "territorial_change", "title": "Annexation of the Veneto to the Kingdom of Italy", "from": 1806, "when": "announced on 30 March 1806, ratified on 1 May 1806",
+		"places": ["Veneto", "Venezia", "Venice", "Treviso", "Padova", "Padua", "Vicenza", "Belluno", "Feltre"],
+		"detail": "The former Venetian Republic is organised in departments (six on the mainland); the Napoleonic civil registers begin in 1806.",
+		"sources": ["S10", "S13"]
+	},
+	{
+		"id": "E8", "kind": "political_change", "title": "Kingdom of Lombardy-Venetia", "from": 1815,
+		"places": ["Veneto", "Venezia", "Venice", "Treviso", "Padova", "Padua", "Vicenza", "Belluno", "Feltre"],
+		"detail": "The Congress of Vienna returns the Veneto to Austria as part of the Kingdom of Lombardy-Venetia.",
+		"sources": ["S5"]
+	},
+	{
+		"id": "E9", "kind": "war", "title": "Republic of San Marco and the siege of Venice", "from": 1848, "to": 1849, "when": "March 1848 - August 1849",
+		"places": ["Venezia", "Venice"],
+		"detail": "Daniele Manin leads a republic in Venice, besieged by Austria until the surrender of August 1849, forced by bombardment and cholera.",
+		"sources": ["S18"]
+	},
+	{
+		"id": "E10", "kind": "territorial_change", "title": "The Veneto is handed to Italy; plebiscite", "from": 1866, "when": "handed over on 19 October 1866; plebiscite on 21-22 October 1866",
+		"places": ["Veneto", "Venezia", "Venice", "Treviso", "Padova", "Padua", "Vicenza", "Belluno", "Feltre"],
+		"detail": "Austria loses the Veneto after the Austro-Prussian war; it is handed to Italy and the plebiscite approves the annexation.",
+		"sources": ["S5", "S6", "S7"]
+	},
+	{
+		"id": "E11", "kind": "legal_reform", "title": "Civil registers pass from the parishes to the municipalities", "from": 1871, "when": "1 September 1871",
+		"places": ["Veneto", "Venezia", "Venice", "Treviso", "Padova", "Padua", "Vicenza", "Belluno", "Feltre"],
+		"detail": "Until this date the parishes kept the civil registers of the Veneto; from it the municipalities do.",
+		"sources": ["S11"]
+	},
+	{
+		"id": "E12", "kind": "migration", "title": "The great Veneto emigration to Brazil begins", "from": 1875, "when": "1875 is the date usually given for the start, to the Rio Grande do Sul; the emigration was officially recognised in 1876",
+		"places": ["Veneto", "Venezia", "Venice", "Treviso", "Padova", "Padua", "Vicenza", "Belluno", "Feltre"],
+		"detail": "Peasants of the Veneto leave in large numbers, at first by clandestine routes (often through Marseille), mainly for the Rio Grande do Sul.",
+		"sources": ["S19", "S23"]
+	}
+]

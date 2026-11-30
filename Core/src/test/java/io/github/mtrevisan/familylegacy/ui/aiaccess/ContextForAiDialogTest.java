@@ -49,6 +49,7 @@ import java.awt.GraphicsEnvironment;
 import java.awt.event.ActionEvent;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 
 
 /** "Copy Context for AI": it exists only with a provider of context, asks what the user chose, and closes with ESC. */
@@ -82,6 +83,11 @@ class ContextForAiDialogTest{
 		public ContextResult build(final ContextRequest request){
 			requests.add(request);
 			return new ContextResult("# Context of " + request.kind(), "{\"kind\":\"" + request.kind() + "\"}", 42, List.of(), null);
+		}
+
+		@Override
+		public boolean hasHistoricalData(){
+			return true;
 		}
 
 		@Override
@@ -201,6 +207,18 @@ class ContextForAiDialogTest{
 		Assertions.assertFalse(dialog.previewText().contains(I18N.t("assistant.ai_context.header")));
 		//a research prompt does not fit a person
 		Assertions.assertThrows(IllegalArgumentException.class, () -> dialog.chooseTask("research_planning"));
+		dialog.dispose();
+	}
+
+	@Test
+	void theSiblingsAreAskedForOnlyInAFamilyAndTheArchivesOnlyInTheResearchOfAnIndividual(){
+		Assumptions.assumeFalse(GraphicsEnvironment.isHeadless(), "The dialogs need a display");
+		final RecordingProvider provider = new RecordingProvider();
+		final ContextForAiDialog dialog = new ContextForAiDialog(null, model(), "I1", provider);
+
+		//the context of a person has neither option, whatever the boxes say
+		dialog.ask(true, true);
+		Assertions.assertEquals(Set.of(), provider.last().options());
 		dialog.dispose();
 	}
 

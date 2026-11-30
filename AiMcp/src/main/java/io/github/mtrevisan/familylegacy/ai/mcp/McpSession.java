@@ -30,6 +30,7 @@ import io.github.mtrevisan.familylegacy.ai.privacy.Exposure;
 import io.github.mtrevisan.familylegacy.events.EventHelper;
 import io.github.mtrevisan.familylegacy.events.EventSummary;
 import io.github.mtrevisan.familylegacy.externalcontext.ContextFinding;
+import io.github.mtrevisan.familylegacy.externalcontext.HistoricalKnowledge;
 import io.github.mtrevisan.familylegacy.externalcontext.ProposalSink;
 import io.github.mtrevisan.familylegacy.individual.IndividualIndex;
 import io.github.mtrevisan.familylegacy.io.model.FLEFModel;
@@ -66,23 +67,30 @@ final class McpSession{
 	private final IndividualIndex index;
 	private final Supplier<List<ContextFinding>> findingsSupplier;
 	private final ProposalSink proposals;
+	private final HistoricalKnowledge history;
 	private FLEFModel searchable;
 	private List<ContextFinding> findings;
 
 
 	McpSession(final FLEFModel model, final boolean allowFreeText, final Supplier<List<ContextFinding>> findings,
-			final ProposalSink proposals){
+			final ProposalSink proposals, final HistoricalKnowledge history){
 		this.model = model;
 		this.allowFreeText = allowFreeText;
 		gate = new AiPrivacyGate(model, AiScope.EXTERNAL, allowFreeText, LocalDate.now());
 		index = new IndividualIndex(model);
 		findingsSupplier = findings;
 		this.proposals = proposals;
+		this.history = history;
 	}
 
 
 	FLEFModel model(){
 		return model;
+	}
+
+	/** @return	The historical data that is installed, {@code null} if none. */
+	HistoricalKnowledge history(){
+		return history;
 	}
 
 	/** @return	Where the proposals go, {@code null} if the application has no inbox. */

@@ -84,13 +84,22 @@ final class PromptBuilder{
 
 		final StringBuilder text = new StringBuilder(definition.header(focus)).append("\n\n---\n\n## Context\n\n").append(context.markdown());
 		final List<String> omitted = new ArrayList<>(context.omitted());
-		if(hasIndividual && (definition.withConflicts() || definition.withHistory())){
-			final Facts facts = new Facts(contextRequest);
+		if(hasIndividual){
+			final Facts facts = new Facts(contextRequest, provider.history());
 			if(facts.gate.exposure(request.recordId()) == Exposure.VISIBLE){
 				if(definition.withConflicts())
 					text.append("\n## Conflicts about this person\n\n").append(asList(conflicts(facts, request.recordId())));
-				if(definition.withHistory())
+				if(definition.withHistory()){
 					text.append("\n## Historic events of the file\n\n").append(asList(history(facts, request.recordId())));
+					final List<String> dataset = HistoryLines.events(facts, request.recordId());
+					text.append("\n## Historic events of the dataset\n\n").append(asList(!dataset.isEmpty()
+						? dataset: List.of("No historical dataset is installed: only the historic events of the file can be used")));
+				}
+				if(info.id().equals("missing_records")){
+					final List<String> where = HistoryLines.whereToLook(facts, request.recordId());
+					text.append("\n## Where to look\n\n").append(asList(!where.isEmpty()
+						? where: List.of("No historical dataset is installed: say only the kind of archive, and do not name one")));
+				}
 			}
 		}
 

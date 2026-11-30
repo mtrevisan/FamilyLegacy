@@ -27,6 +27,8 @@ package io.github.mtrevisan.familylegacy.ai.context;
 import io.github.mtrevisan.familylegacy.externalcontext.ContextProvider;
 import io.github.mtrevisan.familylegacy.externalcontext.ContextRequest;
 import io.github.mtrevisan.familylegacy.externalcontext.ContextResult;
+import io.github.mtrevisan.familylegacy.externalcontext.HistoricalKnowledge;
+import io.github.mtrevisan.familylegacy.externalcontext.HistoricalKnowledges;
 import io.github.mtrevisan.familylegacy.externalcontext.PromptInfo;
 
 import java.util.List;
@@ -42,6 +44,30 @@ public final class AiContextProvider implements ContextProvider{
 	public static final String ID = "ai-context";
 
 
+	private final HistoricalKnowledge history;
+
+
+	/** Uses the historical dataset that is installed, if any. */
+	public AiContextProvider(){
+		this(HistoricalKnowledges.first().orElse(null));
+	}
+
+	/** @param history	The historical dataset to use, {@code null} for none (the contexts then have no historical lines). */
+	public AiContextProvider(final HistoricalKnowledge history){
+		this.history = history;
+	}
+
+
+	/** @return	The dataset the provider uses, {@code null} if none. */
+	HistoricalKnowledge history(){
+		return history;
+	}
+
+	@Override
+	public boolean hasHistoricalData(){
+		return (history != null);
+	}
+
 	@Override
 	public String id(){
 		return ID;
@@ -49,7 +75,7 @@ public final class AiContextProvider implements ContextProvider{
 
 	@Override
 	public ContextResult build(final ContextRequest request){
-		final Facts facts = new Facts(request);
+		final Facts facts = new Facts(request, history);
 		final String[] problem = new String[1];
 		final ContextDocument document = switch(request.kind()){
 			case PERSON -> PersonContext.build(facts, request.recordId(), problem);

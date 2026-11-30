@@ -27,6 +27,8 @@ package io.github.mtrevisan.familylegacy.ai.mcp;
 import io.github.mtrevisan.familylegacy.externalcontext.ExternalAccessCall;
 import io.github.mtrevisan.familylegacy.externalcontext.ExternalAccessConfig;
 import io.github.mtrevisan.familylegacy.externalcontext.ExternalAccessServer;
+import io.github.mtrevisan.familylegacy.externalcontext.HistoricalKnowledge;
+import io.github.mtrevisan.familylegacy.externalcontext.HistoricalKnowledges;
 import io.github.mtrevisan.familylegacy.io.model.FLEFModel;
 
 import java.io.IOException;
@@ -58,6 +60,8 @@ public final class McpAccessServer implements ExternalAccessServer{
 	public static final String ENVIRONMENT_TOKEN = "FLEF_MCP_TOKEN";
 
 	private static final String BEARER = "Bearer ";
+	/** What the tests use instead of the dataset that is installed. */
+	static volatile HistoricalKnowledge historyForTests;
 
 
 	@Override
@@ -130,13 +134,18 @@ public final class McpAccessServer implements ExternalAccessServer{
 
 
 		/** The copy of the file the tools read: kept while the application hands out the same one. */
+		private HistoricalKnowledge history(){
+			final HistoricalKnowledge forTests = historyForTests;
+			return (forTests != null? forTests: HistoricalKnowledges.first().orElse(null));
+		}
+
 		private synchronized McpSession session(){
 			final FLEFModel model = config.model().get();
 			if(model == null)
 				throw new McpError("no_project", "No project is open", "Open a file in the application");
 
 			if(session == null || session.model() != model)
-				session = new McpSession(model, config.allowFreeText(), config.findings(), config.proposals());
+				session = new McpSession(model, config.allowFreeText(), config.findings(), config.proposals(), history());
 			return session;
 		}
 

@@ -1,0 +1,38 @@
+[
+	{
+		"id": "A1", "kind": "archive", "title": "Archivio di Stato di Treviso: Napoleonic civil registers", "from": 1806, "to": 1815,
+		"places": ["Treviso", "Marca Trevigiana"],
+		"detail": "civil_registration: the registers of births, marriages and deaths of the department of Tagliamento (copies of the municipal registers); digitised on the Antenati portal and indexed on FamilySearch.",
+		"sources": ["S12", "S13", "S15"]
+	},
+	{
+		"id": "A2", "kind": "archive", "title": "Archivio di Stato di Treviso: anagrafe, census and passports", "from": 1806, "to": 1888, "when": "1806-1888, some documents to 1912",
+		"places": ["Treviso", "Marca Trevigiana"],
+		"detail": "census, population: the population registers (anagrafe), the censuses and the passports of the period.",
+		"sources": ["S20"]
+	},
+	{
+		"id": "A3", "kind": "archive", "title": "Archivio di Stato di Venezia: Napoleonic civil registers", "from": 1806, "to": 1817,
+		"places": ["Venezia", "Venice"],
+		"detail": "civil_registration: the registers of births, marriages and deaths of Venice; digitised on the Antenati portal and indexed on FamilySearch.",
+		"sources": ["S14", "S15"]
+	},
+	{
+		"id": "A4", "kind": "archive", "title": "Parish archives", "from": 1816, "to": 1871,
+		"places": ["Veneto", "Venezia", "Venice", "Treviso", "Padova", "Padua", "Vicenza", "Belluno", "Feltre"],
+		"detail": "church_register, civil_registration: under Austrian rule the parish registers of baptisms, marriages and burials had the value of civil registers, so they are the main source for this period; they stay in the parish, and a duplicate may be in the State Archives.",
+		"sources": ["S11", "S15", "S22"]
+	},
+	{
+		"id": "A5", "kind": "archive", "title": "Tribunale of Treviso: copy of the civil registers", "from": 1871, "to": 1941,
+		"places": ["Treviso", "Marca Trevigiana"],
+		"detail": "civil_registration: the copy of the civil registers kept by the Tribunale (1871-1941), as the FamilySearch collection describes it; indexed there.",
+		"sources": ["S21"]
+	},
+	{
+		"id": "A6", "kind": "archive", "title": "The Antenati portal of the Italian State Archives", "from": 1806,
+		"places": ["Veneto", "Venezia", "Venice", "Treviso", "Padova", "Padua", "Vicenza", "Belluno", "Feltre"],
+		"detail": "civil_registration: the digitised civil registers held by the State Archives, searchable by archive, municipality and year; what is not there yet is in the parish or in the municipality.",
+		"sources": ["S15"]
+	}
+]

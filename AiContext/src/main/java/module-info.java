@@ -29,8 +29,11 @@ open module io.github.mtrevisan.ai.context {
 	requires org.slf4j;
 
 	exports io.github.mtrevisan.familylegacy.ai.context;
+	exports io.github.mtrevisan.familylegacy.ai.history;
 	exports io.github.mtrevisan.familylegacy.ai.privacy;
 
 	provides io.github.mtrevisan.familylegacy.externalcontext.ContextProvider
 		with io.github.mtrevisan.familylegacy.ai.context.AiContextProvider;
+	provides io.github.mtrevisan.familylegacy.externalcontext.HistoricalKnowledge
+		with io.github.mtrevisan.familylegacy.ai.history.PackedHistory;
 }

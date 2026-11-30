@@ -86,13 +86,15 @@ final class PersonContext{
 		document.add("Identity", 0, identity(facts, individual));
 		document.add("Family", 1, family(facts, individualId));
 		document.add("Timeline", 2, timeline(facts, individualId));
-		document.add("Attributes", 3, attributes(facts, individualId));
-		document.add("Sources", 4, sources(facts, individual));
-		document.add("Evidence", 5, evidence(facts, individualId));
-		document.add("Assistant findings", 6, facts.findingLines(facts.idsAbout(individualId)));
-		document.add("Research", 7, research(facts, individualId));
-		document.add("Notes and stories", 8, notes(facts, individual));
-		document.add("Media", 9, media(facts, individual));
+		//the setting is collected while the events are written
+		document.add("Historical setting", 3, HistoryLines.setting(facts));
+		document.add("Attributes", 4, attributes(facts, individualId));
+		document.add("Sources", 5, sources(facts, individual));
+		document.add("Evidence", 6, evidence(facts, individualId));
+		document.add("Assistant findings", 7, facts.findingLines(facts.idsAbout(individualId)));
+		document.add("Research", 8, research(facts, individualId));
+		document.add("Notes and stories", 9, notes(facts, individual));
+		document.add("Media", 10, media(facts, individual));
 		if(facts.withheldTexts > 0)
 			document.omit(facts.withheldTexts + " free texts (notes, descriptions, transcriptions) were not given: the user did not allow them");
 		if(facts.hiddenRecords > 0)

@@ -1,0 +1,10 @@
+{
+	"id": "veneto",
+	"name": "Veneto",
+	"years": [1450, 1900],
+	"version": "1.0.0",
+	"date": "2026-11-30",
+	"description": "Veneto 1450–1900, version 1.0.0",
+	"scope": "The cities of Treviso, Venezia, Padova, Vicenza, Belluno and Feltre and the Veneto as a whole. Verona, Rovigo and Friuli are not covered yet.",
+	"rule": "Every entry has a source, a validity period and an area. What the sources give differently is said in the detail of the entry."
+}

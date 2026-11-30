@@ -1,0 +1,116 @@
+[
+	{
+		"id": "J1", "kind": "state", "title": "Republic of Venice", "from": 1339, "to": 1797,
+		"places": ["Treviso", "Marca Trevigiana"],
+		"detail": "Treviso and its territory under Venetian rule (the Terraferma), from the submission of the March of Treviso in 1339 to the fall of the Republic in 1797 (1797 is a year of transition).",
+		"sources": ["S1", "S2", "S3", "S8"]
+	},
+	{
+		"id": "J2", "kind": "state", "title": "Republic of Venice", "from": 1404, "to": 1797, "when": "Vicenza surrendered to Venice on 25 April 1404",
+		"places": ["Vicenza"],
+		"detail": "Vicenza under Venetian rule from its surrender in 1404 (the War of Padua) to the fall of the Republic in 1797.",
+		"sources": ["S4", "S8"]
+	},
+	{
+		"id": "J3", "kind": "state", "title": "Republic of Venice", "from": 1404, "to": 1797, "when": "Belluno 18 May 1404, Feltre 15 June 1404",
+		"places": ["Belluno", "Feltre"],
+		"detail": "Belluno and Feltre under Venetian rule from 1404 (the War of Padua) to the fall of the Republic in 1797.",
+		"sources": ["S4", "S8"]
+	},
+	{
+		"id": "J4", "kind": "state", "title": "Republic of Venice", "from": 1405, "to": 1797, "when": "Padua fell to the Venetians on 17 November 1405",
+		"places": ["Padova", "Padua"],
+		"detail": "Padua under Venetian rule from its fall in 1405 (the end of the War of Padua) to the fall of the Republic in 1797.",
+		"sources": ["S4", "S8"]
+	},
+	{
+		"id": "J5", "kind": "state", "title": "Republic of Venice", "from": 1450, "to": 1797,
+		"places": ["Venezia", "Venice"],
+		"detail": "The city of Venice, capital of the Republic, until the fall of the Republic in 1797.",
+		"sources": ["S8"]
+	},
+	{
+		"id": "J6", "kind": "state", "title": "Austrian Empire (first Austrian rule)", "from": 1797, "to": 1805,
+		"places": ["Veneto", "Venezia", "Venice", "Treviso", "Padova", "Padua", "Vicenza", "Belluno", "Feltre"],
+		"detail": "After the fall of the Republic and the treaty of Campo Formio (1797) the Veneto passed to Austria; in 1805 the treaty of Pressburg gave it to the Napoleonic Kingdom of Italy (the year of the treaty is a year of transition).",
+		"sources": ["S8", "S9"]
+	},
+	{
+		"id": "J7", "kind": "state", "title": "Kingdom of Italy (Napoleonic)", "from": 1806, "to": 1814, "when": "annexation announced on 30 March 1806, ratified on 1 May 1806",
+		"places": ["Veneto", "Venezia", "Venice", "Treviso", "Padova", "Padua", "Vicenza", "Belluno", "Feltre"],
+		"detail": "The Veneto belonged to the Napoleonic Kingdom of Italy (it had been ceded by Austria at Pressburg in 1805). The sources give the end as 1814 or 1815 (the return of Austria); the civil registers of the period run to 1815.",
+		"sources": ["S9", "S10"]
+	},
+	{
+		"id": "J8", "kind": "administration", "title": "Department of Tagliamento (capital Treviso)", "from": 1806, "to": 1814,
+		"places": ["Treviso"],
+		"detail": "Treviso and its territory formed the department of Tagliamento of the Kingdom of Italy.",
+		"sources": ["S10", "S13"]
+	},
+	{
+		"id": "J9", "kind": "administration", "title": "Department of Adriatico (capital Venice)", "from": 1806, "to": 1814,
+		"places": ["Venezia", "Venice"],
+		"detail": "Venice formed the department of Adriatico of the Kingdom of Italy.",
+		"sources": ["S10"]
+	},
+	{
+		"id": "J10", "kind": "administration", "title": "Department of Brenta (capital Padua)", "from": 1806, "to": 1814,
+		"places": ["Padova", "Padua"],
+		"detail": "Padua formed the department of Brenta of the Kingdom of Italy.",
+		"sources": ["S10"]
+	},
+	{
+		"id": "J11", "kind": "administration", "title": "Department of Bacchiglione (capital Vicenza)", "from": 1806, "to": 1814,
+		"places": ["Vicenza"],
+		"detail": "Vicenza formed the department of Bacchiglione of the Kingdom of Italy.",
+		"sources": ["S10"]
+	},
+	{
+		"id": "J12", "kind": "administration", "title": "Department of Piave (capital Belluno)", "from": 1806, "to": 1814,
+		"places": ["Belluno", "Feltre"],
+		"detail": "Belluno and its territory formed the department of Piave of the Kingdom of Italy.",
+		"sources": ["S10"]
+	},
+	{
+		"id": "J13", "kind": "state", "title": "Kingdom of Lombardy-Venetia (Austrian Empire)", "from": 1815, "to": 1866,
+		"places": ["Veneto", "Venezia", "Venice", "Treviso", "Padova", "Padua", "Vicenza", "Belluno", "Feltre"],
+		"detail": "The Congress of Vienna returned the Veneto to Austria, as part of the Kingdom of Lombardy-Venetia, until it was handed to Italy in October 1866 (1866 is a year of transition).",
+		"sources": ["S5"]
+	},
+	{
+		"id": "J14", "kind": "state", "title": "Republic of San Marco", "from": 1848, "to": 1849, "when": "Manin president from 17 March 1848 to 22 August 1849; Austria reconquered Venice on 28 August 1849",
+		"places": ["Venezia", "Venice"],
+		"detail": "A revolutionary republic in Venice, with Daniele Manin as its president, besieged by Austria and ended in August 1849 (the siege, bombardment and cholera forced the surrender). The rest of the Veneto stayed under Lombardy-Venetia.",
+		"sources": ["S18"]
+	},
+	{
+		"id": "J15", "kind": "state", "title": "Kingdom of Italy", "from": 1866,
+		"places": ["Veneto", "Venezia", "Venice", "Treviso", "Padova", "Padua", "Vicenza", "Belluno", "Feltre"],
+		"detail": "The Veneto was handed to Italy on 19 October 1866 (the peace after the Third War of Independence) and annexed by the plebiscite of 21-22 October 1866.",
+		"sources": ["S5", "S6", "S7"]
+	},
+	{
+		"id": "J16", "kind": "civil_registration", "title": "Napoleonic civil registers (stato civile napoleonico)", "from": 1806, "to": 1815,
+		"places": ["Veneto", "Venezia", "Venice", "Treviso", "Padova", "Padua", "Vicenza", "Belluno", "Feltre"],
+		"detail": "Births, marriages and deaths were registered by the municipalities, with a copy in the State Archives (Treviso 1806-1815, Venice 1806-1817). The registers of the department of Tagliamento are in the State Archives of Treviso.",
+		"sources": ["S13", "S14", "S15"]
+	},
+	{
+		"id": "J17", "kind": "civil_registration", "title": "Parish registers with the value of civil registers (Austrian rule)", "from": 1816, "to": 1871, "when": "the sources give the start as 1815 or 1816; the end as 1 September 1871",
+		"places": ["Veneto", "Venezia", "Venice", "Treviso", "Padova", "Padua", "Vicenza", "Belluno", "Feltre"],
+		"detail": "Under Austrian law the parish priests acted as civil registrars: the registers of baptisms, marriages and burials are in the parishes, with duplicates often in the State Archives; they kept this value until 1 September 1871, after the annexation to Italy.",
+		"sources": ["S11", "S15", "S22"]
+	},
+	{
+		"id": "J18", "kind": "civil_registration", "title": "Italian civil registers (stato civile italiano)", "from": 1871, "when": "from 1 September 1871",
+		"places": ["Veneto", "Venezia", "Venice", "Treviso", "Padova", "Padua", "Vicenza", "Belluno", "Feltre"],
+		"detail": "From 1 September 1871 the municipalities kept the civil registers of the Veneto, with a copy in the Tribunale (the FamilySearch collection of Treviso covers 1871-1941).",
+		"sources": ["S11", "S21"]
+	},
+	{
+		"id": "J19", "kind": "diocese", "title": "Patriarchate of Venice", "from": 1451, "when": "created on 8 October 1451",
+		"places": ["Venezia", "Venice"],
+		"detail": "Pope Nicholas V suppressed the Patriarchate of Grado and the Diocese of Castello and united them in the new Patriarchate of Venice, that the city has had since.",
+		"sources": ["S16"]
+	}
+]

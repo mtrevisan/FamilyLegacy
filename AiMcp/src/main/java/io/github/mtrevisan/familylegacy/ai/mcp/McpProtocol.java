@@ -29,6 +29,7 @@ import io.github.mtrevisan.familylegacy.externalcontext.ContextKind;
 import io.github.mtrevisan.familylegacy.externalcontext.ContextRequest;
 import io.github.mtrevisan.familylegacy.externalcontext.ContextResult;
 import io.github.mtrevisan.familylegacy.externalcontext.ExternalAccessCall;
+import io.github.mtrevisan.familylegacy.externalcontext.HistoricalKnowledges;
 import io.github.mtrevisan.familylegacy.externalcontext.PromptInfo;
 import io.github.mtrevisan.familylegacy.io.model.record.RecordAddress;
 import io.github.mtrevisan.familylegacy.util.MiniJson;
@@ -212,7 +213,7 @@ final class McpProtocol{
 	/** The genealogy prompts: a task, the rules of how to answer, and the context the task needs. */
 	private Object promptList(){
 		final List<Object> list = new ArrayList<>();
-		for(final PromptInfo info : new AiContextProvider().prompts())
+		for(final PromptInfo info : new AiContextProvider(HistoricalKnowledges.first().orElse(null)).prompts())
 			list.add(properties("name", info.id(), "title", info.title(), "description", info.description(), "arguments", List.of(
 				properties("name", "id", "description", (info.needsIndividual()
 					? "The address of the individual (flef:I12)": "The address of the individual; leave out for the whole file"),
@@ -242,14 +243,14 @@ final class McpProtocol{
 					throw new McpError("invalid_argument", "'max_tokens' must be a whole number", "For example 6000");
 				}
 
-			final ContextResult result = new AiContextProvider().prompt(new ContextRequest(session.model(),
+			final ContextResult result = new AiContextProvider(session.history()).prompt(new ContextRequest(session.model(),
 				(id != null? ContextKind.PERSON: ContextKind.RESEARCH), id, true, session.allowFreeText(), tokens, session.findings(),
 				LocalDate.now()), name, focus);
 			if(!result.isAvailable())
 				throw new McpError("not_available", result.problem(), "Check the name of the prompt and the address of the individual");
 
 			log("prompts/get " + name, arguments, null, start);
-			final String description = new AiContextProvider().prompts().stream()
+			final String description = new AiContextProvider(HistoricalKnowledges.first().orElse(null)).prompts().stream()
 				.filter(info -> info.id().equals(name))
 				.map(PromptInfo::description)
 				.findFirst()

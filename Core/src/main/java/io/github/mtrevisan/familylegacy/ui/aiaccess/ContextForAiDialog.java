@@ -26,6 +26,7 @@ package io.github.mtrevisan.familylegacy.ui.aiaccess;
 
 import io.github.mtrevisan.familylegacy.externalcontext.ContextFinding;
 import io.github.mtrevisan.familylegacy.externalcontext.ContextKind;
+import io.github.mtrevisan.familylegacy.externalcontext.ContextOption;
 import io.github.mtrevisan.familylegacy.externalcontext.ContextProvider;
 import io.github.mtrevisan.familylegacy.externalcontext.ContextProviders;
 import io.github.mtrevisan.familylegacy.externalcontext.ContextRequest;
@@ -65,7 +66,9 @@ import java.awt.Window;
 import java.awt.datatransfer.StringSelection;
 import java.awt.event.ActionListener;
 import java.time.LocalDate;
+import java.util.EnumSet;
 import java.util.List;
+import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.StringJoiner;
 
@@ -126,6 +129,8 @@ public final class ContextForAiDialog extends JDialog{
 		I18N.t("assistant.ai_context.destination.local")});
 	private final JCheckBox freeTextBox = new JCheckBox(I18N.t("assistant.ai_context.free_text"));
 	private final JCheckBox instructionsBox = new JCheckBox(I18N.t("assistant.ai_context.instructions"), true);
+	private final JCheckBox siblingsBox = new JCheckBox(I18N.t("assistant.ai_context.siblings"));
+	private final JCheckBox archivesBox = new JCheckBox(I18N.t("assistant.ai_context.archives"));
 	private final JComboBox<Integer> budgetBox = new JComboBox<>(BUDGETS);
 	/** The task for the AI: nothing (just the context), or one of the genealogy prompts that fit what the context is about. */
 	private final JComboBox<Object> taskBox = new JComboBox<>();
@@ -185,6 +190,7 @@ public final class ContextForAiDialog extends JDialog{
 		});
 		kindBox.addActionListener(e -> {
 			fillTasks();
+			updateOptions();
 			refresh();
 		});
 		destinationBox.addActionListener(e -> {
@@ -194,8 +200,12 @@ public final class ContextForAiDialog extends JDialog{
 		freeTextBox.addActionListener(e -> refresh());
 		budgetBox.addActionListener(e -> refresh());
 		instructionsBox.addActionListener(e -> refresh());
+		siblingsBox.addActionListener(e -> refresh());
+		archivesBox.addActionListener(e -> refresh());
+		archivesBox.setToolTipText(I18N.t("assistant.ai_context.archives.tooltip"));
 
 		fillTasks();
+		updateOptions();
 		setDefaultCloseOperation(DISPOSE_ON_CLOSE);
 		setPreferredSize(new Dimension(900, 660));
 		GUIHelper.installEscapeToClose(this);
@@ -244,6 +254,12 @@ public final class ContextForAiDialog extends JDialog{
 		options.add(focusField, c);
 		c.gridx = 0;
 		c.gridy = 3;
+		c.gridwidth = 2;
+		options.add(siblingsBox, c);
+		c.gridx = 2;
+		options.add(archivesBox, c);
+		c.gridx = 0;
+		c.gridy = 4;
 		c.gridwidth = 4;
 		options.add(instructionsBox, c);
 		north.add(options, BorderLayout.CENTER);
@@ -294,7 +310,32 @@ public final class ContextForAiDialog extends JDialog{
 	ContextRequest request(){
 		final Choice choice = (Choice)kindBox.getSelectedItem();
 		return new ContextRequest(model, choice.kind, (choice == Choice.RESEARCH_FILE? null: individualId),
-			isExternal(), freeTextBox.isSelected() && isExternal(), (Integer)budgetBox.getSelectedItem(), findings, LocalDate.now());
+			isExternal(), freeTextBox.isSelected() && isExternal(), (Integer)budgetBox.getSelectedItem(), findings, LocalDate.now(), options(choice));
+	}
+
+	/** @return	What the user asked to include besides the usual: the siblings of a family, where to look in the research of an individual. */
+	private Set<ContextOption> options(final Choice choice){
+		final Set<ContextOption> options = EnumSet.noneOf(ContextOption.class);
+		if(choice == Choice.FAMILY && siblingsBox.isSelected())
+			options.add(ContextOption.SIBLINGS);
+		if(choice == Choice.RESEARCH_PERSON && archivesBox.isSelected() && provider.hasHistoricalData())
+			options.add(ContextOption.ARCHIVES);
+		return options;
+	}
+
+	/** Enables the options that fit what the context is about. */
+	private void updateOptions(){
+		final Choice choice = (Choice)kindBox.getSelectedItem();
+		siblingsBox.setEnabled(choice == Choice.FAMILY);
+		//where to look comes from the historical data: without a data pack installed the box says why it is not there
+		archivesBox.setEnabled(choice == Choice.RESEARCH_PERSON && provider.hasHistoricalData());
+	}
+
+	/** Ticks the options of a request (for the tests). */
+	void ask(final boolean siblings, final boolean archives){
+		siblingsBox.setSelected(siblings);
+		archivesBox.setSelected(archives);
+		refresh();
 	}
 
 	/** @return	The text the preview shows (what Copy copies, without the instructions if they are not asked for). */

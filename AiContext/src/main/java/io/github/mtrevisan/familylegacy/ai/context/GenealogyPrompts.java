@@ -50,6 +50,8 @@ public final class GenealogyPrompts{
 		names or sources.
 		- Name every record you rely on by its address, as written in the data (for example flef:E5). A statement with no address is not \
 		grounded: leave it out, or say that it is a guess.
+		- Entries of the historical data (the states, the events, the archives) have addresses too (for example hist:pack.J7): cite them the same \
+		way, and say what you know of history only from them.
 		- Mark each statement: FACT (it is in a record: give the address), INFERENCE (you derived it: give the addresses it comes from and the \
 		step) or HYPOTHESIS (a possibility that the data does not settle). Never present a hypothesis as a fact.
 		- The verdicts, the confidence and the findings in the data were computed by the application: explain them, do not change them. Where \
@@ -68,8 +70,9 @@ public final class GenealogyPrompts{
 			"Suggest the records that may exist for this person and have not been found yet.", """
 			Look at the life events, the places and the period in the data, and at the sources already held (they are listed: do not suggest what is \
 			already there). For each event that has no source, say what kind of record would normally document it in that place and period (a church \
-			register, a civil registration, a census, a notarial deed, a military record, a probate...), the kind of archive where such records \
-			are usually kept (a type of archive: do not invent the name of an archive or a call number), and the years to search (the window the \
+			register, a civil registration, a census, a notarial deed, a military record, a probate...), where such records are kept: use the \
+			archives listed in the section Where to look (cite them by their address, hist:pack.A1) and, beyond them, say only the kind of archive (do not \
+			invent the name of an archive or a call number), and the years to search (the window the \
 			data supports, with the addresses it comes from).""", """
 			A list ordered by how likely each item is to help. For each item: the kind of record; the event or person it would document (its \
 			address); where to look (the kind of archive); the years and the place to search; why you expect it to exist (grounded in the data); and \
@@ -113,12 +116,13 @@ public final class GenealogyPrompts{
 		new Definition(new PromptInfo("historical_interpretation", "Historical interpretation",
 			"Say what was happening where this person lived, while they lived, from the historic events of the file", ContextKind.PERSON, true, 6000),
 			"Say what was happening where this person lived, while they lived.", """
-			Use ONLY the historic events listed in the section Historic events of the file, and the notes of the person. The file has no other \
-			historical data: do not use general knowledge of history, and do not complete the picture from memory. If no historic event covers their \
-			time and their places, say so, and say what would be needed.""", """
+			Use ONLY the historic events listed in the sections Historic events of the file and Historic events of the dataset, the states and \
+			administrations of the section Historical setting, and the notes of the person. Cite each by its address (flef: for the file, hist: for \
+			the dataset). The file and the dataset are the only historical data: do not use general knowledge of history, and do not complete the picture from memory. \
+			If nothing that is listed covers their time and their places, say so, and say what would be needed.""", """
 			For each period of the life (by the dates of the events): what the file records about the time and the place, with the addresses of the \
 			historic events; how it could bear on this person, each such link marked as a HYPOTHESIS; and what the file does not cover. Quote the \
-			address of every historic event you mention.""", false, true));
+			address (flef: or hist:) of every historic event you mention.""", false, true));
 
 
 	/** A prompt: what it is, its task, how the answer must look, and which extra data it needs. */

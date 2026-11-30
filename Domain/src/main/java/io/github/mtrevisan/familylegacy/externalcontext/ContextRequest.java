@@ -28,6 +28,7 @@ import io.github.mtrevisan.familylegacy.io.model.FLEFModel;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Set;
 
 
 /**
@@ -43,13 +44,20 @@ import java.util.List;
  * 	and the context says what.
  * @param findings	The findings of the Research Assistant to include (the ones about the records of the context are the ones used).
  * @param today	The date the context is made on (the privacy depends on it).
+ * @param options	What is included on request (the siblings, where to look): none by default.
  */
 public record ContextRequest(FLEFModel model, ContextKind kind, String recordId, boolean external, boolean allowFreeText, int tokenBudget,
-		List<ContextFinding> findings, LocalDate today){
+		List<ContextFinding> findings, LocalDate today, Set<ContextOption> options){
 
 	/** A budget that a person and the people around them fit in. */
 	public static final int DEFAULT_TOKEN_BUDGET = 6000;
 
+
+	/** A request with no option: what every context has. */
+	public ContextRequest(final FLEFModel model, final ContextKind kind, final String recordId, final boolean external,
+			final boolean allowFreeText, final int tokenBudget, final List<ContextFinding> findings, final LocalDate today){
+		this(model, kind, recordId, external, allowFreeText, tokenBudget, findings, today, Set.of());
+	}
 
 	public ContextRequest{
 		if(model == null || kind == null)
@@ -59,6 +67,7 @@ public record ContextRequest(FLEFModel model, ContextKind kind, String recordId,
 
 		tokenBudget = (tokenBudget > 0? tokenBudget: DEFAULT_TOKEN_BUDGET);
 		findings = List.copyOf(findings);
+		options = (options != null? Set.copyOf(options): Set.of());
 		if(today == null)
 			today = LocalDate.now();
 	}
