@@ -94,7 +94,9 @@ class ToolDialogsEscapeTest{
 		//it needs a provider of context (a plugin): ContextForAiDialogTest does it with a fake one and presses ESC
 		"ContextForAiDialog",
 		//it needs the controller of the access of the AI programs: AiAccessDialogTest does it and presses ESC
-		"AiAccessDialog");
+		"AiAccessDialog",
+		//it needs the inbox of the proposals: ProposalsTest does it and presses ESC
+		"ProposalsDialog");
 
 
 	private static List<Class<?>> discover() throws IOException, ClassNotFoundException{

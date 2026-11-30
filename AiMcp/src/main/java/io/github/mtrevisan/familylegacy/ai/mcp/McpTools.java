@@ -30,6 +30,7 @@ import io.github.mtrevisan.familylegacy.ai.privacy.Exposure;
 import io.github.mtrevisan.familylegacy.externalcontext.ContextFinding;
 import io.github.mtrevisan.familylegacy.externalcontext.ContextKind;
 import io.github.mtrevisan.familylegacy.externalcontext.ContextRequest;
+import io.github.mtrevisan.familylegacy.externalcontext.ProposalSink;
 import io.github.mtrevisan.familylegacy.externalcontext.ContextResult;
 import io.github.mtrevisan.familylegacy.io.model.FLEFModel;
 import io.github.mtrevisan.familylegacy.io.model.readers.EventReader;
@@ -40,6 +41,13 @@ import io.github.mtrevisan.familylegacy.io.model.readers.PlaceReader;
 import io.github.mtrevisan.familylegacy.io.model.readers.SourceReader;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecord;
 import io.github.mtrevisan.familylegacy.io.model.record.RecordAddress;
+import io.github.mtrevisan.familylegacy.proposals.Proposal;
+import io.github.mtrevisan.familylegacy.proposals.ProposalDraft;
+import io.github.mtrevisan.familylegacy.proposals.ProposalException;
+import io.github.mtrevisan.familylegacy.proposals.ProposalKind;
+import io.github.mtrevisan.familylegacy.reports.ConflictDashboard;
+import io.github.mtrevisan.familylegacy.reports.ConflictFinder;
+import io.github.mtrevisan.familylegacy.reports.ReportConflict;
 import io.github.mtrevisan.familylegacy.research.OpenTasks;
 import io.github.mtrevisan.familylegacy.research.ResearchHelper;
 import io.github.mtrevisan.familylegacy.search.query.QueryCondition;
@@ -71,6 +79,8 @@ import java.util.TreeMap;
 final class McpTools{
 
 	/** The most a list returns at once: the client asks for the next page. */
+	/** The key under which the server tells a tool who is asking (the arguments of the client cannot set it). */
+	static final String ORIGIN = "_origin";
 	static final int MAX_LIMIT = 100;
 	static final int DEFAULT_LIMIT = 25;
 	static final int DEFAULT_TOKENS = 6000;
@@ -169,7 +179,43 @@ final class McpTools{
 				"record_id", string("Only about this record (an individual: its assertions too)."),
 				"limit", integer("How many at most (default " + DEFAULT_LIMIT + ", at most " + MAX_LIMIT + ")."),
 				"offset", integer("How many to skip.")
-			)), (session, args) -> findings(session, args, List.of("conclusion.", "chronology."))));
+			)), McpTools::conflicts));
+		tools.add(new Tool("list_proposals", "List the proposals waiting",
+			"The proposals that are waiting for the user to review (so that you do not propose the same twice): kind, title, records, who proposed "
+				+ "it and when.",
+			schema(Map.of()), McpTools::listProposals));
+		tools.add(new Tool("propose_task", "Propose a research task",
+			"Suggests a research task to the user. It goes to an inbox: nothing is created until the user accepts it and confirms the editor "
+				+ "that opens with your text. Say what to do and why; name the records it is about.",
+			schema(properties(
+				"description", string("What is to be done, in a sentence or two."),
+				"rationale", string("Why: what in the file makes this worth doing."),
+				"record_ids", properties("type", "array", "items", properties("type", "string"),
+					"description", "The addresses of the records the task is about (optional)."),
+				"title", string("A short name (optional: the start of the description)."),
+				"priority", string("low, normal or high (optional)."),
+				"due_date", string("YYYY-MM-DD (optional).")
+			), "description", "rationale"), (session, args) -> propose(session, args, ProposalKind.TASK)));
+		tools.add(new Tool("propose_note", "Propose a note",
+			"Suggests a note on one record (a general note, a research note or a story). It goes to an inbox: nothing is written until the user "
+				+ "accepts it and confirms the editor that opens with your text.",
+			schema(properties(
+				"record_id", string("The address of the record the note is written in (an individual, a family, an event, a place or a source)."),
+				"text", string("The text of the note."),
+				"rationale", string("Why this note is worth having."),
+				"title", string("A title (optional)."),
+				"kind", string("general (default), research or story.")
+			), "record_id", "text", "rationale"), (session, args) -> propose(session, args, ProposalKind.NOTE)));
+		tools.add(new Tool("propose_conclusion", "Propose a conclusion",
+			"Suggests the draft of a conclusion about competing records (for example two birth dates). It goes to an inbox: the user decides "
+				+ "the proof status and which record is preferred; nothing is created until they confirm the editor that opens with your draft.",
+			schema(properties(
+				"issue", string("What the conclusion is about (for example birth_date)."),
+				"narrative", string("The reasoning, with the evidence, as the start of the narrative."),
+				"rationale", string("Why a conclusion is needed now."),
+				"record_ids", properties("type", "array", "items", properties("type", "string"),
+					"description", "The addresses of the competing records it would evaluate (at least one).")
+			), "issue", "narrative", "rationale", "record_ids"), (session, args) -> propose(session, args, ProposalKind.CONCLUSION)));
 		return tools;
 	}
 
@@ -584,6 +630,169 @@ final class McpTools{
 			list.add(entry);
 		}
 		return list;
+	}
+
+
+	/* ======================================================================
+	 *                          Conflicts
+	 * ====================================================================== */
+
+	/** The conflicts of the research as the Conflict Dashboard of the application lists them, and the findings about them. */
+	private static Object conflicts(final McpSession session, final Map<String, Object> args){
+		@SuppressWarnings("unchecked")
+		final Map<String, Object> answer = (Map<String, Object>)findings(session, args, List.of("conclusion.", "chronology."));
+		String recordId = null;
+		if(args.get("record_id") instanceof String text && !text.isBlank())
+			recordId = RecordAddress.parse(text).map(RecordAddress::id).orElse(null);
+		answer.put("dashboard", dashboard(session, recordId));
+		return answer;
+	}
+
+	private static Map<String, Object> dashboard(final McpSession session, final String recordId){
+		final ConflictFinder finder = ConflictFinder.provided();
+		final Map<String, Object> result = new LinkedHashMap<>();
+		if(finder == null){
+			result.put("available", false);
+			return result;
+		}
+
+		final List<Object> entries = new ArrayList<>();
+		int withheld = 0;
+		int unresolved = 0;
+		for(final ConflictDashboard.Entry entry : ConflictDashboard.analyze(session.model(), finder).entries()){
+			final List<String> involved = new ArrayList<>(entry.personIds());
+			for(final ReportConflict.Assertion assertion : entry.assertions())
+				involved.add(assertion.recordId());
+			if(recordId != null && !involved.contains(recordId))
+				continue;
+
+			//a conflict is given only if everything it is about may be named in full
+			if(!involved.stream().allMatch(id -> session.gate().exposure(id) == Exposure.VISIBLE)){
+				withheld ++;
+				continue;
+			}
+
+			if(!entry.resolved())
+				unresolved ++;
+			final Map<String, Object> map = new LinkedHashMap<>();
+			map.put("category", entry.category().key());
+			if(entry.conflict() != null){
+				map.put("about", entry.conflict().kind().key());
+				map.put("problem", entry.conflict().problem().name().toLowerCase(Locale.ROOT));
+			}
+			map.put("resolved", entry.resolved());
+			final List<String> persons = new ArrayList<>();
+			for(final String id : entry.personIds())
+				persons.add(RecordAddress.of(id).uri());
+			map.put("individuals", persons);
+			final List<Object> assertions = new ArrayList<>();
+			for(final ReportConflict.Assertion assertion : entry.assertions()){
+				final Map<String, Object> item = new LinkedHashMap<>();
+				item.put("assertion", RecordAddress.of(assertion.recordId()).uri());
+				item.put("confidence", assertion.confidence());
+				assertions.add(item);
+			}
+			map.put("assertions", assertions);
+			if(entry.conclusionId() != null)
+				map.put("conclusion", RecordAddress.of(entry.conclusionId()).uri());
+			entries.add(map);
+		}
+		result.put("available", true);
+		result.put("total", entries.size());
+		result.put("unresolved", unresolved);
+		result.put("withheldForPrivacy", withheld);
+		result.put("entries", entries.size() > MAX_LIMIT? new ArrayList<>(entries.subList(0, MAX_LIMIT)): entries);
+		return result;
+	}
+
+
+	/* ======================================================================
+	 *                          Proposals
+	 * ====================================================================== */
+
+	private static Object listProposals(final McpSession session, final Map<String, Object> args){
+		final ProposalSink sink = sinkOf(session);
+		final List<Object> list = new ArrayList<>();
+		for(final Proposal proposal : sink.pending()){
+			final Map<String, Object> entry = new LinkedHashMap<>();
+			entry.put("id", proposal.id());
+			entry.put("kind", proposal.kind().name().toLowerCase(Locale.ROOT));
+			entry.put("title", proposal.title());
+			final List<String> about = new ArrayList<>();
+			for(final String id : proposal.recordIds())
+				about.add(RecordAddress.of(id).uri());
+			entry.put("about", about);
+			entry.put("proposedBy", proposal.origin());
+			entry.put("received", proposal.created().toString());
+			list.add(entry);
+		}
+		return properties("total", list.size(), "proposals", list);
+	}
+
+	/** Puts a suggestion in the inbox of the user: it checks who and what it is about, and the inbox checks the rest. */
+	private static Object propose(final McpSession session, final Map<String, Object> args, final ProposalKind kind){
+		final ProposalSink sink = sinkOf(session);
+		final List<String> ids = new ArrayList<>();
+		if(args.get("record_ids") instanceof List<?> list)
+			for(final Object item : list)
+				ids.add(String.valueOf(item));
+		else if(args.containsKey("record_ids"))
+			throw new McpError("invalid_argument", "'record_ids' must be a list of addresses", "For example [\"flef:I12\"]");
+		if(args.get("record_id") instanceof String single && !single.isBlank())
+			ids.add(single);
+
+		//a record that may not be given is not told apart from one that is not there
+		for(final String text : ids){
+			final RecordAddress address = RecordAddress.parse(text)
+				.orElseThrow(() -> new McpError("invalid_address", "'" + text + "' is not the address of a record", ID_HINT));
+			final FLEFRecord record = address.resolve(session.model());
+			if(record == null || session.gate().exposure(record) == Exposure.HIDDEN)
+				throw new McpError("not_found", "No record " + address.uri() + ", or it may not be given", ID_HINT);
+		}
+
+		final String title;
+		final String text;
+		switch(kind){
+			case TASK -> {
+				text = stringOrNull(args, "description");
+				title = (stringOrNull(args, "title") != null? stringOrNull(args, "title"): StringUtils.abbreviate(text, 80));
+			}
+			case NOTE -> {
+				text = stringOrNull(args, "text");
+				title = (stringOrNull(args, "title") != null? stringOrNull(args, "title"): "Note on " + (ids.isEmpty()? "a record": ids.getFirst()));
+			}
+			default -> {
+				text = stringOrNull(args, "narrative");
+				title = stringOrNull(args, "issue");
+			}
+		}
+
+		if(text == null)
+			throw new McpError("missing_" + (kind == ProposalKind.TASK? "description": (kind == ProposalKind.NOTE? "text": "narrative")),
+				"The text of the proposal is missing", "Say it in a few words");
+		if(title == null)
+			throw new McpError("missing_issue", "'issue' is missing", "Say what the conclusion is about");
+
+		final ProposalDraft draft = new ProposalDraft(kind, title, text, stringOrNull(args, "rationale"), ids, String.valueOf(args.get(ORIGIN)),
+			stringOrNull(args, "priority"), stringOrNull(args, "due_date"), stringOrNull(args, "kind"));
+		try{
+			final Proposal proposal = sink.submit(draft);
+			return properties("proposal", proposal.id(), "status", "waiting for the review of the user", "expires", proposal.expires().toString(),
+				"note", "Nothing was changed in the file: the user accepts the proposal (an editor opens with your text, to confirm) or discards it");
+		}
+		catch(final ProposalException e){
+			throw new McpError(e.code(), e.getMessage(), e.hint());
+		}
+	}
+
+	private static ProposalSink sinkOf(final McpSession session){
+		if(session.proposals() == null)
+			throw new McpError("no_inbox", "This application has no inbox for proposals", "Read the file; the user has to make the changes");
+		return session.proposals();
+	}
+
+	private static String stringOrNull(final Map<String, Object> args, final String key){
+		return (args.get(key) instanceof String text && !text.isBlank()? text: null);
 	}
 
 

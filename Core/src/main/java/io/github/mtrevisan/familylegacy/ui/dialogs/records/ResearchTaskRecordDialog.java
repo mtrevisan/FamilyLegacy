@@ -260,6 +260,31 @@ public class ResearchTaskRecordDialog extends BaseRecordDialog{
 	}
 
 	/**
+	 * Starts the new task with the reason why it is proposed, used only where still empty.
+	 *
+	 * @param rationale	Why the task is worth doing.
+	 * @return	This dialog.
+	 */
+	public ResearchTaskRecordDialog withRationale(final String rationale){
+		if(rationaleArea.isEmpty() && rationale != null && !rationale.isBlank())
+			rationaleArea.setText(rationale);
+
+		return this;
+	}
+
+	/**
+	 * Starts the new task with a record it is about (it must already be in the model).
+	 *
+	 * @param related	The record.
+	 * @return	This dialog.
+	 */
+	public ResearchTaskRecordDialog withRelated(final FLEFRecord related){
+		relatedPanel.addItemDirectly(related);
+
+		return this;
+	}
+
+	/**
 	 * Proposes a due date for the new task, used only where still empty.
 	 *
 	 * @param dueDate	The due date (an ISO date), or {@code null}.

@@ -30,6 +30,7 @@ import io.github.mtrevisan.familylegacy.ai.privacy.Exposure;
 import io.github.mtrevisan.familylegacy.events.EventHelper;
 import io.github.mtrevisan.familylegacy.events.EventSummary;
 import io.github.mtrevisan.familylegacy.externalcontext.ContextFinding;
+import io.github.mtrevisan.familylegacy.externalcontext.ProposalSink;
 import io.github.mtrevisan.familylegacy.individual.IndividualIndex;
 import io.github.mtrevisan.familylegacy.io.model.FLEFModel;
 import io.github.mtrevisan.familylegacy.io.model.readers.EventReader;
@@ -64,21 +65,29 @@ final class McpSession{
 	private final AiPrivacyGate gate;
 	private final IndividualIndex index;
 	private final Supplier<List<ContextFinding>> findingsSupplier;
+	private final ProposalSink proposals;
 	private FLEFModel searchable;
 	private List<ContextFinding> findings;
 
 
-	McpSession(final FLEFModel model, final boolean allowFreeText, final Supplier<List<ContextFinding>> findings){
+	McpSession(final FLEFModel model, final boolean allowFreeText, final Supplier<List<ContextFinding>> findings,
+			final ProposalSink proposals){
 		this.model = model;
 		this.allowFreeText = allowFreeText;
 		gate = new AiPrivacyGate(model, AiScope.EXTERNAL, allowFreeText, LocalDate.now());
 		index = new IndividualIndex(model);
 		findingsSupplier = findings;
+		this.proposals = proposals;
 	}
 
 
 	FLEFModel model(){
 		return model;
+	}
+
+	/** @return	Where the proposals go, {@code null} if the application has no inbox. */
+	ProposalSink proposals(){
+		return proposals;
 	}
 
 	boolean allowFreeText(){

@@ -84,7 +84,7 @@ class AiMcpPluginTest{
 			""");
 
 		final ExternalAccessServer.Running running = servers.getFirst().start(new ExternalAccessConfig(0, TOKEN, false, () -> model, List::of,
-			call -> {}));
+			call -> {}, null));
 		try{
 			final HttpResponse<String> response = HttpClient.newHttpClient().send(HttpRequest.newBuilder(URI.create("http://127.0.0.1:"
 					+ running.port() + servers.getFirst().path()))

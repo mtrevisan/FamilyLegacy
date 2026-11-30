@@ -28,8 +28,12 @@ import io.github.mtrevisan.familylegacy.externalcontext.ContextFinding;
 import io.github.mtrevisan.familylegacy.externalcontext.ExternalAccessCall;
 import io.github.mtrevisan.familylegacy.externalcontext.ExternalAccessConfig;
 import io.github.mtrevisan.familylegacy.externalcontext.ExternalAccessServer;
+import io.github.mtrevisan.familylegacy.externalcontext.ProposalSink;
 import io.github.mtrevisan.familylegacy.io.FLEFParser;
 import io.github.mtrevisan.familylegacy.io.model.FLEFModel;
+import io.github.mtrevisan.familylegacy.proposals.Proposal;
+import io.github.mtrevisan.familylegacy.proposals.ProposalDraft;
+import io.github.mtrevisan.familylegacy.proposals.ProposalInbox;
 import io.github.mtrevisan.familylegacy.util.MiniJson;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assertions;
@@ -66,6 +70,8 @@ class McpServerTest{
 
 	private final HttpClient client = HttpClient.newHttpClient();
 	private final List<ExternalAccessCall> calls = Collections.synchronizedList(new ArrayList<>());
+	private final ProposalInbox inbox = new ProposalInbox();
+	private FLEFModel served;
 	private ExternalAccessServer.Running running;
 	private int nextId = 1;
 
@@ -80,7 +86,21 @@ class McpServerTest{
 	}
 
 	private ExternalAccessServer.Running start(final boolean freeText, final FLEFModel model) throws IOException{
-		return new McpAccessServer().start(new ExternalAccessConfig(0, TOKEN, freeText, () -> model, () -> FINDINGS, calls::add));
+		served = model;
+		final ProposalSink sink = new ProposalSink(){
+
+			@Override
+			public Proposal submit(final ProposalDraft draft){
+				return inbox.submit(draft, model);
+			}
+
+			@Override
+			public List<Proposal> pending(){
+				return inbox.pending();
+			}
+
+		};
+		return new McpAccessServer().start(new ExternalAccessConfig(0, TOKEN, freeText, () -> model, () -> FINDINGS, calls::add, sink));
 	}
 
 	@BeforeEach
@@ -203,7 +223,7 @@ class McpServerTest{
 
 	@Test
 	void aTokenThatIsTooShortCannotStartTheServer(){
-		Assertions.assertThrows(IllegalArgumentException.class, () -> new ExternalAccessConfig(0, "short", false, () -> null, List::of, call -> {}));
+		Assertions.assertThrows(IllegalArgumentException.class, () -> new ExternalAccessConfig(0, "short", false, () -> null, List::of, call -> {}, null));
 	}
 
 
@@ -223,6 +243,7 @@ class McpServerTest{
 		Assertions.assertEquals("2025-06-18", unknown.get("protocolVersion"));
 		Assertions.assertTrue(((Map<String, Object>)newest.get("capabilities")).containsKey("tools"));
 		Assertions.assertTrue(((String)newest.get("instructions")).contains("cannot change it"));
+		Assertions.assertTrue(((String)newest.get("instructions")).contains("propose_task"));
 		Assertions.assertEquals(202, post("{\"jsonrpc\":\"2.0\",\"method\":\"notifications/initialized\"}", TOKEN).statusCode());
 	}
 
@@ -232,12 +253,15 @@ class McpServerTest{
 		final List<Object> tools = (List<Object>)((Map<String, Object>)rpc("tools/list", null).get("result")).get("tools");
 
 		Assertions.assertEquals(List.of("describe_project", "search", "get_record", "get_person_context", "get_family_context",
-			"get_research_context", "get_timeline", "trace_evidence", "list_findings", "list_conflicts"), tools.stream()
+			"get_research_context", "get_timeline", "trace_evidence", "list_findings", "list_conflicts", "list_proposals", "propose_task",
+			"propose_note", "propose_conclusion"), tools.stream()
 				.map(tool -> ((Map<String, Object>)tool).get("name"))
 				.toList());
 		for(final Object tool : tools){
 			final Map<String, Object> map = (Map<String, Object>)tool;
-			Assertions.assertEquals(true, ((Map<String, Object>)map.get("annotations")).get("readOnlyHint"), map.get("name").toString());
+			//what only reads says so; what proposes does not, and still never changes the file
+			Assertions.assertEquals(!map.get("name").toString().startsWith("propose_"),
+				((Map<String, Object>)map.get("annotations")).get("readOnlyHint"), map.get("name").toString());
 			Assertions.assertEquals("object", ((Map<String, Object>)map.get("inputSchema")).get("type"));
 			Assertions.assertFalse(((String)map.get("description")).isBlank());
 		}
@@ -487,6 +511,118 @@ class McpServerTest{
 		}
 	}
 
+
+	/* ======================================================================
+	 *                          The proposals
+	 * ====================================================================== */
+
+	@Test
+	@SuppressWarnings("unchecked")
+	void aProposalGoesToTheInboxWithWhoProposedItAndChangesNothingInTheFile() throws Exception{
+		rpc("initialize", "{\"protocolVersion\":\"2025-06-18\",\"clientInfo\":{\"name\":\"Claude Desktop\",\"version\":\"1\"}}");
+		final int before = served.getRecordCount();
+
+		final Map<String, Object> task = tool("propose_task", "{\"description\":\"Search the baptism register of Treviso for 1806\","
+			+ "\"rationale\":\"The birth of Antonio has no source\",\"record_ids\":[\"flef:I3\",\"E5\"],\"priority\":\"High\","
+			+ "\"due_date\":\"2027-03-01\",\"_origin\":\"somebody else\"}");
+		final Map<String, Object> note = tool("propose_note", "{\"record_id\":\"I1\",\"text\":\"Served as a captain\","
+			+ "\"rationale\":\"The military rank is in an attribute but not explained\",\"kind\":\"research\"}");
+		final Map<String, Object> conclusion = tool("propose_conclusion", "{\"issue\":\"birth_date\",\"narrative\":\"The register says 1806\","
+			+ "\"rationale\":\"Two births\",\"record_ids\":[\"E5\",\"E6\"]}");
+
+		Assertions.assertTrue(((String)task.get("proposal")).startsWith("PR"), task.toString());
+		Assertions.assertTrue(((String)task.get("note")).contains("Nothing was changed"));
+		Assertions.assertNotNull(note.get("proposal"));
+		Assertions.assertNotNull(conclusion.get("proposal"));
+		Assertions.assertEquals(before, served.getRecordCount());
+
+		final List<Proposal> waiting = inbox.pending();
+		Assertions.assertEquals(3, waiting.size());
+		Assertions.assertEquals("high", waiting.getFirst().priority());
+		Assertions.assertEquals("2027-03-01", waiting.getFirst().dueDate());
+		Assertions.assertEquals(List.of("I3", "E5"), waiting.getFirst().recordIds());
+		//who proposes is told by the server, not by the arguments
+		Assertions.assertEquals("Claude Desktop", waiting.getFirst().origin());
+		Assertions.assertEquals("research", waiting.get(1).noteKind());
+
+		final Map<String, Object> list = tool("list_proposals", "{}");
+		Assertions.assertEquals(3L, list.get("total"));
+		Assertions.assertTrue(MiniJson.write(list).contains("flef:E5"));
+		Assertions.assertFalse(MiniJson.write(list).contains("has no source"), "the list gives titles, not the rationale");
+	}
+
+	@Test
+	void aProposalThatIsNotAcceptableIsRefusedWithWhatToDo() throws Exception{
+		final String task = "{\"description\":\"Do it\",\"rationale\":\"Because\"";
+
+		Assertions.assertEquals("missing_rationale", error(tool("propose_task", "{\"description\":\"Do it\"}")).get("code"));
+		Assertions.assertEquals("missing_description", error(tool("propose_task", "{\"rationale\":\"Because\"}")).get("code"));
+		Assertions.assertEquals("invalid_priority", error(tool("propose_task", task + ",\"priority\":\"urgent\"}")).get("code"));
+		Assertions.assertEquals("invalid_due_date", error(tool("propose_task", task + ",\"due_date\":\"tomorrow\"}")).get("code"));
+		Assertions.assertEquals("invalid_address", error(tool("propose_task", task + ",\"record_ids\":[\"two words\"]}")).get("code"));
+		Assertions.assertEquals("invalid_argument", error(tool("propose_task", task + ",\"record_ids\":\"I1\"}")).get("code"));
+		Assertions.assertEquals("not_found", error(tool("propose_task", task + ",\"record_ids\":[\"X99\"]}")).get("code"));
+		Assertions.assertEquals("one_record", error(tool("propose_note", "{\"record_id\":\"I1\",\"text\":\"t\",\"rationale\":\"r\","
+			+ "\"record_ids\":[\"I2\"]}")).get("code"));
+		//an attribute cannot hold a note here
+		Assertions.assertEquals("cannot_have_note", error(tool("propose_note", "{\"record_id\":\"A11\",\"text\":\"t\","
+			+ "\"rationale\":\"r\"}")).get("code"));
+		Assertions.assertEquals("invalid_note_kind", error(tool("propose_note", "{\"record_id\":\"I1\",\"text\":\"t\",\"rationale\":\"r\","
+			+ "\"kind\":\"secret\"}")).get("code"));
+		Assertions.assertEquals("records_needed", error(tool("propose_conclusion", "{\"issue\":\"x\",\"narrative\":\"n\","
+			+ "\"rationale\":\"r\",\"record_ids\":[]}")).get("code"));
+		Assertions.assertEquals(0, inbox.pending().size());
+	}
+
+	@Test
+	void aRecordThatMayNotBeGivenCannotBeTheSubjectOfAProposalAndIsNotToldApartFromOneThatIsNotThere() throws Exception{
+		//Luigia asked not to be given, the birth of the living Paolo is about him, and there is no X99
+		for(final String id : List.of("I4", "E10", "X99")){
+			final Map<String, Object> error = error(tool("propose_task", "{\"description\":\"d\",\"rationale\":\"r\",\"record_ids\":[\"" + id
+				+ "\"]}"));
+
+			Assertions.assertEquals("not_found", error.get("code"), id);
+			Assertions.assertTrue(((String)error.get("message")).contains("or it may not be given"), id);
+		}
+		Assertions.assertEquals(0, inbox.pending().size());
+	}
+
+	@Test
+	void theSameProposalTwiceAndAnInboxThatIsFullAreRefused() throws Exception{
+		final String proposal = "{\"description\":\"Look\",\"rationale\":\"r\",\"title\":\"Same\",\"record_ids\":[\"I1\"]}";
+
+		Assertions.assertNotNull(tool("propose_task", proposal).get("proposal"));
+		Assertions.assertEquals("duplicate", error(tool("propose_task", proposal)).get("code"));
+
+		for(int i = 0; i < ProposalInbox.MAX_PENDING; i ++)
+			if(tool("propose_task", "{\"description\":\"d\",\"rationale\":\"r\",\"title\":\"T" + i + "\"}").containsKey("error"))
+				break;
+		Assertions.assertEquals("inbox_full", error(tool("propose_task", "{\"description\":\"d\",\"rationale\":\"r\",\"title\":\"last\"}"))
+			.get("code"));
+		Assertions.assertEquals(ProposalInbox.MAX_PENDING, inbox.pending().size());
+	}
+
+	@Test
+	void withoutAnInboxTheServerOnlyReads() throws Exception{
+		running.stop();
+		running = new McpAccessServer().start(new ExternalAccessConfig(0, TOKEN, false, McpServerTest::golden, () -> FINDINGS, calls::add, null));
+
+		Assertions.assertEquals("no_inbox", error(tool("propose_task", "{\"description\":\"d\",\"rationale\":\"r\"}")).get("code"));
+		Assertions.assertEquals("no_inbox", error(tool("list_proposals", "{}")).get("code"));
+		Assertions.assertEquals(10L, ((Map<String, Object>)((Map<String, Object>)tool("describe_project", "{}")).get("records")).get("individuals"));
+	}
+
+	@Test
+	@SuppressWarnings("unchecked")
+	void theConflictsAreTheOnesOfTheDashboardAndTheFindingsAboutThem() throws Exception{
+		final Map<String, Object> conflicts = tool("list_conflicts", "{}");
+
+		Assertions.assertEquals(1L, conflicts.get("total"));
+		final Map<String, Object> dashboard = (Map<String, Object>)conflicts.get("dashboard");
+		Assertions.assertTrue(dashboard.containsKey("available"));
+		if(Boolean.TRUE.equals(dashboard.get("available")))
+			Assertions.assertTrue(dashboard.containsKey("entries"));
+	}
 
 	/* ======================================================================
 	 *                          The log, and the launcher

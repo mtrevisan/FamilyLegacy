@@ -29,6 +29,7 @@ import io.github.mtrevisan.familylegacy.externalcontext.ExternalAccessCall;
 import io.github.mtrevisan.familylegacy.externalcontext.ExternalAccessConfig;
 import io.github.mtrevisan.familylegacy.externalcontext.ExternalAccessServer;
 import io.github.mtrevisan.familylegacy.externalcontext.ExternalAccessServers;
+import io.github.mtrevisan.familylegacy.externalcontext.ProposalSink;
 import io.github.mtrevisan.familylegacy.io.model.FLEFModel;
 import io.github.mtrevisan.familylegacy.preferences.AppPreferences;
 import org.slf4j.Logger;
@@ -110,6 +111,7 @@ public final class AiAccessController{
 	private Supplier<String> scope = () -> null;
 	private ExternalAccessServer.Running running;
 	private ExternalAccessServer runningServer;
+	private ProposalSink proposalSink;
 	private boolean hookInstalled;
 	private volatile FLEFModel lastSnapshot;
 	private FLEFModel findingsModel;
@@ -146,6 +148,15 @@ public final class AiAccessController{
 			//the server ends with the application, without changing what the user chose
 			Runtime.getRuntime().addShutdownHook(new Thread(this::shutdown, "flef-mcp-shutdown"));
 		}
+	}
+
+	/**
+	 * Tells where the programs may put their proposals (the inbox of the application); without one they can only read.
+	 *
+	 * @param sink	The inbox, {@code null} for none.
+	 */
+	public void setProposalSink(final ProposalSink sink){
+		proposalSink = sink;
 	}
 
 	/** Starts the server again at the start of the application, if the user left it on. A server that cannot start is switched off. */
@@ -263,8 +274,8 @@ public final class AiAccessController{
 
 			runningServer = installed.getFirst();
 			calls.set(0);
-			running = runningServer.start(new ExternalAccessConfig(configuredPort(), token(), allowsFreeText(), this::snapshot,
-				this::findingsOfSnapshot, this::onCall));
+			running = runningServer.start(new ExternalAccessConfig(configuredPort(), token(), allowsFreeText(), this::readSnapshot,
+				this::findingsOfSnapshot, this::onCall, proposalSink));
 			store.set(KEY_ENABLED, "true");
 		}
 		notifyListeners();
@@ -314,8 +325,11 @@ public final class AiAccessController{
 		return findings.apply(snapshot, scope.get());
 	}
 
-	/** The file as it is now, taken on the thread that edits it ({@code null} if there is none, or it takes too long). */
-	private FLEFModel snapshot(){
+	/**
+	 * @return	The file as it is now (a copy that nobody changes), taken on the thread that edits it; {@code null} if there is none, or it takes
+	 * 	too long. Any thread may call it.
+	 */
+	public FLEFModel readSnapshot(){
 		try{
 			final FLEFModel model;
 			if(SwingUtilities.isEventDispatchThread())

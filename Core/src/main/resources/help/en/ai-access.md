@@ -1,10 +1,10 @@
 # AI access
 
-This page is about letting an AI program on your computer (Claude Desktop, Claude Code, or any program that speaks the Model Context Protocol) **read** your file. It is an optional component: the menu item *Settings > AI Access...* exists only if the component *AI MCP server* (with *AI context*, that it needs) is installed from *Help > Optional Components...*. Without it the application has no such feature at all.
+This page is about letting an AI program on your computer (Claude Desktop, Claude Code, or any program that speaks the Model Context Protocol) **read** your file, and leave proposals for you to review. It is an optional component: the menu item *Settings > AI Access...* exists only if the component *AI MCP server* (with *AI context*, that it needs) is installed from *Help > Optional Components...*. Without it the application has no such feature at all.
 
 ## What a program can do
 
-Only read. It cannot change, add or delete anything in your file, and it cannot reach any other file of your computer. It asks the application, that answers with its own rules:
+Read, and propose. It cannot change, add or delete anything in your file, and it cannot reach any other file of your computer. The one thing it can do besides reading is to put a **proposal** in an inbox (below): nothing is in your file until you accept it and confirm. It asks the application, that answers with its own rules:
 
 - the people who may be living are never found by a search; where the context of a relative names one, it is *Living* and nothing else;
 - what you marked *restricted* or *confidential* is left out, and so is a national identification number;
@@ -30,10 +30,18 @@ The window shows what to type or paste, and the buttons copy it:
 
 The token is a secret of your computer: keep it out of files you share. A program that does not know it gets nothing.
 
+## Proposals
+
+A program can suggest a *research task*, a *note* on a record, or the draft of a *conclusion* about competing records, always with the reason why. The suggestion goes to an inbox, not to your file: a proposal says who made it, what it is about, and why, and it waits there (it is kept next to the file, so it follows it) until you look at it, for up to 30 days.
+
+*N proposals to review* appears at the right end of the toolbar while the inbox is not empty (and **Review Proposals...** is in the palette, under *Research*). In the list, **Accept...** opens the usual editor with the values of the proposal: a new task with its description, priority, due date, reason and related records; a new note with its kind, title and text on the record it is about; a new conclusion with the competing records and the reasoning as the start of its narrative (the proof status is left to you). Nothing is stored until you confirm the editor, and closing it with Esc creates nothing and leaves the proposal in the list. Once created it is a normal record, and undo works as for anything else. **Discard** forgets a proposal.
+
+The inbox checks what arrives: every record named must exist and may not be one you keep private; the same proposal twice is refused; at most 100 can wait, so a program that fills the inbox is told to stop. A program can ask which proposals are waiting, so that it does not repeat itself.
+
 ## The log
 
 Every call is listed with the time, what was asked, the records it was about, whether it was answered and how long it took. The answers are not kept. A request refused for a wrong token, or for coming from a browser page, is in the log too, as *(refused)*. **Clear Log** empties the list (the count in the toolbar starts again when the access is switched on).
 
 ## What it does not do
 
-It does not change the file, it does not send anything anywhere by itself (a program on your computer asks, and what it does with the answers is the business of that program: if it is an AI in the cloud, the answers go there), and it does not give a program in the cloud a way in from outside: only programs on your computer can reach it. If you do not trust a program, do not give it the token.
+It does not change the file (what you accept from the inbox is created by you, in the usual editor), it does not send anything anywhere by itself (a program on your computer asks, and what it does with the answers is the business of that program: if it is an AI in the cloud, the answers go there), and it does not give a program in the cloud a way in from outside: only programs on your computer can reach it. If you do not trust a program, do not give it the token.

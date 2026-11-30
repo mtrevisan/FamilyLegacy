@@ -163,7 +163,6 @@ Guiding principles (they decide every trade-off below):
 ## Order of work
 
 ```text
-Phase 3  Proposals inbox (the only write path)
 Phase 4  Genealogy-native prompts (MCP prompts + palette)
 Phase 5  Historical knowledge datasets                  <- can run at any time, useful without AI
 Phase 6  Built-in assistant pane (optional, minimal provider layer) + conversational search
@@ -175,23 +174,6 @@ Phase 10 Success criteria
 
 ---
 
-# Phase 3 - Proposals Inbox (the only write path)
-
-Without this phase an AI can read but cannot help to *do* anything, and the temptation is to add a write tool. One controlled path instead:
-
-- a **Proposals** inbox in the application (palette entry, like the assistant): each proposal has a kind, the rationale, the record ids it is based on, and its origin (which client, which prompt);
-- kinds at the start: *task* (the existing research task fields: related records, rationale, origin), *conclusion draft*, *note draft*, later *extraction draft* (Phase 7);
-- MCP tools: `propose_task`, `propose_note`, `propose_conclusion` write **only** into the inbox;
-- accepting a proposal opens the normal editor with the values filled (the same mechanism as the assistant drafts); nothing is stored before the user confirms; the change goes through the undo stack;
-- proposals are not in the `.flef` file; they live next to it (`.flef.meta`, like tags and ignored findings) until accepted or discarded, with an expiry.
-
-**Ask the user before starting this phase** (it was left open on purpose, see `ai-layer-plugin` in the memory):
-
-1. *Conflicts.* `list_conflicts` reads only the findings of the assistant (and the contested assertions of one individual); the Conflict Dashboard is in Core and a plugin cannot reach it. A proposal of kind "settle this conflict" would start from the dashboard. Options: leave as it is; move the dashboard logic to the Domain so the tool and the dashboard cannot differ (recommended if conflicts become proposals); or let the proposals read only the findings.
-2. *The launcher without the application.* `McpStdioBridge` answers "FamilyLegacy is not running" when the application is closed. Options: leave as it is (recommended unless somebody misses it); or let it open the file read-only (needs a headless way to open a file and the same privacy rules, i.e. most of the application's startup without the window).
-
----
-
 # Phase 4 - Genealogy-Native Prompts
 
 Prompts that start from the deterministic output and ask the model to *explain, rank and word*, not to discover. Published as MCP prompts and as entries of the built-in pane (Phase 6), so there is one text per prompt.
@@ -200,7 +182,7 @@ Prompts that start from the deterministic output and ask the model to *explain, 
 - **Conflict analysis:** "Explain the conflicting dates and which conclusion the evidence supports", given the Conflict Dashboard entry and the Evidence Trace.
 - **Migration analysis:** from the person/family movements (places by date); the model describes, the places and dates are the data.
 - **Evidence review:** the Evidence Trace and the documentation coverage in words, with what would raise the quality.
-- **Research planning:** "Generate a prioritised plan" from the task generation, GPS gaps and the findings weights; result as proposals (Phase 3), not as free text.
+- **Research planning:** "Generate a prioritised plan" from the task generation, GPS gaps and the findings weights; result as proposals (the inbox of `propose_task`, done), not as free text.
 - **Historical interpretation:** "What was happening here when this person lived?" (the item of the "WOW Features" Phase 5) answered only from Phase 5 datasets and from the project's own historic events and notes, with the entry ids quoted.
 
 Rules: each prompt declares which context package it needs and its token budget; each has golden questions on the test file; the answer must pass the grounding check of principle 2. These work with any provider because the prompt is plain text plus a package.
@@ -264,7 +246,7 @@ The model turns the question into a **query-model structure** (`QueryNode`, alre
 
 The AI receives transcriptions, archival notes, OCR text (the OCR feature exists), user notes, and, with a vision-capable provider, an image of the document.
 
-It returns the **existing draft structures** (quick-entry persons, events, relationships, citations), linked to the extract record as their source, as proposals (Phase 3). No new JSON schema (review point 15). Requirements:
+It returns the **existing draft structures** (quick-entry persons, events, relationships, citations), linked to the extract record as their source, as proposals (the inbox exists: a new kind of proposal, "extraction draft", is to be added). No new JSON schema (review point 15). Requirements:
 
 - the user reviews field by field; each field shows the passage of the text it comes from;
 - a field the model is unsure of is left empty, not filled;

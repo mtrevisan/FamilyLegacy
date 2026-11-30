@@ -41,9 +41,10 @@ import java.util.function.Supplier;
  * 	asks for it at every call, and the application keeps the same copy until the file changes.
  * @param findings	Gives the findings of the Research Assistant about that copy (the application computes them once for each copy).
  * @param listener	Told about every call, to keep the log and the count the user sees.
+ * @param proposals	Where the program may put a suggestion for the user to review, {@code null} if there is no inbox (the program then only reads).
  */
 public record ExternalAccessConfig(int port, String token, boolean allowFreeText, Supplier<FLEFModel> model,
-		Supplier<List<ContextFinding>> findings, Consumer<ExternalAccessCall> listener){
+		Supplier<List<ContextFinding>> findings, Consumer<ExternalAccessCall> listener, ProposalSink proposals){
 
 	public ExternalAccessConfig{
 		if(token == null || token.length() < 16)

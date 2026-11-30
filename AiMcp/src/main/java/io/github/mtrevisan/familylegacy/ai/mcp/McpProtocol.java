@@ -64,7 +64,9 @@ final class McpProtocol{
 	private static final int MAX_LOGGED_ARGUMENTS = 300;
 	private static final String RESOURCE_PREFIX = "flef://";
 	private static final String INSTRUCTIONS = """
-		This server reads a genealogy file (FLEF); it cannot change it. Start with describe_project, then search for individuals and read their \
+		This server reads a genealogy file (FLEF); it cannot change it. The only thing it accepts is a proposal (propose_task, propose_note, \
+		propose_conclusion): it goes to an inbox, the user reviews it and decides, and nothing is in the file until then; say why you propose \
+		it. Start with describe_project, then search for individuals and read their \
 		context (get_person_context, get_family_context, get_research_context). Every record is named by its address (flef:I12): cite the \
 		addresses you rely on, say what is a fact (it comes from a record), what is an inference and what is a hypothesis, and say so when data \
 		is missing. People who may be living are not given, and what the user marked private or confidential is left out.""";
@@ -74,6 +76,8 @@ final class McpProtocol{
 	private final Consumer<ExternalAccessCall> listener;
 	private final String version;
 	private final List<McpTools.Tool> tools = McpTools.all();
+	/** The name of the program that last said hello (the origin of its proposals); a server has one user at a time. */
+	private volatile String client = "an AI program";
 
 
 	/**
@@ -166,8 +170,12 @@ final class McpProtocol{
 
 	private Object initialize(final Object params){
 		String requested = null;
-		if(params instanceof Map<?, ?> map && map.get("protocolVersion") instanceof String text)
-			requested = text;
+		if(params instanceof Map<?, ?> map){
+			if(map.get("protocolVersion") instanceof String text)
+				requested = text;
+			if(map.get("clientInfo") instanceof Map<?, ?> info && info.get("name") instanceof String name && !name.isBlank())
+				client = StringUtils.abbreviate(name.strip(), 60);
+		}
 		final Map<String, Object> capabilities = new LinkedHashMap<>();
 		capabilities.put("tools", properties("listChanged", false));
 		capabilities.put("resources", properties("subscribe", false, "listChanged", false));
@@ -185,8 +193,8 @@ final class McpProtocol{
 		final List<Object> list = new ArrayList<>();
 		for(final McpTools.Tool tool : tools)
 			list.add(properties("name", tool.name(), "title", tool.title(), "description", tool.description(),
-				"inputSchema", tool.inputSchema(), "annotations", properties("readOnlyHint", true, "destructiveHint", false,
-					"idempotentHint", true, "openWorldHint", false)));
+				"inputSchema", tool.inputSchema(), "annotations", properties("readOnlyHint", !tool.name().startsWith("propose_"),
+					"destructiveHint", false, "idempotentHint", !tool.name().startsWith("propose_"), "openWorldHint", false)));
 		return properties("tools", list);
 	}
 
@@ -221,7 +229,9 @@ final class McpProtocol{
 			.filter(candidate -> candidate.name().equals(name))
 			.findFirst()
 			.orElseThrow(() -> new ProtocolException(INVALID_PARAMS, "Unknown tool: " + name));
-		final Map<String, Object> arguments = argumentsOf(map.get("arguments"));
+		final Map<String, Object> arguments = new LinkedHashMap<>(argumentsOf(map.get("arguments")));
+		//who proposes is told by the server, never by the arguments
+		arguments.put(McpTools.ORIGIN, client);
 
 		final long start = System.nanoTime();
 		Map<String, Object> structured = null;
@@ -319,7 +329,9 @@ final class McpProtocol{
 
 	private void log(final String name, final Map<String, Object> arguments, final String failure, final long startNanos){
 		try{
-			String text = MiniJson.write(arguments);
+			final Map<String, Object> logged = new LinkedHashMap<>(arguments);
+			logged.remove(McpTools.ORIGIN);
+			String text = MiniJson.write(logged);
 			if(text.length() > MAX_LOGGED_ARGUMENTS)
 				text = text.substring(0, MAX_LOGGED_ARGUMENTS) + "…";
 			final List<String> ids = new ArrayList<>();

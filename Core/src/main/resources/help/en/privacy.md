@@ -79,3 +79,7 @@ In the text of a note, `[text](flef:confidential)` marks text to hide when confi
 - To share a file with relatives, produce a **report** with *Hide Restricted and Confidential*, or a filtered FLEF export, rather than sending the `.flef` (the report also hides the details of the living persons: see *Living persons* in the report dialog).
 - Give a death event to the people who are certainly dead, so that they are not treated as possibly living.
 - Use *Show All* only when you work on the data, and the stricter policies when you show the screen to someone.
+
+## What an AI is given
+
+The privacy of the views and of the reports (above) is about what *you* show. What is handed to an AI program has its own rules, that do not depend on the policy you chose for the views: with *Copy Context for AI...* and with [AI access](ai-access.md), an individual who may be living is given only as *Living*, with nothing else about them, and everything about them (their events, attributes, relationships, media, and the findings about them) is left out; what is marked *restricted* or *confidential* is left out, and so is a national identification number; the notes and the other free text, that may name living people, go only if you allow them. For a model that runs on your computer only what is confidential is left out. A program that reads the file through AI access cannot find a living person even with a search on a name, and a record that it may not be given is not told apart from one that is not there.

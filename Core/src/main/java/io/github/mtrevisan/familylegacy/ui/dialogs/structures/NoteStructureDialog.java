@@ -156,6 +156,23 @@ public class NoteStructureDialog extends BaseRecordDialog{
 		showMore(hiddenTabs.isEmpty());
 	}
 
+	/**
+	 * Starts the new note with a title and a text, used only where still empty. The note is not saved: the user completes it, and decides
+	 * whether to save it.
+	 *
+	 * @param title	The title, or {@code null}.
+	 * @param text	The text.
+	 * @return	This dialog.
+	 */
+	public NoteStructureDialog withDraft(final String title, final String text){
+		if(titleField.isEmpty() && title != null && !title.isBlank())
+			titleField.setText(title);
+		if(textArea.isEmpty() && text != null && !text.isBlank())
+			textArea.setText(text);
+
+		return this;
+	}
+
 	private boolean isStory(){
 		return NoteReader.ENUM_KIND_STORY.equals(kindCombo.getText());
 	}

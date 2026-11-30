@@ -41,6 +41,8 @@ import io.github.mtrevisan.familylegacy.tree.ProjectionMutator;
 import io.github.mtrevisan.familylegacy.ui.aiaccess.AiAccessController;
 import io.github.mtrevisan.familylegacy.ui.aiaccess.AiAccessIndicator;
 import io.github.mtrevisan.familylegacy.ui.api.RecordDialog;
+import io.github.mtrevisan.familylegacy.ui.proposals.ProposalsController;
+import io.github.mtrevisan.familylegacy.ui.proposals.ProposalsIndicator;
 import io.github.mtrevisan.familylegacy.ui.components.projections.actions.ToolContext;
 import io.github.mtrevisan.familylegacy.ui.components.projections.actions.ToolContexts;
 import io.github.mtrevisan.familylegacy.ui.components.projections.actions.ToolDispatcher;
@@ -171,6 +173,10 @@ public class FamilyLegacyFrame extends JFrame{
 		final AiAccessController aiAccess = AiAccessController.shared();
 		aiAccess.install(this::readOnlyModel, (snapshot, scope) -> (assistant != null? assistant.findings(snapshot, scope): List.of()),
 			this::currentFilePath);
+		//what the programs of the AI suggest waits in an inbox, next to the file, until the user accepts or discards it
+		final ProposalsController proposals = ProposalsController.shared();
+		proposals.install(aiAccess::readSnapshot);
+		aiAccess.setProposalSink(proposals);
 		switcher = new ProjectionSwitcherPanel(treeType, model);
 		fileController = new FileMenuController(this, this::model, this::replaceModel, history);
 		//there are no unsaved changes: every change of the model is written to the file by itself
@@ -179,7 +185,12 @@ public class FamilyLegacyFrame extends JFrame{
 		bindTags(model);
 		fileController.setSameDocumentFileListener(this::documentFileChanged);
 		//the title says which file is open
-		fileController.setCurrentFileListener(file -> setTitle(file != null? file.getName() + " - " + APP_TITLE: APP_TITLE));
+		fileController.setCurrentFileListener(file -> {
+			setTitle(file != null? file.getName() + " - " + APP_TITLE: APP_TITLE);
+			proposals.bind(file != null? file.getPath(): null);
+		});
+		//the file controller exists now: the inbox of the file that is open
+		proposals.bind(currentFilePath());
 
 		split = new JSplitPane(JSplitPane.HORIZONTAL_SPLIT, switcher, null);
 		split.setResizeWeight(1.);
@@ -236,6 +247,7 @@ public class FamilyLegacyFrame extends JFrame{
 			toolBar.add(Box.createHorizontalGlue());
 			toolBar.add(statusMessage);
 			toolBar.add(saveState);
+			addAiIndicators(toolBar, proposals, aiAccess);
 		}
 		if(assistant != null){
 			//how many findings the Research Assistant has, at the right end of the toolbar; a click opens it
@@ -244,6 +256,7 @@ public class FamilyLegacyFrame extends JFrame{
 			toolBar.add(Box.createHorizontalGlue());
 			toolBar.add(statusMessage);
 			toolBar.add(saveState);
+			addAiIndicators(toolBar, proposals, aiAccess);
 			toolBar.add(indicator.component());
 			//the findings are computed again when the model changes (a step of the history, an undo, a redo, another file)
 			history.addChangeListener(indicator::refreshSoon);
@@ -253,9 +266,6 @@ public class FamilyLegacyFrame extends JFrame{
 			indicator.refreshSoon();
 		}
 
-		//"AI access on, N calls": only while a program may read the file
-		if(aiAccess.isAvailable())
-			toolBar.add(new AiAccessIndicator(this, aiAccess));
 		aiAccess.restore();
 
 		setLayout(new BorderLayout());
@@ -709,6 +719,16 @@ public class FamilyLegacyFrame extends JFrame{
 
 	ProjectionSwitcherPanel switcher(){
 		return switcher;
+	}
+
+	/**
+	 * Adds to the toolbar "N proposals to review" (only while the inbox is not empty) and "AI access on, N calls" (only while a program may
+	 * read the file).
+	 */
+	private void addAiIndicators(final JToolBar toolBar, final ProposalsController proposals, final AiAccessController aiAccess){
+		toolBar.add(new ProposalsIndicator(this, proposals, this::model));
+		if(aiAccess.isAvailable())
+			toolBar.add(new AiAccessIndicator(this, aiAccess));
 	}
 
 	/** @return the path of the file being edited (what the findings ignored by the user are kept by), or {@code null} if it was never saved */

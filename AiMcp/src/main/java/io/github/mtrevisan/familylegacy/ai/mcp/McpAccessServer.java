@@ -136,7 +136,7 @@ public final class McpAccessServer implements ExternalAccessServer{
 				throw new McpError("no_project", "No project is open", "Open a file in the application");
 
 			if(session == null || session.model() != model)
-				session = new McpSession(model, config.allowFreeText(), config.findings());
+				session = new McpSession(model, config.allowFreeText(), config.findings(), config.proposals());
 			return session;
 		}
 

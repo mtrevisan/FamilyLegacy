@@ -58,6 +58,7 @@ open module io.github.mtrevisan.familylegacy.domain {
 	exports io.github.mtrevisan.familylegacy.io.model.record;
 	exports io.github.mtrevisan.familylegacy.places;
 	exports io.github.mtrevisan.familylegacy.preferences;
+	exports io.github.mtrevisan.familylegacy.proposals;
 	exports io.github.mtrevisan.familylegacy.privacy;
 	exports io.github.mtrevisan.familylegacy.quality;
 	exports io.github.mtrevisan.familylegacy.quickentry;

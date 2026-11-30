@@ -38,6 +38,8 @@ Details:
 
 **Settings > Interface Level** chooses how much of FLEF the menus offer. It changes only what is *shown*: the file is the same at every level, nothing is removed, and the choice is kept in your preferences, never in the file.
 
+**Settings > AI Access...** (only if the optional component *AI MCP server* is installed) lets AI programs on your computer read this file and leave proposals for you to review. It is off until you switch it on, and the choice (on or off, the port, the token, whether free text may be given) is kept in your preferences, never in the file. See [AI access](ai-access.md).
+
 | Level | For | The Research menu and the reports show |
 |---|---|---|
 | **Basic** (the default) | Building a family tree, as in a traditional genealogy program. | Nothing: no Research menu. People, groups, events, places, sources and media are all there. |
