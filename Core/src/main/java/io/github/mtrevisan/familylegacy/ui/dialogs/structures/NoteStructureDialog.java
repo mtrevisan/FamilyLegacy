@@ -42,8 +42,14 @@ import io.github.mtrevisan.familylegacy.ui.helpers.GUIHelper;
 import io.github.mtrevisan.familylegacy.util.LocaleHelper;
 import org.apache.commons.lang3.StringUtils;
 
+import javax.swing.JButton;
+import javax.swing.JComponent;
+import javax.swing.JLabel;
 import javax.swing.JPanel;
+import java.awt.Component;
 import java.awt.Window;
+import java.util.ArrayList;
+import java.util.List;
 
 
 /**
@@ -89,6 +95,9 @@ public class NoteStructureDialog extends BaseRecordDialog{
 	private final BoundComboBox<String> mimeCombo;
 	private final BoundFilteredComboBox<String> localeCombo;
 	private final TranslationListPanel translationPanel;
+	private final JButton moreButton = new JButton(I18N.t("dialog.note.more"));
+	/** The tabs behind More..., in their order. */
+	private final List<HiddenTab> hiddenTabs = new ArrayList<>();
 
 
 	public static NoteStructureDialog createNew(final Window parent, final FLEFModel model){
@@ -142,6 +151,13 @@ public class NoteStructureDialog extends BaseRecordDialog{
 	@Override
 	public void presetNoteKind(final String kind){
 		kindCombo.setSelectedItem(kind);
+		//the kind is already decided (the note was created from the list of the stories, or of the research notes): the editor stays as it is,
+		//except for the title of a story
+		showMore(hiddenTabs.isEmpty());
+	}
+
+	private boolean isStory(){
+		return NoteReader.ENUM_KIND_STORY.equals(kindCombo.getText());
 	}
 
 	@Override
@@ -164,8 +180,94 @@ public class NoteStructureDialog extends BaseRecordDialog{
 		// translation
 		GUIHelper.addComponent(propertiesPanel, translationPanel);
 
+		//a note is mostly a paragraph: all the rest (and the tabs) is behind More...
+		moreButton.setToolTipText(I18N.t("dialog.note.more.tooltip"));
+		moreButton.addActionListener(e -> {
+			showMore(true);
+			titleField.requestFocusInWindow();
+		});
+		propertiesPanel.add(moreButton, "skip 1,align left");
+
 		return propertiesPanel;
 	}
+
+	/** Whether the note has anything beyond its text (a collapsed editor would hide it). */
+	private boolean hasMore(){
+		//a story has its title in sight, and its kind is the one of the list it was opened from
+		final boolean story = isStory();
+		for(final String tag : new String[]{NoteReader.TAG_TITLE, NoteReader.TAG_KIND, NoteReader.TAG_MIME, NoteReader.TAG_LOCALE,
+				NoteReader.TAG_TRANSLATION, NoteReader.TAG_SOURCE, NoteReader.TAG_PRIVACY})
+			if(!(story && (NoteReader.TAG_TITLE.equals(tag) || NoteReader.TAG_KIND.equals(tag))) && findChild(tag) != null)
+				return true;
+		return false;
+	}
+
+	/** Shows the details of the note and its tabs (and takes away the button that shows them), or hides them. */
+	private void showMore(final boolean visible){
+		for(final JComponent field : new JComponent[]{titleField, kindCombo, mimeCombo, localeCombo}){
+			final boolean shown = (visible || field == titleField && isStory());
+			final JLabel label = GUIHelper.getLabeledComponent(field);
+			if(label != null)
+				label.setVisible(shown);
+			field.setVisible(shown);
+		}
+		translationPanel.setVisible(visible);
+		moreButton.setVisible(!visible);
+
+		if(!visible && hiddenTabs.isEmpty()){
+			//the first tab (the properties) stays
+			while(tabbedPane.getTabCount() > 1){
+				final int index = tabbedPane.getTabCount() - 1;
+				hiddenTabs.add(0, new HiddenTab(tabbedPane.getTitleAt(index), tabbedPane.getToolTipTextAt(index),
+					tabbedPane.getComponentAt(index)));
+				tabbedPane.removeTabAt(index);
+			}
+		}
+		else if(visible){
+			for(final HiddenTab tab : hiddenTabs){
+				tabbedPane.addTab(tab.title(), tab.content());
+				tabbedPane.setToolTipTextAt(tabbedPane.getTabCount() - 1, tab.tooltip());
+			}
+			hiddenTabs.clear();
+		}
+
+		propertiesPanel.revalidate();
+		propertiesPanel.repaint();
+		if(isDisplayable())
+			pack();
+	}
+
+	@Override
+	public boolean showSelectedTab(final String tabName){
+		showMoreFor(tabName);
+		return super.showSelectedTab(tabName);
+	}
+
+	@Override
+	public boolean showSelectedTabAndComponent(final String tabName, final PanelKey componentKey){
+		showMoreFor(tabName);
+		return super.showSelectedTabAndComponent(tabName, componentKey);
+	}
+
+	@Override
+	public void showEntry(final String tabName, final FLEFRecord nested){
+		showMoreFor(tabName);
+		super.showEntry(tabName, nested);
+	}
+
+	@Override
+	public void goToEntry(final String tabName, final FLEFRecord nested){
+		showMoreFor(tabName);
+		super.goToEntry(tabName, nested);
+	}
+
+	/** A tab that is not the properties one is behind More...: it is shown when something asks for it. */
+	private void showMoreFor(final String tabName){
+		if(tabName != null && !TAB_NAME_PROPERTIES.equals(tabName) && !hiddenTabs.isEmpty())
+			showMore(true);
+	}
+
+	private record HiddenTab(String title, String tooltip, Component content){}
 
 	@Override
 	protected JPanel createSourcesPanel(){
@@ -197,6 +299,9 @@ public class NoteStructureDialog extends BaseRecordDialog{
 		components.load(record);
 
 		translationPanel.load(record);
+
+		//only the text is in sight, unless the note has something more
+		showMore(hasMore());
 
 
 		// Initially, update carousel based on the first selected source (if any)

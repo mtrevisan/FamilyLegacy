@@ -91,18 +91,6 @@ Every major feature should reinforce those capabilities.
 
 ### HIGH
 
-Usability problems found by a second from-scratch walkthrough (2026-11-27, after the quick entry layer). Scenario: new empty file, enter a person with name, sex, birth, parents, a partner, a source and a note, and build a small tree. Method and limit: I read the code of the dialogs, the tools and the help pages, rendered the new windows to images, and probed the date reader with a test; I did not drive the GUI by hand, so items marked (verify) are suspicions to confirm. Ordered by how much they hurt a beginner.
-
-1. Every list (names, attributes, sources, notes...) shows (no items) and no button: the way to add is a right-click menu or the Insert key, hinted only by a tooltip on hover. The short way to cite a source is in the menu, while Insert opens the long way (source editor, then citation editor). A beginner may not find any of it (verify with someone who has not seen the program). Proposal: a visible Add... row under every list (and Cite a new source... beside it for the sources), and Insert taking the short way for sources.
-2. A note is a heavy dialog. Title, kind, text, MIME type, locale, a list of translations, and the tabs Sources, Privacy and Audit, to write a paragraph. Proposal: the text alone, with the rest behind a More... like the title of a source.
-3. The name parser is explained only by a tooltip. Rossi Giovanni (family name first, usual in registers and lists) is read as given Rossi, family Giovanni; the preview shows it, but the way to fix it (/Rossi/ Giovanni, or the comma) is in the tooltip. Proposal: next to the preview, a swap link (family first) and the slashes written for the user.
-
-Third walkthrough (2026-11-27), again by reading the code (two scenarios: media, places, events and citations; opening, finding and importing a big tree). Items marked (verify) are suspicions to confirm in the GUI.
-
-18. Media paths are stored absolute (`MediaRecordDialog.setNewItem`), so the link breaks when the file or the folder moves. Proposal: a path relative to the FLEF file (the base is the folder of the file) and a "Copy into the project folder" box in the file chooser, one `MediaFiles.resolve` for every consumer of the uri (viewer, carousel, reports, site, backup), a "Make media paths relative" command for the paths already saved. (Done: the Mapping is behind a More... button, and the Confidence menus have tooltips.)
-
-Resolved since the previous walkthrough (2026-11-26): typing a name takes three dialogs (now one line and a preview), the hidden sex (now a combo, locked when the link imposes it), the birth as event plus participation (now date and place rows, also on an existing person), the union as relationship plus event (one window, with date and place), and the long road to cite a source (plain title, supports by default, Cite a New Source...). Resolved since the second walkthrough: the dates of the quick entry are checked with their calendar (and the calendar can be chosen), the places can be typed as a chain (`Padova, Veneto, Italy`, each one a place of its own, part of the next), and the death is in the family window, and a quick entry says what it created (a line in the tool bar); it is one step of the history, taken back by Undo in one go (it was already so: the history records every action, the walkthrough had not checked), and the burial and the occupation are in the individual box. Resolved since: the parents have a part in the quick entry (father, mother, one type, biological by default) and Add Parent no longer asks the type (Shift asks it).
-
 ### MEDIUM
 
 1. **Advanced search and saved groups** (high value).
@@ -177,3 +165,5 @@ From MyHeritage Family Tree Builder:
 
 - **Hand-editable charts** (idea from MyHeritage Family Tree Builder): in the chart view, drag the boxes and edit the card texts before
   exporting to PDF/JPEG/print. Build on the report themes, and keep the manual layout saved with the chart, not in the tree data.
+
+- Every list (names, attributes, sources, notes...) shows (no items) and no button: the way to add is a right-click menu or the Insert key, hinted only by a tooltip on hover. The short way to cite a source is in the menu, while Insert opens the long way (source editor, then citation editor). A beginner may not find any of it (verify with someone who has not seen the program). Proposal: a visible Add... row under every list (and Cite a new source... beside it for the sources), and Insert taking the short way for sources.

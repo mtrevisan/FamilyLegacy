@@ -196,6 +196,8 @@ The **Place** field of many records is a place citation: the **Place** itself (r
 
 Open it from a **Notes** tab. **Tabs:** Properties, Sources, Privacy, Audit.
 
+A note is mostly a paragraph, so the editor opens with the **Text** alone. Everything else (title, kind, MIME type, locale, translations, and the Sources, Privacy and Audit tabs) is behind the **More…** button. A note that already has any of them opens with them in sight. A *story* shows its **Title** next to the text (its kind is the one of the list it was created from), and keeps the rest behind **More…**.
+
 | Field | Meaning |
 |---|---|
 | **Title** | Optional. |
