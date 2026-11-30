@@ -102,6 +102,8 @@ Saved groups should be usable in:
 - statistics;
 - Research Assistant workflows.
 
+Already done (Domain, package `search.query`, no UI): the search definition `QueryNode` (AND/OR groups with NOT; name, sex, tags, event with type, years and place, has/lacks a fact such as a birth source, attribute, parents / spouses / children that satisfy another node), its JSON form `QueryJson`, the evaluator `QueryEvaluator`, the saved searches `SavedSearchStore` (in `<file>.flef.meta/saved_searches.properties`) and the membership computed on demand (`SavedSearch.members`). Left: the dialog to build and save a search; the conditions that need the assistant ("possible duplicates", "open research questions"); sibling filters and a place by identifier; and the use of a saved group in the reports, the views, the exports, the statistics and the assistant.
+
 Avoid protocol changes unless long-term interchange of saved groups becomes a demonstrated requirement.
 
 ### LOW
@@ -155,13 +157,12 @@ Guiding principles (they decide every trade-off below):
 1. **Deterministic first, AI on top.** The rule-based Research Assistant, Evidence Trace, Conflict Dashboard, GPS Workflow, FAN, historical timeline and jurisdiction timeline already find, rank and explain. The AI explains in prose, summarises, drafts and answers questions *over their output*; it never replaces them and never re-derives what code already knows.
 2. **Grounded or silent.** Every statement of an AI answer carries the id of the FLEF record (or of the dataset entry) it comes from; ids that do not exist are rejected before showing the text. Confidence comes from the deterministic evidence (Evidence Trace verdicts), never from the model's own opinion of itself.
 3. **Proposals, never writes.** An AI can only add *proposals* to a review inbox (task, conclusion draft, extraction draft). The user accepts, edits or discards; accepted changes go through the normal editors and the undo stack. This is the data-safety rule already stated in `ui/assistant/README.md`.
-4. **Privacy by construction.** Living persons and private/confidential data are filtered by `PrivacyPolicy` / `LivingPrivacy` *before* anything leaves the process. The default scope is local-only.
-5. **Optional and vendor-free.** All AI code lives in optional plugin modules (like the importers), Swing-free where possible; the base application and the `.flef` protocol know nothing about any vendor (see `NEWFEATURES.md`).
+4. **Privacy by construction.** Living persons and private/confidential data are filtered by the `AiPrivacyGate` (in `ai-context.jar`, done: `EXTERNAL` masks the living, hides what is restricted or confidential, and gives the free text only if the user allows it) *before* anything leaves the process. The default scope is local-only.
+5. **Optional and vendor-free.** The whole AI layer is plugin jars downloaded from Help > Optional Components... like the importers (`ai-context.jar` exists; the MCP server and the providers will be their own jars): the application, the Domain and the `.flef` protocol know nothing of them or of any vendor (`PackageDependenciesTest` keeps it so), and without the jars the application is exactly what it is today. Where a piece is useful without AI (record addresses, the structured search, the saved groups) it lives in the Domain, not in the plugin.
 
 ## Order of work
 
 ```text
-Phase 0  Prerequisites (shared with the non-AI backlog)
 Phase 1  Context builder + "Copy context for AI"        <- first visible result, zero integration
 Phase 2  Read-only MCP server (optional plugin module)  <- the strategic feature
 Phase 3  Proposals inbox (the only write path)
@@ -173,18 +174,6 @@ Phase 8  Narratives with citation verifier
 Phase 9  Reviewer (copilot)
 Phase 10 Success criteria
 ```
-
----
-
-# Phase 0 - Prerequisites
-
-Mostly work that is useful without any AI:
-
-- **Privacy gate.** One Swing-free component that, given a scope (`LOCAL_ONLY`, `EXTERNAL`), decides what may leave: living persons reported as "Living" (`LivingPrivacy.NAME_AND_ROLE`), private/confidential facts removed, media and extract text excluded unless the user opts in. Every later phase goes through it. Tested with a file that has living, private and confidential records.
-- **Stable record addressing.** One id format for "a record" usable in context packages, tool arguments, answers and links back into the UI (the `flef:id` links of stories are the model). A "go to record" action for an id.
-- **Query model.** Finish the advanced search / saved groups item (TODO MEDIUM 1): the structured search definition (AND/OR, groups, dates, events, relationships, existence filters, tags) is the *only* search surface the AI will use.
-- **Test file and golden questions.** A fixed project (the `test.flef` or a smaller synthetic one) with known answers, used by the tool tests and, later, by the evaluation of prompts.
-- **Module layout.** One Swing-free module for context and tools (`AiContext`, depends on Domain and Assistant, covered by `PackageDependenciesTest`); one optional module per integration (`AiMcp`, `AiProviders`), loaded as plugins.
 
 ---
 
@@ -241,7 +230,7 @@ Implementation: JSON-RPC by hand over `java.net.http`/`com.sun.net.httpserver` o
 Initial tools (all return the structures of Phase 1, never internal classes):
 
 ```text
-search                 (the query model of Phase 0; replaces find_person/find_family/find_event/...)
+search                 (the query model, `search.query` in the Domain; replaces find_person/find_family/find_event/...)
 get_record             (any id; person, family, event, source, media, place, task, note)
 get_person_context
 get_family_context
@@ -339,7 +328,7 @@ The first major wow feature for the built-in pane:
 - Show all family branches connected to Venice.
 - Which marriages occurred during the Napoleonic period?
 
-The model turns the question into a **query-model structure** (Phase 0) and calls `search`; the result list comes from FLEF, not from the model, and is shown as a list with links. Where the question has no exact structure ("the Napoleonic period"), the model chooses the date range and says which one it chose, editable by the user. Ambiguous names return the candidates, never a guess.
+The model turns the question into a **query-model structure** (`QueryNode`, already in the Domain) and calls `search`; the result list comes from FLEF, not from the model, and is shown as a list with links. Where the question has no exact structure ("the Napoleonic period"), the model chooses the date range and says which one it chose, editable by the user. Ambiguous names return the candidates, never a guess.
 
 ---
 

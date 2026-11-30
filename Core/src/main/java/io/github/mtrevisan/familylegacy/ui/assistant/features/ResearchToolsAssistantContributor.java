@@ -30,6 +30,7 @@ import io.github.mtrevisan.familylegacy.assistant.AssistantContext;
 import io.github.mtrevisan.familylegacy.assistant.AssistantContributor;
 import io.github.mtrevisan.familylegacy.i18n.I18N;
 import io.github.mtrevisan.familylegacy.preferences.UxLevel;
+import io.github.mtrevisan.familylegacy.ui.assistant.GoToRecordAction;
 import io.github.mtrevisan.familylegacy.ui.assistant.SwingAssistantContext;
 import io.github.mtrevisan.familylegacy.ui.components.projections.actions.ToolContext;
 import io.github.mtrevisan.familylegacy.ui.components.projections.actions.ToolContexts;
@@ -110,6 +111,7 @@ public final class ResearchToolsAssistantContributor implements AssistantContrib
 				ResearchToolRegistry.analysisTools(), ResearchToolRegistry.reportTools()))
 			for(final ToolOperation tool : group)
 				actions.add(new ToolAction(tool));
+		actions.add(new GoToRecordAction());
 		return actions;
 	}
 

@@ -38,6 +38,15 @@
 			"requires": ["importer-gedcom"]
 		},
 		{
+			"id": "ai-context",
+			"name": "AI context",
+			"description": "What an AI may be given of a file: the privacy gate and, in the next versions, the context for AI assistants",
+			"target": "plugins",
+			"asset": "ai-context.jar",
+			"release": "components",
+			"files": ["ai-context.jar"]
+		},
+		{
 			"id": "report-pdf",
 			"name": "PDF reports",
 			"description": "Prints the reports and the charts as PDF files",

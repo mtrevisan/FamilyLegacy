@@ -36,6 +36,7 @@
 		<module>Updater</module>
 		<module>ImporterGedcom</module>
 		<module>ImporterGramps</module>
+		<module>AiContext</module>
 		<module>FaceDetector</module>
 		<module>Core</module>
 		<module>Ephemeris</module>

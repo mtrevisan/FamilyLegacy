@@ -1,0 +1,61 @@
+[
+	{
+		"question": "Which individuals were born before 1800?",
+		"query": {"kind": "event", "type": "birth", "to": 1799},
+		"expected": ["I1", "I2"]
+	},
+	{
+		"question": "Which individuals have no source for their birth?",
+		"query": {"kind": "group", "not": true, "nodes": [{"kind": "has", "fact": "birth_source"}]},
+		"expected": ["I2", "I3", "I6", "I7", "I8", "I9", "I10"]
+	},
+	{
+		"question": "Who are the military ancestors?",
+		"query": {"kind": "attribute", "type": "military_rank"},
+		"expected": ["I1", "I9"]
+	},
+	{
+		"question": "Which people were born in Treviso before 1850?",
+		"query": {"kind": "event", "type": "birth", "to": 1849, "place": "Treviso"},
+		"expected": ["I1", "I3", "I5", "I9"]
+	},
+	{
+		"question": "Who are the children of Antonio Rossi?",
+		"query": {"kind": "related", "relation": "parent", "query": {"kind": "name", "text": "\"antonio rossi\""}},
+		"expected": ["I5", "I9"]
+	},
+	{
+		"question": "Who was born before 1900 and has no death recorded?",
+		"query": {"kind": "group", "operator": "and", "nodes": [
+			{"kind": "event", "type": "birth", "to": 1899},
+			{"kind": "group", "not": true, "nodes": [{"kind": "has", "fact": "death"}]}
+		]},
+		"expected": ["I4"]
+	},
+	{
+		"question": "Which women have a spouse?",
+		"query": {"kind": "group", "operator": "and", "nodes": [{"kind": "sex", "sex": "female"}, {"kind": "has", "fact": "spouse"}]},
+		"expected": ["I2", "I10"]
+	},
+	{
+		"question": "Who married in Treviso between 1800 and 1810?",
+		"query": {"kind": "event", "type": "marriage", "from": 1800, "to": 1810, "place": "Treviso"},
+		"expected": ["I1", "I2"]
+	},
+	{
+		"question": "Which Rossi (any name that starts with ross) has no parents recorded?",
+		"query": {"kind": "group", "nodes": [
+			{"kind": "name", "text": "ross*"},
+			{"kind": "group", "not": true, "nodes": [{"kind": "has", "fact": "parents"}]}
+		]},
+		"expected": ["I1"]
+	},
+	{
+		"question": "Who died after 1900 or was born after 1900?",
+		"query": {"kind": "group", "operator": "or", "nodes": [
+			{"kind": "event", "type": "death", "from": 1901},
+			{"kind": "event", "type": "birth", "from": 1901}
+		]},
+		"expected": ["I5", "I9", "I6", "I7"]
+	}
+]

@@ -1,0 +1,472 @@
+header {
+	protocol {
+		name Family LEgacy Format
+		version 0.2.0
+	}
+	date 2026-01-01T00:00:00Z
+}
+place P1 {
+	name.value Treviso
+	type city
+}
+place P2 {
+	name.value Venezia
+	type city
+}
+place P3 {
+	name.value Padova
+	type city
+}
+source S1 {
+	title.value Parish register of Treviso
+}
+individual I1 {
+	name {
+		part {
+			type given
+			value Giovanni
+		}
+		part {
+			type family
+			value Rossi
+		}
+	}
+}
+individual I2 {
+	name {
+		part {
+			type given
+			value Maria
+		}
+		part {
+			type family
+			value Bianchi
+		}
+	}
+}
+individual I3 {
+	name {
+		part {
+			type given
+			value Antonio
+		}
+		part {
+			type family
+			value Rossi
+		}
+	}
+	note {
+		text Worked as a farmer, his neighbour Mario Neri witnessed the sale.
+	}
+}
+individual I4 {
+	name {
+		part {
+			type given
+			value Luigia
+		}
+		part {
+			type family
+			value Rossi
+		}
+	}
+	privacy.level restricted
+	privacy.reason privacy_law
+}
+individual I5 {
+	name {
+		part {
+			type given
+			value Elena
+		}
+		part {
+			type family
+			value Rossi
+		}
+	}
+}
+individual I6 {
+	name {
+		part {
+			type given
+			value Paolo
+		}
+		part {
+			type family
+			value Verdi
+		}
+	}
+}
+individual I7 {
+	name {
+		part {
+			type given
+			value Anna
+		}
+		part {
+			type family
+			value Verdi
+		}
+	}
+}
+individual I8 {
+	name {
+		part {
+			type given
+			value Mario
+		}
+		part {
+			type family
+			value Neri
+		}
+	}
+}
+individual I9 {
+	name {
+		part {
+			type given
+			value Carlo
+		}
+		part {
+			type family
+			value Rossi
+		}
+	}
+}
+individual I10 {
+	name {
+		part {
+			type given
+			value Teresa
+		}
+		part {
+			type family
+			value Gallo
+		}
+	}
+}
+individual_attribute A1 {
+	individual I1
+	type sex
+	value male
+}
+individual_attribute A2 {
+	individual I2
+	type sex
+	value female
+}
+individual_attribute A3 {
+	individual I3
+	type sex
+	value male
+}
+individual_attribute A4 {
+	individual I4
+	type sex
+	value female
+}
+individual_attribute A5 {
+	individual I5
+	type sex
+	value female
+}
+individual_attribute A6 {
+	individual I6
+	type sex
+	value male
+}
+individual_attribute A7 {
+	individual I7
+	type sex
+	value female
+}
+individual_attribute A8 {
+	individual I8
+	type sex
+	value male
+}
+individual_attribute A9 {
+	individual I9
+	type sex
+	value male
+}
+individual_attribute A10 {
+	individual I10
+	type sex
+	value female
+}
+individual_attribute A11 {
+	individual I1
+	type military_rank
+	value capitano
+}
+individual_attribute A12 {
+	individual I9
+	type military_rank
+	value soldato
+}
+individual_attribute A13 {
+	individual I3
+	type occupation
+	value contadino
+}
+individual_attribute A14 {
+	individual I1
+	type national_id
+	value XYZ123
+}
+event E1 {
+	type birth
+	date.value.point.value.full_date 1780-06-15
+	place.place P1
+	source {
+		source S1
+		stance supports
+	}
+}
+event_participation EP1 {
+	event E1
+	participant.individual I1
+	role principal
+}
+event E2 {
+	type death
+	date.value.point.value.full_date 1840-06-15
+	place.place P1
+	source {
+		source S1
+		stance supports
+	}
+}
+event_participation EP2 {
+	event E2
+	participant.individual I1
+	role principal
+}
+event E3 {
+	type birth
+	date.value.point.value.full_date 1785-06-15
+	place.place P2
+}
+event_participation EP3 {
+	event E3
+	participant.individual I2
+	role principal
+}
+event E4 {
+	type death
+	date.value.point.value.full_date 1850-06-15
+	place.place P2
+}
+event_participation EP4 {
+	event E4
+	participant.individual I2
+	role principal
+}
+event E5 {
+	type birth
+	date.value.point.value.full_date 1806-06-15
+	place.place P1
+}
+event_participation EP5 {
+	event E5
+	participant.individual I3
+	role principal
+}
+event E6 {
+	type death
+	date.value.point.value.full_date 1870-06-15
+	place.place P1
+}
+event_participation EP6 {
+	event E6
+	participant.individual I3
+	role principal
+}
+event E7 {
+	type birth
+	date.value.point.value.full_date 1810-06-15
+	place.place P2
+	source {
+		source S1
+		stance supports
+	}
+}
+event_participation EP7 {
+	event E7
+	participant.individual I4
+	role principal
+}
+event E8 {
+	type birth
+	date.value.point.value.full_date 1835-06-15
+	place.place P1
+	source {
+		source S1
+		stance supports
+	}
+}
+event_participation EP8 {
+	event E8
+	participant.individual I5
+	role principal
+}
+event E9 {
+	type death
+	date.value.point.value.full_date 1905-06-15
+	place.place P1
+}
+event_participation EP9 {
+	event E9
+	participant.individual I5
+	role principal
+}
+event E10 {
+	type birth
+	date.value.point.value.full_date 1930-06-15
+	place.place P1
+}
+event_participation EP10 {
+	event E10
+	participant.individual I6
+	role principal
+}
+event E11 {
+	type birth
+	date.value.point.value.full_date 1960-06-15
+	place.place P1
+}
+event_participation EP11 {
+	event E11
+	participant.individual I7
+	role principal
+}
+event E12 {
+	type birth
+	date.value.point.value.full_date 1840-06-15
+	place.place P1
+}
+event_participation EP12 {
+	event E12
+	participant.individual I9
+	role principal
+}
+event E13 {
+	type death
+	date.value.point.value.full_date 1915-06-15
+	place.place P3
+}
+event_participation EP13 {
+	event E13
+	participant.individual I9
+	role principal
+}
+event E14 {
+	type birth
+	date.value.point.value.full_date 1812-06-15
+	place.place P3
+}
+event_participation EP14 {
+	event E14
+	participant.individual I10
+	role principal
+}
+event E15 {
+	type death
+	date.value.point.value.full_date 1880-06-15
+	place.place P3
+}
+event_participation EP15 {
+	event E15
+	participant.individual I10
+	role principal
+}
+event E16 {
+	type marriage
+	date.value.point.value.full_date 1805-06-15
+	place.place P1
+	source {
+		source S1
+		stance supports
+	}
+}
+event_participation EP16 {
+	event E16
+	participant.individual I1
+	role principal
+}
+event_participation EP17 {
+	event E16
+	participant.individual I2
+	role principal
+}
+event E17 {
+	type marriage
+	date.value.point.value.full_date 1830-06-15
+	place.place P1
+}
+event_participation EP18 {
+	event E17
+	participant.individual I3
+	role principal
+}
+event_participation EP19 {
+	event E17
+	participant.individual I10
+	role principal
+}
+relationship R1 {
+	subject.individual I1
+	target.individual I2
+	type spouse
+}
+relationship R2 {
+	subject.individual I3
+	target.individual I10
+	type spouse
+}
+relationship R3 {
+	subject.individual I3
+	target.individual I1
+	type biological_child
+}
+relationship R4 {
+	subject.individual I3
+	target.individual I2
+	type biological_child
+}
+relationship R5 {
+	subject.individual I4
+	target.individual I1
+	type biological_child
+}
+relationship R6 {
+	subject.individual I4
+	target.individual I2
+	type biological_child
+}
+relationship R7 {
+	subject.individual I5
+	target.individual I3
+	type biological_child
+}
+relationship R8 {
+	subject.individual I5
+	target.individual I10
+	type biological_child
+}
+relationship R9 {
+	subject.individual I9
+	target.individual I3
+	type biological_child
+}
+relationship R10 {
+	subject.individual I9
+	target.individual I10
+	type biological_child
+}
+relationship R11 {
+	subject.individual I7
+	target.individual I6
+	type biological_child
+}

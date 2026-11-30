@@ -53,6 +53,10 @@ For many findings the assistant offers an action such as **Create Conclusion Dra
 
 The drafts of research questions, research tasks and identity hypotheses are completed, just before the editor opens, with what the tree already knows: the repositories placed at the places of the people involved (or at the places that contain them), the sources that cite their relatives and may name them too, and a due date for a task (14, 30 or 90 days from today for a high, normal or low priority). After you save a research question draft, the assistant offers to plan the first task that would follow it, already linked to the question. All of it is text and fields you can change or delete.
 
+## Going to a record by address
+
+**Go to Record...** (in the palette, under *Tools*) opens the editor of the record whose address you type or paste: `flef:I12`, or just `I12`, as written in a link of a note (`[Giovanni](flef:I12)`) or in the answer of another program. If no record has that address any more (it may have been deleted or merged) it tells you so.
+
 ## Generating research tasks
 
 **Generate Research Tasks from Findings...** (in the palette, under *Research*) turns what the findings ask you to do into research tasks that stay in the file. It lists the tasks it would create: *find a source* (a vital event with no source), *settle a conflict* (conflicting evidence), *decide whether they are the same* (possible duplicates), *find the parents*, *search an archive* (a research question with no activity, a stalled one, a person with no death, a census with no residence...), *check the dates against the sources*, and the relationships the records suggest but nothing documents (a marriage with no relationship, a partner of a parent not linked). Each one has the description, the priority (from how serious the finding is), a due date, the records it is about, and **why** (what the finding says, in the box below the list).

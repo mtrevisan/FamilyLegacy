@@ -68,6 +68,8 @@ class PackageDependenciesTest{
 	private static final String ASSISTANT = UI + ".assistant";
 	/** The knowledge of the Research Assistant (module Assistant): the checks and the findings, with no user interface. */
 	private static final String ASSISTANT_ENGINE = ROOT + ".assistant";
+	/** The AI layer (module AiContext): an optional plugin, the application works without it and knows nothing of it. */
+	private static final String AI = ROOT + ".ai";
 	/** What the non-UI code may reach in the UI: nothing (the messages and the preferences are in {@code i18n} and {@code preferences}). */
 	private static final Set<String> UI_ALLOWED_FOR_NON_UI = Set.of();
 
@@ -88,7 +90,7 @@ class PackageDependenciesTest{
 		//the domain (module Domain) and the UI (this module) are seen together: the dependencies between them are the point
 		final List<Path> sources = new ArrayList<>();
 		for(final Path root : List.of(Path.of("src", "main", "java"), Path.of("..", "Domain", "src", "main", "java"),
-				Path.of("..", "Assistant", "src", "main", "java")))
+				Path.of("..", "Assistant", "src", "main", "java"), Path.of("..", "AiContext", "src", "main", "java")))
 			try(final Stream<Path> walk = Files.walk(root)){
 				walk.filter(path -> path.toString().endsWith(".java") && !path.endsWith("module-info.java"))
 					.forEach(sources::add);
@@ -248,6 +250,19 @@ class PackageDependenciesTest{
 						violations.add(shortName(entry.getKey()) + " -> " + shortName(target));
 
 		Assertions.assertTrue(violations.isEmpty(), "the domain is below the assistant, it must not depend on it: " + violations);
+	}
+
+
+	@Test
+	void noOneKnowsTheAiPlugin(){
+		final List<String> violations = new ArrayList<>();
+		for(final Map.Entry<String, Set<String>> entry : DEPENDENCIES.entrySet())
+			if(!isIn(entry.getKey(), AI))
+				for(final String target : entry.getValue())
+					if(isIn(target, AI))
+						violations.add(shortName(entry.getKey()) + " -> " + shortName(target));
+
+		Assertions.assertTrue(violations.isEmpty(), "the AI layer is an optional plugin, nothing may depend on it: " + violations);
 	}
 
 

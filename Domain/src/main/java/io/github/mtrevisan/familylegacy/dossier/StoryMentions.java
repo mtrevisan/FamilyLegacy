@@ -32,15 +32,13 @@ import io.github.mtrevisan.familylegacy.io.model.readers.NoteReader;
 import io.github.mtrevisan.familylegacy.io.model.readers.PlaceReader;
 import io.github.mtrevisan.familylegacy.io.model.readers.SourceReader;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecord;
+import io.github.mtrevisan.familylegacy.io.model.record.RecordAddress;
 
 import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 
 
 /**
@@ -68,9 +66,6 @@ public final class StoryMentions{
 
 
 	private static final Object KEY = new Object();
-	/** What a link to a record of the file is: {@code flef:<Id>} (the one that marks confidential text is not a record). */
-	private static final Pattern LINK = Pattern.compile("flef:([^)\\s\"'<>\\]]+)");
-	private static final String CONFIDENTIAL = "confidential";
 
 
 	private StoryMentions(){}
@@ -102,16 +97,9 @@ public final class StoryMentions{
 		for(final FLEFRecord child : node.getChildren()){
 			if(NoteReader.TYPE.equalsIgnoreCase(child.getTag()) && NoteReader.isStory(child)){
 				final String text = NoteReader.extractText(child);
-				if(text != null && text.contains("flef:")){
-					final Set<String> seen = new HashSet<>();
-					final Matcher matcher = LINK.matcher(text);
-					while(matcher.find()){
-						final String id = matcher.group(1);
-						if(!CONFIDENTIAL.equalsIgnoreCase(id) && seen.add(id))
-							index.computeIfAbsent(id, k -> new ArrayList<>())
-								.add(new Mention(owner, child));
-					}
-				}
+				for(final RecordAddress address : RecordAddress.findAll(text))
+					index.computeIfAbsent(address.id(), k -> new ArrayList<>())
+						.add(new Mention(owner, child));
 			}
 			collect(child, owner, index);
 		}
