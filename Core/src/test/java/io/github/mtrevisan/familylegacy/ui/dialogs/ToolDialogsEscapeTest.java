@@ -92,7 +92,9 @@ class ToolDialogsEscapeTest{
 		//it outlines the parts of the main window: GuidedTourDialogTest does it with a real frame
 		"GuidedTourDialog",
 		//it needs a provider of context (a plugin): ContextForAiDialogTest does it with a fake one and presses ESC
-		"ContextForAiDialog");
+		"ContextForAiDialog",
+		//it needs the controller of the access of the AI programs: AiAccessDialogTest does it and presses ESC
+		"AiAccessDialog");
 
 
 	private static List<Class<?>> discover() throws IOException, ClassNotFoundException{

@@ -47,6 +47,16 @@
 			"files": ["ai-context.jar"]
 		},
 		{
+			"id": "ai-mcp",
+			"name": "AI MCP server",
+			"description": "Lets AI programs on your computer (Claude Desktop, Claude Code) read your file, and only read it; it needs the AI context, that is installed with it",
+			"target": "plugins",
+			"asset": "ai-mcp.jar",
+			"release": "components",
+			"files": ["ai-mcp.jar"],
+			"requires": ["ai-context"]
+		},
+		{
 			"id": "report-pdf",
 			"name": "PDF reports",
 			"description": "Prints the reports and the charts as PDF files",

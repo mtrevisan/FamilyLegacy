@@ -24,10 +24,12 @@
  */
 package io.github.mtrevisan.familylegacy.ui.shell;
 
+import io.github.mtrevisan.familylegacy.externalcontext.ContextFinding;
 import io.github.mtrevisan.familylegacy.io.model.FLEFModel;
 
 import javax.swing.JComponent;
 import java.awt.Window;
+import java.util.List;
 import java.util.Optional;
 import java.util.ServiceLoader;
 import java.util.function.BooleanSupplier;
@@ -75,6 +77,16 @@ public interface ResearchAssistantPort{
 
 	/** Opens the settings of the assistant (the indicator, the palette, the assistants that look for findings). */
 	default void openSettings(final Window owner){}
+
+	/**
+	 * @param model	A copy of the model that nobody changes.
+	 * @param scope	What identifies the file, or {@code null} if it was never saved.
+	 * @return	The findings of the assistant about it, as the context for an AI takes them (called away from the thread that edits the model);
+	 * 	none if the application has no assistant.
+	 */
+	default List<ContextFinding> findings(final FLEFModel model, final String scope){
+		return List.of();
+	}
 
 	/** Opens the assistant on what the user is doing now. */
 	void open();

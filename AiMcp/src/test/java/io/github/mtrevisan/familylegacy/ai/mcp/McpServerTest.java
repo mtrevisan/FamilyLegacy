@@ -1,0 +1,565 @@
+/**
+ * Copyright (c) 2026 Mauro Trevisan
+ * <p>
+ * Permission is hereby granted, free of charge, to any person
+ * obtaining a copy of this software and associated documentation
+ * files (the "Software"), to deal in the Software without
+ * restriction, including without limitation the rights to use,
+ * copy, modify, merge, publish, distribute, sublicense, and/or sell
+ * copies of the Software, and to permit persons to whom the
+ * Software is furnished to do so, subject to the following
+ * conditions:
+ * <p>
+ * The above copyright notice and this permission notice shall be
+ * included in all copies or substantial portions of the Software.
+ * <p>
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+ * EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES
+ * OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
+ * NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT
+ * HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+ * WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+ * FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
+ * OTHER DEALINGS IN THE SOFTWARE.
+ */
+package io.github.mtrevisan.familylegacy.ai.mcp;
+
+import io.github.mtrevisan.familylegacy.externalcontext.ContextFinding;
+import io.github.mtrevisan.familylegacy.externalcontext.ExternalAccessCall;
+import io.github.mtrevisan.familylegacy.externalcontext.ExternalAccessConfig;
+import io.github.mtrevisan.familylegacy.externalcontext.ExternalAccessServer;
+import io.github.mtrevisan.familylegacy.io.FLEFParser;
+import io.github.mtrevisan.familylegacy.io.model.FLEFModel;
+import io.github.mtrevisan.familylegacy.util.MiniJson;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.net.ConnectException;
+import java.net.InetAddress;
+import java.net.Socket;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.Map;
+
+
+/** The server of the MCP, over a real socket: who may ask, what the tools answer, and what is never given. */
+class McpServerTest{
+
+	private static final String TOKEN = "0123456789abcdef0123";
+	private static final List<ContextFinding> FINDINGS = List.of(
+		new ContextFinding("gap.unsourced_vital_event", "information", "The birth has no source", "Nothing says where it comes from",
+			List.of("I3", "E5")),
+		new ContextFinding("chronology.child_before_parent", "warning", "A child before a parent", "Check the dates", List.of("I5", "I3")),
+		new ContextFinding("gap.no_death_probable_relatives", "information", "No death for Paolo Verdi", "He may have died", List.of("I6")));
+
+	private final HttpClient client = HttpClient.newHttpClient();
+	private final List<ExternalAccessCall> calls = Collections.synchronizedList(new ArrayList<>());
+	private ExternalAccessServer.Running running;
+	private int nextId = 1;
+
+
+	private static FLEFModel golden(){
+		try(final InputStream is = McpServerTest.class.getResourceAsStream("/golden/golden.flef")){
+			return new FLEFParser().parse(new String(is.readAllBytes(), StandardCharsets.UTF_8));
+		}
+		catch(final IOException e){
+			throw new IllegalStateException(e);
+		}
+	}
+
+	private ExternalAccessServer.Running start(final boolean freeText, final FLEFModel model) throws IOException{
+		return new McpAccessServer().start(new ExternalAccessConfig(0, TOKEN, freeText, () -> model, () -> FINDINGS, calls::add));
+	}
+
+	@BeforeEach
+	void startServer() throws IOException{
+		running = start(false, golden());
+	}
+
+	@AfterEach
+	void stopServer(){
+		running.stop();
+	}
+
+
+	private String url(){
+		return "http://127.0.0.1:" + running.port() + McpAccessServer.PATH;
+	}
+
+	private HttpResponse<String> post(final String body, final String token, final String... headers) throws Exception{
+		final HttpRequest.Builder builder = HttpRequest.newBuilder(URI.create(url()))
+			.header("Content-Type", "application/json")
+			.POST(HttpRequest.BodyPublishers.ofString(body));
+		if(token != null)
+			builder.header("Authorization", "Bearer " + token);
+		for(int i = 0; i + 1 < headers.length; i += 2)
+			builder.header(headers[i], headers[i + 1]);
+		return client.send(builder.build(), HttpResponse.BodyHandlers.ofString());
+	}
+
+	private Map<String, Object> rpc(final String method, final String params) throws Exception{
+		final HttpResponse<String> response = post("{\"jsonrpc\":\"2.0\",\"id\":" + (nextId ++) + ",\"method\":\"" + method + "\""
+			+ (params != null? ",\"params\":" + params: "") + "}", TOKEN);
+		Assertions.assertEquals(200, response.statusCode(), response.body());
+		return MiniJson.parseObject(response.body());
+	}
+
+	/** Calls a tool and gives the structured answer. */
+	@SuppressWarnings("unchecked")
+	private Map<String, Object> tool(final String name, final String arguments) throws Exception{
+		final Map<String, Object> result = (Map<String, Object>)rpc("tools/call", "{\"name\":\"" + name + "\",\"arguments\":" + arguments + "}")
+			.get("result");
+		return (Map<String, Object>)result.get("structuredContent");
+	}
+
+	@SuppressWarnings("unchecked")
+	private static Map<String, Object> error(final Map<String, Object> structured){
+		return (Map<String, Object>)structured.get("error");
+	}
+
+
+	/* ======================================================================
+	 *                          Who may ask
+	 * ====================================================================== */
+
+	@Test
+	void aRequestWithoutTheRightTokenIsRefusedAndLogged() throws Exception{
+		Assertions.assertEquals(401, post("{}", null).statusCode());
+		Assertions.assertEquals(401, post("{}", "not-the-token-at-all-0000").statusCode());
+		Assertions.assertEquals("Bearer", post("{}", "x").headers().firstValue("WWW-Authenticate").orElse(null));
+
+		Assertions.assertEquals(3, running.calls());
+		Assertions.assertTrue(calls.stream().allMatch(call -> !call.ok() && "(refused)".equals(call.tool())), calls.toString());
+	}
+
+	@Test
+	void aPageOfABrowserFromAnotherSiteIsRefusedEvenWithTheToken() throws Exception{
+		Assertions.assertEquals(403, post("{}", TOKEN, "Origin", "https://evil.example").statusCode());
+		Assertions.assertEquals(200, post("{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"ping\"}", TOKEN, "Origin", "http://localhost:3000")
+			.statusCode());
+	}
+
+	@Test
+	void aRequestForAnotherHostNameIsRefused() throws Exception{
+		try(final Socket socket = new Socket(InetAddress.getLoopbackAddress(), running.port())){
+			final String body = "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"ping\"}";
+			socket.getOutputStream().write(("POST /mcp HTTP/1.1\r\nHost: evil.example\r\nAuthorization: Bearer " + TOKEN
+				+ "\r\nContent-Length: " + body.length() + "\r\n\r\n" + body).getBytes(StandardCharsets.UTF_8));
+			final String answer = new String(socket.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
+
+			Assertions.assertTrue(answer.startsWith("HTTP/1.1 403"), answer);
+		}
+	}
+
+	@Test
+	void onlyPostToTheEndpointIsAnswered() throws Exception{
+		final HttpResponse<String> get = client.send(HttpRequest.newBuilder(URI.create(url()))
+			.header("Authorization", "Bearer " + TOKEN)
+			.GET()
+			.build(), HttpResponse.BodyHandlers.ofString());
+		final HttpResponse<String> elsewhere = client.send(HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + running.port() + "/other"))
+			.header("Authorization", "Bearer " + TOKEN)
+			.POST(HttpRequest.BodyPublishers.ofString("{}"))
+			.build(), HttpResponse.BodyHandlers.ofString());
+
+		Assertions.assertEquals(405, get.statusCode());
+		Assertions.assertEquals("POST", get.headers().firstValue("Allow").orElse(null));
+		Assertions.assertEquals(404, elsewhere.statusCode());
+	}
+
+	@Test
+	void aBodyThatIsTooBigIsRefusedBeforeItIsRead() throws Exception{
+		try(final Socket socket = new Socket(InetAddress.getLoopbackAddress(), running.port())){
+			socket.getOutputStream().write(("POST /mcp HTTP/1.1\r\nHost: 127.0.0.1\r\nAuthorization: Bearer " + TOKEN
+				+ "\r\nContent-Length: 5000000\r\n\r\n").getBytes(StandardCharsets.UTF_8));
+			final String answer = new String(socket.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
+
+			Assertions.assertTrue(answer.startsWith("HTTP/1.1 413"), answer);
+		}
+	}
+
+	@Test
+	void theServerListensOnTheLoopbackAddressAndStopsWhenAsked() throws Exception{
+		final int port = running.port();
+		Assertions.assertTrue(port > 0);
+
+		running.stop();
+
+		Assertions.assertThrows(ConnectException.class, () -> new Socket(InetAddress.getLoopbackAddress(), port).close());
+		running = start(false, golden());
+	}
+
+	@Test
+	void aTokenThatIsTooShortCannotStartTheServer(){
+		Assertions.assertThrows(IllegalArgumentException.class, () -> new ExternalAccessConfig(0, "short", false, () -> null, List::of, call -> {}));
+	}
+
+
+	/* ======================================================================
+	 *                          The protocol
+	 * ====================================================================== */
+
+	@Test
+	@SuppressWarnings("unchecked")
+	void theServerNegotiatesTheVersionAndSaysWhatItCanDo() throws Exception{
+		final Map<String, Object> newest = (Map<String, Object>)rpc("initialize", "{\"protocolVersion\":\"2025-06-18\"}").get("result");
+		final Map<String, Object> older = (Map<String, Object>)rpc("initialize", "{\"protocolVersion\":\"2024-11-05\"}").get("result");
+		final Map<String, Object> unknown = (Map<String, Object>)rpc("initialize", "{\"protocolVersion\":\"2030-01-01\"}").get("result");
+
+		Assertions.assertEquals("2025-06-18", newest.get("protocolVersion"));
+		Assertions.assertEquals("2024-11-05", older.get("protocolVersion"));
+		Assertions.assertEquals("2025-06-18", unknown.get("protocolVersion"));
+		Assertions.assertTrue(((Map<String, Object>)newest.get("capabilities")).containsKey("tools"));
+		Assertions.assertTrue(((String)newest.get("instructions")).contains("cannot change it"));
+		Assertions.assertEquals(202, post("{\"jsonrpc\":\"2.0\",\"method\":\"notifications/initialized\"}", TOKEN).statusCode());
+	}
+
+	@Test
+	@SuppressWarnings("unchecked")
+	void everyToolIsListedAsReadOnlyWithItsSchema() throws Exception{
+		final List<Object> tools = (List<Object>)((Map<String, Object>)rpc("tools/list", null).get("result")).get("tools");
+
+		Assertions.assertEquals(List.of("describe_project", "search", "get_record", "get_person_context", "get_family_context",
+			"get_research_context", "get_timeline", "trace_evidence", "list_findings", "list_conflicts"), tools.stream()
+				.map(tool -> ((Map<String, Object>)tool).get("name"))
+				.toList());
+		for(final Object tool : tools){
+			final Map<String, Object> map = (Map<String, Object>)tool;
+			Assertions.assertEquals(true, ((Map<String, Object>)map.get("annotations")).get("readOnlyHint"), map.get("name").toString());
+			Assertions.assertEquals("object", ((Map<String, Object>)map.get("inputSchema")).get("type"));
+			Assertions.assertFalse(((String)map.get("description")).isBlank());
+		}
+	}
+
+	@Test
+	void whatIsNotAValidMessageIsAnsweredWithTheRightError() throws Exception{
+		final Map<String, Object> unknown = rpc("tools/nothing", null);
+		final Map<String, Object> badJson = MiniJson.parseObject(post("{not json", TOKEN).body());
+		final Map<String, Object> notRpc = MiniJson.parseObject(post("{\"hello\":1}", TOKEN).body());
+		final Map<String, Object> noTool = rpc("tools/call", "{\"name\":\"delete_everything\"}");
+
+		Assertions.assertEquals(-32601L, ((Map<?, ?>)unknown.get("error")).get("code"));
+		Assertions.assertEquals(-32700L, ((Map<?, ?>)badJson.get("error")).get("code"));
+		Assertions.assertEquals(-32600L, ((Map<?, ?>)notRpc.get("error")).get("code"));
+		Assertions.assertEquals(-32602L, ((Map<?, ?>)noTool.get("error")).get("code"));
+	}
+
+	@Test
+	void aBatchIsAnsweredMessageByMessageAndNotificationsAreLeftOut() throws Exception{
+		final HttpResponse<String> response = post("[{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"ping\"},"
+			+ "{\"jsonrpc\":\"2.0\",\"method\":\"notifications/cancelled\"},{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"ping\"}]", TOKEN);
+
+		Assertions.assertEquals(2, ((List<?>)MiniJson.parse(response.body())).size());
+	}
+
+	@Test
+	void thereAreNoPromptsYetAndTheResourcesAreTheContexts() throws Exception{
+		@SuppressWarnings("unchecked")
+		final Map<String, Object> prompts = (Map<String, Object>)rpc("prompts/list", null).get("result");
+		@SuppressWarnings("unchecked")
+		final Map<String, Object> templates = (Map<String, Object>)rpc("resources/templates/list", null).get("result");
+
+		Assertions.assertEquals(List.of(), prompts.get("prompts"));
+		Assertions.assertEquals(3, ((List<?>)templates.get("resourceTemplates")).size());
+	}
+
+	@Test
+	@SuppressWarnings("unchecked")
+	void aContextCanBeReadAsAResourceAndAWithheldOneIsNotFound() throws Exception{
+		final Map<String, Object> read = (Map<String, Object>)rpc("resources/read", "{\"uri\":\"flef://person/I1\"}").get("result");
+		final String text = (String)((Map<String, Object>)((List<?>)read.get("contents")).getFirst()).get("text");
+		final Map<String, Object> restricted = rpc("resources/read", "{\"uri\":\"flef://person/I4\"}");
+		final Map<String, Object> project = (Map<String, Object>)rpc("resources/read", "{\"uri\":\"flef://project\"}").get("result");
+
+		Assertions.assertTrue(text.contains("Giovanni Rossi (flef:I1)"), text);
+		Assertions.assertEquals(-32002L, ((Map<?, ?>)restricted.get("error")).get("code"));
+		Assertions.assertTrue(((String)((Map<String, Object>)((List<?>)project.get("contents")).getFirst()).get("text")).contains("individuals"));
+	}
+
+
+	/* ======================================================================
+	 *                          The tools
+	 * ====================================================================== */
+
+	@Test
+	@SuppressWarnings("unchecked")
+	void theProjectIsDescribedWithoutNamingAnybody() throws Exception{
+		final Map<String, Object> project = tool("describe_project", "{}");
+
+		Assertions.assertEquals(10L, ((Map<String, Object>)project.get("records")).get("individuals"));
+		Assertions.assertEquals(true, project.get("readOnly"));
+		final Map<String, Object> privacy = (Map<String, Object>)project.get("privacy");
+		Assertions.assertEquals("external", privacy.get("scope"));
+		//Paolo, Anna and Mario may be living, and Luigia asked not to be given
+		Assertions.assertEquals(4L, privacy.get("individualsThatMayBeLiving"));
+		Assertions.assertEquals(1780L, ((Map<String, Object>)project.get("yearsCovered")).get("from"));
+		Assertions.assertEquals(1915L, ((Map<String, Object>)project.get("yearsCovered")).get("to"));
+		Assertions.assertTrue(((List<?>)project.get("tools")).contains("search"));
+	}
+
+	@Test
+	@SuppressWarnings("unchecked")
+	void aSearchFindsWhoMayBeNamedAndNoQueryCanFindTheLiving() throws Exception{
+		final Map<String, Object> rossi = tool("search", "{\"text\":\"rossi\"}");
+		final List<String> ids = ((List<Object>)rossi.get("results")).stream()
+			.map(entry -> (String)((Map<String, Object>)entry).get("id"))
+			.toList();
+
+		//Luigia is a Rossi who asked not to be given
+		Assertions.assertEquals(List.of("flef:I1", "flef:I3", "flef:I5", "flef:I9"), ids);
+		Assertions.assertEquals("Giovanni Rossi", ((Map<String, Object>)((List<?>)rossi.get("results")).getFirst()).get("name"));
+		Assertions.assertEquals("1780–1840", ((Map<String, Object>)((List<?>)rossi.get("results")).getFirst()).get("lived"));
+
+		//a search cannot tell whether a living person has a name, nor through a relative
+		Assertions.assertEquals(0L, tool("search", "{\"text\":\"verdi\"}").get("total"));
+		Assertions.assertEquals(0L, tool("search", "{\"text\":\"neri\"}").get("total"));
+		Assertions.assertEquals(0L, tool("search", "{\"query\":{\"kind\":\"related\",\"relation\":\"parent\",\"query\":"
+			+ "{\"kind\":\"name\",\"text\":\"verdi\"}}}").get("total"));
+	}
+
+	@Test
+	@SuppressWarnings("unchecked")
+	void aStructuredQueryIsAnsweredInPages() throws Exception{
+		final String query = "{\"query\":{\"kind\":\"event\",\"type\":\"birth\",\"to\":1849,\"place\":\"Treviso\"},\"limit\":2";
+
+		final Map<String, Object> first = tool("search", query + "}");
+		final Map<String, Object> second = tool("search", query + ",\"offset\":2}");
+
+		Assertions.assertEquals(4L, first.get("total"));
+		Assertions.assertEquals(true, first.get("hasMore"));
+		Assertions.assertEquals(2, ((List<?>)first.get("results")).size());
+		Assertions.assertEquals(false, second.get("hasMore"));
+		Assertions.assertEquals(2, ((List<?>)second.get("results")).size());
+	}
+
+	@Test
+	void aMistakeInTheQueryIsToldWithWhatToDo() throws Exception{
+		final Map<String, Object> error = error(tool("search", "{\"query\":{\"kind\":\"colour\"}}"));
+		final Map<String, Object> missing = error(tool("search", "{}"));
+
+		Assertions.assertEquals("invalid_query", error.get("code"));
+		Assertions.assertTrue(((String)error.get("message")).contains("colour"), error.toString());
+		Assertions.assertFalse(((String)error.get("hint")).isBlank());
+		Assertions.assertEquals("missing_argument", missing.get("code"));
+	}
+
+	@Test
+	@SuppressWarnings("unchecked")
+	void aRecordIsReadWithItsFieldsAndWhatItPointsTo() throws Exception{
+		final Map<String, Object> record = tool("get_record", "{\"id\":\"flef:E1\"}");
+
+		Assertions.assertEquals("flef:E1", record.get("id"));
+		Assertions.assertEquals("event", record.get("type"));
+		final List<String> paths = ((List<Object>)record.get("fields")).stream()
+			.map(field -> (String)((Map<String, Object>)field).get("path"))
+			.toList();
+		Assertions.assertTrue(paths.contains("type"), paths.toString());
+		Assertions.assertTrue(paths.contains("date.value.point.value.full_date"), paths.toString());
+		final List<String> references = ((List<Object>)record.get("references")).stream()
+			.map(reference -> (String)((Map<String, Object>)reference).get("id"))
+			.toList();
+		Assertions.assertTrue(references.contains("flef:P1"), references.toString());
+		Assertions.assertTrue(references.contains("flef:S1"), references.toString());
+	}
+
+	@Test
+	@SuppressWarnings("unchecked")
+	void whatMustNotBeGivenIsNotToldApartFromWhatIsNotThere() throws Exception{
+		//Luigia (declared restricted), the birth of the living Paolo, the national identification number of Giovanni, a record that does not exist
+		for(final String id : List.of("I4", "E10", "A14", "X99")){
+			final Map<String, Object> error = error(tool("get_record", "{\"id\":\"" + id + "\"}"));
+
+			Assertions.assertEquals("not_found", error.get("code"), id);
+			Assertions.assertTrue(((String)error.get("message")).contains("or it may not be given"), id);
+		}
+
+		final Map<String, Object> living = tool("get_record", "{\"id\":\"I6\"}");
+		Assertions.assertEquals("masked", living.get("exposure"));
+		Assertions.assertEquals("Living", living.get("label"));
+		Assertions.assertFalse(living.containsKey("fields"));
+		Assertions.assertEquals("invalid_address", error(tool("get_record", "{\"id\":\"two words\"}")).get("code"));
+		Assertions.assertEquals("missing_argument", error(tool("get_record", "{}")).get("code"));
+	}
+
+	@Test
+	@SuppressWarnings("unchecked")
+	void theFreeTextOfARecordIsGivenOnlyIfTheUserAllowedIt() throws Exception{
+		final Map<String, Object> without = tool("get_record", "{\"id\":\"I3\"}");
+		running.stop();
+		running = start(true, golden());
+		final Map<String, Object> with = tool("get_record", "{\"id\":\"I3\"}");
+
+		Assertions.assertTrue(MiniJson.write(without).contains("withheld"), MiniJson.write(without));
+		Assertions.assertFalse(MiniJson.write(without).contains("farmer"));
+		Assertions.assertTrue(MiniJson.write(with).contains("Worked as a farmer"), MiniJson.write(with));
+	}
+
+	@Test
+	@SuppressWarnings("unchecked")
+	void theContextsAreTheOnesOfTheContextBuilderAndNameNobodyWhoMayBeLiving() throws Exception{
+		final Map<String, Object> person = tool("get_person_context", "{\"id\":\"I1\",\"max_tokens\":3000}");
+		final Map<String, Object> family = tool("get_family_context", "{\"id\":\"flef:I3\"}");
+		final Map<String, Object> research = tool("get_research_context", "{}");
+		final Map<String, Object> living = tool("get_person_context", "{\"id\":\"I6\"}");
+
+		Assertions.assertTrue(((String)person.get("markdown")).startsWith("# Person: Giovanni Rossi (flef:I1)"));
+		Assertions.assertTrue(((String)family.get("markdown")).contains("spouse: Teresa Gallo (flef:I10)"));
+		Assertions.assertTrue(((String)research.get("markdown")).startsWith("# Research of the file"));
+		Assertions.assertTrue(((String)living.get("markdown")).contains("Living (flef:I6)"));
+		for(final String secret : List.of("Paolo", "Verdi", "1930", "XYZ123"))
+			for(final Map<String, Object> answer : List.of(person, family, research, living))
+				Assertions.assertFalse(MiniJson.write(answer).contains(secret), secret);
+		Assertions.assertEquals("not_found", error(tool("get_person_context", "{\"id\":\"I4\"}")).get("code"));
+		Assertions.assertEquals("not_an_individual", error(tool("get_person_context", "{\"id\":\"E1\"}")).get("code"));
+		Assertions.assertEquals("missing_argument", error(tool("get_family_context", "{}")).get("code"));
+	}
+
+	@Test
+	@SuppressWarnings("unchecked")
+	void theTimelineIsOfThePersonOrOfTheFamily() throws Exception{
+		final Map<String, Object> person = tool("get_timeline", "{\"id\":\"I1\"}");
+		final Map<String, Object> family = tool("get_timeline", "{\"id\":\"I3\",\"scope\":\"family\"}");
+
+		final List<Object> sections = (List<Object>)person.get("sections");
+		Assertions.assertEquals(1, sections.size());
+		Assertions.assertEquals("Timeline", ((Map<String, Object>)sections.getFirst()).get("title"));
+		Assertions.assertEquals(3, ((List<?>)((Map<String, Object>)sections.getFirst()).get("lines")).size());
+		Assertions.assertEquals(List.of("Chronology", "Movements"), ((List<Object>)family.get("sections")).stream()
+			.map(section -> ((Map<String, Object>)section).get("title"))
+			.toList());
+	}
+
+	@Test
+	@SuppressWarnings("unchecked")
+	void theEvidenceOfAnAssertionIsTracedWithItsVerdict() throws Exception{
+		final Map<String, Object> birth = tool("trace_evidence", "{\"id\":\"E1\"}");
+		final Map<String, Object> person = tool("trace_evidence", "{\"id\":\"I1\"}");
+
+		final Map<String, Object> trace = (Map<String, Object>)((List<?>)birth.get("traces")).getFirst();
+		Assertions.assertEquals("uncontested", trace.get("verdict"));
+		Assertions.assertEquals(1L, trace.get("supportingCitations"));
+		final Map<String, Object> citation = (Map<String, Object>)((List<?>)trace.get("citations")).getFirst();
+		Assertions.assertEquals("flef:S1", citation.get("source"));
+		Assertions.assertEquals("Parish register of Treviso", citation.get("title"));
+		Assertions.assertTrue(((List<?>)person.get("traces")).size() > 1);
+		Assertions.assertEquals("not_found", error(tool("trace_evidence", "{\"id\":\"E10\"}")).get("code"));
+		Assertions.assertEquals("no_trace", error(tool("trace_evidence", "{\"id\":\"S1\"}")).get("code"));
+	}
+
+	@Test
+	@SuppressWarnings("unchecked")
+	void theFindingsAboutWhoMayBeLivingAreCountedAndNotGiven() throws Exception{
+		final Map<String, Object> all = tool("list_findings", "{}");
+		final Map<String, Object> gaps = tool("list_findings", "{\"kind_prefix\":\"gap.\"}");
+		final Map<String, Object> about = tool("list_findings", "{\"record_id\":\"I3\"}");
+		final Map<String, Object> conflicts = tool("list_conflicts", "{}");
+
+		Assertions.assertEquals(2L, all.get("total"));
+		Assertions.assertEquals(1L, all.get("withheldForPrivacy"));
+		Assertions.assertFalse(MiniJson.write(all).contains("Paolo"));
+		Assertions.assertEquals(1L, gaps.get("total"));
+		Assertions.assertEquals(2L, about.get("total"));
+		Assertions.assertEquals(1L, conflicts.get("total"));
+		Assertions.assertEquals("chronology.child_before_parent", ((Map<String, Object>)((List<?>)conflicts.get("findings")).getFirst()).get("kind"));
+		Assertions.assertEquals("not_found", error(tool("list_findings", "{\"record_id\":\"I4\"}")).get("code"));
+	}
+
+	@Test
+	void theSameCallGivesTheSameAnswer() throws Exception{
+		for(final String call : List.of("describe_project|{}", "search|{\"text\":\"rossi\"}", "get_person_context|{\"id\":\"I3\"}",
+				"get_family_context|{\"id\":\"I3\"}", "get_record|{\"id\":\"I1\"}", "trace_evidence|{\"id\":\"I1\"}")){
+			final String name = call.substring(0, call.indexOf('|'));
+			final String arguments = call.substring(call.indexOf('|') + 1);
+
+			Assertions.assertEquals(MiniJson.write(tool(name, arguments)), MiniJson.write(tool(name, arguments)), name);
+		}
+	}
+
+
+	/* ======================================================================
+	 *                          The log, and the launcher
+	 * ====================================================================== */
+
+	@Test
+	void everyCallIsLoggedWithWhatWasAskedAndNotWithTheAnswer() throws Exception{
+		tool("get_person_context", "{\"id\":\"I1\"}");
+		tool("search", "{\"query\":{\"kind\":\"colour\"}}");
+
+		final ExternalAccessCall ok = calls.get(0);
+		final ExternalAccessCall failed = calls.get(1);
+		Assertions.assertEquals("get_person_context", ok.tool());
+		Assertions.assertEquals(List.of("I1"), ok.recordIds());
+		Assertions.assertTrue(ok.ok());
+		Assertions.assertTrue(ok.arguments().contains("I1"));
+		Assertions.assertFalse(ok.arguments().contains("Giovanni"));
+		Assertions.assertFalse(failed.ok());
+		Assertions.assertTrue(failed.message().contains("colour"), failed.message());
+	}
+
+	@Test
+	void theLauncherForwardsTheMessagesAndKeepsQuietOnNotifications() throws Exception{
+		final String input = "{\"jsonrpc\":\"2.0\",\"id\":7,\"method\":\"ping\"}\n\n"
+			+ "{\"jsonrpc\":\"2.0\",\"method\":\"notifications/initialized\"}\n"
+			+ "{\"jsonrpc\":\"2.0\",\"id\":\"abc\",\"method\":\"tools/list\"}\n";
+		final ByteArrayOutputStream out = new ByteArrayOutputStream();
+
+		McpStdioBridge.run(new ByteArrayInputStream(input.getBytes(StandardCharsets.UTF_8)), out, url(), TOKEN);
+
+		final List<String> lines = List.of(out.toString(StandardCharsets.UTF_8).strip().split("\n"));
+		Assertions.assertEquals(2, lines.size(), lines.toString());
+		Assertions.assertEquals(7L, MiniJson.parseObject(lines.get(0)).get("id"));
+		Assertions.assertEquals("abc", MiniJson.parseObject(lines.get(1)).get("id"));
+	}
+
+	@Test
+	void theLauncherAnswersARequestWithAnErrorWhenTheApplicationIsNotThere() throws Exception{
+		final String input = "{\"jsonrpc\":\"2.0\",\"id\":3,\"method\":\"ping\"}\n{\"jsonrpc\":\"2.0\",\"method\":\"notifications/initialized\"}\n";
+		final ByteArrayOutputStream out = new ByteArrayOutputStream();
+		final int port = running.port();
+		running.stop();
+
+		McpStdioBridge.run(new ByteArrayInputStream(input.getBytes(StandardCharsets.UTF_8)), out,
+			"http://127.0.0.1:" + port + McpAccessServer.PATH, TOKEN);
+
+		final List<String> lines = List.of(out.toString(StandardCharsets.UTF_8).strip().split("\n"));
+		Assertions.assertEquals(1, lines.size(), lines.toString());
+		final Map<String, Object> answer = MiniJson.parseObject(lines.getFirst());
+		Assertions.assertEquals(3L, answer.get("id"));
+		Assertions.assertTrue(((String)((Map<?, ?>)answer.get("error")).get("message")).contains("not running"), answer.toString());
+		running = start(false, golden());
+	}
+
+	@Test
+	void theIdOfAMessageIsFoundWhereverItIsAndNotInsideItsContent(){
+		Assertions.assertEquals("5", McpStdioBridge.idOf("{\"jsonrpc\":\"2.0\",\"id\":5,\"method\":\"x\"}"));
+		Assertions.assertEquals("\"a\\\"b\"", McpStdioBridge.idOf("{\"id\":\"a\\\"b\",\"method\":\"x\"}"));
+		Assertions.assertEquals("9", McpStdioBridge.idOf("{\"method\":\"x\",\"params\":{\"id\":1},\"id\":9}"));
+		Assertions.assertNull(McpStdioBridge.idOf("{\"method\":\"notifications/x\",\"params\":{\"id\":1}}"));
+		Assertions.assertNull(McpStdioBridge.idOf("{\"method\":\"x\",\"params\":\"\\\"id\\\":4\"}"));
+		Assertions.assertNull(McpStdioBridge.idOf("not json"));
+	}
+
+	@Test
+	void theLauncherToStartIsDescribedWithoutTheSecrets(){
+		final ExternalAccessServer.Launcher launcher = new McpAccessServer().launcher(1234, TOKEN);
+
+		Assertions.assertNotNull(launcher);
+		Assertions.assertTrue(launcher.command().contains(McpStdioBridge.class.getName()), launcher.command().toString());
+		Assertions.assertFalse(launcher.command().contains(TOKEN));
+		Assertions.assertEquals(TOKEN, launcher.token());
+		Assertions.assertEquals(1234, launcher.port());
+	}
+
+}

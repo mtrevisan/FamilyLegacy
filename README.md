@@ -158,12 +158,11 @@ Guiding principles (they decide every trade-off below):
 2. **Grounded or silent.** Every statement of an AI answer carries the id of the FLEF record (or of the dataset entry) it comes from; ids that do not exist are rejected before showing the text. Confidence comes from the deterministic evidence (Evidence Trace verdicts), never from the model's own opinion of itself.
 3. **Proposals, never writes.** An AI can only add *proposals* to a review inbox (task, conclusion draft, extraction draft). The user accepts, edits or discards; accepted changes go through the normal editors and the undo stack. This is the data-safety rule already stated in `ui/assistant/README.md`.
 4. **Privacy by construction.** Living persons and private/confidential data are filtered by the `AiPrivacyGate` (in `ai-context.jar`, done: `EXTERNAL` masks the living, hides what is restricted or confidential, and gives the free text only if the user allows it) *before* anything leaves the process. The default scope is local-only.
-5. **Optional and vendor-free.** The whole AI layer is plugin jars downloaded from Help > Optional Components... like the importers (`ai-context.jar` exists; the MCP server and the providers will be their own jars): the application, the Domain and the `.flef` protocol know nothing of them or of any vendor (`PackageDependenciesTest` keeps it so), and without the jars the application is exactly what it is today. Where a piece is useful without AI (record addresses, the structured search, the saved groups) it lives in the Domain, not in the plugin.
+5. **Optional and vendor-free.** The whole AI layer is plugin jars downloaded from Help > Optional Components... like the importers (`ai-context.jar` and `ai-mcp.jar` exist; the providers will be their own jars): the application, the Domain and the `.flef` protocol know nothing of them or of any vendor (`PackageDependenciesTest` keeps it so), and without the jars the application is exactly what it is today. Where a piece is useful without AI (record addresses, the structured search, the saved groups) it lives in the Domain, not in the plugin.
 
 ## Order of work
 
 ```text
-Phase 2  Read-only MCP server (optional plugin module)  <- the strategic feature
 Phase 3  Proposals inbox (the only write path)
 Phase 4  Genealogy-native prompts (MCP prompts + palette)
 Phase 5  Historical knowledge datasets                  <- can run at any time, useful without AI
@@ -176,48 +175,6 @@ Phase 10 Success criteria
 
 ---
 
-# Phase 2 - FLEF MCP Server
-
-This is the most strategic feature, and it sits on the context builder (`ai-context.jar`: `PERSON`, `FAMILY` and `RESEARCH` contexts, Markdown and JSON, token budget, privacy gate; `ContextProvider` is the seam in the Domain).
-
-An MCP server in an optional plugin module. **Read-only.**
-
-Transports (see review point 10):
-
-- loopback HTTP from the running application, off by default, switched on in Settings, bound to 127.0.0.1, with a generated token shown to the user and revocable;
-- a small stdio launcher for clients that start the server themselves, which connects to the running application (or opens the file read-only when the application is not running).
-
-Implementation: JSON-RPC by hand over `java.net.http`/`com.sun.net.httpserver` or the official Java SDK; decide by dependency weight (the application is jlink/jpackage packaged, see the packaging note) and not to pull a framework for a small protocol.
-
-Initial tools (all return the structures of the context builder, never internal classes):
-
-```text
-search                 (the query model, `search.query` in the Domain; replaces find_person/find_family/find_event/...)
-get_record             (any id; person, family, event, source, media, place, task, note)
-get_person_context
-get_family_context
-get_research_context
-get_timeline           (person or family, with jurisdictions)
-trace_evidence         (why is this conclusion believed: Evidence Trace)
-list_findings          (assistant diagnostics, filtered by record and kind)
-list_conflicts
-describe_project       (counts, languages, date range, what the tools can do)
-```
-
-Also exposed: MCP *resources* (the Markdown of a context package by id) and MCP *prompts* (Phase 4).
-
-Security and behaviour:
-
-- reads run on a consistent snapshot and never block the editing thread (autosave and undo keep working);
-- the privacy gate applies to every answer, scope `EXTERNAL`; a setting says which kinds of data may be exposed;
-- a visible indicator "MCP on, N calls", and a log of the calls (tool, arguments, record ids; not the content) in the application;
-- results are paged and bounded; errors are structured and tell the client what to do;
-- the data returned is structured and deterministic: an external AI can discover and navigate the project without any knowledge of the internals.
-
-Clients: Claude Desktop and Claude Code are the target; any client that can talk to a local MCP server (IDE assistants, local-model front-ends) works the same way. Hosted web clients that need a public endpoint are out of scope.
-
----
-
 # Phase 3 - Proposals Inbox (the only write path)
 
 Without this phase an AI can read but cannot help to *do* anything, and the temptation is to add a write tool. One controlled path instead:
@@ -227,6 +184,11 @@ Without this phase an AI can read but cannot help to *do* anything, and the temp
 - MCP tools: `propose_task`, `propose_note`, `propose_conclusion` write **only** into the inbox;
 - accepting a proposal opens the normal editor with the values filled (the same mechanism as the assistant drafts); nothing is stored before the user confirms; the change goes through the undo stack;
 - proposals are not in the `.flef` file; they live next to it (`.flef.meta`, like tags and ignored findings) until accepted or discarded, with an expiry.
+
+**Ask the user before starting this phase** (it was left open on purpose, see `ai-layer-plugin` in the memory):
+
+1. *Conflicts.* `list_conflicts` reads only the findings of the assistant (and the contested assertions of one individual); the Conflict Dashboard is in Core and a plugin cannot reach it. A proposal of kind "settle this conflict" would start from the dashboard. Options: leave as it is; move the dashboard logic to the Domain so the tool and the dashboard cannot differ (recommended if conflicts become proposals); or let the proposals read only the findings.
+2. *The launcher without the application.* `McpStdioBridge` answers "FamilyLegacy is not running" when the application is closed. Options: leave as it is (recommended unless somebody misses it); or let it open the file read-only (needs a headless way to open a file and the same privacy rules, i.e. most of the application's startup without the window).
 
 ---
 
@@ -260,6 +222,8 @@ Start from what exists (calendar reforms by land/province, jurisdiction timeline
 - the **jurisdiction at the time** of each event of a person (Treviso belonged to the Kingdom of Italy at this date), to add to the timeline of the context, once the data have a source;
 - the **suggested archives** (the External Search sites that fit a place and a period) for the research context, which today lists only the archives already used; and the siblings, to add to the family context if the use shows they are asked for.
 
+**Ask the user before starting this phase**, for each of the three things the context builder could not do without these data (they are listed with the datasets they need, above): *the jurisdiction at the time* of each event in the timeline (which datasets first, and whether to show it in every context or only on request); *the suggested archives* in the research context (from the External Search sites by place and period, or from a list of archives kept in the datasets); *the siblings* in the family context (always, or only if asked). Also ask where the datasets live (catalog download like the fonts, or inside a plugin).
+
 Rules:
 
 - **every entry has a source, a validity period, a region and a dataset version**; an entry without a source is not shipped;
@@ -271,7 +235,7 @@ Rules:
 
 # Phase 6 - Built-in Assistant Pane (optional)
 
-Only now the provider layer, and the minimum of it. For many users Claude Desktop with the MCP server (Phase 2) is enough; the pane serves those who want the answer inside FLEF, next to the record, with the proposals inbox.
+Only now the provider layer, and the minimum of it. For many users Claude Desktop with the MCP server (`ai-mcp.jar`) is enough; the pane serves those who want the answer inside FLEF, next to the record, with the proposals inbox.
 
 Provider layer, minimal:
 

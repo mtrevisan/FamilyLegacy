@@ -90,7 +90,8 @@ class PackageDependenciesTest{
 		//the domain (module Domain) and the UI (this module) are seen together: the dependencies between them are the point
 		final List<Path> sources = new ArrayList<>();
 		for(final Path root : List.of(Path.of("src", "main", "java"), Path.of("..", "Domain", "src", "main", "java"),
-				Path.of("..", "Assistant", "src", "main", "java"), Path.of("..", "AiContext", "src", "main", "java")))
+				Path.of("..", "Assistant", "src", "main", "java"), Path.of("..", "AiContext", "src", "main", "java"),
+				Path.of("..", "AiMcp", "src", "main", "java")))
 			try(final Stream<Path> walk = Files.walk(root)){
 				walk.filter(path -> path.toString().endsWith(".java") && !path.endsWith("module-info.java"))
 					.forEach(sources::add);

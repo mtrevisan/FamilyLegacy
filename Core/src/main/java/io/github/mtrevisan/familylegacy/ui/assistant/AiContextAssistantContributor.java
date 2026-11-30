@@ -29,16 +29,20 @@ import io.github.mtrevisan.familylegacy.assistant.AssistantCategory;
 import io.github.mtrevisan.familylegacy.assistant.AssistantContext;
 import io.github.mtrevisan.familylegacy.assistant.AssistantContributor;
 import io.github.mtrevisan.familylegacy.assistant.Diagnostic;
+import io.github.mtrevisan.familylegacy.externalcontext.ContextFinding;
 import io.github.mtrevisan.familylegacy.externalcontext.ContextProvider;
 import io.github.mtrevisan.familylegacy.externalcontext.ContextProviders;
 import io.github.mtrevisan.familylegacy.i18n.I18N;
+import io.github.mtrevisan.familylegacy.ui.aiaccess.ContextForAiDialog;
 import io.github.mtrevisan.familylegacy.io.model.FLEFModel;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import javax.swing.SwingUtilities;
 import java.awt.Window;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Function;
 import java.util.function.Supplier;
@@ -62,7 +66,7 @@ public final class AiContextAssistantContributor implements AssistantContributor
 		this(findings, ContextProviders::available);
 	}
 
-	AiContextAssistantContributor(final Function<AssistantContext, List<Diagnostic>> findings,
+	public AiContextAssistantContributor(final Function<AssistantContext, List<Diagnostic>> findings,
 			final Supplier<List<ContextProvider>> providers){
 		this.findings = findings;
 		this.providers = providers;
@@ -119,7 +123,7 @@ public final class AiContextAssistantContributor implements AssistantContributor
 			//the findings are looked at away from the event dispatch thread, on a copy of the model that nobody changes
 			final AssistantContext reading = context.forReading();
 			CompletableFuture
-				.supplyAsync(() -> ContextForAiDialog.toContextFindings(findings.apply(reading)))
+				.supplyAsync(() -> toContextFindings(findings.apply(reading)))
 				.whenComplete((list, error) -> SwingUtilities.invokeLater(() -> {
 					if(error != null){
 						LOGGER.warn("Cannot compute the findings: {}", error.toString());
@@ -131,6 +135,17 @@ public final class AiContextAssistantContributor implements AssistantContributor
 			dialog.setVisible(true);
 		}
 
+	}
+
+
+	/** @return	The findings of the assistant as a context takes them (the ones that are about records, with their kind and severity). */
+	public static List<ContextFinding> toContextFindings(final List<Diagnostic> diagnostics){
+		final List<ContextFinding> list = new ArrayList<>(diagnostics.size());
+		for(final Diagnostic diagnostic : diagnostics)
+			if(!diagnostic.recordIds().isEmpty())
+				list.add(new ContextFinding(diagnostic.kind(), diagnostic.severity().name().toLowerCase(Locale.ROOT),
+					diagnostic.title(), diagnostic.explanation(), diagnostic.recordIds()));
+		return list;
 	}
 
 }

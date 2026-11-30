@@ -32,6 +32,8 @@ import io.github.mtrevisan.familylegacy.privacy.PrivacyPolicy;
 import io.github.mtrevisan.familylegacy.privacy.PrivacyService;
 import io.github.mtrevisan.familylegacy.tree.GenealogyRepository;
 import io.github.mtrevisan.familylegacy.tree.OrderPreferences;
+import io.github.mtrevisan.familylegacy.ui.aiaccess.AiAccessController;
+import io.github.mtrevisan.familylegacy.ui.aiaccess.AiAccessDialog;
 import io.github.mtrevisan.familylegacy.ui.components.projections.actions.ToolContext;
 import io.github.mtrevisan.familylegacy.ui.components.projections.actions.ToolOperation;
 import io.github.mtrevisan.familylegacy.ui.components.projections.actions.groups.GroupToolRegistry;
@@ -163,7 +165,8 @@ final class ApplicationMenuBar{
 		bar.add(createReportsMenu());
 		bar.add(createToolsMenu());
 		final ResearchAssistantPort assistant = frame.assistant();
-		final JMenu settings = SettingsMenu.create(frame, (assistant != null? () -> assistant.openSettings(frame): null));
+		final JMenu settings = SettingsMenu.create(frame, (assistant != null? () -> assistant.openSettings(frame): null),
+			(AiAccessController.shared().isAvailable()? () -> AiAccessDialog.show(frame): null));
 		//what is about the look of the application (language, font, media paths) is a part of the settings
 		settings.insert(AppearanceMenu.create(frame, frame.fileController()::confirmDiscardChanges, frame.fileController()::currentFile), 0);
 		bar.add(settings);

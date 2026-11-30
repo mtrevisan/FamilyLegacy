@@ -38,6 +38,8 @@ import io.github.mtrevisan.familylegacy.privacy.PrivacyService;
 import io.github.mtrevisan.familylegacy.tree.GenealogyRepository;
 import io.github.mtrevisan.familylegacy.tree.OrderPreferences;
 import io.github.mtrevisan.familylegacy.tree.ProjectionMutator;
+import io.github.mtrevisan.familylegacy.ui.aiaccess.AiAccessController;
+import io.github.mtrevisan.familylegacy.ui.aiaccess.AiAccessIndicator;
 import io.github.mtrevisan.familylegacy.ui.api.RecordDialog;
 import io.github.mtrevisan.familylegacy.ui.components.projections.actions.ToolContext;
 import io.github.mtrevisan.familylegacy.ui.components.projections.actions.ToolContexts;
@@ -94,6 +96,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.function.BooleanSupplier;
@@ -164,6 +167,10 @@ public class FamilyLegacyFrame extends JFrame{
 		ClippedTextTooltips.install();
 		DialogPlacement.install();
 		history = new ModelHistory(model);
+		//the programs of the AI that the user allowed read the file as it is now (a copy that nobody changes), if the plugin is installed
+		final AiAccessController aiAccess = AiAccessController.shared();
+		aiAccess.install(this::readOnlyModel, (snapshot, scope) -> (assistant != null? assistant.findings(snapshot, scope): List.of()),
+			this::currentFilePath);
 		switcher = new ProjectionSwitcherPanel(treeType, model);
 		fileController = new FileMenuController(this, this::model, this::replaceModel, history);
 		//there are no unsaved changes: every change of the model is written to the file by itself
@@ -245,6 +252,11 @@ public class FamilyLegacyFrame extends JFrame{
 				.addListener(indicator::refreshSoon);
 			indicator.refreshSoon();
 		}
+
+		//"AI access on, N calls": only while a program may read the file
+		if(aiAccess.isAvailable())
+			toolBar.add(new AiAccessIndicator(this, aiAccess));
+		aiAccess.restore();
 
 		setLayout(new BorderLayout());
 		add(toolBar, BorderLayout.NORTH);

@@ -22,7 +22,7 @@
  * FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
  * OTHER DEALINGS IN THE SOFTWARE.
  */
-package io.github.mtrevisan.familylegacy.ui.assistant;
+package io.github.mtrevisan.familylegacy.ui.aiaccess;
 
 import io.github.mtrevisan.familylegacy.assistant.AssistantAction;
 import io.github.mtrevisan.familylegacy.assistant.AssistantContext;
@@ -35,6 +35,7 @@ import io.github.mtrevisan.familylegacy.externalcontext.ContextRequest;
 import io.github.mtrevisan.familylegacy.externalcontext.ContextResult;
 import io.github.mtrevisan.familylegacy.io.FLEFParser;
 import io.github.mtrevisan.familylegacy.io.model.FLEFModel;
+import io.github.mtrevisan.familylegacy.ui.assistant.AiContextAssistantContributor;
 import io.github.mtrevisan.familylegacy.ui.helpers.GUIHelper;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Assumptions;
@@ -109,7 +110,7 @@ class ContextForAiDialogTest{
 
 	@Test
 	void theFindingsOfTheAssistantBecomeFindingsOfTheContextAndTheOnesAboutNothingAreLeftOut(){
-		final List<ContextFinding> findings = ContextForAiDialog.toContextFindings(List.of(
+		final List<ContextFinding> findings = AiContextAssistantContributor.toContextFindings(List.of(
 			new Diagnostic(Diagnostic.Severity.WARNING, io.github.mtrevisan.familylegacy.assistant.AssistantCategory.RESEARCH, "Title", "Why",
 				List.of("I1"), null, io.github.mtrevisan.familylegacy.assistant.DiagnosticKeys.of("gap.no_birth", List.of("I1"))),
 			new Diagnostic(Diagnostic.Severity.INFORMATION, io.github.mtrevisan.familylegacy.assistant.AssistantCategory.RESEARCH,

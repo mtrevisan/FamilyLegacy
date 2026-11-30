@@ -69,6 +69,16 @@ public final class SettingsMenu{
 	 * @return the menu, never {@code null}
 	 */
 	public static JMenu create(final Window owner, final Runnable researchAssistantSettings){
+		return create(owner, researchAssistantSettings, null);
+	}
+
+	/**
+	 * @param owner the window that will own any dialog shown by the menu; may be {@code null}
+	 * @param researchAssistantSettings what opens the settings of the Research Assistant, or {@code null} if the application has none
+	 * @param aiAccess what opens the access of the AI programs to the file, or {@code null} if no plugin gives it
+	 * @return the menu, never {@code null}
+	 */
+	public static JMenu create(final Window owner, final Runnable researchAssistantSettings, final Runnable aiAccess){
 		final JMenu menu = new JMenu(I18N.t("menu.settings"));
 		menu.setMnemonic(KeyEvent.VK_S);
 		menu.add(createLevelMenu());
@@ -78,6 +88,12 @@ public final class SettingsMenu{
 		if(researchAssistantSettings != null){
 			final JMenuItem item = new JMenuItem(I18N.t("menu.settings.research_assistant"));
 			item.addActionListener(a -> researchAssistantSettings.run());
+			menu.add(item);
+		}
+		//only if the plugin that serves the AI programs is installed
+		if(aiAccess != null){
+			final JMenuItem item = new JMenuItem(I18N.t("menu.settings.ai_access"));
+			item.addActionListener(a -> aiAccess.run());
 			menu.add(item);
 		}
 		//the thresholds of the proposals of identity hypotheses: from the standard level

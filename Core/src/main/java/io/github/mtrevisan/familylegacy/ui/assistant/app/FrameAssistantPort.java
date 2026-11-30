@@ -24,7 +24,10 @@
  */
 package io.github.mtrevisan.familylegacy.ui.assistant.app;
 
+import io.github.mtrevisan.familylegacy.assistant.PlainAssistantContext;
+import io.github.mtrevisan.familylegacy.externalcontext.ContextFinding;
 import io.github.mtrevisan.familylegacy.io.model.FLEFModel;
+import io.github.mtrevisan.familylegacy.ui.assistant.AiContextAssistantContributor;
 import io.github.mtrevisan.familylegacy.ui.assistant.AssistantIndicator;
 import io.github.mtrevisan.familylegacy.ui.assistant.ResearchAssistantSettingsDialog;
 import io.github.mtrevisan.familylegacy.ui.assistant.SwingAssistantContext;
@@ -32,6 +35,7 @@ import io.github.mtrevisan.familylegacy.ui.shell.ResearchAssistantPort;
 
 import javax.swing.JComponent;
 import java.awt.Window;
+import java.util.List;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
@@ -55,6 +59,12 @@ public final class FrameAssistantPort implements ResearchAssistantPort{
 	@Override
 	public void openSettings(final Window owner){
 		ResearchAssistantSettingsDialog.show(owner, DefaultResearchAssistant.getInstance());
+	}
+
+	@Override
+	public List<ContextFinding> findings(final FLEFModel model, final String scope){
+		return AiContextAssistantContributor.toContextFindings(DefaultResearchAssistant.getInstance()
+			.visibleFindings(new PlainAssistantContext(model, scope)));
 	}
 
 	@Override

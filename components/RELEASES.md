@@ -83,6 +83,7 @@ component of the catalog, uploaded to the `components` release:
 | `importer-gedcom` | `importer-gedcom.jar` | `Core/plugins/importer-gedcom.jar` |
 | `importer-gramps` | `importer-gramps.jar` (`"requires": ["importer-gedcom"]`) | `Core/plugins/importer-gramps.jar` |
 | `ai-context` | `ai-context.jar` | `Core/plugins/ai-context.jar` |
+| `ai-mcp` | `ai-mcp.jar` (`"requires": ["ai-context"]`) | `Core/plugins/ai-mcp.jar` |
 | `report-pdf`, `report-docx`, `report-epub`, `report-site` | `report-*.jar` | `Core/plugins/report-*.jar` |
 | `facedetector` | `face-detector.jar` | `Core/plugins/face-detector.jar` |
 

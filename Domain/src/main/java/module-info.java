@@ -92,6 +92,7 @@ open module io.github.mtrevisan.familylegacy.domain {
 
 	// What an AI is given of a file is made by a plugin, if one is installed
 	uses io.github.mtrevisan.familylegacy.externalcontext.ContextProvider;
+	uses io.github.mtrevisan.familylegacy.externalcontext.ExternalAccessServer;
 
 	// The formats of the reports are found as providers, the heavy ones (PDF, Word) live in modules of their own
 	uses io.github.mtrevisan.reports.ReportRenderer;

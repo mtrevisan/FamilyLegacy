@@ -24,6 +24,7 @@
  */
 package io.github.mtrevisan.familylegacy.ui.components.projections.menus;
 
+import io.github.mtrevisan.familylegacy.externalcontext.ContextProviders;
 import io.github.mtrevisan.familylegacy.i18n.I18N;
 import io.github.mtrevisan.familylegacy.individual.IndividualSummary;
 import io.github.mtrevisan.familylegacy.io.model.FLEFModel;
@@ -40,6 +41,7 @@ import io.github.mtrevisan.familylegacy.ui.components.projections.actions.indivi
 import io.github.mtrevisan.familylegacy.ui.components.projections.actions.individuals.ConnectParentTool;
 import io.github.mtrevisan.familylegacy.ui.components.projections.actions.individuals.ConnectPartnerTool;
 import io.github.mtrevisan.familylegacy.ui.components.projections.actions.individuals.ConsanguinityLoopsTool;
+import io.github.mtrevisan.familylegacy.ui.components.projections.actions.individuals.CopyContextForAiTool;
 import io.github.mtrevisan.familylegacy.ui.components.projections.actions.individuals.DeleteIndividualTool;
 import io.github.mtrevisan.familylegacy.ui.components.projections.actions.individuals.EditIndividualTool;
 import io.github.mtrevisan.familylegacy.ui.components.projections.actions.individuals.HistoricalTimelineTool;
@@ -107,6 +109,7 @@ public class EntityTreePopupMenuFactory implements EntityPopupMenuFactory<Indivi
 		final JMenuItem explainItem = new JMenuItem(I18N.t("menu.individual.explain"));
 		final JMenuItem loopsItem = new JMenuItem(I18N.t("menu.individual.consanguinity_loops"));
 		final JMenuItem timelineItem = new JMenuItem(I18N.t("menu.event.historical_timeline"));
+		final JMenuItem contextItem = new JMenuItem(I18N.t("menu.individual.copy_context_for_ai"));
 
 		final JPopupMenu popup = new JPopupMenu();
 		popup.addPopupMenuListener(new PopupMenuAdapter(){
@@ -156,6 +159,9 @@ public class EntityTreePopupMenuFactory implements EntityPopupMenuFactory<Indivi
 				explainItem.setEnabled(hasData);
 				loopsItem.setEnabled(hasData);
 				timelineItem.setEnabled(hasData);
+				//only if the plugin that makes the context for an AI is installed
+				contextItem.setVisible(ContextProviders.isAvailable());
+				contextItem.setEnabled(hasData);
 
 				PopupMenuHelper.syncSubmenuState(addMenu);
 				PopupMenuHelper.syncSubmenuState(connectMenu);
@@ -264,6 +270,11 @@ public class EntityTreePopupMenuFactory implements EntityPopupMenuFactory<Indivi
 		PopupMenuHelper.addMenuItem(analyzeMenu, timelineItem, panel, record -> {
 			final ToolContext context = ToolContexts.withMutator(model, listener, panel, record.getId());
 			new HistoricalTimelineTool()
+				.run(context);
+		});
+		PopupMenuHelper.addMenuItem(analyzeMenu, contextItem, panel, record -> {
+			final ToolContext context = ToolContexts.withMutator(model, listener, panel, record.getId());
+			new CopyContextForAiTool()
 				.run(context);
 		});
 		popup.add(analyzeMenu);

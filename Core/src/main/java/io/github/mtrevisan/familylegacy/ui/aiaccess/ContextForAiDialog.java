@@ -22,19 +22,19 @@
  * FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
  * OTHER DEALINGS IN THE SOFTWARE.
  */
-package io.github.mtrevisan.familylegacy.ui.assistant;
+package io.github.mtrevisan.familylegacy.ui.aiaccess;
 
-import io.github.mtrevisan.familylegacy.assistant.Diagnostic;
 import io.github.mtrevisan.familylegacy.externalcontext.ContextFinding;
 import io.github.mtrevisan.familylegacy.externalcontext.ContextKind;
 import io.github.mtrevisan.familylegacy.externalcontext.ContextProvider;
+import io.github.mtrevisan.familylegacy.externalcontext.ContextProviders;
 import io.github.mtrevisan.familylegacy.externalcontext.ContextRequest;
 import io.github.mtrevisan.familylegacy.externalcontext.ContextResult;
 import io.github.mtrevisan.familylegacy.i18n.I18N;
 import io.github.mtrevisan.familylegacy.io.model.FLEFModel;
 import io.github.mtrevisan.familylegacy.io.model.readers.IndividualReader;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecord;
-import io.github.mtrevisan.familylegacy.ui.components.projections.actions.ToolDialogs;
+import io.github.mtrevisan.familylegacy.ui.helpers.GUIHelper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -47,6 +47,7 @@ import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTextArea;
+import javax.swing.SwingUtilities;
 import java.awt.BorderLayout;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
@@ -57,9 +58,8 @@ import java.awt.Toolkit;
 import java.awt.Window;
 import java.awt.datatransfer.StringSelection;
 import java.time.LocalDate;
-import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
+import java.util.concurrent.CompletableFuture;
 import java.util.StringJoiner;
 
 
@@ -72,7 +72,7 @@ import java.util.StringJoiner;
  * free text go only if the user ticks the box.
  * </p>
  */
-final class ContextForAiDialog extends JDialog{
+public final class ContextForAiDialog extends JDialog{
 
 	private static final Logger LOGGER = LoggerFactory.getLogger(ContextForAiDialog.class);
 
@@ -133,7 +133,7 @@ final class ContextForAiDialog extends JDialog{
 	 * @param selectedId	The record the user is looking at: if it is an individual, the context is about it.
 	 * @param provider	What makes the context.
 	 */
-	ContextForAiDialog(final Window owner, final FLEFModel model, final String selectedId, final ContextProvider provider){
+	public ContextForAiDialog(final Window owner, final FLEFModel model, final String selectedId, final ContextProvider provider){
 		super(owner, I18N.t("assistant.ai_context.title"), ModalityType.APPLICATION_MODAL);
 
 		this.model = model;
@@ -162,7 +162,7 @@ final class ContextForAiDialog extends JDialog{
 
 		setDefaultCloseOperation(DISPOSE_ON_CLOSE);
 		setPreferredSize(new Dimension(900, 620));
-		ToolDialogs.installEscapeToClose(this);
+		GUIHelper.installEscapeToClose(this);
 		pack();
 		setLocationRelativeTo(owner);
 
@@ -233,13 +233,13 @@ final class ContextForAiDialog extends JDialog{
 
 
 	/** Gives the findings of the Research Assistant (call it on the event dispatch thread, when they have been looked at). */
-	void setFindings(final List<ContextFinding> findings){
+	public void setFindings(final List<ContextFinding> findings){
 		this.findings = List.copyOf(findings);
 		refresh();
 	}
 
 	/** Tells that the findings could not be looked at: the context is made without them. */
-	void setFindingsFailed(){
+	public void setFindingsFailed(){
 		status.setText(I18N.t("assistant.ai_context.no_findings"));
 	}
 
@@ -308,14 +308,37 @@ final class ContextForAiDialog extends JDialog{
 	}
 
 
-	/** @return	The findings of the assistant as a context takes them (the ones that are about records, with their kind and severity). */
-	static List<ContextFinding> toContextFindings(final List<Diagnostic> diagnostics){
-		final List<ContextFinding> list = new ArrayList<>(diagnostics.size());
-		for(final Diagnostic diagnostic : diagnostics)
-			if(!diagnostic.recordIds().isEmpty())
-				list.add(new ContextFinding(diagnostic.kind(), diagnostic.severity().name().toLowerCase(Locale.ROOT),
-					diagnostic.title(), diagnostic.explanation(), diagnostic.recordIds()));
-		return list;
+	/**
+	 * Opens the dialog for the individual the user is looking at, with the findings of the assistant (looked at away from the thread that
+	 * edits the file, on a copy that nobody changes). Does nothing if no provider of context is installed. Call it on the event dispatch
+	 * thread.
+	 *
+	 * @param owner	The window the dialog belongs to.
+	 * @param model	The file.
+	 * @param selectedId	The record the user is looking at.
+	 */
+	public static void open(final Window owner, final FLEFModel model, final String selectedId){
+		final List<ContextProvider> providers = ContextProviders.available();
+		if(providers.isEmpty() || model == null)
+			return;
+
+		final ContextForAiDialog dialog = new ContextForAiDialog(owner, model, selectedId, providers.getFirst());
+		final AiAccessController controller = AiAccessController.shared();
+		final FLEFModel snapshot = controller.currentSnapshot();
+		if(snapshot != null)
+			CompletableFuture
+				.supplyAsync(() -> controller.findingsOf(snapshot))
+				.whenComplete((list, error) -> SwingUtilities.invokeLater(() -> {
+					if(error != null){
+						LOGGER.warn("Cannot compute the findings: {}", error.toString());
+						dialog.setFindingsFailed();
+					}
+					else
+						dialog.setFindings(list);
+				}));
+		else
+			dialog.setFindingsFailed();
+		dialog.setVisible(true);
 	}
 
 }

@@ -20,6 +20,7 @@ editors-sources.md
 editors-research.md
 assistant.md
 citation-assistant.md
+ai-access.md
 reports.md
 tools.md
 merging.md

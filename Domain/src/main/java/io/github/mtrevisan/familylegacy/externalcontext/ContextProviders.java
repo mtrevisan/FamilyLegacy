@@ -24,7 +24,6 @@
  */
 package io.github.mtrevisan.familylegacy.externalcontext;
 
-import io.github.mtrevisan.familylegacy.util.PluginLoader;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -42,8 +41,6 @@ import java.util.ServiceLoader;
 public final class ContextProviders{
 
 	private static final Logger LOGGER = LoggerFactory.getLogger(ContextProviders.class);
-
-	private static final String PLUGIN_PREFIX = "ai-";
 
 
 	private ContextProviders(){}
@@ -88,7 +85,7 @@ public final class ContextProviders{
 
 
 		private static List<ContextProvider> loadPlugins(){
-			final ClassLoader loader = PluginLoader.classLoader(PLUGIN_PREFIX, "ai-plugins", ContextProviders.class.getClassLoader());
+			final ClassLoader loader = AiPlugins.classLoader();
 			if(loader == null)
 				return List.of();
 

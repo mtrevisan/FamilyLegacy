@@ -193,7 +193,7 @@ final class PersonContext{
 			if(facts.gate.exposure(record) == Exposure.HIDDEN)
 				continue;
 
-			final StringBuilder line = new StringBuilder(facts.describe(record)).append(": ").append(verdict(trace.verdict()))
+			final StringBuilder line = new StringBuilder(facts.describe(record)).append(": ").append(EvidenceWording.verdict(trace.verdict()))
 				.append(SEPARATOR).append(trace.subject().supporting()).append(" supporting, ").append(trace.subject().contradicting())
 				.append(" not supporting citations");
 			final List<String> competitors = new ArrayList<>();
@@ -208,17 +208,6 @@ final class PersonContext{
 			lines.add(line.append(' ').append(Facts.addr(record.getId())).toString());
 		}
 		return lines;
-	}
-
-	private static String verdict(final EvidenceTrace.Verdict verdict){
-		return switch(verdict){
-			case UNDOCUMENTED -> "undocumented (no source says where it comes from)";
-			case CONTRADICTED -> "contradicted (cited, but no citation supports it)";
-			case UNCONTESTED -> "supported and uncontested";
-			case SETTLED -> "contested and settled by a conclusion of the researcher";
-			case BEST_SUPPORTED -> "contested, better supported than the alternatives, no conclusion yet";
-			case OPEN -> "contested and still open";
-		};
 	}
 
 	private static List<String> research(final Facts facts, final String id){
