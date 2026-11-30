@@ -79,6 +79,38 @@ public final class HelpTopics{
 		return topics;
 	}
 
+	/**
+	 * A place in the help: a page, or a heading of a page.
+	 *
+	 * @param location	the page ({@code page.md}), followed by the anchor of the heading ({@code page.md#heading}) if it is one.
+	 * @param page	the title of the page.
+	 * @param heading	the text of the heading, or {@code null} if the entry is the page itself.
+	 */
+	public record Entry(String location, String page, String heading){
+
+		/** @return	what the entry is called: the heading, or the page if it is the page itself. */
+		public String title(){
+			return (heading != null? heading: page);
+		}
+
+	}
+
+	/**
+	 * @return	every page and every heading (below the title) of the pages, in the order of the index, for the language of the locale: the
+	 * places the user can be taken to.
+	 */
+	public static List<Entry> entries(final Locale locale){
+		final List<Entry> entries = new ArrayList<>();
+		for(final Topic topic : topics(locale)){
+			entries.add(new Entry(topic.file(), topic.title(), null));
+			final String markdown = markdown(topic.file(), locale).orElse(StringUtils.EMPTY);
+			for(final MarkdownToHtml.Heading heading : MarkdownToHtml.headings(markdown))
+				if(heading.level() > 1)
+					entries.add(new Entry(topic.file() + "#" + MarkdownToHtml.slug(heading.text()), topic.title(), heading.text()));
+		}
+		return entries;
+	}
+
 	/** @return	the Markdown of a page, in the language of the locale or else in English; empty if the page does not exist. */
 	public static Optional<String> markdown(final String file, final Locale locale){
 		return read(language(locale), file)

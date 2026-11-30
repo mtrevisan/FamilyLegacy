@@ -40,6 +40,8 @@ import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecord;
 import io.github.mtrevisan.familylegacy.search.SearchMode;
 import io.github.mtrevisan.familylegacy.ui.api.RecordDialog;
 import io.github.mtrevisan.familylegacy.ui.components.searches.SearchBox;
+import io.github.mtrevisan.familylegacy.ui.dialogs.help.HelpBrowserDialog;
+import io.github.mtrevisan.familylegacy.ui.dialogs.help.HelpTopics;
 import io.github.mtrevisan.familylegacy.ui.helpers.MessageDialogs;
 import io.github.mtrevisan.familylegacy.ui.helpers.SavedFileNotice;
 import io.github.mtrevisan.familylegacy.ui.helpers.ShortcutRegistry;
@@ -89,6 +91,7 @@ import java.awt.Font;
 import java.awt.Point;
 import java.awt.Rectangle;
 import java.awt.Toolkit;
+import java.awt.Window;
 import java.awt.event.ActionEvent;
 import java.awt.event.InputEvent;
 import java.awt.event.KeyEvent;
@@ -124,7 +127,7 @@ final class ResearchAssistantPalette extends JDialog{
 
 	private static final Logger LOGGER = LoggerFactory.getLogger(ResearchAssistantPalette.class);
 
-	private sealed interface Row permits Header, ActionRow, DiagnosticRow{}
+	private sealed interface Row permits Header, ActionRow, MenuRow, HelpRow, DiagnosticRow{}
 
 	/**
 	 * A heading: the ones of the severities and of the kinds of finding can be collapsed (they have an {@code id}), the other ones are
@@ -143,6 +146,12 @@ final class ResearchAssistantPalette extends JDialog{
 	}
 
 	private record ActionRow(AssistantAction action) implements Row{}
+
+	/** A command of the menu bar of the window. */
+	private record MenuRow(MenuCommands.Entry command) implements Row{}
+
+	/** A page of the help, or a heading of a page. */
+	private record HelpRow(HelpTopics.Entry entry) implements Row{}
 
 	private record DiagnosticRow(Diagnostic diagnostic, boolean indented) implements Row{}
 
@@ -194,10 +203,18 @@ final class ResearchAssistantPalette extends JDialog{
 	/** The start of the address of a link to a record, in the detail. */
 	private static final String RECORD_LINK = "record:";
 	private static final String ACTION_CLOSE = "close";
+	/** How long after the last key the list is made again. */
+	private static final int REFRESH_DELAY_MILLIS = 150;
+	/** How many commands of the menu bar the palette lists at most. */
+	private static final int MAX_MENU_COMMANDS = 30;
 
 
 	private final ResearchAssistantService service;
 	private final AssistantContext context;
+	/** The commands of the menu bar of the window the palette was opened from (read once: the palette is short-lived). */
+	private final List<MenuCommands.Entry> menuCommands;
+	/** The pages of the help and their headings, in the language of the user. */
+	private final List<HelpTopics.Entry> helpEntries = HelpTopics.entries(Locale.getDefault());
 
 	//the same modes of the record selection dialog (the button of the options is not in the tab order: the keyboard stays in the search field)
 	private final SearchBox searchBox = new SearchBox(0, false);
@@ -250,6 +267,10 @@ final class ResearchAssistantPalette extends JDialog{
 	private boolean showIgnored;
 	/** The headings the user opened: everything starts collapsed (the headings opened by the user). */
 	private final Set<String> toggled = new HashSet<>();
+	/** The headings the user closed while searching (everything is open then, until the user closes a heading). */
+	private final Set<String> closedWhileSearching = new HashSet<>();
+	/** Lists again a moment after the last key (see {@link #refreshSoon()}). */
+	private final javax.swing.Timer refreshTimer = new javax.swing.Timer(REFRESH_DELAY_MILLIS, e -> refresh());
 	/** What happened to the findings since the user acted on one (kept until the palette is closed), or empty. */
 	private String notice = "";
 
@@ -284,6 +305,7 @@ final class ResearchAssistantPalette extends JDialog{
 
 		this.service = service;
 		this.context = context;
+		this.menuCommands = MenuCommands.of(context);
 
 		initComponents();
 		if(recalculation != null){
@@ -315,25 +337,32 @@ final class ResearchAssistantPalette extends JDialog{
 	}
 
 
+	@Override
+	public void dispose(){
+		refreshTimer.stop();
+		super.dispose();
+	}
+
 	private void initComponents(){
 		setUndecorated(true);
 
 		searchBox.setHint(I18N.t("assistant.search.placeholder"));
 		searchBox.onOptionChange(this::refresh);
+		refreshTimer.setRepeats(false);
 		searchField.getDocument().addDocumentListener(new DocumentListener(){
 			@Override
 			public void insertUpdate(final DocumentEvent e){
-				refresh();
+				queryChanged();
 			}
 
 			@Override
 			public void removeUpdate(final DocumentEvent e){
-				refresh();
+				queryChanged();
 			}
 
 			@Override
 			public void changedUpdate(final DocumentEvent e){
-				refresh();
+				queryChanged();
 			}
 		});
 		bindKeys();
@@ -740,9 +769,33 @@ final class ResearchAssistantPalette extends JDialog{
 		return searchBox.modes();
 	}
 
+	/**
+	 * Lists again after the user stopped typing for a moment: matching all the findings is not done for each key (typing fast, or
+	 * deleting, would make the palette lag).
+	 */
+	private void queryChanged(){
+		//a new search opens everything again
+		if(searchField.getText().isBlank())
+			closedWhileSearching.clear();
+		refreshSoon();
+	}
+
+	private void refreshSoon(){
+		refreshTimer.restart();
+	}
+
+	/** Shows what was typed if the list is not up to date yet (before the list is used: moved in, or a row is run). */
+	private void catchUp(){
+		if(refreshTimer.isRunning())
+			refresh();
+	}
+
 	private void refresh(){
 		final String query = searchField.getText();
-		rowsModel.clear();
+		//what was typed is shown now: a refresh that was waiting is not needed
+		refreshTimer.stop();
+		//the rows are built apart and put in the list at once: one change for the list, not one for each row
+		final List<Row> rows = new ArrayList<>();
 
 		//the commands are not about findings: they are not listed with the ignored ones
 		final AssistantCategory category = selectedCategory();
@@ -750,8 +803,27 @@ final class ResearchAssistantPalette extends JDialog{
 			.filter(a -> category == null || a.action().category() == category)
 			.toList());
 		if(!actions.isEmpty()){
-			rowsModel.addElement(new Header(I18N.t("assistant.section.actions")));
-			actions.forEach(a -> rowsModel.addElement(new ActionRow(a.action())));
+			rows.add(new Header(I18N.t("assistant.section.actions")));
+			actions.forEach(a -> rows.add(new ActionRow(a.action())));
+		}
+		//the commands of the menu bar: only while something is typed (they are too many to list), and, as for the actions, not when
+		//the ignored findings are shown or a category is chosen (a command has none)
+		final List<MenuCommands.Entry> commands = (showIgnored || category != null? List.<MenuCommands.Entry>of()
+			: ResearchAssistantService.searchMenu(query, searchModes(), menuCommands).stream()
+				.limit(MAX_MENU_COMMANDS)
+				.toList());
+		if(!commands.isEmpty()){
+			rows.add(new Header(I18N.t("assistant.section.menu")));
+			commands.forEach(c -> rows.add(new MenuRow(c)));
+		}
+		//the same for the pages of the help
+		final List<HelpTopics.Entry> pages = (showIgnored || category != null? List.<HelpTopics.Entry>of()
+			: ResearchAssistantService.searchHelp(query, searchModes(), helpEntries).stream()
+				.limit(MAX_MENU_COMMANDS)
+				.toList());
+		if(!pages.isEmpty()){
+			rows.add(new Header(I18N.t("assistant.section.help")));
+			pages.forEach(p -> rows.add(new HelpRow(p)));
 		}
 		final List<Diagnostic> found = diagnostics;
 		final IgnoredFindings.Split split = (found != null
@@ -765,8 +837,8 @@ final class ResearchAssistantPalette extends JDialog{
 			.toList();
 		if(!matching.isEmpty())
 			if(showIgnored){
-				rowsModel.addElement(new Header(I18N.t("assistant.section.ignored")));
-				matching.forEach(d -> rowsModel.addElement(new DiagnosticRow(d, false)));
+				rows.add(new Header(I18N.t("assistant.section.ignored")));
+				matching.forEach(d -> rows.add(new DiagnosticRow(d, false)));
 			}
 			else
 				//errors, then warnings, then information, each with its own heading
@@ -779,7 +851,7 @@ final class ResearchAssistantPalette extends JDialog{
 
 					final String severityId = severityId(severity);
 					final boolean severityOpen = isOpen(severityId);
-					rowsModel.addElement(new Header(I18N.tf(switch(severity){
+					rows.add(new Header(I18N.tf(switch(severity){
 						case ERROR -> "assistant.section.errors";
 						case WARNING -> "assistant.section.warnings";
 						case INFORMATION -> "assistant.section.information";
@@ -796,11 +868,13 @@ final class ResearchAssistantPalette extends JDialog{
 					for(final List<Diagnostic> group : ofKind.values()){
 						final String kindId = kindId(group.getFirst());
 						final boolean kindOpen = isOpen(kindId);
-						rowsModel.addElement(new Header(I18N.tf("assistant.group.count", kindLabel(group.getFirst()), group.size()), kindId, kindOpen));
+						rows.add(new Header(I18N.tf("assistant.group.count", kindLabel(group.getFirst()), group.size()), kindId, kindOpen));
 						if(kindOpen)
-							group.forEach(d -> rowsModel.addElement(new DiagnosticRow(d, true)));
+							group.forEach(d -> rows.add(new DiagnosticRow(d, true)));
 					}
 				}
+		rowsModel.clear();
+		rowsModel.addAll(rows);
 
 		final String ignoredStatus = (showIgnored
 			? I18N.tf("assistant.ignored.showing", shortcut("I"))
@@ -1060,6 +1134,7 @@ final class ResearchAssistantPalette extends JDialog{
 	 * @param delta {@code -1} for the previous row, {@code 1} for the next one, {@code 0} to select the first one
 	 */
 	private void move(final int delta){
+		catchUp();
 		final int size = rowsModel.size();
 		final int step = (delta < 0? -1: 1);
 		int index = rowsList.getSelectedIndex();
@@ -1079,6 +1154,10 @@ final class ResearchAssistantPalette extends JDialog{
 		final Row row = rowsList.getSelectedValue();
 		detailBody = switch(row){
 			case ActionRow a -> escape(a.action().description());
+			case HelpRow h -> escape(I18N.t("assistant.help.detail")) + "<br><br>" + escape(h.entry().page())
+				+ (h.entry().heading() != null? " &gt; " + escape(h.entry().heading()): "");
+			case MenuRow m -> escape(m.command().fullPath()) + (m.command().shortcut().isEmpty()? "": "<br><br>"
+				+ escape(I18N.tf("assistant.menu.shortcut", m.command().shortcut())));
 			case DiagnosticRow d -> escape(d.diagnostic().explanation()) + recordsOf(d.diagnostic()) + keyHints(d.diagnostic());
 			case null, default -> null;
 		};
@@ -1125,15 +1204,16 @@ final class ResearchAssistantPalette extends JDialog{
 
 	/**
 	 * Whether a heading shows what is under it: everything starts collapsed, and the user can change
-	 * either. While something is searched everything is open, so that what matches is never hidden.
+	 * either. While something is searched everything starts open, so that what matches is not hidden (the user can close a heading).
 	 */
 	private boolean isOpen(final String id){
-		return (!searchField.getText().isBlank() || toggled.contains(id));
+		return (searchField.getText().isBlank()? toggled.contains(id): !closedWhileSearching.contains(id));
 	}
 
-	/** Opens or closes the selected heading (nothing happens during a search, when everything is open). */
+	/** Opens or closes the selected heading (during a search it closes what is open, and opens it again). */
 	void toggleSelected(){
-		if(!(rowsList.getSelectedValue() instanceof Header header) || !header.isCollapsible() || !searchField.getText().isBlank())
+		catchUp();
+		if(!(rowsList.getSelectedValue() instanceof Header header) || !header.isCollapsible())
 			return;
 
 		//the list stays where it is: it is rebuilt, but the user keeps the view and the heading they chose, and only what is under it
@@ -1141,8 +1221,9 @@ final class ResearchAssistantPalette extends JDialog{
 		final JViewport viewport = (JViewport)SwingUtilities.getAncestorOfClass(JViewport.class, rowsList);
 		final Point position = (viewport != null? viewport.getViewPosition(): null);
 
-		if(!toggled.remove(header.id()))
-			toggled.add(header.id());
+		final Set<String> changed = (searchField.getText().isBlank()? toggled: closedWhileSearching);
+		if(!changed.remove(header.id()))
+			changed.add(header.id());
 		refresh();
 		for(int i = 0; i < rowsModel.size(); i ++)
 			if(rowsModel.get(i) instanceof Header h && header.id().equals(h.id())){
@@ -1164,6 +1245,8 @@ final class ResearchAssistantPalette extends JDialog{
 				case Header h -> "[" + h.id() + (h.open()? " open ": " closed ") + h.title() + "]";
 				case DiagnosticRow d -> d.diagnostic().title();
 				case ActionRow a -> a.action().title();
+				case MenuRow m -> m.command().fullPath();
+				case HelpRow h -> "help:" + h.entry().location();
 				default -> row.toString();
 			});
 		return rows;
@@ -1172,6 +1255,17 @@ final class ResearchAssistantPalette extends JDialog{
 	/** @return the text of the detail of the selected row (HTML), to look at what the palette says about it */
 	String detail(){
 		return detailBody;
+	}
+
+	/** Types a text in the search field, to look at what the palette lists for it. */
+	void type(final String text){
+		searchField.setText(text);
+		refresh();
+	}
+
+	/** Runs the selected row, as {@code Enter} does. */
+	void runSelectedRow(){
+		runSelected(0);
 	}
 
 	int selectedIndex(){
@@ -1276,6 +1370,7 @@ final class ResearchAssistantPalette extends JDialog{
 	 * {@link DiagnosticActions}. A heading that can be collapsed opens or closes instead.
 	 */
 	private void runSelected(final int index){
+		catchUp();
 		//a heading that can be collapsed opens or closes
 		if(rowsList.getSelectedValue() instanceof Header header && header.isCollapsible()){
 			toggleSelected();
@@ -1286,6 +1381,11 @@ final class ResearchAssistantPalette extends JDialog{
 		final State state = currentState();
 		final Runnable run = switch(rowsList.getSelectedValue()){
 			case ActionRow a when index == 0 -> () -> a.action().execute(context);
+			case MenuRow m when index == 0 -> m.command()::run;
+			case HelpRow h when index == 0 -> {
+				final Window owner = SwingAssistantContext.owner(context);
+				yield () -> HelpBrowserDialog.show(owner, h.entry().location());
+			}
 			case DiagnosticRow d -> {
 				final List<DiagnosticAction> actions = DiagnosticActions.of(d.diagnostic());
 				//the editor the action opens is modal: when it returns the user is done, and the findings may have changed
@@ -1333,6 +1433,9 @@ final class ResearchAssistantPalette extends JDialog{
 						? "Label.foreground": "Label.disabledForeground"));
 			}
 			case ActionRow a -> label.setText(a.action().title() + "  ·  " + a.action().category().title());
+			case HelpRow h -> label.setText(h.entry().title() + (h.entry().heading() != null? "  ·  " + h.entry().page(): ""));
+			case MenuRow m -> label.setText(m.command().title() + "  ·  " + m.command().path()
+				+ (m.command().shortcut().isEmpty()? "": "  ·  " + m.command().shortcut()));
 			case DiagnosticRow d -> {
 				if(d.indented())
 						//a finding is indented under the heading of its kind
