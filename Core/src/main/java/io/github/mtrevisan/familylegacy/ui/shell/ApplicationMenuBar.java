@@ -64,6 +64,7 @@ import io.github.mtrevisan.familylegacy.ui.tools.reports.operations.GpsProofRepo
 import io.github.mtrevisan.familylegacy.ui.tools.reports.operations.GroupSheetOperation;
 import io.github.mtrevisan.familylegacy.ui.tools.reports.operations.IdentityHypothesesOperation;
 import io.github.mtrevisan.familylegacy.ui.tools.reports.operations.IndividualSummaryOperation;
+import io.github.mtrevisan.familylegacy.ui.tools.reports.operations.FanReportOperation;
 import io.github.mtrevisan.familylegacy.ui.tools.reports.operations.KinshipReportOperation;
 import io.github.mtrevisan.familylegacy.ui.tools.reports.operations.PedigreeCollapseOperation;
 import io.github.mtrevisan.familylegacy.ui.tools.reports.operations.PlaceReportOperation;
@@ -694,7 +695,7 @@ final class ApplicationMenuBar{
 	static List<List<ToolOperation>> reportOperationGroups(){
 		return List.of(
 			List.of(new AncestorReportOperation(), new DescendantReportOperation(), new IndividualSummaryOperation(),
-				new RelationshipReportOperation(), new FamilyGroupSheetOperation(), new EndOfLineOperation(), new PedigreeCollapseOperation(), new KinshipReportOperation(),
+				new RelationshipReportOperation(), new FamilyGroupSheetOperation(), new EndOfLineOperation(), new PedigreeCollapseOperation(), new KinshipReportOperation(), new FanReportOperation(),
 					new GroupSheetOperation()),
 			List.of(new PlaceReportOperation(), new SourceReportOperation(), new ResearchQuestionReportOperation(), new GpsProofReportOperation()),
 			List.of(new BibliographyOperation(), new ResearchProgressOperation()),

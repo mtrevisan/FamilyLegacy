@@ -134,7 +134,7 @@ abstract class AbstractRelativeTool implements ToolOperation{
 			final RelationshipTypeSelectionDialog.ParentsChoice choice = RelationshipTypeSelectionDialog.selectParents(owner, parent,
 				otherRow, allowedTypes, model);
 			if(choice == null){
-				//a new individual stays in the file, even if it is not linked yet
+				discardUnlinked(owner, model, other, label);
 				mutator.invalidateAndNotifyTreeChanged(selectedId);
 
 				return;
@@ -150,7 +150,7 @@ abstract class AbstractRelativeTool implements ToolOperation{
 			final RelationshipTypeSelectionDialog.UnionChoice choice = RelationshipTypeSelectionDialog.selectUnion(owner,
 				new RelationshipTypeSelectionDialog.Item(other.getId(), label, allowedTypes[0]), allowedTypes, model);
 			if(choice == null){
-				//a new individual stays in the file, even if it is not linked yet
+				discardUnlinked(owner, model, other, label);
 				mutator.invalidateAndNotifyTreeChanged(selectedId);
 
 				return;
@@ -168,7 +168,7 @@ abstract class AbstractRelativeTool implements ToolOperation{
 				new RelationshipTypeSelectionDialog.Item(other.getId(), label, allowedTypes[0]));
 			final List<String> selectedTypes = RelationshipTypeSelectionDialog.selectRelationshipType(owner, items, allowedTypes, null, model);
 			if(selectedTypes == null || selectedTypes.isEmpty()){
-				//a new individual stays in the file, even if it is not linked yet
+				discardUnlinked(owner, model, other, label);
 				mutator.invalidateAndNotifyTreeChanged(selectedId);
 
 				return;
@@ -202,6 +202,19 @@ abstract class AbstractRelativeTool implements ToolOperation{
 				CoParentSex.findClashingParent(subjectId, otherParentId, otherParentType, null, model), otherParentId, model))
 			mutator.createRelationship(subjectId, otherParentId, otherParentType);
 		mutator.invalidateAndNotifyTreeChanged(selectedId);
+	}
+
+	/**
+	 * The dialog that follows the creation of an individual was cancelled: a new individual would stay in the file with no link, so the
+	 * user is asked whether to keep it. An existing individual is never touched.
+	 */
+	private void discardUnlinked(final Window owner, final FLEFModel model, final FLEFRecord other, final String label){
+		if(source != Source.CREATE)
+			return;
+
+		if(MessageDialogs.confirm(owner, I18N.tf("validation.keep_new_individual", label),
+				I18N.t("validation.keep_new_individual.title"), JOptionPane.YES_NO_OPTION, JOptionPane.QUESTION_MESSAGE) != JOptionPane.YES_OPTION)
+			model.removeRecord(other.getId());
 	}
 
 	/** @return	Whether the user asked to choose the type of the relationship: the item of the menu was chosen holding Shift. */

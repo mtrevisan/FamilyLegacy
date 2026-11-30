@@ -25,6 +25,7 @@
 package io.github.mtrevisan.familylegacy.reports;
 
 import io.github.mtrevisan.familylegacy.io.model.FLEFModel;
+import io.github.mtrevisan.familylegacy.io.model.readers.IndividualReader;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecord;
 import io.github.mtrevisan.reports.ReportDocument;
 import io.github.mtrevisan.reports.ReportSection;
@@ -129,6 +130,10 @@ public final class ReportGenerator{
 			case GROUP -> {
 				out.add(new GroupIntroductionSection(ctx));
 				out.add(new GroupStorySection(ctx));
+				out.add(new LifespanComparisonSection(ctx, ctx.index.membersOf(ctx.root).stream()
+					.filter(IndividualReader::isOfType)
+					.map(FLEFRecord::getId)
+					.toList()));
 			}
 			case EVENT -> out.add(new EventRootSection(ctx));
 			case SOURCE -> out.add(new SourceRootSection(ctx));

@@ -25,6 +25,8 @@
 package io.github.mtrevisan.familylegacy.ui.components.quickentry;
 
 import io.github.mtrevisan.calendars.spi.DateInterpretation;
+import io.github.mtrevisan.familylegacy.preferences.UxLevel;
+import io.github.mtrevisan.familylegacy.ui.features.FeatureVisibilityService;
 import io.github.mtrevisan.familylegacy.dossier.EditorTab;
 import io.github.mtrevisan.familylegacy.events.EventHelper;
 import io.github.mtrevisan.familylegacy.i18n.I18N;
@@ -170,6 +172,8 @@ public final class LifeFactRow{
 			}
 		});
 		calendarCombo.addActionListener(e -> updateDatePreview());
+		//the calendar is a choice for who works with dates that are not Gregorian: the basic level does not show it (unless the date needs it)
+		calendarCombo.setVisible(FeatureVisibilityService.shared().isVisible(UxLevel.STANDARD));
 
 		//what the date means takes room only while there is something to say, so that the rows are evenly spaced
 		datePreview.setVisible(false);
@@ -246,6 +250,8 @@ public final class LifeFactRow{
 
 		initialCalendar = calendarOf(dateStructure);
 		calendarCombo.setSelectedItem(initialCalendar);
+		if(!DateReader.ENUM_CALENDAR_GREGORIAN.equals(initialCalendar))
+			calendarCombo.setVisible(true);
 		dateField.setText(initialDate);
 		placeField.setText(initialPlace);
 		if(!LifeFactUpdater.isDateEditable(event)){

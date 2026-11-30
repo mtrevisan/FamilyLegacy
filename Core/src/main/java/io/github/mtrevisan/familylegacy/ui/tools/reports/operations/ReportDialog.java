@@ -181,7 +181,7 @@ public final class ReportDialog extends JDialog{
 					selectedEntity = context.model()
 						.getRecordById(selectedId);
 			}
-			case ANCESTOR, DESCENDANT, INDIVIDUAL, RELATIONSHIP, FAMILY_GROUP_SHEET, END_OF_LINE, PEDIGREE_COLLAPSE, KINSHIP -> {
+			case ANCESTOR, DESCENDANT, INDIVIDUAL, RELATIONSHIP, FAMILY_GROUP_SHEET, END_OF_LINE, PEDIGREE_COLLAPSE, KINSHIP, FAN -> {
 				if(selectedId != null && selectedId.startsWith(IndividualHandler.ID_PREFIX))
 					selectedEntity = context.model()
 						.getRecordById(selectedId);

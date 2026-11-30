@@ -175,6 +175,21 @@ public final class EventReader{
 		ENUM_TYPE_LAND_PURCHASE, ENUM_TYPE_LAND_SALE
 	};
 
+	/** The types a beginner looks for first: they come at the top of the list of the types of the editor. */
+	public static final String[] COMMON_TYPES = {
+		ENUM_TYPE_BIRTH, ENUM_TYPE_MARRIAGE, ENUM_TYPE_DEATH, ENUM_TYPE_BURIAL, ENUM_TYPE_DIVORCE, ENUM_TYPE_ADOPTION,
+		ENUM_TYPE_EDUCATION, ENUM_TYPE_EMIGRATION, ENUM_TYPE_IMMIGRATION, ENUM_TYPE_CENSUS, ENUM_TYPE_WILL
+	};
+
+	/** @return	All the types, the common ones first (in the order of {@link #COMMON_TYPES}), then the others in their own order. */
+	public static String[] typesCommonFirst(){
+		final java.util.List<String> types = new java.util.ArrayList<>(java.util.List.of(COMMON_TYPES));
+		for(final String type : TYPES)
+			if(!types.contains(type))
+				types.add(type);
+		return types.toArray(String[]::new);
+	}
+
 	public static final String[] DIVORCE_TYPES = {
 		ENUM_TYPE_SEPARATION, ENUM_TYPE_DIVORCE_FILED, ENUM_TYPE_DIVORCE_DECREE, ENUM_TYPE_DIVORCE, ENUM_TYPE_ANNULMENT
 	};

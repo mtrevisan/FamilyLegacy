@@ -34,6 +34,8 @@ import io.github.mtrevisan.familylegacy.ui.bindings.BoundComboBox;
 import io.github.mtrevisan.familylegacy.ui.components.lists.EntityListPanel;
 import io.github.mtrevisan.familylegacy.ui.components.lists.MediaPartListPanel;
 import io.github.mtrevisan.familylegacy.ui.components.lists.PreferredImagePanel;
+import io.github.mtrevisan.familylegacy.ui.components.projections.common.BoxPanelType;
+import io.github.mtrevisan.familylegacy.ui.components.projections.common.PlaceholderImages;
 import io.github.mtrevisan.familylegacy.ui.dialogs.BaseRecordDialog;
 import io.github.mtrevisan.familylegacy.ui.dialogs.PanelKey;
 import io.github.mtrevisan.familylegacy.ui.dialogs.RecordDialogBuilder;
@@ -112,6 +114,8 @@ public class GroupRecordDialog extends BaseRecordDialog{
 		storiesApart = storiesApart();
 
 		preferredImagePanel = new PreferredImagePanel(GroupReader.TAG_PREFERRED_IMAGE, this, model);
+		//the neutral silhouette of the tree
+		preferredImagePanel.setPlaceholderSilhouette(PlaceholderImages.placeholder(BoxPanelType.PRIMARY));
 		namePanel = EntityListPanel.createForStructure(GroupReader.TAG_NAME, this, I18N.t("dialog.group.name"), model, NameHandler.class);
 		typeCombo = new BoundComboBox<>(GroupReader.TAG_TYPE, GUIHelper.fillCombo(GroupReader.TYPES, null));
 		typeCombo.setI18NPrefix("enum.group.type");

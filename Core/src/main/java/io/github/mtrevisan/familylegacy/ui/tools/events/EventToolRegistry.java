@@ -25,6 +25,7 @@
 package io.github.mtrevisan.familylegacy.ui.tools.events;
 
 import io.github.mtrevisan.familylegacy.ui.components.projections.actions.ToolOperation;
+import io.github.mtrevisan.familylegacy.ui.components.projections.actions.individuals.HistoricalTimelineTool;
 
 import java.util.List;
 
@@ -58,7 +59,8 @@ public final class EventToolRegistry{
 	public static List<ToolOperation> analysisTools(){
 		return List.of(
 			new TimelineViewTool(),
-			new HistoricalTimelineTool()
+			new HistoricalTimelineTool(),
+			new FanNetworkTool()
 		);
 	}
 

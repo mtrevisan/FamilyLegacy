@@ -117,6 +117,9 @@ public final class MultiPersonReportGenerator{
 		for(final SectionBuilder b : opening)
 			sections.addAll(b.build());
 
+		//who lived when, and who at the same time
+		sections.addAll(new LifespanComparisonSection(first, persons.stream().map(FLEFRecord::getId).toList()).build());
+
 		if(config.indexIndividuals()){
 			sections.add(new ReportSection.Heading(1, first.labels.sections().indexOfIndividuals()));
 			//each person is a link to the chapter of the person, with the years of birth and death

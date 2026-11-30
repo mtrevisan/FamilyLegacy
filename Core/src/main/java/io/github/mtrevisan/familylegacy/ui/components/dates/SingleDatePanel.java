@@ -144,7 +144,7 @@ public class SingleDatePanel extends JPanel{
 		GUIHelper.addLabeledComponent(decadePanel, I18N.l("dialog.date.decade"), decadeStartYearField);
 		decadeStartYearField.setToolTipText(I18N.t("dialog.date.decade.tooltip"));
 
-		final JPanel centuryPanel = new JPanel(new MigLayout("ins 0,fillx,wrap 2", "[right]rel[grow,fill]"));
+		final JPanel centuryPanel = new JPanel(new MigLayout("ins 0,fillx", "[right]rel[grow,fill]rel[right]rel[grow,fill]"));
 		GUIHelper.addLabeledComponent(centuryPanel, I18N.l("dialog.date.century"), centuryOrdinalField);
 		centuryOrdinalField.setToolTipText(I18N.t("dialog.date.century.tooltip"));
 		GUIHelper.addLabeledComponent(centuryPanel, I18N.l("dialog.date.part"), centuryPartCombo);

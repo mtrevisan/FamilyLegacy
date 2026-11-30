@@ -50,6 +50,7 @@ import io.github.mtrevisan.familylegacy.ui.components.projections.actions.proven
 import io.github.mtrevisan.familylegacy.ui.components.projections.individual.EntityPopupMenuFactory;
 import io.github.mtrevisan.familylegacy.ui.components.projections.individual.IndividualListener;
 import io.github.mtrevisan.familylegacy.ui.components.projections.individual.IndividualPanel;
+import io.github.mtrevisan.familylegacy.ui.components.projections.actions.individuals.HistoricalTimelineTool;
 import io.github.mtrevisan.familylegacy.ui.features.FeatureVisibilityService;
 import io.github.mtrevisan.familylegacy.ui.handlers.IndividualHandler;
 import io.github.mtrevisan.familylegacy.ui.helpers.PopupMenuAdapter;
@@ -116,6 +117,7 @@ public class EgoNetworkIndividualPopupMenuFactory implements EntityPopupMenuFact
 		final JMenuItem provenanceItem = new JMenuItem(I18N.t("menu.source_citation.provenance"));
 		final JMenuItem explainItem = new JMenuItem(I18N.t("menu.individual.explain"));
 		final JMenuItem loopsItem = new JMenuItem(I18N.t("menu.individual.consanguinity_loops"));
+		final JMenuItem timelineItem = new JMenuItem(I18N.t("menu.event.historical_timeline"));
 
 		// Evaluate item states right before display
 		final JPopupMenu popup = new JPopupMenu();
@@ -151,6 +153,7 @@ public class EgoNetworkIndividualPopupMenuFactory implements EntityPopupMenuFact
 				provenanceItem.setEnabled(hasData);
 				explainItem.setEnabled(hasData);
 				loopsItem.setEnabled(hasData);
+				timelineItem.setEnabled(hasData);
 				if(isEgo){
 					addPartnerItem.setEnabled(hasData);
 					addParentItem.setEnabled(hasData && data.getParentCount() < 2);
@@ -260,6 +263,11 @@ public class EgoNetworkIndividualPopupMenuFactory implements EntityPopupMenuFact
 		PopupMenuHelper.addMenuItem(analyzeMenu, loopsItem, panel, record -> {
 			final ToolContext context = ToolContexts.withMutator(model, listener, panel, record.getId());
 			new ConsanguinityLoopsTool()
+				.run(context);
+		});
+		PopupMenuHelper.addMenuItem(analyzeMenu, timelineItem, panel, record -> {
+			final ToolContext context = ToolContexts.withMutator(model, listener, panel, record.getId());
+			new HistoricalTimelineTool()
 				.run(context);
 		});
 		popup.add(analyzeMenu);

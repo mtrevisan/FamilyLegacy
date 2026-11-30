@@ -22,7 +22,7 @@
  * FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
  * OTHER DEALINGS IN THE SOFTWARE.
  */
-package io.github.mtrevisan.familylegacy.ui.tools.events;
+package io.github.mtrevisan.familylegacy.ui.components.projections.actions.individuals;
 
 import io.github.mtrevisan.familylegacy.groups.LifespanComparisonBuilder;
 import io.github.mtrevisan.familylegacy.i18n.I18N;
@@ -33,6 +33,7 @@ import io.github.mtrevisan.familylegacy.temporal.HistoricalScope;
 import io.github.mtrevisan.familylegacy.temporal.HistoricalTimeline;
 import io.github.mtrevisan.familylegacy.temporal.Lifetime;
 import io.github.mtrevisan.familylegacy.temporal.TemporalProjectionModel;
+import io.github.mtrevisan.familylegacy.temporal.TemporalDrawing;
 import io.github.mtrevisan.familylegacy.temporal.TemporalSvgWriter;
 import io.github.mtrevisan.familylegacy.ui.components.projections.actions.SortableTable;
 import io.github.mtrevisan.familylegacy.ui.components.projections.actions.ToolContext;
@@ -81,6 +82,7 @@ import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.io.File;
 import java.io.IOException;
+import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.time.LocalDate;
@@ -103,7 +105,7 @@ import java.util.Set;
  *   <li><b>Lifespan comparison</b>: several individuals on a shared axis, with their lives, their events and the historic context of their
  *   places (see {@link LifespanComparisonBuilder}).</li>
  * </ul>
- * Both views can be saved as an SVG image.
+ * Both views can be saved as an SVG image or as a PDF drawn directly (see {@link TemporalPdfWriter}).
  */
 public final class HistoricalTimelineDialog extends JDialog{
 
@@ -230,11 +232,13 @@ public final class HistoricalTimelineDialog extends JDialog{
 
 		final JButton saveSvg = new JButton(I18N.t("button.save_svg"));
 		saveSvg.addActionListener(e -> saveSvg(personModel, "historical-timeline.svg"));
+		final JButton savePdf = new JButton(I18N.t("button.save_pdf"));
+		savePdf.addActionListener(e -> savePdf(personModel, "historical-timeline.pdf"));
 
 		final JPanel tab = new JPanel(new BorderLayout(6, 6));
 		tab.add(top, BorderLayout.NORTH);
 		tab.add(split, BorderLayout.CENTER);
-		tab.add(GUIHelper.createStatusFooter(statusLabel, ToolDialogs.createCopyButton(tableModel::toText, table), saveSvg),
+		tab.add(GUIHelper.createStatusFooter(statusLabel, ToolDialogs.createCopyButton(tableModel::toText, table), saveSvg, savePdf),
 			BorderLayout.SOUTH);
 		return tab;
 	}
@@ -387,11 +391,13 @@ public final class HistoricalTimelineDialog extends JDialog{
 
 		final JButton saveSvg = new JButton(I18N.t("button.save_svg"));
 		saveSvg.addActionListener(e -> saveSvg(comparisonModel, "lifespan-comparison.svg"));
+		final JButton savePdf = new JButton(I18N.t("button.save_pdf"));
+		savePdf.addActionListener(e -> savePdf(comparisonModel, "lifespan-comparison.pdf"));
 
 		final JPanel tab = new JPanel(new BorderLayout(6, 6));
 		tab.add(top, BorderLayout.NORTH);
 		tab.add(comparisonPanel, BorderLayout.CENTER);
-		tab.add(GUIHelper.createStatusFooter(new JLabel(StringUtils.SPACE), saveSvg), BorderLayout.SOUTH);
+		tab.add(GUIHelper.createStatusFooter(new JLabel(StringUtils.SPACE), saveSvg, savePdf), BorderLayout.SOUTH);
 		return tab;
 	}
 
@@ -427,31 +433,49 @@ public final class HistoricalTimelineDialog extends JDialog{
 	}
 
 	private void saveSvg(final TemporalProjectionModel projection, final String defaultName){
+		saveGraphic(defaultName, "svg", I18N.t("file.filter.svg"), I18N.t("dialog.historical_timeline.svg.title"), "text.historical.svg.saved",
+			out -> out.write(TemporalSvgWriter.write(projection).getBytes(StandardCharsets.UTF_8)));
+	}
+
+	private void savePdf(final TemporalProjectionModel projection, final String defaultName){
+		saveGraphic(defaultName, "pdf", I18N.t("text.file_filter.pdf"), I18N.t("dialog.historical_timeline.pdf.title"), "text.historical.pdf.saved",
+			out -> TemporalPdfWriter.write(projection, TemporalDrawing.DEFAULT_WIDTH, out));
+	}
+
+	private void saveGraphic(final String defaultName, final String extension, final String filterName, final String title,
+			final String savedKey, final GraphicWriter writer){
 		final JFileChooser chooser = new JFileChooser();
-		chooser.setDialogTitle(I18N.t("dialog.historical_timeline.svg.title"));
-		chooser.setFileFilter(new FileNameExtensionFilter(I18N.t("file.filter.svg"), "svg"));
+		chooser.setDialogTitle(title);
+		chooser.setFileFilter(new FileNameExtensionFilter(filterName, extension));
 		chooser.setSelectedFile(new File(defaultName));
 		if(chooser.showSaveDialog(this) != JFileChooser.APPROVE_OPTION)
 			return;
 
 		File target = chooser.getSelectedFile();
-		if(!target.getName().toLowerCase(Locale.ROOT).endsWith(".svg"))
-			target = new File(target.getParentFile(), target.getName() + ".svg");
+		if(!target.getName().toLowerCase(Locale.ROOT).endsWith("." + extension))
+			target = new File(target.getParentFile(), target.getName() + "." + extension);
 		if(target.exists() && MessageDialogs.confirm(this, I18N.t("confirmation.overwrite.export.message"),
 				I18N.t("confirmation.overwrite.export.title"), JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE)
 				!= JOptionPane.YES_OPTION)
 			return;
 
-		try{
-			Files.writeString(target.toPath(), TemporalSvgWriter.write(projection), StandardCharsets.UTF_8);
+		try(final OutputStream out = Files.newOutputStream(target.toPath())){
+			writer.write(out);
 		}
 		catch(final IOException e){
 			MessageDialogs.show(this, I18N.tf("error.csv.export", target.getAbsolutePath(), e.getMessage()),
 				I18N.t("error.title"), JOptionPane.ERROR_MESSAGE);
 			return;
 		}
-		SavedFileNotice.show(this, I18N.t("dialog.historical_timeline.svg.title"),
-			I18N.tf("text.historical.svg.saved", target.getAbsolutePath()), target);
+		SavedFileNotice.show(this, title, I18N.tf(savedKey, target.getAbsolutePath()), target);
+	}
+
+	/** Writes the drawing of a timeline in a format. */
+	@FunctionalInterface
+	private interface GraphicWriter{
+
+		void write(OutputStream out) throws IOException;
+
 	}
 
 

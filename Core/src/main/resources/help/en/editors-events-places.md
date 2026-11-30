@@ -10,7 +10,7 @@ Open it with **Event > New Event...**, or from **Event > Manage Events...**, or 
 
 | Field | Meaning |
 |---|---|
-| **Type** | Editable: the kind of event (see the list below). |
+| **Type** | Editable: the kind of event (see the list below). The list opens with the common ones (birth, marriage, death, burial, divorce, adoption, education, emigration, immigration, census, will), then all the others. |
 | **Description** | A free description of what happened (required). |
 | **Date** | A [date field](dates.md). |
 | **Place** | Where it happened (a place with its citations). |

@@ -6,47 +6,21 @@ Assistant in `Core/src/main/java/.../ui/assistant/README.md`, the proposed roadm
 
 # FamilyLegacy "WOW Features" Roadmap
 
-Only what is still to do. Done so far (FAN table and findings, historical timeline with lifespan comparison and SVG, place-aware context, Book Builder, stories as a kind of note, Ahnentafel and d'Aboville numbering, Evidence Trace, planning findings and task generation) lives in the code and in the help pages.
+Only what is still to do. Done so far (FAN table, findings, graph, report and "why are these two connected?", historical timeline with lifespan comparison and SVG, place-aware context, Book Builder, stories as a kind of note, Ahnentafel and d'Aboville numbering, Evidence Trace, planning findings and task generation) lives in the code and in the help pages.
 
 The emphasis is not on storing more data, but on helping genealogists reason about data.
 
 ---
 
-# Phase 2 — FAN Network Intelligence
-
-## 1. FAN Network View
-
-Today the FAN network is a table in the dossier and a list of findings. Still missing:
-
-- a graph visualization of the people around an individual (witnesses, godparents, neighbours, employers, associates, shared events and places);
-- a report section / report on the FAN network;
-- the "Why are these two individuals connected?" answer: relationships, shared events, shared groups, places and sources, for any two selected individuals.
-
-## 2. Associate Discovery
-
-Recurring witnesses, neighbours and godparents are already found. Still missing: recurring migration companions (the same people moving to the same places in the same years).
-
----
-
-# Phase 3 — Historical Context Engine
-
-## 3. Historical Overlay Timeline and Lifespan Comparison: remaining outputs
-
-- direct PDF rendering (today: SVG, and PDF by printing it);
-- the lifespan comparison as a report section;
-- entries in the individual popup menus (today only in the Event menu).
-
----
-
 # Phase 4 — Intelligent Publishing
 
-## 4. Book Builder: remaining
+## 1. Book Builder: remaining
 
 - save and reload a book definition;
 - page numbers inside the indexes;
 - true streaming (the document is fully in memory).
 
-## 5. Story Integration: remaining
+## 2. Story Integration: remaining
 
 - tables, quotes and images in the story Markdown;
 - an action / search "find stories citing this record" and backlinks in the reports.
@@ -58,7 +32,7 @@ Recurring witnesses, neighbours and godparents are already found. Still missing:
 Goal:
 Use AI to assist research while keeping all reasoning transparent.
 
-## 6. Historical Interpretation Assistant
+## 3. Historical Interpretation Assistant
 
 User asks:
 
@@ -166,4 +140,4 @@ From MyHeritage Family Tree Builder:
 - **Hand-editable charts** (idea from MyHeritage Family Tree Builder): in the chart view, drag the boxes and edit the card texts before
   exporting to PDF/JPEG/print. Build on the report themes, and keep the manual layout saved with the chart, not in the tree data.
 
-- Every list (names, attributes, sources, notes...) shows (no items) and no button: the way to add is a right-click menu or the Insert key, hinted only by a tooltip on hover. The short way to cite a source is in the menu, while Insert opens the long way (source editor, then citation editor). A beginner may not find any of it (verify with someone who has not seen the program). Proposal: a visible Add... row under every list (and Cite a new source... beside it for the sources), and Insert taking the short way for sources.
+- Adding a name by hand needs the name editor and then the part editor (Type, Value; 23 part types): the quick entry avoids it, but the manual way stays long. A name typed as text in the list (as the family window does) would remove two dialogs.

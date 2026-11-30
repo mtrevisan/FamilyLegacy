@@ -71,4 +71,5 @@ It lists the couples whose partners are related and the people who are the child
 - **Group > Group Timeline...**, **Group > Group Network...** and **Individual > Memberships Over Time...**: [Group timeline, group network and memberships over time](group-views.md).
 - **Place > Jurisdiction Timeline...**: how a place changed jurisdiction in time, in the same page.
 - **Event > Historical Timeline...**: [Historical timeline and lifespan comparison](historical-timeline.md).
+- **Event > FAN Network...**: the people around an individual as a graph, and why two individuals are connected: [FAN network](events-and-dates.md#fan-network).
 - **File > Backup...** and **Restore from Backup...**: see [Files](files.md#backup-and-restore).

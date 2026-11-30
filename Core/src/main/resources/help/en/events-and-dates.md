@@ -33,7 +33,20 @@ The tools that work on dates, and not on events, are in the **Tools** menu, unde
   - Events with no date, or with a date that cannot be read, come last. When you ask for a date interval they cannot be placed and are not listed: the status line says how many they are.
   - Click a heading to sort by that column (the date column is sorted by the day, not as text). Double-click an event to edit it; **Copy all** puts the list in the clipboard.
 - **Historical Timeline...** puts the life of an individual (or of several) against the historic events and norms of their time and places: see [Historical timeline and lifespan comparison](historical-timeline.md).
+- **FAN Network...** (Friends, Associates, Neighbors) draws the people who appear with an individual in the same events (witnesses, godparents, midwives, neighbours, associates). See [FAN network](#fan-network) below.
 - **Context Board** is now in the **Research** menu: see [Research](research.md#the-context-board).
+
+## FAN network
+
+**Event > FAN Network...** shows the people around an individual, the FAN method of E. S. Mills to get around a brick wall: everybody who appears with the individual in the same events, with any role. It starts from the selected individual; **Individual** picks another one (right button of the mouse, or double-click on the field).
+
+- **The graph.** The individual is in the middle, the strongest people of its FAN table around it: the stronger the link, the bigger the circle and the closer to the middle (the first ten on the inner ring, the others on the outer one). Relatives (spouses, parents, children, siblings) are grey. A grey line joins the individual to each person, thicker when more events are shared; a light line joins two people that take part together in an event of the individual (two godparents of the same child, for example, even if they are not related). **People shown** is how many are drawn (the strongest first). The tooltip of a person tells the shared events and the strength of the link.
+- **Why are these two connected?** Click a person of the graph: the box below tells what the records say that the individual in the middle and that person have in common. You can also pick the **First** and the **Second** side among all the individuals of the file, with the right button of the mouse, even if they do not appear in the graph. The answer lists, only for what exists: the *kinship by blood* (through the most recent common ancestor) and the *direct relationships* (spouse, parent and child, associate, ...); the *events in common*, with the role of each; the *groups* both belong to; the *places* where both have an event, even at different times; and the *sources* cited by the records of both (the individual and the events they take part in). If nothing joins them it says so. **Copy all** puts the answer in the clipboard.
+- A double-click on a person centres the graph on that person.
+
+Nothing is created or changed: the dialog only reads the file, and the records that the privacy policy hides are not read.
+
+**Reports > FAN Network Report...** (an individual selected) writes the same people as a table: name, kinship, roles (the individual's, then the other person's), shared events, period, place and strength of the link; the strongest first and the relatives after the others. It is also one of the reports a book can contain: see [Reports](reports.md).
 
 ## Calendars
 

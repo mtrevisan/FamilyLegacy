@@ -87,6 +87,7 @@ public final class FanText{
 		return switch(suggestion.kind()){
 			case POSSIBLE_COUPLE -> "fan.couple";
 			case RECURRING_WITHOUT_KINSHIP -> "fan.recurring";
+			case MIGRATION_COMPANION -> "fan.migration";
 		};
 	}
 
@@ -101,6 +102,7 @@ public final class FanText{
 			case POSSIBLE_COUPLE -> I18N.tf("fan.couple.title", names.apply(suggestion.personIds().get(0)),
 				names.apply(suggestion.personIds().get(1)));
 			case RECURRING_WITHOUT_KINSHIP -> I18N.tf("fan.recurring.title", names.apply(suggestion.personIds().get(0)), subject);
+			case MIGRATION_COMPANION -> I18N.tf("fan.migration.title", names.apply(suggestion.personIds().get(0)), subject);
 		};
 	}
 
@@ -111,6 +113,8 @@ public final class FanText{
 				names.apply(suggestion.personIds().get(1)), suggestion.eventIds().size(), subject);
 			case RECURRING_WITHOUT_KINSHIP -> I18N.tf("fan.recurring.explanation", names.apply(suggestion.personIds().get(0)), subject,
 				suggestion.eventIds().size());
+			case MIGRATION_COMPANION -> I18N.tf("fan.migration.explanation", names.apply(suggestion.personIds().get(0)), subject,
+				suggestion.eventIds().size(), FanService.MIGRATION_YEARS_WINDOW);
 		};
 	}
 

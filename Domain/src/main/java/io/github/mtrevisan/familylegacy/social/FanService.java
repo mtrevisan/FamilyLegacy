@@ -29,6 +29,7 @@ import io.github.mtrevisan.familylegacy.io.model.FLEFModel;
 import io.github.mtrevisan.familylegacy.io.model.readers.EventParticipationReader;
 import io.github.mtrevisan.familylegacy.io.model.readers.EventReader;
 import io.github.mtrevisan.familylegacy.io.model.readers.IndividualReader;
+import io.github.mtrevisan.familylegacy.io.model.readers.PlaceReader;
 import io.github.mtrevisan.familylegacy.io.model.readers.PreferredSex;
 import io.github.mtrevisan.familylegacy.io.model.readers.RelationshipReader;
 import io.github.mtrevisan.familylegacy.io.model.readers.SexType;
@@ -81,6 +82,11 @@ public final class FanService{
 	private static final String ROLE_PRINCIPAL = EventParticipationReader.ENUM_ROLE_PRINCIPAL;
 	/** From how many shared events a person is said to recur. */
 	static final int RECURRING_MINIMUM = 2;
+	/** The event types that move a person from or to a place. */
+	private static final Set<String> MIGRATION_TYPES = Set.of(EventReader.ENUM_TYPE_EMIGRATION, EventReader.ENUM_TYPE_IMMIGRATION,
+		EventReader.ENUM_TYPE_RELOCATION);
+	/** The most years between two moves to or from the same place for them to be called together. */
+	static final int MIGRATION_YEARS_WINDOW = 2;
 	/** The first day of the Gregorian calendar, as a Julian day number: before it the years are the Julian ones. */
 	private static final long GREGORIAN_START_JDN = 2_299_161L;
 	/** The Julian day number of 1970-01-01. */
@@ -173,6 +179,45 @@ public final class FanService{
 	}
 
 
+	/**
+	 * Builds the graph of the people around an individual: the subject in the middle, the strongest people of its FAN table around it,
+	 * and a link between two of them for each event of the subject in which both take part (two godparents of the same child are linked
+	 * even if they are not related to each other).
+	 *
+	 * @param subjectId	the identifier of the individual; can be {@code null}
+	 * @param limit	the most people shown around the subject (the strongest first, the relatives after the others)
+	 * @return	the graph, empty if the individual is unknown or hidden
+	 */
+	public FanGraph graph(final String subjectId, final int limit){
+		final FanResult fan = build(subjectId);
+		if(fan.subjectId() == null)
+			return FanGraph.empty();
+
+		final List<FanEntry> shown = (fan.entries().size() > limit? fan.entries().subList(0, Math.max(0, limit)): fan.entries());
+		final List<FanGraph.Node> nodes = new ArrayList<>(shown.size() + 1);
+		nodes.add(new FanGraph.Node(subjectId, nameOf(subjectId), false, 0, 0));
+		final List<FanGraph.Edge> edges = new ArrayList<>();
+		for(final FanEntry entry : shown){
+			nodes.add(new FanGraph.Node(entry.personId(), entry.name(), entry.kin(), entry.score(), entry.sharedEvents()));
+			edges.add(new FanGraph.Edge(subjectId, entry.personId(), entry.sharedEvents()));
+		}
+
+		//the events each one shares with the subject are the ones to look at: two people are linked by the events in common
+		for(int i = 0; i < shown.size(); i ++){
+			final Set<String> first = new HashSet<>(shown.get(i).eventIds());
+			for(int j = i + 1; j < shown.size(); j ++){
+				int common = 0;
+				for(final String eventId : shown.get(j).eventIds())
+					if(first.contains(eventId))
+						common ++;
+				if(common > 0)
+					edges.add(new FanGraph.Edge(shown.get(i).personId(), shown.get(j).personId(), common));
+			}
+		}
+		return new FanGraph(subjectId, nodes, edges);
+	}
+
+
 	private FanEntry toEntry(final String personId, final Accumulator accumulator, final Map<String, EventInfo> eventInfos,
 			final boolean kin, final int roleTotal){
 		final List<String> eventIds = new ArrayList<>(accumulator.eventIds);
@@ -222,7 +267,62 @@ public final class FanService{
 			if(!entry.kin() && entry.sharedEvents() >= RECURRING_MINIMUM)
 				suggestions.add(new FanSuggestion(FanSuggestion.Kind.RECURRING_WITHOUT_KINSHIP, List.of(entry.personId()),
 					entry.eventIds()));
+		suggestions.addAll(migrationCompanions(subjectId, participantsByEvent, kinship));
 		return suggestions;
+	}
+
+	/**
+	 * People, not known to be relatives, who moved to the same place (or left the same place) within a few years of the subject, in
+	 * at least {@link #RECURRING_MINIMUM} of his moves: they might have travelled together. They need not appear in the same event.
+	 */
+	private List<FanSuggestion> migrationCompanions(final String subjectId, final Map<String, List<Participation>> participantsByEvent,
+			final Kinship kinship){
+		//the dated and placed moves, grouped by type and place
+		final Map<String, List<Move>> movesByKey = new HashMap<>();
+		for(final String eventId : new TreeSet<>(participantsByEvent.keySet())){
+			final FLEFRecord event = model.getRecordById(eventId);
+			if(!EventReader.isOfType(event))
+				continue;
+
+			final String type = EventReader.extractType(event);
+			final String placeId = placeIdOf(event);
+			final Long jdn = describeEvent(eventId).jdn();
+			if(type == null || !MIGRATION_TYPES.contains(type) || placeId == null || jdn == null)
+				continue;
+
+			final List<String> movers = new ArrayList<>();
+			for(final Participation participation : participantsByEvent.get(eventId))
+				if(ROLE_PRINCIPAL.equals(participation.role()) && !movers.contains(participation.personId()))
+					movers.add(participation.personId());
+			movesByKey.computeIfAbsent(type + "\u0000" + placeId, k -> new ArrayList<>())
+				.add(new Move(eventId, yearOf(jdn), movers));
+		}
+
+		//for each possible companion, the moves of the subject that it matches
+		final Map<String, Set<String>> matched = new TreeMap<>();
+		for(final List<Move> group : movesByKey.values())
+			for(final Move own : group)
+				if(own.movers().contains(subjectId))
+					for(final Move other : group)
+						if(Math.abs(other.year() - own.year()) <= MIGRATION_YEARS_WINDOW)
+							for(final String personId : other.movers())
+								if(!personId.equals(subjectId) && isVisibleIndividual(personId) && !kinship.areRelated(subjectId, personId))
+									matched.computeIfAbsent(personId, k -> new TreeSet<>())
+										.add(own.eventId());
+
+		final List<FanSuggestion> suggestions = new ArrayList<>();
+		for(final Map.Entry<String, Set<String>> entry : matched.entrySet())
+			if(entry.getValue().size() >= RECURRING_MINIMUM)
+				suggestions.add(new FanSuggestion(FanSuggestion.Kind.MIGRATION_COMPANION, List.of(entry.getKey()),
+					new ArrayList<>(entry.getValue())));
+		return suggestions;
+	}
+
+	private static String placeIdOf(final FLEFRecord event){
+		final FLEFRecord citation = FLEFRecordHelper.findChild(event, PlaceReader.TYPE);
+		final FLEFRecord placeRef = (citation != null? FLEFRecordHelper.findChild(citation, PlaceReader.TYPE): null);
+		final String placeId = (placeRef != null? placeRef.getValue(): null);
+		return (StringUtils.isNotEmpty(placeId)? placeId: null);
 	}
 
 	private boolean mightBeCouple(final String firstId, final String secondId, final Kinship kinship){
@@ -286,6 +386,9 @@ public final class FanService{
 
 
 	private record Participation(String personId, String role){}
+
+	/** A dated and placed migration event: the year and the people who move in it. */
+	private record Move(String eventId, int year, List<String> movers){}
 
 	/** When (the Julian day number, {@code null} if undated) and where an event is. */
 	private record EventInfo(Long jdn, String place){}

@@ -14,6 +14,7 @@ The **Reports** menu produces documents from the data of the file; its commands 
 | **End of Line...** | an individual is selected | the ancestors of the selected individual that have no known parents |
 | **Number of Ancestors...** | an individual is selected | the ancestors of the selected individual by generation: how many there could be, how many are known, how many are different |
 | **Kinship Report...** | an individual is selected | the blood relatives of the selected individual, by degree, each one with the kinship term (aunt, first cousin once removed, ...) and the dates of birth and death |
+| **FAN Network Report...** | an individual is selected | the people who appear with the selected individual in the same events (witnesses, godparents, neighbours...), the strongest link first, each one with the kinship, the roles, the period and the places |
 | **Group Sheet...** | a group is selected | the selected group |
 | **Place Report...** | the file has a place | a place: the selected one, or the one you pick from the list |
 | **Source Report...** | the file has a source | a source: the selected one, or the one you pick from the list |
@@ -114,6 +115,8 @@ In every report that describes a source (the *Source Report*, the *Sources* sect
 **Group report**: **Groups and memberships** (on: the *Group memberships* list in the relationships of a person), and, for group roots and for the *Family Book*, **Show group members**, **Show subgroups** and **Show group attributes** (on). In the *Family Book*, **Groups and memberships** also decides whether the groups have a page.
 
 **Diagnostics** (all off): **Full event participants** (adds *Other participants* to each event), **Coverage report** (a table of how complete and how sourced each record is, and the number of records without a source citation) and **Chronological timeline** (a table of the events of the root, with the related historic events; for individual, group and place roots).
+
+**Lifespan comparison** (off; a table of the lifespans of the persons: birth, death, years lived, and how many of the others lived at the same time, the earliest born first; it is listed for the Ancestor, Descendant, Family Book and group reports, and says nothing with fewer than two known lives; the same data drawn on a time axis is in the [Historical Timeline](historical-timeline.md)). A life with no death is shown as *≥* the years up to the latest date known.
 
 **Indexes**: **Index of individuals** and **Index of places** (on). In the *Family Book*, **Index of individuals** also adds the index of the groups. The index of the individuals is in order of family name, then of the other names, with the years of birth and death (the column *Years*, that **Years in the index of individuals** turns off); in a report with a chapter for each person (*Ancestor*, *Descendant*, *Family Book*) each name is a link to the chapter of the person. When a report has more than 40 chapters (a chapter for each person), the *Contents* lists only the chapters that are not about a person: the index leads to those.
 

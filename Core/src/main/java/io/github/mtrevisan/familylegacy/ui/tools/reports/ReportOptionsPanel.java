@@ -170,6 +170,7 @@ public final class ReportOptionsPanel extends JPanel{
 	private final JCheckBox eventFull = cb("full_event_participants");
 	private final JCheckBox coverageReport = cb("coverage_report");
 	private final JCheckBox timeline = cb("chronological_timeline");
+	private final JCheckBox lifespanComparison = cb("lifespan_comparison");
 
 
 	/* ======================================================================
@@ -352,6 +353,7 @@ public final class ReportOptionsPanel extends JPanel{
 		eventFull.setSelected(initial.eventFullParticipants());
 		coverageReport.setSelected(initial.coverageReport());
 		timeline.setSelected(initial.timeline());
+		lifespanComparison.setSelected(initial.lifespanComparison());
 
 		numbering.setSelectedItem(initial.numbering());
 		boldDirectAncestors.setSelected(initial.boldDirectAncestors());
@@ -447,6 +449,7 @@ public final class ReportOptionsPanel extends JPanel{
 			eventFull.isSelected(),
 			coverageReport.isSelected(),
 			timeline.isSelected(),
+			lifespanComparison.isSelected(),
 			idxIndividuals.isSelected(),
 			idxPlaces.isSelected(),
 			descriptions.isSelected(),
@@ -772,6 +775,7 @@ public final class ReportOptionsPanel extends JPanel{
 		addOption(p, ReportOption.EVENT_FULL_PARTICIPANTS, eventFull);
 		addOption(p, ReportOption.COVERAGE_REPORT, coverageReport);
 		addOption(p, ReportOption.TIMELINE, timeline);
+		addOption(p, ReportOption.LIFESPAN_COMPARISON, lifespanComparison);
 		return nonEmpty(p);
 	}
 

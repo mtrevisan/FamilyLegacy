@@ -256,6 +256,26 @@ public final class SectionLabelProvider{
 		return labels.getString("TIMELINE");
 	}
 
+	public String lifespanComparison(){
+		return labels.getString("LIFESPAN_COMPARISON");
+	}
+
+	public String lifespanBorn(){
+		return labels.getString("LIFESPAN_BORN");
+	}
+
+	public String lifespanDied(){
+		return labels.getString("LIFESPAN_DIED");
+	}
+
+	public String lifespanYears(){
+		return labels.getString("LIFESPAN_YEARS");
+	}
+
+	public String lifespanContemporaries(){
+		return labels.getString("LIFESPAN_CONTEMPORARIES");
+	}
+
 	public String extractNote(){
 		return labels.getString("EXTRACT_NOTE");
 	}
@@ -1338,6 +1358,28 @@ public final class SectionLabelProvider{
 	/** @param columnKey	{@code KINSHIP}, {@code NAME}, {@code BORN} or {@code DIED}. */
 	public String kinshipColumn(final String columnKey){
 		return labels.getString("KINSHIP_COLUMN_" + columnKey);
+	}
+
+	public String fanTitle(){
+		return labels.getString("FAN_TITLE");
+	}
+
+	/** @return	The sentence that opens the report (a {@link String#format} pattern: the number of people). */
+	public String fanIntro(){
+		return labels.getString("FAN_INTRO");
+	}
+
+	public String fanNone(){
+		return labels.getString("FAN_NONE");
+	}
+
+	public String fanNote(){
+		return labels.getString("FAN_NOTE");
+	}
+
+	/** @param columnKey	{@code NAME}, {@code KINSHIP}, {@code ROLES}, {@code EVENTS}, {@code PERIOD}, {@code PLACE} or {@code STRENGTH}. */
+	public String fanColumn(final String columnKey){
+		return labels.getString("FAN_COLUMN_" + columnKey);
 	}
 
 	public String pedigreeCollapseTitle(){

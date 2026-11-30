@@ -43,6 +43,7 @@ import javax.swing.ImageIcon;
 import javax.swing.JButton;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
+import java.awt.BasicStroke;
 import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.Graphics2D;
@@ -71,9 +72,9 @@ public class PreferredImagePanel extends JPanel{
 	public static final String TAG_CROP = CropReader.TAG_CROP;
 
 
-	public static final Icon PLACEHOLDER_ICON = createPlaceholderIcon();
-
-	private static final int MAX_DIMENSION_SIZE = 80;
+	/** The thumbnail is a portrait box. */
+	private static final int MAX_WIDTH = 80;
+	private static final int MAX_HEIGHT = 100;
 
 
 	private final ImageCropDialog cropDialog;
@@ -87,6 +88,8 @@ public class PreferredImagePanel extends JPanel{
 
 	private String documentId;
 	private Rectangle cropRect;
+	/** What is shown while there is no image: the silhouette of the boxes of the tree, in a dashed frame. */
+	private Icon placeholderIcon = createPlaceholderIcon(null);
 
 
 	/**
@@ -119,17 +122,30 @@ public class PreferredImagePanel extends JPanel{
 		cropDialog.setHint(cropIsRegion? I18N.t("dialog.preferred.image.crop.region_hint"): null);
 	}
 
+	/**
+	 * Sets the silhouette shown, in a dashed frame, while there is no image (the one of the boxes of the tree: the caller gives it, so
+	 * that this package does not depend on the one of the tree).
+	 *
+	 * @param silhouette	The silhouette ({@code null}: only the frame).
+	 */
+	public void setPlaceholderSilhouette(final ImageIcon silhouette){
+		final boolean empty = (imageButton.getIcon() == placeholderIcon);
+		placeholderIcon = createPlaceholderIcon(silhouette);
+		if(empty)
+			imageButton.setIcon(placeholderIcon);
+	}
+
 	private void initComponents(){
 		setLayout(new MigLayout("ins 0,fillx", "[grow,align center]"));
 
-		imageButton.setPreferredSize(new Dimension(MAX_DIMENSION_SIZE, MAX_DIMENSION_SIZE));
-		imageButton.setIcon(PLACEHOLDER_ICON);
+		imageButton.setPreferredSize(new Dimension(MAX_WIDTH + 6, MAX_HEIGHT + 6));
+		imageButton.setIcon(placeholderIcon);
 		imageButton.setToolTipText(I18N.t("dialog.preferred.image.image.tooltip"));
 
 		BindingsHelper.installBehavior(imageButton,
 			() -> {
 				final Icon icon = imageButton.getIcon();
-				return (icon != null && icon != PLACEHOLDER_ICON);
+				return (icon != null && icon != placeholderIcon);
 			},
 			this::setNewItem, null,
 			null, null,
@@ -260,7 +276,7 @@ public class PreferredImagePanel extends JPanel{
 					cropRect = null; // Reset crop when a new document is selected
 					editCrop(); // Immediately prompt the user to select the crop
 					//the crop could have been canceled: the preview is still to be shown
-					if(imageButton.getIcon() == PLACEHOLDER_ICON)
+					if(imageButton.getIcon() == placeholderIcon)
 						updatePreferredImage();
 				}
 			},
@@ -270,21 +286,21 @@ public class PreferredImagePanel extends JPanel{
 
 	private void updatePreferredImage(){
 		if(documentId == null){
-			imageButton.setIcon(PLACEHOLDER_ICON);
+			imageButton.setIcon(placeholderIcon);
 
 			return;
 		}
 
 		final FLEFRecord document = model.getRecordById(documentId);
 		if(document == null){
-			imageButton.setIcon(PLACEHOLDER_ICON);
+			imageButton.setIcon(placeholderIcon);
 
 			return;
 		}
 
 		final String uri = MediaReader.extractUri(document);
 		if(uri == null){
-			imageButton.setIcon(PLACEHOLDER_ICON);
+			imageButton.setIcon(placeholderIcon);
 
 			return;
 		}
@@ -306,12 +322,9 @@ public class PreferredImagePanel extends JPanel{
 
 				final int origWidth = source.getWidth();
 				final int origHeight = source.getHeight();
-				int newWidth = MAX_DIMENSION_SIZE;
-				int newHeight = MAX_DIMENSION_SIZE;
-				if(origWidth > origHeight)
-					newHeight = (int)(origHeight * (double)MAX_DIMENSION_SIZE / origWidth);
-				else
-					newWidth = (int)(origWidth * (double)MAX_DIMENSION_SIZE / origHeight);
+				final double scale = Math.min((double)MAX_WIDTH / origWidth, (double)MAX_HEIGHT / origHeight);
+				final int newWidth = Math.max(1, (int)(origWidth * scale));
+				final int newHeight = Math.max(1, (int)(origHeight * scale));
 
 				// Use Graphics2D for fast scaling instead of getScaledInstance
 				final BufferedImage scaled = new BufferedImage(newWidth, newHeight, BufferedImage.TYPE_INT_ARGB);
@@ -323,10 +336,10 @@ public class PreferredImagePanel extends JPanel{
 				imageButton.setIcon(new ImageIcon(scaled));
 			}
 			else
-				imageButton.setIcon(PLACEHOLDER_ICON);
+				imageButton.setIcon(placeholderIcon);
 		}
 		catch(final IOException e){
-			imageButton.setIcon(PLACEHOLDER_ICON);
+			imageButton.setIcon(placeholderIcon);
 		}
 	}
 
@@ -347,16 +360,23 @@ public class PreferredImagePanel extends JPanel{
 	private void clearImage(){
 		documentId = null;
 		cropRect = null;
-		imageButton.setIcon(PLACEHOLDER_ICON);
+		imageButton.setIcon(placeholderIcon);
 	}
 
-	private static Icon createPlaceholderIcon(){
-		final BufferedImage img = new BufferedImage(MAX_DIMENSION_SIZE, MAX_DIMENSION_SIZE, BufferedImage.TYPE_INT_ARGB);
+	private static Icon createPlaceholderIcon(final ImageIcon silhouette){
+		//the silhouette in a dashed frame, no text (the tooltip says how to set the image)
+		final BufferedImage img = new BufferedImage(MAX_WIDTH, MAX_HEIGHT, BufferedImage.TYPE_INT_ARGB);
 		final Graphics2D g2 = img.createGraphics();
-		g2.setColor(Color.LIGHT_GRAY);
-		g2.fillRect(0, 0, MAX_DIMENSION_SIZE, MAX_DIMENSION_SIZE);
-		g2.setColor(Color.DARK_GRAY);
-		g2.drawString(I18N.t("dialog.preferred.image.no_image"), 10, 45);
+		g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+		g2.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+		if(silhouette != null && silhouette.getIconWidth() > 0){
+			final int width = MAX_WIDTH - 20;
+			final int height = Math.min(MAX_HEIGHT - 20, width * silhouette.getIconHeight() / silhouette.getIconWidth());
+			g2.drawImage(silhouette.getImage(), (MAX_WIDTH - width) / 2, (MAX_HEIGHT - height) / 2, width, height, null);
+		}
+		g2.setColor(new Color(190, 190, 190));
+		g2.setStroke(new BasicStroke(1.5f, BasicStroke.CAP_BUTT, BasicStroke.JOIN_MITER, 10f, new float[]{4f, 3f}, 0f));
+		g2.drawRect(1, 1, MAX_WIDTH - 3, MAX_HEIGHT - 3);
 		g2.dispose();
 		return new ImageIcon(img);
 	}

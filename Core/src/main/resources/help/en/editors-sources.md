@@ -127,7 +127,7 @@ To go from a person to its images, and the other way round:
 
 ## Cite a new source
 
-The short way, from the menu (right-click) of the **Sources** list of any record: **Cite a New Source...** asks only for
+The short way, from the menu (right-click) of the **Sources** list of any record, or by pressing **Insert** on the list: **Cite a New Source...** asks only for
 
 - the **Title*** of the source;
 - the **Locator**, where in it (*Page: 143, Entry: 17*); it may be left empty;

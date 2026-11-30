@@ -22,34 +22,30 @@
  * FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
  * OTHER DEALINGS IN THE SOFTWARE.
  */
-package io.github.mtrevisan.familylegacy.ui.tools.events;
+package io.github.mtrevisan.familylegacy.ui.tools.reports.operations;
 
 import io.github.mtrevisan.familylegacy.i18n.I18N;
+import io.github.mtrevisan.familylegacy.reports.ReportType;
 import io.github.mtrevisan.familylegacy.ui.components.projections.actions.ToolContext;
 import io.github.mtrevisan.familylegacy.ui.components.projections.actions.ToolOperation;
 
 
-/**
- * Opens the historical timeline: the life of the selected individual (or of the first one of the file, as the other tools do) against the
- * historic events and cultural norms of its time and places, and the comparison of the lifespans of several individuals.
- */
-public final class HistoricalTimelineTool implements ToolOperation{
+/** The report of the FAN network of the selected individual: the people who appear with it in the same events. */
+public final class FanReportOperation implements ToolOperation{
 
 	@Override
 	public String getName(){
-		return I18N.t("menu.event.historical_timeline");
-	}
-
-	@Override
-	public void run(final ToolContext context){
-		final String id = (context.hasSelectedIndividual()? context.selectedEntityId(): null);
-		new HistoricalTimelineDialog(context, id)
-			.setVisible(true);
+		return I18N.t("menu.reports.fan");
 	}
 
 	@Override
 	public boolean isEnabled(final ToolContext context){
-		return (context != null && context.hasAnyIndividuals());
+		return (context != null && context.hasSelectedIndividual());
+	}
+
+	@Override
+	public void run(final ToolContext context){
+		ReportDialog.showDialog(context, ReportType.FAN);
 	}
 
 }

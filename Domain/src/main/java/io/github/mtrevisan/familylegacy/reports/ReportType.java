@@ -56,6 +56,7 @@ public enum ReportType{
 	IDENTITY_HYPOTHESES,
 	PEDIGREE_COLLAPSE,
 	KINSHIP,
+	FAN,
 	DATABASE_SUMMARY;
 
 	/** @return	Whether the report is about the whole file, not about a record. */

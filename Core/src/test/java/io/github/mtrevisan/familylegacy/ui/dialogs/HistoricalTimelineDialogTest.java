@@ -29,7 +29,7 @@ import io.github.mtrevisan.familylegacy.io.FLEFParser;
 import io.github.mtrevisan.familylegacy.io.model.FLEFModel;
 import io.github.mtrevisan.familylegacy.ui.components.projections.actions.ToolContext;
 import io.github.mtrevisan.familylegacy.ui.tools.events.EventToolRegistry;
-import io.github.mtrevisan.familylegacy.ui.tools.events.HistoricalTimelineDialog;
+import io.github.mtrevisan.familylegacy.ui.components.projections.actions.individuals.HistoricalTimelineDialog;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;

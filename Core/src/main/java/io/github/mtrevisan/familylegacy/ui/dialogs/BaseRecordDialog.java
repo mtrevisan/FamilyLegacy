@@ -258,9 +258,10 @@ public abstract class BaseRecordDialog extends JDialog implements RecordDialog{
 		final JPanel referencesPanel = createReferencesPanel();
 		final JPanel sourcesPanel = createSourcesPanel();
 		final JPanel notesPanel = createNotesPanel();
-		final JPanel tagsTab = createTagsPanel();
+		//the tags and the audit are for who organizes and checks the file: from the standard level
+		final JPanel tagsTab = visibleAt(handler.getType(), UxLevel.STANDARD, createTagsPanel(), FeatureVisibilityService.shared());
 		final JPanel privacyPanel = createPrivacyPanel();
-		final JPanel auditPanel = createAuditPanel();
+		final JPanel auditPanel = visibleAt(handler.getType(), UxLevel.STANDARD, createAuditPanel(), FeatureVisibilityService.shared());
 
 		if(attributesPanel == null && relationshipsPanel == null && participationsPanel == null && contextPanel == null
 				&& researchPanel == null && findingsPanel == null && referencesPanel == null && sourcesPanel == null

@@ -72,7 +72,7 @@ public final class FanChecker{
 			return List.of();
 
 		final FanResult fan = new FanService(model).build(individualId);
-		if(fan.isEmpty())
+		if(fan.isEmpty() && fan.suggestions().isEmpty())
 			return List.of();
 
 		final String subjectName = IndividualReader.displayText(subject);
