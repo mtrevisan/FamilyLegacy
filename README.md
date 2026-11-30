@@ -16,14 +16,13 @@ The emphasis is not on storing more data, but on helping genealogists reason abo
 
 ## 1. Book Builder: remaining
 
-- save and reload a book definition;
 - page numbers inside the indexes;
 - true streaming (the document is fully in memory).
 
 ## 2. Story Integration: remaining
 
-- tables, quotes and images in the story Markdown;
-- an action / search "find stories citing this record" and backlinks in the reports.
+- images in the story Markdown;
+- backlinks in the reports (the stories that cite a record).
 
 ---
 
@@ -134,7 +133,7 @@ From MyHeritage Family Tree Builder:
   (attribute lookups like the ones of the Surnames report).
 
 - **Editor di testo ricco:** si scrive Markdown in un'area di testo semplice, senza barra degli strumenti né anteprima. Il README dice "rich text", e il testo viene reso correttamente nei report, ma la scrittura è a mano.
-- **Markdown a blocchi:** tabelle, citazioni e immagini dentro il testo non sono gestite.
+- **Markdown a blocchi:** le immagini dentro il testo non sono gestite (tabelle e citazioni sì).
 
 - **Hand-editable charts** (idea from MyHeritage Family Tree Builder): in the chart view, drag the boxes and edit the card texts before
   exporting to PDF/JPEG/print. Build on the report themes, and keep the manual layout saved with the chart, not in the tree data.

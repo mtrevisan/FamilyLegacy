@@ -29,6 +29,7 @@ import io.github.mtrevisan.familylegacy.io.model.FLEFModel;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecord;
 import io.github.mtrevisan.familylegacy.reports.BookBuilder;
 import io.github.mtrevisan.familylegacy.reports.BookDefinition;
+import io.github.mtrevisan.familylegacy.reports.BookDefinitionFile;
 import io.github.mtrevisan.familylegacy.reports.BookEntry;
 import io.github.mtrevisan.familylegacy.reports.BookIndex;
 import io.github.mtrevisan.familylegacy.reports.ReportBuilder;
@@ -66,6 +67,7 @@ import javax.swing.JButton;
 import javax.swing.JCheckBox;
 import javax.swing.JComboBox;
 import javax.swing.JDialog;
+import javax.swing.JFileChooser;
 import javax.swing.JLabel;
 import javax.swing.JList;
 import javax.swing.JOptionPane;
@@ -76,18 +78,21 @@ import javax.swing.JTextField;
 import javax.swing.ListSelectionModel;
 import javax.swing.SwingUtilities;
 import javax.swing.SwingWorker;
+import javax.swing.filechooser.FileNameExtensionFilter;
 import java.awt.BorderLayout;
 import java.awt.Component;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
+import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.EnumSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 
@@ -100,6 +105,8 @@ public final class BookBuilderDialog extends JDialog{
 
 	/** The longest part of the name of a file that comes from the title of the book. */
 	private static final int MAX_FILE_NAME = 60;
+	/** The extension of the file of a saved book. */
+	private static final String BOOK_EXTENSION = "flbook";
 
 	private final ToolContext context;
 	/** What the user chose the last time: the language, the format, the folder, the options of every type of report. */
@@ -176,8 +183,16 @@ public final class BookBuilderDialog extends JDialog{
 			.setUnitIncrement(GUIHelper.SCROLLBAR_UNIT_INCREMENT);
 
 		final JPanel buttons = new JPanel(new FlowLayout(FlowLayout.RIGHT, 6, 6));
+		final JButton load = new JButton(I18N.t("button.book.load"));
+		load.setToolTipText(I18N.t("tooltip.book.load"));
+		load.addActionListener(e -> onLoad());
+		final JButton save = new JButton(I18N.t("button.book.save"));
+		save.setToolTipText(I18N.t("tooltip.book.save"));
+		save.addActionListener(e -> onSave());
 		final JButton generate = new JButton(I18N.t("button.generate"));
 		generate.addActionListener(e -> onGenerate());
+		buttons.add(load);
+		buttons.add(save);
 		buttons.add(generate);
 
 		add(scroll, BorderLayout.CENTER);
@@ -432,6 +447,86 @@ public final class BookBuilderDialog extends JDialog{
 		}
 		final String clean = StringUtils.strip(name.toString(), "_");
 		return (clean.isEmpty()? "book": clean);
+	}
+
+	/** Asks for a book file, remembering the folder of the last one. */
+	private Path askBookFile(final boolean save, final String title){
+		final JFileChooser chooser = new JFileChooser();
+		chooser.setDialogTitle(title);
+		chooser.setFileSelectionMode(JFileChooser.FILES_ONLY);
+		chooser.setFileFilter(new FileNameExtensionFilter(I18N.t("filter.book.definition"), BOOK_EXTENSION));
+		final String directory = preferences.directory();
+		if(directory != null && Files.isDirectory(Path.of(directory)))
+			chooser.setCurrentDirectory(Path.of(directory).toFile());
+		if(save)
+			chooser.setSelectedFile(new java.io.File(chooser.getCurrentDirectory(), suggestedBaseName() + "." + BOOK_EXTENSION));
+
+		final int result = (save? chooser.showSaveDialog(this): chooser.showOpenDialog(this));
+		if(result != JFileChooser.APPROVE_OPTION || chooser.getSelectedFile() == null)
+			return null;
+
+		Path file = chooser.getSelectedFile().toPath();
+		if(save && !file.getFileName().toString().toLowerCase(Locale.ROOT).endsWith("." + BOOK_EXTENSION))
+			file = file.resolveSibling(file.getFileName() + "." + BOOK_EXTENSION);
+		return file;
+	}
+
+	private void onSave(){
+		final Path file = askBookFile(true, I18N.t("dialog.book.save.title"));
+		if(file == null)
+			return;
+		if(Files.exists(file) && !ReportTargets.confirmOverwrite(this, file.getParent(), List.of(file.getFileName().toString())))
+			return;
+
+		try{
+			BookDefinitionFile.write(toDefinition(layoutPanel.toLayout()), file);
+			preferences.setDirectory(file.getParent().toString());
+		}
+		catch(final IOException e){
+			MessageDialogs.show(this, I18N.l("dialog.book.save.error") + StringUtils.LF + e.getMessage(), I18N.t("error.title"),
+				JOptionPane.ERROR_MESSAGE);
+		}
+	}
+
+	private void onLoad(){
+		final Path file = askBookFile(false, I18N.t("dialog.book.load.title"));
+		if(file == null)
+			return;
+
+		try{
+			show(BookDefinitionFile.read(file, ReportConfig.defaults()));
+			preferences.setDirectory(file.getParent().toString());
+		}
+		catch(final IOException e){
+			MessageDialogs.show(this, I18N.l("dialog.book.load.error") + StringUtils.LF + e.getMessage(), I18N.t("error.title"),
+				JOptionPane.ERROR_MESSAGE);
+		}
+	}
+
+	/** Puts a book in the dialog, in place of what it has. */
+	private void show(final BookDefinition book){
+		title.setText(book.title());
+		subtitle.setText(book.subtitle());
+		language.setSelectedItem(ReportLanguage.orEnglish(book.language()));
+		coverPage.setSelected(book.coverPage());
+		titlePage.setSelected(book.titlePage());
+		prefaceTitle.setText(book.prefaceTitle());
+		prefaceText.setText(book.prefaceText());
+		for(final Map.Entry<BookIndex, JCheckBox> entry : indexes.entrySet())
+			entry.getValue().setSelected(book.indexes().contains(entry.getKey()));
+
+		final ReportLayout layout = layoutPanel.toLayout();
+		layoutPanel.reset(new ReportLayout(layout.paper(), layout.marginMm(), layout.pageHeadings(), layout.footnote(), book.author()));
+
+		items.clear();
+		for(final BookEntry entry : book.entries()){
+			final FLEFRecord subject = (entry.subjectId() != null? context.model().getRecordById(entry.subjectId()): null);
+			final String subjectText = (entry.subjectId() == null? null: (subject != null? describe(subject): I18N.t("text.book.missing_subject")));
+			items.addElement(new Item(entry, subjectText));
+		}
+		if(!items.isEmpty())
+			list.setSelectedIndex(0);
+		updateButtons();
 	}
 
 	private void onGenerate(){

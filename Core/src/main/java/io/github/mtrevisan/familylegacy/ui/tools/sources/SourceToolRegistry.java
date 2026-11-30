@@ -81,6 +81,7 @@ public final class SourceToolRegistry{
 			new DocumentationCoverageTool(),
 			new ProvenanceTool(),
 			new EvidenceTraceTool(),
+			new StoriesCitingTool(),
 			new ConflictDashboardTool()
 		);
 	}

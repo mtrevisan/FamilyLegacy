@@ -80,6 +80,10 @@ A row can be opened (double-click) to fix the citation; *Open source* opens its 
 - Below, the **reasoning path** lists, step by step, what the evidence says, the conclusions that evaluate the competing assertions (a conclusion *settles* the conflict when it resolves at least two of them and prefers one, or says that none prevails) and where it leads: *undocumented*, *contradicted*, *uncontested*, *settled*, *best supported* or *open*. It never decides: it only reads the evidence, the judgement stays in the conclusions.
 - A row can be opened (double-click) to fix the record; *Open source* opens its source; the trace is read again afterwards. On a source, the command opens the Source Workspace instead. Nothing here changes the file.
 
+## Stories that cite a record
+
+**Source > Stories Citing This...** (from the *Standard* level of features) lists the [stories](editors.md), written in any record, that link to the selected record (a person, a group, an event, a place or a source; if nothing is selected, you choose the record). A story links to a record with a `flef:` link in its text. Each row says where the story is written and its title (or its first words); **Open story** (or a double click) opens the editor of that record on the story. Stories in records that the privacy policy hides are not listed, and neither are the ordinary notes with links (the importers generate many). The dossier of an individual or of a group has the same list in its *Mentioned in stories* section.
+
 ## Conflict dashboard
 
 **Source > Conflict Dashboard...** (from the *Standard* level of features) is the one place where everything that is in conflict or still open is listed, so you can work through it instead of looking for it. It has the same knowledge as the Research Assistant and the *Conflicts* report, seen as a list to work on:
