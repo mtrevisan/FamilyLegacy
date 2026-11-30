@@ -117,8 +117,7 @@ From MyHeritage Family Tree Builder:
   pedigree boxes tinted by sex, generation separators and page dividers, the cover. New themes must be addable without touching the
   report-generation logic.
 
-- **Page layout panel, next options** (shown for every report, ignored by the formats without pages): cover image, watermark, fonts,
-  numbering codes. Every new option follows the recipe: `ReportConfig` component + `ReportOption` constant + checkbox +
+- **Page layout panel, next options** (shown for every report, ignored by the formats without pages): cover image, watermark, fonts. Every new option follows the recipe: `ReportConfig` component + `ReportOption` constant + checkbox +
   `tooltip.report.<key>` + help page text; `ReportOptionStateTest` keeps hidden options from changing the output.
 
 ### LOW

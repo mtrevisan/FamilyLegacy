@@ -15,18 +15,12 @@ a dashboard (Source > Documentation Coverage), the source-centric workspace (Sou
 
 ## MEDIUM
 
-1. **CSV / spreadsheet import framework** (CSV, TSV, XLSX): column -> field mapping (e.g. `Name` -> individual name, `BirthDate` -> birth
-   date, `Village` -> birth place, `Occupation` -> occupation), validation before the import, preview, saved profiles and reusable
-   templates, a mapping wizard.
-2. **Evidence package export:** `Package.zip` with `dataset.flef`, `sources/`, `media/`, `extracts/`, `citations/`, `reports/` and a
+1. **Evidence package export:** `Package.zip` with `dataset.flef`, `sources/`, `media/`, `extracts/`, `citations/`, `reports/` and a
    `metadata.json` (creation date, FamilyLegacy version, author, counts of sources, citations, extracts, media and records). Uses: sharing
    with researchers, archival backups, collaboration, publication.
 
 ## LOW
 
-3. **AI-ready abstractions** (`ExtractionProvider`, `InferenceProvider`, `ResearchAssistant`) without provider-specific
+2. **AI-ready abstractions** (`ExtractionProvider`, `InferenceProvider`, `ResearchAssistant`) without provider-specific
    integrations, and a UI that shows AI suggestions, proposed citations, possible record matches, confidence scores and explanation chains;
    final decisions always with the user. See also the optional AI layer in `README.md` of this folder.
-4. **Association network view** beyond family links (witnesses, godparents, sponsors, associates, neighbors, shared sources, events and
-   places; expand/collapse, shortest relationship path). Careful: the graph social network was deleted on 2026-11-17 (a list, the FAN
-    panel, answers the genealogist's question better); revive only the parts a list cannot give.

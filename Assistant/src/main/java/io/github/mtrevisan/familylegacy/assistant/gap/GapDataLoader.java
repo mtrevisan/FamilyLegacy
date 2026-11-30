@@ -159,9 +159,25 @@ public final class GapDataLoader{
 
 		final Set<String> withResidence = new HashSet<>();
 		final List<FLEFRecord> individualAttributes = model.getRecordsByType(IndividualAttributeReader.TYPE);
-		for(final FLEFRecord individualAttribute : individualAttributes)
-			if(IndividualAttributeReader.ENUM_TYPE_RESIDENCE.equals(FLEFRecordHelper.getChildValue(individualAttribute, IndividualAttributeReader.TAG_TYPE)))
-				withResidence.add(FLEFRecordHelper.getChildValue(individualAttribute, IndividualAttributeReader.TAG_INDIVIDUAL));
+		for(final FLEFRecord individualAttribute : individualAttributes){
+			if(!IndividualAttributeReader.ENUM_TYPE_RESIDENCE.equals(FLEFRecordHelper.getChildValue(individualAttribute, IndividualAttributeReader.TAG_TYPE)))
+				continue;
+
+			final String personId = FLEFRecordHelper.getChildValue(individualAttribute, IndividualAttributeReader.TAG_INDIVIDUAL);
+			withResidence.add(personId);
+			//the place of a residence is a place where the individual is known to have been, as the place of an event
+			if(!filteredIndividuals.containsKey(personId))
+				continue;
+
+			final String placeId = FLEFRecordHelper.getChildValue(individualAttribute, EVENT_PLACE);
+			if(placeId != null)
+				placeIdsOfPerson.computeIfAbsent(personId, k -> new HashSet<>())
+					.add(placeId);
+			final String placeName = placeName(model, individualAttribute);
+			if(placeName != null)
+				placesOfPerson.computeIfAbsent(personId, k -> new TreeSet<>())
+					.add(placeName);
+		}
 
 		final List<GapData.ParentLink> parents = new ArrayList<>();
 		final List<GapData.Union> unions = new ArrayList<>();
@@ -358,8 +374,9 @@ public final class GapDataLoader{
 	}
 
 	/** @return the primary name of the place of an event, or {@code null} if the event has no place or it has no name */
-	private static String placeName(final FLEFModel model, final FLEFRecord event){
-		final String placeId = FLEFRecordHelper.getChildValue(event, EVENT_PLACE);
+	/** @return the primary name of the place of an event or of an attribute, or {@code null} */
+	private static String placeName(final FLEFModel model, final FLEFRecord record){
+		final String placeId = FLEFRecordHelper.getChildValue(record, EVENT_PLACE);
 		if(placeId == null)
 			return null;
 

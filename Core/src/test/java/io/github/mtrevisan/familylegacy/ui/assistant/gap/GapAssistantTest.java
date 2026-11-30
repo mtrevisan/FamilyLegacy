@@ -132,6 +132,29 @@ class GapAssistantTest{
 		Assertions.assertTrue(titles.stream().anyMatch(t -> t.startsWith("Place known, birth record missing: Elena")), titles.toString());
 	}
 
+	@Test
+	void theResidenceOfSomeoneWithoutABirthIsWhereToLookToo() throws IOException{
+		final String gedcom = """
+			0 HEAD
+			1 CHAR UTF-8
+			0 @I1@ INDI
+			1 NAME Gino /Neri/
+			1 DEAT
+			2 DATE 1 JAN 1950
+			1 RESI
+			2 PLAC Conegliano
+			""";
+		final FLEFModel model = new GEDCOMToFLEFConverter().convert(new GEDCOMParser().parse(new StringReader(gedcom)));
+
+		final GapData data = GapDataLoader.load(model, TODAY);
+
+		final GapData.Person gino = data.persons().get(id(model, "Gino"));
+		Assertions.assertFalse(gino.hasBirth());
+		Assertions.assertEquals(List.of("Conegliano"), gino.places());
+		final List<String> titles = GapChecker.check(data).stream().map(Diagnostic::title).toList();
+		Assertions.assertTrue(titles.stream().anyMatch(t -> t.startsWith("Place known, birth record missing: Gino")), titles.toString());
+	}
+
 	private static String id(final FLEFModel model, final String name){
 		return model.getRecordsByType(IndividualReader.TYPE).stream()
 			.filter(r -> IndividualReader.extractPrimaryFullname(r).contains(name))
