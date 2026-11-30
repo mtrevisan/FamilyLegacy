@@ -59,12 +59,12 @@ import io.github.mtrevisan.familylegacy.ui.tools.reports.operations.DescendantRe
 import io.github.mtrevisan.familylegacy.ui.tools.reports.operations.EndOfLineOperation;
 import io.github.mtrevisan.familylegacy.ui.tools.reports.operations.FamilyBookOperation;
 import io.github.mtrevisan.familylegacy.ui.tools.reports.operations.FamilyGroupSheetOperation;
+import io.github.mtrevisan.familylegacy.ui.tools.reports.operations.FanReportOperation;
 import io.github.mtrevisan.familylegacy.ui.tools.reports.operations.FullBibliographyOperation;
 import io.github.mtrevisan.familylegacy.ui.tools.reports.operations.GpsProofReportOperation;
 import io.github.mtrevisan.familylegacy.ui.tools.reports.operations.GroupSheetOperation;
 import io.github.mtrevisan.familylegacy.ui.tools.reports.operations.IdentityHypothesesOperation;
 import io.github.mtrevisan.familylegacy.ui.tools.reports.operations.IndividualSummaryOperation;
-import io.github.mtrevisan.familylegacy.ui.tools.reports.operations.FanReportOperation;
 import io.github.mtrevisan.familylegacy.ui.tools.reports.operations.KinshipReportOperation;
 import io.github.mtrevisan.familylegacy.ui.tools.reports.operations.PedigreeCollapseOperation;
 import io.github.mtrevisan.familylegacy.ui.tools.reports.operations.PlaceReportOperation;

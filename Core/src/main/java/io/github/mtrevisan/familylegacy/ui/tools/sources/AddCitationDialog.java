@@ -42,8 +42,8 @@ import io.github.mtrevisan.familylegacy.ui.handlers.PlaceHandler;
 import io.github.mtrevisan.familylegacy.ui.handlers.RelationshipHandler;
 import io.github.mtrevisan.familylegacy.ui.handlers.SourceHandler;
 import io.github.mtrevisan.familylegacy.ui.helpers.HintTextField;
-import io.github.mtrevisan.familylegacy.ui.helpers.PickMenu;
 import io.github.mtrevisan.familylegacy.ui.helpers.MessageDialogs;
+import io.github.mtrevisan.familylegacy.ui.helpers.PickMenu;
 import org.apache.commons.lang3.StringUtils;
 
 import javax.swing.BorderFactory;

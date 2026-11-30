@@ -31,14 +31,13 @@ import io.github.mtrevisan.familylegacy.quickentry.RecordRef;
 import io.github.mtrevisan.familylegacy.quickentry.RepositoryLookup;
 import io.github.mtrevisan.familylegacy.ui.components.searches.service.RecordSelectionDialog;
 import io.github.mtrevisan.familylegacy.ui.handlers.RepositoryHandler;
-import io.github.mtrevisan.familylegacy.ui.helpers.HintTextField;
-import io.github.mtrevisan.familylegacy.ui.helpers.PickMenu;
 import io.github.mtrevisan.familylegacy.ui.helpers.GUIHelper;
+import io.github.mtrevisan.familylegacy.ui.helpers.HintTextField;
 import io.github.mtrevisan.familylegacy.ui.helpers.MessageDialogs;
+import io.github.mtrevisan.familylegacy.ui.helpers.PickMenu;
 import net.miginfocom.swing.MigLayout;
 import org.apache.commons.lang3.StringUtils;
 
-import javax.swing.JButton;
 import javax.swing.JDialog;
 import javax.swing.JLabel;
 import javax.swing.JOptionPane;

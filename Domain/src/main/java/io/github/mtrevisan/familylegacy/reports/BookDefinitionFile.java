@@ -25,7 +25,6 @@
 package io.github.mtrevisan.familylegacy.reports;
 
 import io.github.mtrevisan.familylegacy.reports.i18n.ReportLanguage;
-
 import org.apache.commons.lang3.StringUtils;
 
 import java.io.IOException;

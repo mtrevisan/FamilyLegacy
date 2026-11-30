@@ -88,6 +88,10 @@ public final class SectionLabelProvider{
 		return labels.getString("STORIES");
 	}
 
+	public String storyMentions(){
+		return labels.getString("STORY_MENTIONS");
+	}
+
 	public String sources(){
 		return labels.getString("SOURCES");
 	}

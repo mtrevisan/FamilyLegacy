@@ -25,8 +25,6 @@
 package io.github.mtrevisan.familylegacy.ui.components.quickentry;
 
 import io.github.mtrevisan.calendars.spi.DateInterpretation;
-import io.github.mtrevisan.familylegacy.preferences.UxLevel;
-import io.github.mtrevisan.familylegacy.ui.features.FeatureVisibilityService;
 import io.github.mtrevisan.familylegacy.dossier.EditorTab;
 import io.github.mtrevisan.familylegacy.events.EventHelper;
 import io.github.mtrevisan.familylegacy.i18n.I18N;
@@ -39,6 +37,7 @@ import io.github.mtrevisan.familylegacy.io.model.readers.date.DateShorthand;
 import io.github.mtrevisan.familylegacy.io.model.readers.date.DateShorthandReader;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecord;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecordHelper;
+import io.github.mtrevisan.familylegacy.preferences.UxLevel;
 import io.github.mtrevisan.familylegacy.quickentry.DateShorthandChecker;
 import io.github.mtrevisan.familylegacy.quickentry.DateShorthandDescriber;
 import io.github.mtrevisan.familylegacy.quickentry.DateStructureBuilder;
@@ -47,15 +46,15 @@ import io.github.mtrevisan.familylegacy.quickentry.PlaceChain;
 import io.github.mtrevisan.familylegacy.quickentry.PlaceLookup;
 import io.github.mtrevisan.familylegacy.quickentry.QuickEntryService;
 import io.github.mtrevisan.familylegacy.ui.components.searches.service.RecordSelectionDialog;
+import io.github.mtrevisan.familylegacy.ui.features.FeatureVisibilityService;
 import io.github.mtrevisan.familylegacy.ui.handlers.PlaceHandler;
 import io.github.mtrevisan.familylegacy.ui.helpers.HintTextField;
-import io.github.mtrevisan.familylegacy.ui.helpers.PickMenu;
 import io.github.mtrevisan.familylegacy.ui.helpers.MessageDialogs;
+import io.github.mtrevisan.familylegacy.ui.helpers.PickMenu;
 import net.miginfocom.swing.MigLayout;
 import org.apache.commons.lang3.StringUtils;
 
 import javax.swing.DefaultListCellRenderer;
-import javax.swing.JButton;
 import javax.swing.JComboBox;
 import javax.swing.JLabel;
 import javax.swing.JList;

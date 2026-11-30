@@ -22,7 +22,6 @@ The emphasis is not on storing more data, but on helping genealogists reason abo
 ## 2. Story Integration: remaining
 
 - images in the story Markdown;
-- backlinks in the reports (the stories that cite a record).
 
 ---
 
@@ -105,20 +104,6 @@ Saved groups should be usable in:
 
 Avoid protocol changes unless long-term interchange of saved groups becomes a demonstrated requirement.
 
-2. Evaluate later (niche or heavy): genogram and health history view (GenoPro, RootsMagic), DNA tests and Leeds Method report, cemeteries and
-headstones, user-scriptable reports, queue of proposed edits for collaboration, globe/migration view, gazetteer with Soundex for place
-standardisation.
-
-From MyHeritage Family Tree Builder:
-
-- **Report themes** (PDF/HTML/site): a small set of named themes instead of a colour picker or per-element fonts: Classic Genealogy,
-  Academic, Family Book, Minimal, Modern. A theme controls fonts and sizes, heading styles, link colours, table and section styling,
-  pedigree boxes tinted by sex, generation separators and page dividers, the cover. New themes must be addable without touching the
-  report-generation logic.
-
-- **Page layout panel, next options** (shown for every report, ignored by the formats without pages): cover image, watermark, fonts. Every new option follows the recipe: `ReportConfig` component + `ReportOption` constant + checkbox +
-  `tooltip.report.<key>` + help page text; `ReportOptionStateTest` keeps hidden options from changing the output.
-
 ### LOW
 
 - **Translations (on request only).** For now only English is maintained. When asked, generate: the UI bundle
@@ -139,3 +124,17 @@ From MyHeritage Family Tree Builder:
   exporting to PDF/JPEG/print. Build on the report themes, and keep the manual layout saved with the chart, not in the tree data.
 
 - Adding a name by hand needs the name editor and then the part editor (Type, Value; 23 part types): the quick entry avoids it, but the manual way stays long. A name typed as text in the list (as the family window does) would remove two dialogs.
+
+2. Evaluate later (niche or heavy): genogram and health history view (GenoPro, RootsMagic), DNA tests and Leeds Method report, cemeteries and
+   headstones, user-scriptable reports, queue of proposed edits for collaboration, globe/migration view, gazetteer with Soundex for place
+   standardisation.
+
+From MyHeritage Family Tree Builder:
+
+- **Report themes** (PDF/HTML/site): a small set of named themes instead of a colour picker or per-element fonts: Classic Genealogy,
+  Academic, Family Book, Minimal, Modern. A theme controls fonts and sizes, heading styles, link colours, table and section styling,
+  pedigree boxes tinted by sex, generation separators and page dividers, the cover. New themes must be addable without touching the
+  report-generation logic.
+
+- **Page layout panel, next options** (shown for every report, ignored by the formats without pages): cover image, watermark, fonts. Every new option follows the recipe: `ReportConfig` component + `ReportOption` constant + checkbox +
+  `tooltip.report.<key>` + help page text; `ReportOptionStateTest` keeps hidden options from changing the output.

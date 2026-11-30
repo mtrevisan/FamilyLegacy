@@ -28,6 +28,7 @@ import io.github.mtrevisan.familylegacy.i18n.I18N;
 import io.github.mtrevisan.familylegacy.ui.helpers.DualActionListEnhancer;
 import io.github.mtrevisan.familylegacy.ui.helpers.DualActionTextFieldEnhancer;
 import io.github.mtrevisan.familylegacy.ui.helpers.GUIHelper;
+import io.github.mtrevisan.familylegacy.ui.helpers.TextRendering;
 import org.apache.commons.lang3.StringUtils;
 
 import javax.swing.AbstractAction;
@@ -52,7 +53,6 @@ import java.awt.Color;
 import java.awt.FontMetrics;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
-import java.awt.RenderingHints;
 import java.awt.event.ActionEvent;
 import java.awt.event.KeyEvent;
 import java.awt.event.MouseAdapter;
@@ -329,7 +329,7 @@ public class BindingsHelper{
 				if(getModel().getSize() == 0){
 					final Graphics2D g2 = (Graphics2D)g.create();
 					try{
-						g2.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+						TextRendering.apply(g2);
 						g2.setColor(COLOR_FOREGROUND_DISABLED);
 						g2.setFont(getFont());
 

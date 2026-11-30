@@ -26,6 +26,7 @@ package io.github.mtrevisan.familylegacy.ui.components.comparison;
 
 import io.github.mtrevisan.familylegacy.io.model.FLEFModel;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecord;
+import io.github.mtrevisan.familylegacy.ui.helpers.TextRendering;
 import org.apache.commons.lang3.StringUtils;
 
 import javax.swing.JTextArea;
@@ -37,6 +38,7 @@ import javax.swing.text.View;
 import java.awt.Color;
 import java.awt.Font;
 import java.awt.Graphics;
+import java.awt.Graphics2D;
 import java.awt.Rectangle;
 import java.awt.Shape;
 import java.awt.geom.Rectangle2D;
@@ -104,7 +106,7 @@ public final class DiffPainters{
 		public Shape paintLayer(final Graphics g, final int offset0, final int offset1, final Shape bounds,
 				final JTextComponent component, final View view){
 			//the graphics is shared with the painting of the text that follows: work on a copy, or the italic font leaks into it
-			final Graphics labelGraphics = g.create();
+			final Graphics2D labelGraphics = TextRendering.apply((Graphics2D)g.create());
 			try{
 				//the position of the line feed is where the text of the line ends
 				final Rectangle2D end = component.modelToView2D(Math.max(offset0, offset1 - 1));
