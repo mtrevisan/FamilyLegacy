@@ -100,7 +100,7 @@ public class MediaPartListPanel extends AbstractListPanel<FLEFRecord>{
 
 		BindingsHelper.installBehavior(list,
 			this::editDocumentPart, null,
-			null, this::removeItem,
+			this::addItem, this::removeItem,
 			builder -> {
 				builder.item(I18N.t("popupmenu.add_existing"), this::addItem);
 				builder.separator();

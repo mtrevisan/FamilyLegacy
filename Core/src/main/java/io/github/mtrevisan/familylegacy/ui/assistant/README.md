@@ -22,13 +22,12 @@ modifies assertions or resolves conflicts by itself.
 - **Source Citation:** whole repository citations (repository + locator) from the reference, only as a proposal, never applied by itself
   (first check how many real references have a regular form).
 - **Context:** date and place of the historic-event draft (derive them from the individual only if users end up copying them by hand).
-- **Place:** type from the name ("Diocesi di", "Parrocchia di": one language only, becomes a per-language prefix list via i18n, and fails
-  silently; small gain).
-- **Date:** regnal years (needs tables from an authoritative source, see the calendar rule; much research for a rare case).
-- **Relationship:** drafts for other missing relationships (a child of the spouse of a parent; the parents named in a birth record: need
-  a new kind of finding); provable checks to move to Validate File (`ConsistencyService`) as errors: a sibling that is also a parent or
-  child of the same individual; a membership of a group outside the lifespan of the member (judged by `DateRange`).
-- **Gap:** use the places of the residences (attributes) for "place known, birth record missing" (only events are used today).
+- **Relationship:** drafts for the parents named in a birth record (need a new kind of finding, because the protocol does not let a role say
+  kinship, so the names can only come from the text of an extract: first check on a real file that they are in a structured field;
+  otherwise leave it out). Already done: the spouse of a parent not linked to the child, the birth informant not linked, a sibling that is
+  also a parent (`ConsistencyService`), a membership that begins before the birth, after the death, or ends before the birth
+  (`DateConsistency`, `DateRules.period`). A membership that ends after the death is deliberately NOT reported: it is read as recorded
+  open, not wrong (tests `aMembershipDuringTheLifeOfTheMemberIsFine`, `DateRulesTest`).
 - **Framework limits:** the conclusion draft is built when the palette opens (a record changed or deleted since is skipped, a record now
   settled is not detected) and the model is read whole at each opening; the editor of a draft is not a wizard; no option to turn off the
   reopening of the palette after an action per kind; no list of the ignore rules in force (to lift one without going through a finding it

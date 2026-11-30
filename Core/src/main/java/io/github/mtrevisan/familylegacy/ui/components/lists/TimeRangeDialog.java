@@ -26,6 +26,7 @@ package io.github.mtrevisan.familylegacy.ui.components.lists;
 
 import io.github.mtrevisan.familylegacy.i18n.I18N;
 import io.github.mtrevisan.familylegacy.ui.helpers.GUIHelper;
+import io.github.mtrevisan.familylegacy.ui.helpers.TextRendering;
 import net.miginfocom.swing.MigLayout;
 import org.apache.commons.lang3.StringUtils;
 import org.slf4j.Logger;
@@ -243,8 +244,14 @@ public class TimeRangeDialog extends JDialog{
 			super.paintComponent(g);
 
 			if(audioData == null || audioData.length == 0){
-				g.setColor(Color.GRAY);
-				g.drawString(I18N.t("text.time_range.no_waveform"), 20, 30);
+				final Graphics2D g2 = TextRendering.apply((Graphics2D)g.create());
+				try{
+					g2.setColor(Color.GRAY);
+					g2.drawString(I18N.t("text.time_range.no_waveform"), 20, 30);
+				}
+				finally{
+					g2.dispose();
+				}
 				return;
 			}
 

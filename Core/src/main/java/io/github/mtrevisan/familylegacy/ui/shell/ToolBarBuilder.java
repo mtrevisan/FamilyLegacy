@@ -31,14 +31,14 @@ import io.github.mtrevisan.familylegacy.ui.helpers.ShortcutRegistry;
 import io.github.mtrevisan.familylegacy.ui.helpers.SymbolIcon;
 import io.github.mtrevisan.familylegacy.ui.helpers.SymbolIcon.Symbol;
 
-import javax.swing.ButtonGroup;
 import javax.swing.Box;
+import javax.swing.ButtonGroup;
 import javax.swing.JButton;
 import javax.swing.JLabel;
 import javax.swing.JSpinner;
-import javax.swing.SpinnerNumberModel;
 import javax.swing.JToggleButton;
 import javax.swing.JToolBar;
+import javax.swing.SpinnerNumberModel;
 import java.util.function.Consumer;
 
 

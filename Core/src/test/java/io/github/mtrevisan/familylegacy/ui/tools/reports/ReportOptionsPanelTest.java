@@ -91,6 +91,7 @@ class ReportOptionsPanelTest{
 			!defaults.eventFullParticipants(),
 			!defaults.coverageReport(),
 			!defaults.timeline(),
+			!defaults.lifespanComparison(),
 			!defaults.indexIndividuals(),
 			!defaults.indexPlaces(),
 			!defaults.includeDescriptions(),

@@ -329,7 +329,8 @@ public class EntityListPanel extends AbstractListPanel<FLEFRecord>{
 		BindingsHelper.installBehavior(list,
 			this::editItem,
 			(type == ListType.CITATION_WRAPPER)? this::editTargetItem: null,
-			this::createNewItem, this::removeItem,
+			//Insert on the list of the sources takes the short way (the menu keeps both)
+			(isSourceCitationList()? this::citeNewSource: this::createNewItem), this::removeItem,
 			menuItems);
 	}
 

@@ -30,6 +30,7 @@ import io.github.mtrevisan.familylegacy.io.model.readers.MediaCitationReader;
 import io.github.mtrevisan.familylegacy.io.model.readers.NameReader;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecord;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecordHelper;
+import io.github.mtrevisan.familylegacy.preferences.UxLevel;
 import io.github.mtrevisan.familylegacy.ui.bindings.BoundComboBox;
 import io.github.mtrevisan.familylegacy.ui.bindings.BoundFilteredComboBox;
 import io.github.mtrevisan.familylegacy.ui.components.lists.EntityListPanel;
@@ -37,13 +38,16 @@ import io.github.mtrevisan.familylegacy.ui.components.lists.MediaPartListPanel;
 import io.github.mtrevisan.familylegacy.ui.dialogs.BaseRecordDialog;
 import io.github.mtrevisan.familylegacy.ui.dialogs.PanelKey;
 import io.github.mtrevisan.familylegacy.ui.dialogs.RecordDialogBuilder;
+import io.github.mtrevisan.familylegacy.ui.features.FeatureVisibilityService;
 import io.github.mtrevisan.familylegacy.ui.handlers.CulturalNormHandler;
 import io.github.mtrevisan.familylegacy.ui.handlers.PartHandler;
 import io.github.mtrevisan.familylegacy.ui.handlers.PersonalNameHandler;
 import io.github.mtrevisan.familylegacy.ui.helpers.GUIHelper;
 import io.github.mtrevisan.familylegacy.util.LocaleHelper;
+import org.apache.commons.lang3.StringUtils;
 
 import javax.swing.BorderFactory;
+import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.SwingUtilities;
 import javax.swing.UIManager;
@@ -158,7 +162,9 @@ public class PersonalNameStructureDialog extends BaseRecordDialog{
 		GUIHelper.addComponent(propertiesPanel, partPanel);
 
 		// locale
+		localeCombo.setToolTipText(I18N.t("tooltip.name.locale"));
 		GUIHelper.addLabeledComponent(propertiesPanel, I18N.l("dialog.name.locale"), localeCombo);
+		showLocaleIfNeeded();
 
 		// validity range:
 		final JPanel validityPanel = GUIHelper.createLabelFieldPanel(5, "[]10[]");
@@ -209,9 +215,19 @@ public class PersonalNameStructureDialog extends BaseRecordDialog{
 	}
 
 
+	/** The language of a name is for who works with names in several languages: from the standard level, or when the name has one. */
+	private void showLocaleIfNeeded(){
+		final boolean visible = (FeatureVisibilityService.shared().isVisible(UxLevel.STANDARD) || !StringUtils.isEmpty(localeCombo.getText()));
+		localeCombo.setVisible(visible);
+		final JLabel label = GUIHelper.getLabeledComponent(localeCombo);
+		if(label != null)
+			label.setVisible(visible);
+	}
+
 	@Override
 	protected void loadData(){
 		components.load(record);
+		showLocaleIfNeeded();
 
 		partPanel.load(record);
 		validFromField.load(record);

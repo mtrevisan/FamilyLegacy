@@ -27,12 +27,7 @@ package io.github.mtrevisan.familylegacy.dossier;
 import io.github.mtrevisan.familylegacy.i18n.I18N;
 import io.github.mtrevisan.familylegacy.io.model.FLEFModel;
 import io.github.mtrevisan.familylegacy.io.model.RecordDisplay;
-import io.github.mtrevisan.familylegacy.io.model.readers.EventReader;
-import io.github.mtrevisan.familylegacy.io.model.readers.GroupReader;
-import io.github.mtrevisan.familylegacy.io.model.readers.IndividualReader;
 import io.github.mtrevisan.familylegacy.io.model.readers.NoteReader;
-import io.github.mtrevisan.familylegacy.io.model.readers.PlaceReader;
-import io.github.mtrevisan.familylegacy.io.model.readers.SourceReader;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecord;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecordHelper;
 import io.github.mtrevisan.familylegacy.privacy.PrivacyService;
@@ -40,7 +35,6 @@ import org.apache.commons.lang3.StringUtils;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Set;
 import java.util.function.Function;
 
 
@@ -74,13 +68,8 @@ final class StoryMentionEntries{
 			final String label = I18N.tf("text.dossier.mention", describe(model, owner));
 			final String value = (StringUtils.isNotEmpty(title)? title: text);
 			final String subtitle = (StringUtils.isNotEmpty(title)? text: StringUtils.EMPTY);
-			//(the editors that have a tab of the stories: of an individual, a group, an event, a place and a source; the tab is not there below the
-			//standard level, and then the editor shows the notes tab)
-			final boolean apart = Set.of(IndividualReader.TYPE, GroupReader.TYPE, EventReader.TYPE, PlaceReader.TYPE, SourceReader.TYPE).stream()
-				.anyMatch(type -> type.equalsIgnoreCase(owner.getTag()));
-
 			entries.add(new DossierEntry(label, value, subtitle, StringUtils.EMPTY, owner, DossierEntry.Kind.NORMAL, proofStatus.apply(owner))
-				.withFocus((apart? EditorTab.STORIES: EditorTab.NOTES), mention.story()));
+				.withFocus(StoryMentions.editorTab(owner), mention.story()));
 		}
 		return entries;
 	}

@@ -44,6 +44,7 @@ import io.github.mtrevisan.familylegacy.privacy.PrivacyService;
 import io.github.mtrevisan.familylegacy.search.SearchMatcher;
 import io.github.mtrevisan.familylegacy.search.SearchMode;
 import io.github.mtrevisan.familylegacy.ui.api.RecordDialog;
+import io.github.mtrevisan.familylegacy.ui.dialogs.help.HelpTopics;
 import io.github.mtrevisan.familylegacy.ui.helpers.ShortcutRegistry;
 import org.apache.commons.lang3.StringUtils;
 import org.slf4j.Logger;
@@ -729,6 +730,62 @@ public final class ResearchAssistantService{
 		//modes, that ask for a stricter or a more tolerant match of the words
 		return best(FuzzyMatcher.score(query, title), FuzzyMatcher.score(query, category.title()), FuzzyMatcher.score(query, description),
 			FuzzyMatcher.NO_MATCH);
+	}
+
+	/**
+	 * Ranks the commands of the menu bar for a query, with the same matching as the actions: the words can be in the command or in the
+	 * menus it is in (the menus count as the category); with no mode chosen the first letters of the words also match.
+	 *
+	 * @return the commands that match, the best first (the order of the menus for the same score); none for a blank query
+	 */
+	static List<MenuCommands.Entry> searchMenu(final String query, final Set<SearchMode> modes, final List<MenuCommands.Entry> commands){
+		if(query == null || query.isBlank())
+			return List.of();
+
+		final List<MenuCommands.Entry> sorted = new ArrayList<>();
+		final Map<MenuCommands.Entry, Integer> scores = new java.util.IdentityHashMap<>();
+		for(final MenuCommands.Entry entry : commands){
+			int score = best(wordScore(query, modes, entry.title()), wordScore(query, modes, entry.path()), FuzzyMatcher.NO_MATCH,
+				wordScore(query, modes, entry.fullPath()));
+			if(score == FuzzyMatcher.NO_MATCH && modes.isEmpty())
+				score = best(FuzzyMatcher.score(query, entry.title()), FuzzyMatcher.score(query, entry.path()), FuzzyMatcher.NO_MATCH,
+					FuzzyMatcher.NO_MATCH);
+			if(score != FuzzyMatcher.NO_MATCH){
+				scores.put(entry, score);
+				sorted.add(entry);
+			}
+		}
+		//the sort is stable: the commands with the same score stay in the order of the menus
+		sorted.sort(Comparator.comparingInt((MenuCommands.Entry e) -> scores.get(e)).reversed());
+		return sorted;
+	}
+
+	/**
+	 * Ranks the places of the help for a query, as the commands of the menu: the words can be in the heading or in the title of its page.
+	 *
+	 * @return the places that match, the best first (the order of the help for the same score); none for a blank query
+	 */
+	static List<HelpTopics.Entry> searchHelp(final String query, final Set<SearchMode> modes, final List<HelpTopics.Entry> entries){
+		if(query == null || query.isBlank())
+			return List.of();
+
+		final List<HelpTopics.Entry> found = new ArrayList<>();
+		final Map<HelpTopics.Entry, Integer> scores = new java.util.IdentityHashMap<>();
+		for(final HelpTopics.Entry entry : entries){
+			final String page = entry.page();
+			final String all = entry.title() + StringUtils.SPACE + page;
+			//a page is found by its title, a heading by its own words (the ones of the page count less)
+			int score = best(wordScore(query, modes, entry.title()), wordScore(query, modes, page), FuzzyMatcher.NO_MATCH,
+				wordScore(query, modes, all));
+			if(score == FuzzyMatcher.NO_MATCH && modes.isEmpty())
+				score = best(FuzzyMatcher.score(query, entry.title()), FuzzyMatcher.NO_MATCH, FuzzyMatcher.NO_MATCH, FuzzyMatcher.NO_MATCH);
+			if(score != FuzzyMatcher.NO_MATCH){
+				scores.put(entry, score);
+				found.add(entry);
+			}
+		}
+		found.sort(Comparator.comparingInt((HelpTopics.Entry e) -> scores.get(e)).reversed());
+		return found;
 	}
 
 	/** The best of the scores of the title, the category, the description and the whole text; the title counts the double, the description the half. */

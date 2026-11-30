@@ -29,7 +29,9 @@ import org.apache.commons.lang3.StringUtils;
 import javax.swing.JTextField;
 import javax.swing.UIManager;
 import java.awt.Color;
+import java.awt.FontMetrics;
 import java.awt.Graphics;
+import java.awt.Graphics2D;
 import java.awt.Insets;
 
 
@@ -71,13 +73,23 @@ public class HintTextField extends JTextField{
 		if(hint.isEmpty() || !getText().isEmpty())
 			return;
 
-		final Color color = UIManager.getColor("TextField.inactiveForeground");
-		g.setColor(color != null? color: Color.GRAY);
-		g.setFont(getFont());
-		final Insets insets = getInsets();
-		final int baseline = insets.top + (getHeight() - insets.top - insets.bottom + g.getFontMetrics().getAscent()
-			- g.getFontMetrics().getDescent()) / 2;
-		g.drawString(hint, insets.left, baseline);
+		//the grey of the placeholder of the other reference fields (TextField.inactiveForeground is almost black on some look and feels)
+		final Color color = UIManager.getColor("Label.disabledForeground");
+		final Graphics2D g2 = (Graphics2D)g.create();
+		try{
+			//same text rendering of the text of the field (a bare drawString is not anti-aliased, so the hint looked jagged)
+			TextRendering.apply(g2);
+
+			g2.setColor(color != null? color: Color.GRAY);
+			g2.setFont(getFont());
+			final Insets insets = getInsets();
+			final FontMetrics fm = g2.getFontMetrics();
+			final int baseline = insets.top + (getHeight() - insets.top - insets.bottom + fm.getAscent() - fm.getDescent()) / 2;
+			g2.drawString(hint, insets.left, baseline);
+		}
+		finally{
+			g2.dispose();
+		}
 	}
 
 }

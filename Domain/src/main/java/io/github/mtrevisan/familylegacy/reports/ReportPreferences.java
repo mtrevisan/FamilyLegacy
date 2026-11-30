@@ -172,7 +172,7 @@ public final class ReportPreferences{
 	}
 
 	/** @return	The defaults with the options of the serialized value (a damaged entry is skipped). */
-	private static ReportConfig withStored(final String value, final ReportConfig defaults){
+	static ReportConfig withStored(final String value, final ReportConfig defaults){
 		if(value == null)
 			return defaults;
 
@@ -201,7 +201,7 @@ public final class ReportPreferences{
 		store.put(optionsKey(type), serialize(config, options));
 	}
 
-	private static String serialize(final ReportConfig config, final Collection<ReportOption> options){
+	static String serialize(final ReportConfig config, final Collection<ReportOption> options){
 		final List<String> entries = new ArrayList<>(options.size());
 		for(final ReportOption option : options)
 			entries.add(option.name() + VALUE_SEPARATOR + printable(option.valueIn(config)));

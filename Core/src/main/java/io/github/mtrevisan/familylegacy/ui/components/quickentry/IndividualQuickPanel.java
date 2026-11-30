@@ -151,6 +151,16 @@ public final class IndividualQuickPanel extends JPanel{
 	}
 
 
+	/**
+	 * Tells whenever the sex shown changes, whoever changes it (the user, {@link #setSex} or {@link #load}); it is told the current one at once.
+	 *
+	 * @param listener	What to do with the sex.
+	 */
+	public void addSexListener(final Consumer<SexType> listener){
+		sexCombo.addActionListener(e -> listener.accept(sex()));
+		listener.accept(sex());
+	}
+
 	/** @return	The sex chosen ({@link SexType#UNKNOWN} if none). */
 	public SexType sex(){
 		return (SexType)sexCombo.getSelectedItem();

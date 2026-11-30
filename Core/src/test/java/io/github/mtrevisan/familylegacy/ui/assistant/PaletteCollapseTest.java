@@ -120,6 +120,25 @@ class PaletteCollapseTest{
 
 
 	@Test
+	void aHeadingCanBeClosedWhileSearching() throws Exception{
+		onEventDispatchThread(() -> {
+			final ResearchAssistantPalette palette = palette(findings(), Set.of(), null);
+
+			//a search opens everything
+			palette.type("place");
+			Assertions.assertTrue(palette.rows().contains("Duplicate A"), palette.rows().toString());
+
+			//the double-click on the heading of the warnings closes it, and again opens it
+			palette.select(palette.rows().indexOf("[s:WARNING open Warnings (3)]"));
+			palette.toggleSelected();
+			Assertions.assertFalse(palette.rows().contains("Duplicate A"), palette.rows().toString());
+			Assertions.assertTrue(palette.rows().contains("Self A"), palette.rows().toString());
+			palette.toggleSelected();
+			Assertions.assertTrue(palette.rows().contains("Duplicate A"), palette.rows().toString());
+		});
+	}
+
+	@Test
 	void theArrowsWorkAsInATree() throws Exception{
 		onEventDispatchThread(() -> {
 			final ResearchAssistantPalette palette = palette(findings(), Set.of(), null);

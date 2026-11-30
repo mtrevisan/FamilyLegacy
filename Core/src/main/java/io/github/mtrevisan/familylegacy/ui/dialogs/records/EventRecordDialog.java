@@ -139,7 +139,7 @@ public class EventRecordDialog extends BaseRecordDialog{
 
 		propertiesPanel = GUIHelper.createLabelFieldPanel(10, "[]10[]15[]10[]");
 
-		typeCombo = new BoundComboBox<>(EventReader.TAG_TYPE, GUIHelper.fillCombo(EventReader.TYPES, null));
+		typeCombo = new BoundComboBox<>(EventReader.TAG_TYPE, GUIHelper.fillCombo(EventReader.typesCommonFirst(), null));
 		typeCombo.setI18NPrefix("enum.event.type");
 		typeCombo.setEditable(true);
 		descriptionArea = new BoundTextArea(EventReader.TAG_DESCRIPTION, 3, 25);

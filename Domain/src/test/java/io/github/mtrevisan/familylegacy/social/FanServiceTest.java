@@ -190,6 +190,47 @@ class FanServiceTest{
 		Assertions.assertEquals(List.of("I2"), fan.suggestions().get(0).personIds());
 	}
 
+	private static String place(final String id){
+		return "place " + id + " {\n\tname.value " + id + "\n\ttype city\n" + AUDIT + "}\n";
+	}
+
+	private static String move(final String id, final String type, final String year, final String placeId){
+		return "event " + id + " {\n\ttype " + type + "\n\tdate.value.point {\n\t\tvalue.full_date " + year
+			+ "\n\t\tcalendar gregorian\n\t}\n\tplace.place " + placeId + "\n" + AUDIT + "}\n";
+	}
+
+	@Test
+	void whoMovedToTheSamePlacesInTheSameYearsMightHaveTravelledTogether(){
+		//I1 and I2 emigrate from P1 within two years of each other twice, I3 only once, I4 two decades later
+		final FLEFModel model = model(individual("I1"), individual("I2"), individual("I3"), individual("I4"), place("P1"), place("P2"),
+			move("E1", "emigration", "1890", "P1"), move("E2", "emigration", "1891", "P1"),
+			move("E3", "immigration", "1900", "P2"), move("E4", "immigration", "1901", "P2"),
+			move("E5", "emigration", "1890", "P1"), move("E6", "immigration", "1920", "P2"),
+			participation("EP1", "E1", "I1", "principal"), participation("EP2", "E2", "I2", "principal"),
+			participation("EP3", "E3", "I1", "principal"), participation("EP4", "E4", "I2", "principal"),
+			participation("EP5", "E5", "I3", "principal"), participation("EP6", "E6", "I4", "principal"));
+
+		final FanResult fan = new FanService(model).build("I1");
+
+		//no event is shared, so nobody is in the table, yet I2 is a companion
+		Assertions.assertTrue(fan.isEmpty());
+		Assertions.assertEquals(1, fan.suggestions().size());
+		final FanSuggestion suggestion = fan.suggestions().get(0);
+		Assertions.assertEquals(FanSuggestion.Kind.MIGRATION_COMPANION, suggestion.kind());
+		Assertions.assertEquals(List.of("I2"), suggestion.personIds());
+		Assertions.assertEquals(List.of("E1", "E3"), suggestion.eventIds());
+	}
+
+	@Test
+	void relativesAreNotMigrationCompanions(){
+		final FLEFModel model = model(individual("I1"), individual("I2"), spouse("RL1", "I1", "I2"), place("P1"), place("P2"),
+			move("E1", "emigration", "1890", "P1"), move("E2", "immigration", "1900", "P2"),
+			participation("EP1", "E1", "I1", "principal"), participation("EP2", "E1", "I2", "principal"),
+			participation("EP3", "E2", "I1", "principal"), participation("EP4", "E2", "I2", "principal"));
+
+		Assertions.assertTrue(new FanService(model).build("I1").suggestions().isEmpty());
+	}
+
 	@Test
 	void theTotalOfRolesTellsAProfessionalWitness(){
 		final FLEFModel model = model(individual("I1"), individual("I2"), individual("I3"),

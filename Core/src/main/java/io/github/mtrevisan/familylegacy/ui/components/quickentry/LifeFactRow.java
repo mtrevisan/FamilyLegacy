@@ -37,6 +37,7 @@ import io.github.mtrevisan.familylegacy.io.model.readers.date.DateShorthand;
 import io.github.mtrevisan.familylegacy.io.model.readers.date.DateShorthandReader;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecord;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecordHelper;
+import io.github.mtrevisan.familylegacy.preferences.UxLevel;
 import io.github.mtrevisan.familylegacy.quickentry.DateShorthandChecker;
 import io.github.mtrevisan.familylegacy.quickentry.DateShorthandDescriber;
 import io.github.mtrevisan.familylegacy.quickentry.DateStructureBuilder;
@@ -45,15 +46,15 @@ import io.github.mtrevisan.familylegacy.quickentry.PlaceChain;
 import io.github.mtrevisan.familylegacy.quickentry.PlaceLookup;
 import io.github.mtrevisan.familylegacy.quickentry.QuickEntryService;
 import io.github.mtrevisan.familylegacy.ui.components.searches.service.RecordSelectionDialog;
+import io.github.mtrevisan.familylegacy.ui.features.FeatureVisibilityService;
 import io.github.mtrevisan.familylegacy.ui.handlers.PlaceHandler;
 import io.github.mtrevisan.familylegacy.ui.helpers.HintTextField;
-import io.github.mtrevisan.familylegacy.ui.helpers.PickMenu;
 import io.github.mtrevisan.familylegacy.ui.helpers.MessageDialogs;
+import io.github.mtrevisan.familylegacy.ui.helpers.PickMenu;
 import net.miginfocom.swing.MigLayout;
 import org.apache.commons.lang3.StringUtils;
 
 import javax.swing.DefaultListCellRenderer;
-import javax.swing.JButton;
 import javax.swing.JComboBox;
 import javax.swing.JLabel;
 import javax.swing.JList;
@@ -170,6 +171,8 @@ public final class LifeFactRow{
 			}
 		});
 		calendarCombo.addActionListener(e -> updateDatePreview());
+		//the calendar is a choice for who works with dates that are not Gregorian: the basic level does not show it (unless the date needs it)
+		calendarCombo.setVisible(FeatureVisibilityService.shared().isVisible(UxLevel.STANDARD));
 
 		//what the date means takes room only while there is something to say, so that the rows are evenly spaced
 		datePreview.setVisible(false);
@@ -246,6 +249,8 @@ public final class LifeFactRow{
 
 		initialCalendar = calendarOf(dateStructure);
 		calendarCombo.setSelectedItem(initialCalendar);
+		if(!DateReader.ENUM_CALENDAR_GREGORIAN.equals(initialCalendar))
+			calendarCombo.setVisible(true);
 		dateField.setText(initialDate);
 		placeField.setText(initialPlace);
 		if(!LifeFactUpdater.isDateEditable(event)){

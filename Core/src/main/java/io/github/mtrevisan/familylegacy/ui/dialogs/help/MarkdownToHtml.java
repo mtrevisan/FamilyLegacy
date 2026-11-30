@@ -80,6 +80,20 @@ public final class MarkdownToHtml{
 		return null;
 	}
 
+	/** A heading of a page: its level (1 to 4) and its text without the markup. */
+	public record Heading(int level, String text){}
+
+	/** @return	every heading of the page, in order. */
+	public static List<Heading> headings(final String markdown){
+		final List<Heading> headings = new ArrayList<>();
+		for(final String line : (Iterable<String>)markdown.lines()::iterator){
+			final int level = headingLevel(line);
+			if(level > 0)
+				headings.add(new Heading(level, plainText(line.substring(level + 1).trim())));
+		}
+		return headings;
+	}
+
 	/** @return	the slugs of every heading of the page, in order. */
 	public static List<String> anchors(final String markdown){
 		final List<String> anchors = new ArrayList<>();

@@ -214,6 +214,38 @@ class StoryReportTest{
 	}
 
 
+	@Test
+	void aRecordTellsTheStoriesOfOtherRecordsThatLinkToIt(){
+		final FLEFModel model = model();
+		model.addRecord(FLEFRecord.createMainRecord("I2", IndividualReader.TYPE)
+			.addChild(story("The emigration", "He left with [Anna](flef:I1) from [Treviso](flef:P1).")));
+		model.addRecord(FLEFRecord.createMainRecord("P1", io.github.mtrevisan.familylegacy.io.model.readers.PlaceReader.TYPE));
+
+		for(final StoryPlacement placement : List.of(StoryPlacement.SECTION, StoryPlacement.INLINE)){
+			for(final String[] each : new String[][]{{"INDIVIDUAL", "I1"}, {"PLACE", "P1"}}){
+				final List<String> lines = lines(ReportBuilder.build(ReportType.valueOf(each[0]), model, model.getRecordById(each[1]),
+					config(placement), ReportProgressListener.NOOP));
+
+				final int heading = lines.indexOf("#2 Mentioned in stories");
+				Assertions.assertTrue(heading >= 0, placement + " " + each[0] + lines);
+				Assertions.assertTrue(lines.get(heading + 1).startsWith("[") && lines.get(heading + 1).contains("The emigration"), lines.toString());
+			}
+		}
+	}
+
+	@Test
+	void theBacklinksFollowTheStoriesOption(){
+		final FLEFModel model = model();
+		model.addRecord(FLEFRecord.createMainRecord("I2", IndividualReader.TYPE)
+			.addChild(story("The emigration", "He left with [Anna](flef:I1).")));
+
+		final String text = String.join("\n", lines(report(model, config(StoryPlacement.EXCLUDE))));
+
+		Assertions.assertFalse(text.contains("Mentioned in stories"), text);
+		//(a story written in the record itself is not a backlink)
+		Assertions.assertFalse(String.join("\n", lines(report(model(), config(StoryPlacement.SECTION)))).contains("Mentioned in stories"));
+	}
+
 	private static ReportConfig config(final StoryPlacement placement){
 		return ReportConfig.uniform(false, ReportLanguage.ENGLISH, PrivacyPolicy.SHOW_ALL)
 			.withLivingPrivacy(LivingPrivacy.SHOW)

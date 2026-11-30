@@ -39,6 +39,8 @@ import io.github.mtrevisan.familylegacy.quickentry.QuickEntryService;
 import io.github.mtrevisan.familylegacy.ui.components.lists.EntityListPanel;
 import io.github.mtrevisan.familylegacy.ui.components.lists.MediaPartListPanel;
 import io.github.mtrevisan.familylegacy.ui.components.lists.PreferredImagePanel;
+import io.github.mtrevisan.familylegacy.ui.components.projections.common.BoxPanelType;
+import io.github.mtrevisan.familylegacy.ui.components.projections.common.PlaceholderImages;
 import io.github.mtrevisan.familylegacy.ui.components.quickentry.IndividualQuickPanel;
 import io.github.mtrevisan.familylegacy.ui.dialogs.BaseRecordDialog;
 import io.github.mtrevisan.familylegacy.ui.dialogs.PanelKey;
@@ -55,6 +57,7 @@ import io.github.mtrevisan.familylegacy.ui.handlers.ResearchQuestionHandler;
 import io.github.mtrevisan.familylegacy.ui.handlers.ResearchTaskHandler;
 import io.github.mtrevisan.familylegacy.ui.helpers.GUIHelper;
 import io.github.mtrevisan.familylegacy.ui.helpers.MessageDialogs;
+import net.miginfocom.swing.MigLayout;
 
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
@@ -137,6 +140,8 @@ public class IndividualRecordDialog extends BaseRecordDialog{
 		quickPanel = new IndividualQuickPanel(this, model, (isNew? personalNamePanel::addItemDirectly: null));
 		//the notes that say "see the Participations tab" lead there
 		quickPanel.setNavigator(this::goToEntry);
+		//the silhouette shown while there is no image is the one of the tree for the sex chosen
+		quickPanel.addSexListener(sex -> preferredImagePanel.setPlaceholderSilhouette(PlaceholderImages.placeholder(sex, BoxPanelType.PRIMARY)));
 
 		mediaCitationPanel = new MediaPartListPanel(MediaCitationReader.TAG, this, I18N.t("dialog.media_citation.panel"), model);
 		//the crop of an image of the individual tags it in the image (a region, see the image viewer): the crop dialogs say it
@@ -170,13 +175,13 @@ public class IndividualRecordDialog extends BaseRecordDialog{
 
 	@Override
 	protected JPanel createPropertiesPanel(){
-		final JPanel panel = GUIHelper.createLabelFieldPanel(10, "[]20[]10[]");
+		final JPanel panel = GUIHelper.createLabelFieldPanel(10, "[]15[]");
 
-		// the most common facts of the individual, in one place
-		GUIHelper.addComponent(panel, quickPanel);
-
-		// preferred image
-		panel.add(preferredImagePanel, "span 2,growx,align center");
+		//the most common facts of the individual, in one place, with the preferred image as a portrait thumbnail beside them
+		final JPanel factsPanel = new JPanel(new MigLayout("ins 0,fillx,top", "[grow,fill]10[]", "[top]"));
+		factsPanel.add(quickPanel, "growx");
+		factsPanel.add(preferredImagePanel, "top");
+		GUIHelper.addComponent(panel, factsPanel);
 
 		// names
 		GUIHelper.addComponent(panel, personalNamePanel);

@@ -148,6 +148,10 @@ public class RelationshipRecordDialog extends BaseRecordDialog{
 		subjectTypeCombo = new BoundComboBox<>(RelationshipReader.TAG_TYPE, RelationshipReader.TYPES);
 		subjectTypeCombo.setI18NPrefix("enum.relationship.type");
 		subjectRoleField = new BoundTextField(RelationshipReader.TAG_ROLE);
+		subjectField.setToolTipText(I18N.t("tooltip.relationship.subject"));
+		targetField.setToolTipText(I18N.t("tooltip.relationship.target"));
+		subjectTypeCombo.setToolTipText(I18N.t("tooltip.relationship.subject.type"));
+		subjectRoleField.setToolTipText(I18N.t("tooltip.relationship.subject.role"));
 		//the relationship read in the natural direction, whatever the way it is stored
 		subjectTypeCombo.addActionListener(e -> updateSentence());
 		subjectRoleField.getDocument().addDocumentListener(new DocumentListener(){

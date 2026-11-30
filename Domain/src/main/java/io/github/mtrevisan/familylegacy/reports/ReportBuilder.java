@@ -91,6 +91,7 @@ public final class ReportBuilder{
 			case SURNAMES -> new SurnamesGenerator(model, tailored).generate(listener);
 			case PEDIGREE_COLLAPSE -> new PedigreeCollapseGenerator(model, root, tailored).generate(listener);
 			case KINSHIP -> new KinshipReportGenerator(model, root, tailored).generate(listener);
+			case FAN -> new FanReportGenerator(model, root, tailored).generate(listener);
 			case DATABASE_SUMMARY -> new DatabaseSummaryGenerator(model, tailored).generate(listener);
 			case ANCESTOR -> new AncestorReportGenerator(model, root, tailored).generate(listener);
 			case DESCENDANT -> new DescendantReportGenerator(model, root, tailored).generate(listener);
@@ -124,7 +125,7 @@ public final class ReportBuilder{
 	public static ReportConfig tailorConfigFor(final ReportType type, final ReportConfig base){
 		return switch(type){
 			case INDIVIDUAL, GROUP, FAMILY_GROUP_SHEET, END_OF_LINE, PLACE, SOURCE, RESEARCH_QUESTION, FULL_BIBLIOGRAPHY, TO_VERIFY, TAGGED_RECORDS, CONFLICTS, SURNAMES,
-				IDENTITY_HYPOTHESES, PEDIGREE_COLLAPSE, KINSHIP, DATABASE_SUMMARY -> base;
+				IDENTITY_HYPOTHESES, PEDIGREE_COLLAPSE, KINSHIP, FAN, DATABASE_SUMMARY -> base;
 			//one self-contained sub-report per person: the introduction and the life story, no ancestry, descendants or relations (the
 			//persons are the ancestors or the descendants)
 			case ANCESTOR, DESCENDANT, FAMILY_BOOK -> withNarrative(base, true, false, false, false, false, false);
@@ -210,6 +211,11 @@ public final class ReportBuilder{
 			//the blood relatives of a person with the dates of birth and death: the front matter, the dates, the names, the generations
 			out.addAll(EnumSet.complementOf(EnumSet.of(ReportOption.HEADER, ReportOption.DATE_FORMAT, ReportOption.GENERATIONS,
 				ReportOption.GIVEN_NAMES, ReportOption.UNKNOWN_NAME)));
+			return out;
+		}
+		if(type == ReportType.FAN){
+			//the people who appear with a person, with the kinship, the roles, the period and the places: the front matter and the names
+			out.addAll(EnumSet.complementOf(EnumSet.of(ReportOption.HEADER, ReportOption.GIVEN_NAMES, ReportOption.UNKNOWN_NAME)));
 			return out;
 		}
 		if(type == ReportType.DATABASE_SUMMARY){
@@ -303,6 +309,9 @@ public final class ReportBuilder{
 			//(their media are always in a section: there are no chapters of persons)
 			out.add(ReportOption.MEDIA_PLACEMENT);
 		}
+		//the lifespans of the members of a group (the persons of the other reports are in the reports of several persons)
+		if(kind != ReportContext.RootKind.GROUP)
+			out.add(ReportOption.LIFESPAN_COMPARISON);
 		switch(kind){
 			case INDIVIDUAL -> out.addAll(group);
 			case GROUP -> {
@@ -364,6 +373,7 @@ public final class ReportBuilder{
 			.with(ReportOption.REPOSITORIES, true)
 			.with(ReportOption.EVENT_FULL_PARTICIPANTS, false)
 			.with(ReportOption.TIMELINE, false)
+			.with(ReportOption.LIFESPAN_COMPARISON, false)
 			.with(ReportOption.INDEX_INDIVIDUALS, false)
 			.with(ReportOption.INDEX_PLACES, true)
 			//(there are no chapters of persons for the media to be in)
@@ -391,6 +401,7 @@ public final class ReportBuilder{
 			.with(ReportOption.REPOSITORIES, true)
 			.with(ReportOption.EVENT_FULL_PARTICIPANTS, false)
 			.with(ReportOption.COVERAGE_REPORT, true)
+			.with(ReportOption.LIFESPAN_COMPARISON, false)
 			.with(ReportOption.INDEX_INDIVIDUALS, true)
 			.with(ReportOption.INDEX_PLACES, false)
 			.with(ReportOption.MEDIA_PLACEMENT, MediaPlacement.SECTION);

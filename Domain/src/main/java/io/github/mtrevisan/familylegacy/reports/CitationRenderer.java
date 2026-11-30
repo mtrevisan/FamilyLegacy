@@ -24,6 +24,8 @@
  */
 package io.github.mtrevisan.familylegacy.reports;
 
+import io.github.mtrevisan.familylegacy.dossier.StoryMentions;
+import io.github.mtrevisan.familylegacy.io.model.RecordDisplay;
 import io.github.mtrevisan.familylegacy.io.model.readers.AuditReader;
 import io.github.mtrevisan.familylegacy.io.model.readers.EventParticipationReader;
 import io.github.mtrevisan.familylegacy.io.model.readers.EventReader;
@@ -73,6 +75,8 @@ public final class CitationRenderer{
 	private static final int LINE_WIDTH = 90;
 	/** The level of the heading of a story of the person the chapter is about: a section of the chapter. */
 	private static final int OWN_STORY_LEVEL = 2;
+	/** How long the first words of an untitled story are in a backlink. */
+	private static final int MENTION_LENGTH = 60;
 	/** The level of the heading of a story of something in the chapter (an event, a relationship...): under the section it is in. */
 	private static final int NESTED_STORY_LEVEL = 3;
 
@@ -306,13 +310,38 @@ public final class CitationRenderer{
 	 */
 	List<ReportSection> rootStories(final FLEFRecord rec){
 		final List<ReportSection> own = storiesOf(rec);
-		if(own.isEmpty() || ctx.config.stories() != StoryPlacement.SECTION)
-			return own;
-
-		final List<ReportSection> out = new ArrayList<>(own.size() + 1);
-		out.add(new ReportSection.Heading(OWN_STORY_LEVEL, ctx.labels.sections().stories()));
+		final List<ReportSection> out = new ArrayList<>(own.size() + 3);
+		if(!own.isEmpty() && ctx.config.stories() == StoryPlacement.SECTION)
+			out.add(new ReportSection.Heading(OWN_STORY_LEVEL, ctx.labels.sections().stories()));
 		out.addAll(own);
+		out.addAll(storyMentions(rec));
 		return out;
+	}
+
+	/**
+	 * @param rec	A record.
+	 * @return	The backlinks: a section that lists the stories, written in other records, that link to the record (the title of the story, or its
+	 * 	first words, and where it is written); the stories and the records the privacy policy hides are not listed. Empty if the report leaves
+	 * 	the stories out or none links to the record.
+	 */
+	List<ReportSection> storyMentions(final FLEFRecord rec){
+		if(ctx.config.stories() == StoryPlacement.EXCLUDE || rec == null)
+			return List.of();
+
+		final List<String> items = new ArrayList<>();
+		for(final StoryMentions.Mention mention : StoryMentions.of(ctx.model, rec.getId())){
+			if(!ctx.isVisible(mention.story()) || !ctx.isVisible(mention.owner()))
+				continue;
+
+			final String title = ReportFormatters.noteTitle(mention.story());
+			final String what = (title != null && !title.isBlank()? title
+				: StringUtils.abbreviate(StringUtils.normalizeSpace(StringUtils.defaultString(NoteReader.extractText(mention.story()))), MENTION_LENGTH));
+			items.add("**" + ReportFormatters.escape(what) + "** (" + ReportFormatters.escape(RecordDisplay.describe(mention.owner(), ctx.model)) + ")");
+		}
+		if(items.isEmpty())
+			return List.of();
+
+		return List.of(new ReportSection.Heading(OWN_STORY_LEVEL, ctx.labels.sections().storyMentions()), new ReportSection.BulletList(items));
 	}
 
 	/**

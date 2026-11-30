@@ -27,6 +27,7 @@ package io.github.mtrevisan.familylegacy.ui.components.searches;
 import io.github.mtrevisan.familylegacy.i18n.I18N;
 import io.github.mtrevisan.familylegacy.search.SearchMatcher;
 import io.github.mtrevisan.familylegacy.search.SearchMode;
+import io.github.mtrevisan.familylegacy.ui.helpers.TextRendering;
 
 import javax.swing.AbstractAction;
 import javax.swing.Icon;
@@ -382,7 +383,7 @@ public final class SearchBox extends JPanel{
 
 			final Graphics2D g2 = (Graphics2D)g.create();
 			try{
-				g2.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+				TextRendering.apply(g2);
 				g2.setColor(hintColor());
 				g2.setFont(getFont());
 				final Insets insets = getInsets();

@@ -613,8 +613,10 @@ public final class IndividualLifeStorySection implements SectionBuilder{
 
 	/** The section of the stories: the ones of the person, then the ones of the events, the attributes and the relationships. */
 	private void writeStories(final List<ReportSection> out){
-		if(ctx.config.stories() != StoryPlacement.SECTION)
+		if(ctx.config.stories() != StoryPlacement.SECTION){
+			out.addAll(ctx.citations().storyMentions(ctx.root));
 			return;
+		}
 
 		final List<ReportSection> own = ctx.citations().storiesOf(ctx.root);
 		final List<ReportSection> moved = ctx.citations().takeDeferredStories();
@@ -623,6 +625,7 @@ public final class IndividualLifeStorySection implements SectionBuilder{
 			out.addAll(own);
 			out.addAll(moved);
 		}
+		out.addAll(ctx.citations().storyMentions(ctx.root));
 	}
 
 	private void writeCitedSourceTitles(final List<ReportSection> out){

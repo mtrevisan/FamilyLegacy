@@ -63,6 +63,7 @@ public enum ReportOption{
 	EVENT_FULL_PARTICIPANTS(ReportConfig::eventFullParticipants),
 	COVERAGE_REPORT(ReportConfig::coverageReport),
 	TIMELINE(ReportConfig::timeline),
+	LIFESPAN_COMPARISON(ReportConfig::lifespanComparison),
 	INDEX_INDIVIDUALS(ReportConfig::indexIndividuals),
 	INDEX_PLACES(ReportConfig::indexPlaces),
 	INCLUDE_DESCRIPTIONS(ReportConfig::includeDescriptions),

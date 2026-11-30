@@ -25,7 +25,12 @@
 package io.github.mtrevisan.familylegacy.dossier;
 
 import io.github.mtrevisan.familylegacy.io.model.FLEFModel;
+import io.github.mtrevisan.familylegacy.io.model.readers.EventReader;
+import io.github.mtrevisan.familylegacy.io.model.readers.GroupReader;
+import io.github.mtrevisan.familylegacy.io.model.readers.IndividualReader;
 import io.github.mtrevisan.familylegacy.io.model.readers.NoteReader;
+import io.github.mtrevisan.familylegacy.io.model.readers.PlaceReader;
+import io.github.mtrevisan.familylegacy.io.model.readers.SourceReader;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecord;
 
 import java.util.ArrayList;
@@ -48,6 +53,18 @@ public final class StoryMentions{
 
 	/** A story, and the record it is written in. */
 	public record Mention(FLEFRecord owner, FLEFRecord story){}
+
+
+	/**
+	 * @param owner	The record a story is written in.
+	 * @return	The tab of the editor of the record where its stories are ({@link EditorTab#STORIES}), or the one of its notes if the editor has
+	 * 	no tab of the stories (the tab is not there below the standard level, and then the editor shows the notes tab).
+	 */
+	public static String editorTab(final FLEFRecord owner){
+		final boolean apart = Set.of(IndividualReader.TYPE, GroupReader.TYPE, EventReader.TYPE, PlaceReader.TYPE, SourceReader.TYPE).stream()
+			.anyMatch(type -> type.equalsIgnoreCase(owner.getTag()));
+		return (apart? EditorTab.STORIES: EditorTab.NOTES);
+	}
 
 
 	private static final Object KEY = new Object();

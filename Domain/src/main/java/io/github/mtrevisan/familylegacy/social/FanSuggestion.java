@@ -32,7 +32,7 @@ import java.util.List;
  *
  * @param kind      what the hint is
  * @param personIds the people it is about: for {@link Kind#POSSIBLE_COUPLE} the two that might be a couple, for
- *                  {@link Kind#RECURRING_WITHOUT_KINSHIP} the one that recurs
+ *                  {@link Kind#RECURRING_WITHOUT_KINSHIP} the one that recurs, for {@link Kind#MIGRATION_COMPANION} the companion
  * @param eventIds  the events it is drawn from
  */
 public record FanSuggestion(Kind kind, List<String> personIds, List<String> eventIds){
@@ -50,7 +50,10 @@ public record FanSuggestion(Kind kind, List<String> personIds, List<String> even
 		POSSIBLE_COUPLE,
 
 		/** A person who recurs in the events of the subject, with no known kinship to him: a candidate relative or fellow villager. */
-		RECURRING_WITHOUT_KINSHIP
+		RECURRING_WITHOUT_KINSHIP,
+
+		/** A person who left, or arrived at, the same place within a few years of the subject, in more than one of his moves, with no known kinship: a possible travelling companion. */
+		MIGRATION_COMPANION
 
 	}
 

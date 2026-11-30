@@ -27,6 +27,7 @@ package io.github.mtrevisan.familylegacy.ui.components;
 import io.github.mtrevisan.familylegacy.i18n.I18N;
 import io.github.mtrevisan.familylegacy.preferences.MediaPathDisplay;
 import io.github.mtrevisan.familylegacy.ui.helpers.ResourceHelper;
+import io.github.mtrevisan.familylegacy.ui.helpers.TextRendering;
 
 import javax.swing.BorderFactory;
 import javax.swing.DefaultListCellRenderer;
@@ -230,6 +231,7 @@ public class ImageCarouselPanel extends JPanel{
 	private static ImageIcon createPlaceholderIcon(final int size){
 		final BufferedImage img = new BufferedImage(size, size, BufferedImage.TYPE_INT_ARGB);
 		final Graphics2D g2 = img.createGraphics();
+		TextRendering.applyGray(g2);
 		g2.setColor(Color.LIGHT_GRAY);
 		g2.fillRect(0, 0, size, size);
 		g2.setColor(Color.DARK_GRAY);

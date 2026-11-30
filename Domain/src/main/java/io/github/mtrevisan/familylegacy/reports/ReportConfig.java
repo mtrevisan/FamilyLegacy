@@ -87,6 +87,8 @@ public record ReportConfig(
 	boolean eventFullParticipants,
 	boolean coverageReport,
 	boolean timeline,
+	/** Whether the table of the lifespans of the persons (who lived when, and who at the same time) is in the report: the persons of an ancestor, descendant, Family Book or group report. */
+	boolean lifespanComparison,
 	// Indexes
 	boolean indexIndividuals,
 	boolean indexPlaces,
@@ -250,7 +252,7 @@ public record ReportConfig(
 			(value? scopes[scopes.length - 1]: CollateralScope.NONE), 0, 0, (value? GenerationOrder.FARTHEST_FIRST: GenerationOrder.NEAREST_FIRST),
 			(value? PersonOrder.BIRTH_DATE: PersonOrder.ALPHABETICAL), ReportDateFormat.AS_RECORDED, value, value,
 			value, value, value, value, value, value, value,
-			value, value, value, value, value, value, value, value, value, value, value, value,
+			value, value, value, value, value, value, value, value, value, value, value, value, value,
 			(value? NumberingSystem.AUTO: NumberingSystem.NONE), value, value, (value? GivenNameStyle.FIRST_AND_INITIALS: GivenNameStyle.ALL),
 			(value? "?": ""), value, (value? TextPlacement.SECTION: TextPlacement.INLINE), (value? TextPlacement.SECTION: TextPlacement.INLINE),
 			(value? 3: 0), value, value, MediaPlacement.SECTION, (value? 2: 0), (value? 2: 0), (value? 200: 0),
@@ -295,6 +297,7 @@ public record ReportConfig(
 			true,
 			true,
 			true,
+			false,
 			false,
 			false,
 			false,

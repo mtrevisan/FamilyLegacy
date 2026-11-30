@@ -41,9 +41,13 @@ The options are:
 - **Historic context**: the bands of the historic events and norms behind the rows;
 - **Only the places of the individuals**: leaves out the bands of the places that have no relation to the places of any of the people (as the **Elsewhere** scope of the first tab). The events with no place stay.
 
-## Saving as SVG
+## Saving as SVG or PDF
 
-**Save as SVG...**, in both tabs, writes what you see as an SVG image: the rows, the bars with their labels, the bands and a year axis. The file has no script nor external reference, so it opens in a browser or in a vector editor, and a PDF is made by printing it from there. The bars have a tooltip with the label and the dates. The image is as wide as 1200 pixels and as high as the rows need.
+**Save as SVG...**, in both tabs, writes what you see as an SVG image: the rows, the bars with their labels, the bands and a year axis. The file has no script nor external reference, so it opens in a browser or in a vector editor. The bars have a tooltip with the label and the dates. The image is as wide as 1200 pixels and as high as the rows need.
+
+**Save as PDF...** draws the same picture straight into a PDF page, as vector graphics (the text stays sharp when zoomed). The page is as large as the picture, 1200 points wide, so the viewer fits it to the screen or to the paper. The text uses a standard PDF font, which has the Western letters only: any other character is written as a question mark (the SVG has no such limit).
+
+The same view opens from the context menu of an individual, **Analyze > Historical Timeline...**, centred on that person.
 
 ## Related
 

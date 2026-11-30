@@ -79,6 +79,34 @@ class StoryBlocksTest{
 	}
 
 	@Test
+	void aTableHasItsHeadersAndItsRows(){
+		final List<ReportSection> blocks = StoryBlocks.parse("Census:\n| Name | Age |\n|---|:--:|\n| Anna | 30 |\n| Pietro |\nAfter.", true, 2, true);
+
+		Assertions.assertEquals(List.of(new ReportSection.Paragraph("Census:"),
+			new ReportSection.Table(List.of("Name", "Age"), List.of(List.of("Anna", "30"), List.of("Pietro"))),
+			new ReportSection.Paragraph("After.")), blocks);
+	}
+
+	@Test
+	void aTableWithoutALineOfDashesHasOnlyRows(){
+		Assertions.assertEquals(List.of(new ReportSection.Table(List.of(), List.of(List.of("a", "b"), List.of("c", "d")))),
+			StoryBlocks.parse("| a | b |\n| c | d |", true, 2, true));
+	}
+
+	@Test
+	void aQuoteIsAParagraphInItalics(){
+		final List<ReportSection> blocks = StoryBlocks.parse("He wrote:\n> Dear *Anna*,\n> I am well.\n\nThen left.", true, 2, true);
+
+		Assertions.assertEquals(List.of(new ReportSection.Paragraph("He wrote:"), new ReportSection.Paragraph("*Dear Anna, I am well.*"),
+			new ReportSection.Paragraph("Then left.")), blocks);
+	}
+
+	@Test
+	void aPlainStoryHasNoTablesNorQuotes(){
+		Assertions.assertEquals(List.of(new ReportSection.Paragraph("| a | b | > c")), StoryBlocks.parse("| a | b |\n> c", false, 2, true));
+	}
+
+	@Test
 	void anEmptyTextHasNoBlocks(){
 		Assertions.assertEquals(List.of(), StoryBlocks.parse(null, true, 2, true));
 		Assertions.assertEquals(List.of(), StoryBlocks.parse("  \n\n ", true, 2, true));
