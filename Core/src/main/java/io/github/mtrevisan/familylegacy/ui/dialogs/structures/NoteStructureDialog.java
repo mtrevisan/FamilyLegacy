@@ -28,23 +28,29 @@ import io.github.mtrevisan.familylegacy.i18n.I18N;
 import io.github.mtrevisan.familylegacy.io.model.FLEFModel;
 import io.github.mtrevisan.familylegacy.io.model.readers.NoteReader;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecord;
+import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecordHelper;
 import io.github.mtrevisan.familylegacy.ui.bindings.BoundComboBox;
 import io.github.mtrevisan.familylegacy.ui.bindings.BoundFilteredComboBox;
 import io.github.mtrevisan.familylegacy.ui.bindings.BoundTextArea;
 import io.github.mtrevisan.familylegacy.ui.bindings.BoundTextField;
 import io.github.mtrevisan.familylegacy.ui.components.fields.FlefLinkAssistant;
+import io.github.mtrevisan.familylegacy.ui.components.fields.NoteCitationSources;
 import io.github.mtrevisan.familylegacy.ui.components.lists.TranslationListPanel;
+import io.github.mtrevisan.familylegacy.ui.components.markdown.MarkdownEditorPanel;
+import io.github.mtrevisan.familylegacy.ui.components.markdown.MimeMismatch;
 import io.github.mtrevisan.familylegacy.ui.dialogs.BaseRecordDialog;
 import io.github.mtrevisan.familylegacy.ui.dialogs.PanelKey;
 import io.github.mtrevisan.familylegacy.ui.dialogs.RecordDialogBuilder;
 import io.github.mtrevisan.familylegacy.ui.handlers.NoteHandler;
 import io.github.mtrevisan.familylegacy.ui.helpers.GUIHelper;
+import io.github.mtrevisan.familylegacy.ui.helpers.MessageDialogs;
 import io.github.mtrevisan.familylegacy.util.LocaleHelper;
 import org.apache.commons.lang3.StringUtils;
 
 import javax.swing.JButton;
 import javax.swing.JComponent;
 import javax.swing.JLabel;
+import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import java.awt.Component;
 import java.awt.Window;
@@ -81,10 +87,8 @@ import java.util.List;
  */
 public class NoteStructureDialog extends BaseRecordDialog{
 
-	private static final String[] MIME_TYPES = {
-		StringUtils.EMPTY,
-		"text_plain", "text_html", "text_markdown"
-	};
+	/** The media types of a note: the three the protocol has, in the combo of the editor (no empty choice: a note with none is plain text). */
+	private static final String[] MIME_TYPES = NoteReader.MIME_TYPES.toArray(String[]::new);
 
 
 	private final JPanel propertiesPanel;
@@ -92,6 +96,7 @@ public class NoteStructureDialog extends BaseRecordDialog{
 	private final BoundTextField titleField;
 	private final BoundComboBox<String> kindCombo;
 	private final BoundTextArea textArea;
+	private final MarkdownEditorPanel textEditor;
 	private final BoundComboBox<String> mimeCombo;
 	private final BoundFilteredComboBox<String> localeCombo;
 	private final TranslationListPanel translationPanel;
@@ -118,11 +123,18 @@ public class NoteStructureDialog extends BaseRecordDialog{
 		kindCombo = new BoundComboBox<>(NoteReader.TAG_KIND, GUIHelper.fillCombo(NoteReader.KINDS, null));
 		kindCombo.setI18NPrefix("enum.note.kind");
 		kindCombo.setToolTipText(I18N.t("dialog.note.kind.tooltip"));
-		textArea = new BoundTextArea(NoteReader.TAG_TEXT, 3, 25);
+		textArea = new BoundTextArea(NoteReader.TAG_TEXT, 10, 40);
 		textArea.setToolTipText(I18N.t("dialog.note.text.tooltip"));
 		//typing flef: offers to choose the record to link (or the confidential marker)
-		FlefLinkAssistant.install(textArea, this, model);
-		mimeCombo = new BoundComboBox<>(NoteReader.TAG_MIME, MIME_TYPES);
+		final FlefLinkAssistant linkAssistant = FlefLinkAssistant.install(textArea, this, model);
+		textEditor = new MarkdownEditorPanel(textArea, linkAssistant::offer, new NoteCitationSources(this, model));
+		mimeCombo = new BoundComboBox<>(NoteReader.TAG_MIME, MIME_TYPES){
+			@Override
+			public void setText(final String value){
+				//(a note with no media type is plain text, and one of a type that is not one of the three, or that was written as it was once, is the one it means)
+				super.setText(NoteReader.normalizeMime(value));
+			}
+		};
 		mimeCombo.setI18NPrefix("enum.note.mime_type");
 		localeCombo = new BoundFilteredComboBox<>(NoteReader.TAG_LOCALE, GUIHelper.fillCombo(LocaleHelper.getAvailableLanguageTags().toArray(String[]::new), null));
 		translationPanel = new TranslationListPanel(NoteReader.TAG_TRANSLATION, this, I18N.t("dialog.note.translations"), model);
@@ -140,6 +152,9 @@ public class NoteStructureDialog extends BaseRecordDialog{
 		components.bind(mimeCombo);
 		components.bind(localeCombo);
 
+		//a new note is written in Markdown (as the editor says, and as the reports need to know to format a story)
+		if(isNew)
+			mimeCombo.setSelectedItem(NoteReader.MIME_MARKDOWN);
 
 		// Set up the image carousel selection listener on the source list
 		setupSourceListSelection();
@@ -169,7 +184,7 @@ public class NoteStructureDialog extends BaseRecordDialog{
 		GUIHelper.addLabeledComponent(propertiesPanel, I18N.l("dialog.note.kind"), kindCombo);
 
 		// text
-		GUIHelper.addLabeledComponent(propertiesPanel, GUIHelper.requiredLabel("dialog.note.text"), textArea);
+		GUIHelper.addLabeledComponent(propertiesPanel, GUIHelper.requiredLabel("dialog.note.text"), textEditor);
 
 		// mime
 		GUIHelper.addLabeledComponent(propertiesPanel, I18N.l("dialog.note.mime_type"), mimeCombo);
@@ -197,7 +212,10 @@ public class NoteStructureDialog extends BaseRecordDialog{
 		final boolean story = isStory();
 		for(final String tag : new String[]{NoteReader.TAG_TITLE, NoteReader.TAG_KIND, NoteReader.TAG_MIME, NoteReader.TAG_LOCALE,
 				NoteReader.TAG_TRANSLATION, NoteReader.TAG_SOURCE, NoteReader.TAG_PRIVACY})
-			if(!(story && (NoteReader.TAG_TITLE.equals(tag) || NoteReader.TAG_KIND.equals(tag))) && findChild(tag) != null)
+			if(!(story && (NoteReader.TAG_TITLE.equals(tag) || NoteReader.TAG_KIND.equals(tag))) && findChild(tag) != null
+					//(Markdown is what a note is, not something more)
+					//(plain text and Markdown are what a note is, not something more)
+					&& !(NoteReader.TAG_MIME.equals(tag) && !NoteReader.MIME_HTML.equals(NoteReader.normalizeMime(FLEFRecordHelper.getChildValue(record, tag)))))
 				return true;
 		return false;
 	}
@@ -313,12 +331,28 @@ public class NoteStructureDialog extends BaseRecordDialog{
 		if(textArea.isEmpty()){
 			GUIHelper.showValidationErrorAndFocus(this,
 				I18N.tf("validation.required", I18N.t("dialog.note.text")),
-				tabbedPane, propertiesPanel, textArea);
+				tabbedPane, propertiesPanel, textEditor);
 
 			return false;
 		}
 
+		//a text that is HTML (or Markdown) and a type that says the other: ask, the reports would show it as written
+		final MimeMismatch.Kind mismatch = MimeMismatch.check(NoteReader.normalizeMime(mimeCombo.getText()), textArea.getText());
+		if(mismatch != MimeMismatch.Kind.NONE
+				&& MessageDialogs.confirm(this, I18N.t("dialog.note.mime.mismatch." + mismatch.name().toLowerCase(java.util.Locale.ROOT)),
+				I18N.t("validation.title"), JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE) != JOptionPane.YES_OPTION){
+			if(hasMoreHidden())
+				showMore(true);
+			mimeCombo.requestFocusInWindow();
+			return false;
+		}
+
 		return true;
+	}
+
+	/** @return	whether the details of the note (where the media type is) are behind More.... */
+	private boolean hasMoreHidden(){
+		return moreButton.isVisible();
 	}
 
 	@Override

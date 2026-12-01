@@ -34,6 +34,7 @@ import io.github.mtrevisan.familylegacy.io.model.readers.SourceReader;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecord;
 import io.github.mtrevisan.familylegacy.privacy.LivingPrivacy;
 import io.github.mtrevisan.familylegacy.privacy.PrivacyPolicy;
+import io.github.mtrevisan.familylegacy.reports.CitationStyle;
 import io.github.mtrevisan.familylegacy.reports.ConflictConfidence;
 import io.github.mtrevisan.familylegacy.reports.ConflictFilter;
 import io.github.mtrevisan.familylegacy.reports.ConflictRecordType;
@@ -116,6 +117,7 @@ class ReportOptionStateTest{
 			case SURNAME_PLACE_LEVEL -> (value? SurnamePlaceLevel.PROVINCE: SurnamePlaceLevel.PLACE);
 			case SURNAME_PERIOD -> (value? SurnamePeriod.CENTURY: SurnamePeriod.WHOLE);
 			case STORIES -> (value? StoryPlacement.SECTION: StoryPlacement.EXCLUDE);
+			case CITATION_STYLE -> (value? CitationStyle.AUTHOR_YEAR: CitationStyle.NUMBERED);
 			default -> value;
 		});
 	}

@@ -25,6 +25,7 @@
 package io.github.mtrevisan.familylegacy.ui.tools.reports;
 
 import io.github.mtrevisan.familylegacy.privacy.LivingPrivacy;
+import io.github.mtrevisan.familylegacy.reports.CitationStyle;
 import io.github.mtrevisan.familylegacy.reports.ConflictConfidence;
 import io.github.mtrevisan.familylegacy.reports.ConflictFilter;
 import io.github.mtrevisan.familylegacy.reports.ConflictRecordType;
@@ -124,7 +125,8 @@ class ReportOptionsPanelTest{
 			!defaults.surnameAllNames(),
 			!defaults.surnameSimilar(),
 			StoryPlacement.INLINE,
-			!defaults.researchNotes());
+			!defaults.researchNotes(),
+			CitationStyle.AUTHOR_YEAR);
 	}
 
 

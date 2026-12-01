@@ -51,6 +51,8 @@ These commands are in the **Individual** and **Group** menus (and in the **Place
 | `Ctrl+Right`, `Alt+Right` | Forward |
 | `Ctrl+J` | Jump to individual (or group) |
 | `Ctrl+F` | Find record |
+| `Ctrl+Shift+F` | Advanced search |
+| `Ctrl+G` | Go to record (by its address, such as `flef:I12`) |
 | `Ctrl+D` | Bookmark current view |
 | Arrow keys | Move the selection to the nearest box in that direction (when the focus is not in a text field) |
 | `Enter` | Make the selected box the new root |
@@ -69,5 +71,31 @@ Hold `Alt` and press the underlined letter to open a menu: **F**ile, E**d**it, *
 | `F1` | Help contents |
 | `Esc` | Close the dialog that has the focus |
 | `Ctrl+Z`, `Ctrl+Y` | In a dialog: undo and redo the last edit of the field |
+
+## The text of a note
+
+In the text of a note and in the text of a translation (the Markdown editor). They work only there, so they do not clash with the keys of the menus.
+
+| Shortcut | Command |
+|---|---|
+| `Ctrl+B` | Bold |
+| `Ctrl+I` | Italic |
+| `Ctrl+E` | Code |
+| `Ctrl+Shift+X` | Strikethrough |
+| `Ctrl+Shift+1`, `Ctrl+Shift+2`, `Ctrl+Shift+3` | Heading 1, 2, 3 |
+| `Ctrl+Shift+8` | Bulleted list |
+| `Ctrl+Shift+T` | Task list (`- [ ] item`) |
+| `Ctrl+Shift+7` | Numbered list |
+| `Ctrl+Shift+9` | Quote |
+| `Ctrl+Shift+H` | Horizontal rule (`---`) |
+| `Ctrl+Shift+G` | Table (asks the size) |
+| `Ctrl+Shift+I` | Image (asks the file) |
+| `Ctrl+Shift+C` | Citation of a source (asks the source) |
+| `Ctrl+Shift+6` | Footnote (the reference here, the note at the end of the text) |
+| `Ctrl+K` | Link |
+| `Ctrl+Shift+K` | Link to a record |
+| `Arrows`, `Enter`, `Esc` | In the grid of the table size: change the size, choose, close the grid |
+| `Enter` | In a list: the next item (on an empty item, the end of the list) |
+| `Tab`, `Shift+Tab` | In a list: indent and outdent the item |
 
 On macOS, `Ctrl` is replaced by `Cmd` where the system convention says so.

@@ -33,6 +33,8 @@ import io.github.mtrevisan.familylegacy.ui.bindings.BindingsHelper;
 import io.github.mtrevisan.familylegacy.ui.bindings.BoundFilteredComboBox;
 import io.github.mtrevisan.familylegacy.ui.bindings.BoundTextArea;
 import io.github.mtrevisan.familylegacy.ui.components.fields.FlefLinkAssistant;
+import io.github.mtrevisan.familylegacy.ui.components.fields.NoteCitationSources;
+import io.github.mtrevisan.familylegacy.ui.components.markdown.MarkdownEditorPanel;
 import io.github.mtrevisan.familylegacy.ui.helpers.GUIHelper;
 import io.github.mtrevisan.familylegacy.util.LocaleHelper;
 import org.apache.commons.lang3.StringUtils;
@@ -118,12 +120,13 @@ public class TranslationListPanel extends AbstractListPanel<FLEFRecord>{
 		final JDialog dialog = new JDialog(parent, I18N.t(record == null? "dialog.note.translation.add": "dialog.note.translation.edit"), Dialog.ModalityType.APPLICATION_MODAL);
 		dialog.setLayout(GUIHelper.createLabelFieldLayout(10, "[]10[]"));
 
-		final BoundTextArea textArea = new BoundTextArea(NoteReader.TAG_TEXT, 3, 25);
-		if(model != null)
-			FlefLinkAssistant.install(textArea, dialog, model);
+		final BoundTextArea textArea = new BoundTextArea(NoteReader.TAG_TEXT, 8, 40);
+		final FlefLinkAssistant linkAssistant = (model != null? FlefLinkAssistant.install(textArea, dialog, model): null);
+		final MarkdownEditorPanel textEditor = new MarkdownEditorPanel(textArea, (linkAssistant != null? linkAssistant::offer: null),
+			(model != null? new NoteCitationSources(dialog, model): null));
 		if(record != null)
 			textArea.setText(text);
-		GUIHelper.addLabeledComponent(dialog, GUIHelper.requiredLabel("dialog.note.text"), textArea);
+		GUIHelper.addLabeledComponent(dialog, GUIHelper.requiredLabel("dialog.note.text"), textEditor);
 
 		final BoundFilteredComboBox<String> localeCombo = new BoundFilteredComboBox<>(NoteReader.TAG_LOCALE, GUIHelper.fillCombo(LocaleHelper.getAvailableLanguageTags().toArray(String[]::new), null));
 		if(record != null && StringUtils.isNotEmpty(locale))

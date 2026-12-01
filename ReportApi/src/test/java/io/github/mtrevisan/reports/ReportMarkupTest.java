@@ -110,4 +110,67 @@ class ReportMarkupTest{
 		Assertions.assertEquals("", ReportMarkup.escape(null));
 	}
 
+
+	@Test
+	void underscoresAreEmphasisButNotInsideAWord(){
+		Assertions.assertEquals("<i>x</i> and <b>y</b>", ReportMarkup.inline("_x_ and __y__", null));
+		Assertions.assertEquals("snake_case_name and 2 _ 3 _ 4", ReportMarkup.inline("snake_case_name and 2 _ 3 _ 4", null));
+	}
+
+	@Test
+	void boldAndItalicTogether(){
+		//(a run is wrapped once: the italic outside the bold)
+		Assertions.assertEquals("<i><b>x</b></i>", ReportMarkup.inline("***x***", null));
+		Assertions.assertEquals("<i><b>x</b></i>", ReportMarkup.inline("___x___", null));
+	}
+
+	@Test
+	void strikethroughHighlightSuperscriptAndSubscript(){
+		Assertions.assertEquals("a <s>b</s> c", ReportMarkup.inline("a ~~b~~ c", null));
+		Assertions.assertEquals("a <mark>b</mark> c", ReportMarkup.inline("a ==b== c", null));
+		Assertions.assertEquals("x<sup>2</sup> and H<sub>2</sub>O", ReportMarkup.inline("x^2^ and H~2~O", null));
+		//(a lone mark is a literal, as the circa of a date)
+		Assertions.assertEquals("~1850 and ~1860", ReportMarkup.inline("~1850 and ~1860", null));
+		Assertions.assertEquals("a ~~ b", ReportMarkup.inline("a ~~ b", null));
+	}
+
+	@Test
+	void marksCanBeNested(){
+		Assertions.assertEquals("<s><b>x</b></s>", ReportMarkup.inline("~~**x**~~", null));
+		Assertions.assertEquals("<i><b>x</b></i><b> y</b>", ReportMarkup.inline("**_x_ y**", null));
+	}
+
+	@Test
+	void linksToAnAddress(){
+		Assertions.assertEquals("<a href=\"https://x.org/a?b=1&amp;c=2\">a site</a>", ReportMarkup.inline("[a site](https://x.org/a?b=1&c=2)", null));
+		Assertions.assertEquals("see <a href=\"https://x.org\">https://x.org</a>.", ReportMarkup.inline("see <https://x.org>.", null));
+		Assertions.assertEquals("see <a href=\"https://x.org/p\">https://x.org/p</a>, then", ReportMarkup.inline("see https://x.org/p, then", null));
+		//(an address inside the text of a link is not a second link)
+		Assertions.assertEquals("<a href=\"https://y.org\">https://x.org</a>", ReportMarkup.inline("[https://x.org](https://y.org)", null));
+	}
+
+	@Test
+	void aBreakOfTheLine(){
+		Assertions.assertEquals("one<br/>two", ReportMarkup.inline("one" + ReportMarkup.LINE_BREAK + "two", null));
+		Assertions.assertEquals("one two", ReportMarkup.plain("one" + ReportMarkup.LINE_BREAK + "two"));
+		final List<ReportMarkup.Span> spans = ReportMarkup.spans("one" + ReportMarkup.LINE_BREAK + "two");
+		Assertions.assertEquals(3, spans.size());
+		Assertions.assertTrue(spans.get(1).lineBreak());
+	}
+
+	@Test
+	void spansCarryTheNewStyles(){
+		final List<ReportMarkup.Span> spans = ReportMarkup.spans("a ~~b~~ ==c== ^d^ ~e~ [f](https://x.org)");
+		Assertions.assertTrue(spans.stream().anyMatch(span -> span.text().equals("b") && span.strike()));
+		Assertions.assertTrue(spans.stream().anyMatch(span -> span.text().equals("c") && span.highlight()));
+		Assertions.assertTrue(spans.stream().anyMatch(span -> span.text().equals("d") && span.superscript()));
+		Assertions.assertTrue(spans.stream().anyMatch(span -> span.text().equals("e") && span.subscript()));
+		Assertions.assertTrue(spans.stream().anyMatch(span -> span.text().equals("f") && "https://x.org".equals(span.url())));
+	}
+
+	@Test
+	void plainDropsTheNewMarks(){
+		Assertions.assertEquals("a b c d e f", ReportMarkup.plain("a ~~b~~ ==c== ^d^ ~e~ [f](https://x.org)"));
+	}
+
 }

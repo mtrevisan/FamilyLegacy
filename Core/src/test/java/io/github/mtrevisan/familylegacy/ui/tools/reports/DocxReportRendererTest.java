@@ -27,6 +27,7 @@ package io.github.mtrevisan.familylegacy.ui.tools.reports;
 import io.github.mtrevisan.familylegacy.reports.renderers.ReportRenderers;
 import io.github.mtrevisan.reports.ReportDocument;
 import io.github.mtrevisan.reports.ReportLayout;
+import io.github.mtrevisan.reports.ReportMarkup;
 import io.github.mtrevisan.reports.ReportRenderer;
 import io.github.mtrevisan.reports.ReportSection;
 import org.junit.jupiter.api.Assertions;
@@ -106,6 +107,50 @@ class DocxReportRendererTest{
 		final String document = entry(file, "word/document.xml");
 		Assertions.assertTrue(document.contains("w:val=\"Heading2\""), document);
 		Assertions.assertEquals(2, count(document, "<w:numId "), document);
+	}
+
+	@Test
+	void theMarksOfTheMarkdownAreTheStylesOfTheRuns(@TempDir final Path directory) throws IOException{
+		final Path file = render(directory, "en", new ReportSection.Paragraph("a ~~gone~~ ==marked== x^2^ H~2~O _it_ ***both*** one" + ReportMarkup.LINE_BREAK + "two"));
+
+		final String document = entry(file, "word/document.xml");
+		Assertions.assertTrue(document.contains("<w:strike"), document);
+		Assertions.assertTrue(document.contains("w:highlight"), document);
+		Assertions.assertTrue(document.contains("w:vertAlign w:val=\"superscript\""), document);
+		Assertions.assertTrue(document.contains("w:vertAlign w:val=\"subscript\""), document);
+		Assertions.assertTrue(document.contains("<w:br/>"), document);
+		//(the marks are not in the text)
+		Assertions.assertFalse(document.contains("~~gone"), document);
+		Assertions.assertFalse(document.contains("==marked"), document);
+		Assertions.assertFalse(document.contains("_it_"), document);
+	}
+
+	@Test
+	void aLinkToARecordIsItsTextNotTheMarkup(@TempDir final Path directory) throws IOException{
+		final Path file = render(directory, "en", new ReportSection.Paragraph("See [Anna Rossi](@I1@) and [a site](https://x.org)."));
+
+		final String document = entry(file, "word/document.xml");
+		Assertions.assertTrue(document.contains(">Anna Rossi</w:t>"), document);
+		Assertions.assertFalse(document.contains("(@I1@)"), document);
+		Assertions.assertTrue(document.contains(">a site</w:t>"), document);
+	}
+
+	@Test
+	void theNumberedListTheQuoteTheTaskAndTheAlignmentAreInTheFile(@TempDir final Path directory) throws IOException{
+		final Path file = render(directory, "en",
+			new ReportSection.NumberedList(List.of("alpha", "[x] beta"), 3),
+			new ReportSection.Quote("said *this*\n\nand that"),
+			new ReportSection.BulletList(List.of("[ ] to do", "[x] done")),
+			new ReportSection.Table(List.of("a", "b"), List.of(List.of("1", "2")), List.of("left", "right")));
+
+		final String document = entry(file, "word/document.xml");
+		Assertions.assertTrue(document.contains(">3.") && document.contains(">alpha</w:t>"), document);
+		Assertions.assertTrue(document.contains(">4."), document);
+		Assertions.assertTrue(document.contains("\u2611 beta"), document);
+		Assertions.assertTrue(document.contains("\u2610 to do") && document.contains("\u2611 done"), document);
+		Assertions.assertTrue(document.contains(">said </w:t>") && document.contains(">and that</w:t>"), document);
+		Assertions.assertTrue(document.contains("<w:ind w:left=\"720\""), document);
+		Assertions.assertTrue(document.contains("<w:jc w:val=\"right\"/>"), document);
 	}
 
 	@Test

@@ -70,6 +70,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.TreeSet;
+import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Supplier;
 import java.util.stream.Stream;
@@ -175,6 +176,8 @@ class ToolDialogsEscapeTest{
 			return new File("none.flef");
 		if(type == Class.class)
 			return IndividualHandler.class;
+		if(type == Consumer.class)
+			return (Consumer<Object>)x -> {};
 		if(type == Function.class)
 			return (Function<Object, Object>)x -> "x";
 		return null;

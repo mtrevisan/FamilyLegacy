@@ -1,0 +1,125 @@
+{
+	"about": "Questions with known answers about golden.flef: the Rossi family of Treviso, nine individuals made up for the tests. Each question is a search definition (see QueryJson) and the identifiers of the individuals it must find, in the order of the file.",
+	"tags": {
+		"I8": ["to verify"]
+	},
+	"questions": [
+		{
+			"id": "born-before-1800",
+			"question": "Who was certainly born before 1800?",
+			"query": {"type": "event_date", "event": "birth", "to": 1799},
+			"answer": ["I1", "I2", "I3", "I4"]
+		},
+		{
+			"id": "maybe-born-before-1800",
+			"question": "Who may have been born before 1800 (the date is not sure)?",
+			"query": {"type": "event_date", "event": "birth", "to": 1799, "match": "overlaps"},
+			"answer": ["I1", "I2", "I3", "I4", "I7"]
+		},
+		{
+			"id": "no-birth-source",
+			"question": "Whose birth cites no source?",
+			"query": {"type": "not", "item": {"type": "has", "fact": "birth_source"}},
+			"answer": ["I2", "I3", "I4", "I6", "I7", "I8", "I9"]
+		},
+		{
+			"id": "military",
+			"question": "Who was a soldier, or has a military rank?",
+			"query": {"type": "or", "items": [
+				{"type": "attribute", "attribute": "military_rank"},
+				{"type": "attribute", "attribute": "occupation", "value": "soldier"}
+			]},
+			"answer": ["I1"]
+		},
+		{
+			"id": "spouse-born-after-1780",
+			"question": "Whose spouse was born after 1780?",
+			"query": {"type": "relative", "relation": "partner", "item": {"type": "event_date", "event": "birth", "from": 1781}},
+			"answer": ["I3"]
+		},
+		{
+			"id": "died-in-treviso",
+			"question": "Who died in Treviso?",
+			"query": {"type": "event_place", "event": "death", "place": "treviso"},
+			"answer": ["I1", "I5"]
+		},
+		{
+			"id": "tagged-to-verify",
+			"question": "Who has the tag \"to verify\"?",
+			"query": {"type": "tag", "tag": "To Verify"},
+			"answer": ["I8"]
+		},
+		{
+			"id": "men-without-children",
+			"question": "Which men have no children?",
+			"query": {"type": "and", "items": [
+				{"type": "sex", "sex": "male"},
+				{"type": "not", "item": {"type": "has", "fact": "child"}}
+			]},
+			"answer": ["I5", "I7", "I9"]
+		},
+		{
+			"id": "children-of-antonio",
+			"question": "Who is a child of Antonio?",
+			"query": {"type": "relative", "relation": "parent", "item": {"type": "name", "text": "antonio"}},
+			"answer": ["I5", "I6"]
+		},
+		{
+			"id": "early-birth-or-late-death",
+			"question": "Who was born before 1760 or died after 1870?",
+			"query": {"type": "or", "items": [
+				{"type": "event_date", "event": "birth", "to": 1759},
+				{"type": "event_date", "event": "death", "from": 1871}
+			]},
+			"answer": ["I1", "I2", "I5"]
+		},
+		{
+			"id": "name-without-accents",
+			"question": "Who is called Perez (the name is written Pérez)?",
+			"query": {"type": "name", "text": "PEREZ"},
+			"answer": ["I9"]
+		},
+		{
+			"id": "married-in-treviso",
+			"question": "Who married in Treviso (a witness did not marry)?",
+			"query": {"type": "event_place", "event": "marriage", "place": "Treviso"},
+			"answer": ["I3", "I4"]
+		},
+		{
+			"id": "no-parents",
+			"question": "Whose parents are not known?",
+			"query": {"type": "not", "item": {"type": "has", "fact": "parent"}},
+			"answer": ["I1", "I2", "I4", "I8", "I9"]
+		},
+		{
+			"id": "born-and-not-dead",
+			"question": "Who has a birth date and no death date?",
+			"query": {"type": "and", "items": [
+				{"type": "has", "fact": "birth_date"},
+				{"type": "not", "item": {"type": "has", "fact": "death_date"}}
+			]},
+			"answer": ["I2", "I4", "I6", "I7"]
+		},
+		{
+			"id": "born-1810-1815",
+			"question": "Who was born between 1810 and 1815?",
+			"query": {"type": "event_date", "event": "birth", "from": 1810, "to": 1815},
+			"answer": ["I5", "I6"]
+		},
+		{
+			"id": "rossi-women",
+			"question": "Which Rossi are women?",
+			"query": {"type": "and", "items": [
+				{"type": "name", "text": "rossi"},
+				{"type": "sex", "sex": "female"}
+			]},
+			"answer": ["I6"]
+		},
+		{
+			"id": "everyone",
+			"question": "Who is there (a group that asks nothing)?",
+			"query": {"type": "and", "items": []},
+			"answer": ["I1", "I2", "I3", "I4", "I5", "I6", "I7", "I8", "I9"]
+		}
+	]
+}

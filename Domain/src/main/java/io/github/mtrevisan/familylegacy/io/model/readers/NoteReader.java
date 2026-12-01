@@ -27,6 +27,7 @@ package io.github.mtrevisan.familylegacy.io.model.readers;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecord;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecordHelper;
 
+import java.util.List;
 import java.util.Locale;
 
 
@@ -39,7 +40,7 @@ import java.util.Locale;
  *   title?: Text   // note title
  *   kind?: enum { general, research, story } | Text   // what the note is for; absent means general
  *   text: Text     // comments or opinions from the submitter. In markdown or HTML notes, references to records in this file are written as links to `flef:&lt;Id&gt;` (e.g. `[Giovanni](flef:I12)`), and "confidential" data as `[text](flef:confidential)`, that marks text that SHOULD be hidden when confidential information is suppressed.
- *   mime?: Text    // e.g., text/html, text/markdown
+ *   mime?: Text    // media type of TEXT and of its translations: text/plain (default), text/markdown (preferred for stories and rich notes), text/html (for imported or WYSIWYG-authored content)
  *   locale?: LocaleCode
  *   translation*: struct {
  *     text: Text   // a translated version of the note
@@ -65,6 +66,15 @@ public final class NoteReader{
 	public static final String TAG_SOURCE = "source";
 	public static final String TAG_PRIVACY = "privacy";
 	public static final String TAG_AUDIT = "audit";
+
+	/** The media type of a note written as it is (what a note without a media type is). */
+	public static final String MIME_PLAIN = "text/plain";
+	/** The media type of a note written in Markdown (preferred for the stories and the notes with formatting). */
+	public static final String MIME_MARKDOWN = "text/markdown";
+	/** The media type of a note written in HTML (for the imported content, or the one written in a WYSIWYG editor). */
+	public static final String MIME_HTML = "text/html";
+	/** The media types a note can have, the default first: the only ones. */
+	public static final List<String> MIME_TYPES = List.of(MIME_PLAIN, MIME_MARKDOWN, MIME_HTML);
 
 	/** An ordinary note (what a note without a kind is). */
 	public static final String ENUM_KIND_GENERAL = "general";
@@ -116,6 +126,25 @@ public final class NoteReader{
 
 	public static String extractDate(final FLEFRecord record){
 		return FLEFRecordHelper.getChildValue(record, TAG_DATE);
+	}
+
+
+	/**
+	 * @param value	The media type of a note, as a file has it (can be {@code null}).
+	 * @return	One of the {@linkplain #MIME_TYPES media types a note can have}: the one the value means (a type that has {@code markdown} or
+	 * 	{@code html} in it, as {@code text_markdown} that was written once, is Markdown or HTML), and {@link #MIME_PLAIN} for no value and for
+	 * 	any other one.
+	 */
+	public static String normalizeMime(final String value){
+		if(value == null)
+			return MIME_PLAIN;
+
+		final String type = value.strip().toLowerCase(Locale.ROOT);
+		if(type.contains("markdown"))
+			return MIME_MARKDOWN;
+		if(type.contains("html"))
+			return MIME_HTML;
+		return MIME_PLAIN;
 	}
 
 }

@@ -103,19 +103,46 @@ public final class BookBuilder{
 		final Harvest harvest = new Harvest();
 		final int count = book.entries().size();
 		final int reportsPercent = 100 - FRONT_PERCENT - INDEXES_PERCENT;
-		for(int i = 0; i < count; i ++){
-			if(Thread.currentThread().isInterrupted())
-				throw new RuntimeException("Report generation cancelled");
+		//the sources the texts of the chapters cite are listed once, after the chapters
+		try(final CitedSources.Scope cited = new CitedSources.Scope(); final ReportFootnotes.Scope footnotes = new ReportFootnotes.Scope()){
+			for(int i = 0; i < count; i ++){
+				if(Thread.currentThread().isInterrupted())
+					throw new RuntimeException("Report generation cancelled");
 
-			final BookEntry entry = book.entries().get(i);
-			final FLEFRecord root = rootOf(model, entry);
-			final int from = FRONT_PERCENT + i * reportsPercent / count;
-			final int to = FRONT_PERCENT + (i + 1) * reportsPercent / count;
+				final BookEntry entry = book.entries().get(i);
+				final FLEFRecord root = rootOf(model, entry);
+				final int from = FRONT_PERCENT + i * reportsPercent / count;
+				final int to = FRONT_PERCENT + (i + 1) * reportsPercent / count;
 
-			final ReportDocument report = ReportBuilder.build(entry.type(), model, root, configFor(entry, book),
-				(percent, message) -> listener.onProgress(from + percent * (to - from) / 100, message));
-			compose(sections, report, entry, labels, indexes, harvest);
-			listener.onProgress(to, null);
+				final ReportDocument report = ReportBuilder.buildChapter(entry.type(), model, root, configFor(entry, book),
+					(percent, message) -> listener.onProgress(from + percent * (to - from) / 100, message));
+				compose(sections, report, entry, labels, indexes, harvest);
+				listener.onProgress(to, null);
+			}
+
+
+			//(the footnotes of the chapters are listed once, after them)
+			final List<ReportSection> notes = ReportFootnotes.sectionsOf(footnotes, labels);
+			if(!notes.isEmpty()){
+				addPageBreak(sections);
+				sections.addAll(notes);
+			}
+			//(the style of the citations of the book is the one of its first report)
+			final CitationStyle style = book.entries().getFirst().config().citationStyle();
+			//(the sources are numbered in the order of the pages)
+			final List<ReportSection> ordered = CitedBibliography.renumbered(sections, cited, style);
+			if(ordered != sections){
+				sections.clear();
+				sections.addAll(ordered);
+			}
+			final List<ReportSection> bibliography = CitedBibliography.sectionsOf(cited, model, labels, CitedBibliography.anchorsOf(sections), style);
+			if(!bibliography.isEmpty()){
+				final List<ReportSection> relabeled = CitedBibliography.relabel(sections, cited, model, style);
+				sections.clear();
+				sections.addAll(relabeled);
+				addPageBreak(sections);
+				sections.addAll(bibliography);
+			}
 		}
 
 		appendIndexes(sections, model, labels, locale, indexes, harvest);

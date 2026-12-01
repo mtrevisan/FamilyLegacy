@@ -101,6 +101,10 @@ public final class PdfReportRenderer implements ReportRenderer{
 	 *                          Fonts and colors
 	 * ====================================================================== */
 
+	/** The deepest level of a list that is told apart (the ones below it are at it). */
+	private static final int MAX_NESTING = 8;
+	/** The background of a text that is highlighted. */
+	private static final Color HIGHLIGHT_COLOR = new Color(0xFF, 0xF1, 0x76);
 	private static final Color HEADING_COLOR = new Color(0x1F, 0x38, 0x64);
 	private static final Color MINOR_HEADING_COLOR = new Color(0x40, 0x40, 0x40);
 	private static final Color MUTED_COLOR = new Color(0x59, 0x59, 0x59);
@@ -321,6 +325,8 @@ public final class PdfReportRenderer implements ReportRenderer{
 			for(final ReportSection section : doc.sections())
 				if(section instanceof ReportSection.Heading h)
 					anchors.addAll(ReportMarkup.recordIds(h.text()));
+				else if(section instanceof ReportSection.Anchor anchor && !anchor.id().isEmpty())
+					anchors.add(anchor.id());
 		}
 
 
@@ -453,11 +459,25 @@ public final class PdfReportRenderer implements ReportRenderer{
 				case ReportSection.Paragraph p -> writeParagraph(p);
 				case ReportSection.Spacer ignored -> writeSpacer();
 				case ReportSection.BulletList b -> writeBulletList(b);
+				case ReportSection.NumberedList n -> writeNumberedList(n);
+				case ReportSection.Quote q -> writeQuote(q);
 				case ReportSection.Table t -> writeTable(t);
 				case ReportSection.HorizontalRule ignored -> writeHorizontalRule();
 				case ReportSection.PageBreak ignored -> pdf.newPage();
 				case ReportSection.Image img -> writeImage(img);
+				case ReportSection.Anchor anchor -> writeAnchor(anchor);
 			}
+		}
+
+		/** The destination of the links to a place of a text: a line of one point, with nothing written, where the link lands (a second one with the same name is ignored). */
+		private void writeAnchor(final ReportSection.Anchor anchor) throws DocumentException{
+			if(anchor.id().isEmpty() || !writtenAnchors.add(anchor.id()))
+				return;
+
+			final Paragraph p = new Paragraph();
+			p.setLeading(1f);
+			p.add(new Chunk(StringUtils.SPACE, new Font(Font.HELVETICA, 1)).setLocalDestination(anchor.id()));
+			pdf.add(p);
 		}
 
 
@@ -556,15 +576,10 @@ public final class PdfReportRenderer implements ReportRenderer{
 		 * ================================================================== */
 
 		private void writeBulletList(final ReportSection.BulletList b) throws DocumentException{
-			if(rtl){
-				//the list of OpenPDF puts the symbol on the left: here the bullet is the first character of the line
-				for(final String item : b.items()){
-					final Phrase line = fonts.phrase(BULLET + StringUtils.SPACE, BODY_SIZE, false, false, false, null);
-					line.addAll(inline(item, BODY_SIZE, false, false, null));
-					final Paragraph para = paragraph(line, BODY_SIZE * LEADING_FACTOR);
-					para.setIndentationRight(14);
-					pdf.add(para);
-				}
+			//a flat list of plain items is a list of the PDF; a nested one, or one with tasks, or in a language written from right to left, is a paragraph for
+			//each item (the symbol is the first character of the line)
+			if(rtl || b.items().stream().anyMatch(item -> ReportMarkup.depthOf(item) > 0 || ReportMarkup.taskOf(item) != ReportMarkup.Task.NONE)){
+				writeItems(b.items(), false, 1);
 				return;
 			}
 
@@ -582,6 +597,55 @@ public final class PdfReportRenderer implements ReportRenderer{
 				list.add(li);
 			}
 			pdf.add(list);
+		}
+
+		/** A numbered list: a paragraph for each item, that starts with its number (the list of OpenPDF has its own font for the numbers). */
+		private void writeNumberedList(final ReportSection.NumberedList n) throws DocumentException{
+			writeItems(n.items(), true, n.start());
+		}
+
+		/** The items of a list as paragraphs: indented by the level, with the bullet or the number (counted for each list), and the box of a task. */
+		private void writeItems(final java.util.List<String> items, final boolean ordered, final int start) throws DocumentException{
+			final int[] counters = new int[MAX_NESTING + 1];
+			int previous = -1;
+			for(final String item : items){
+				final int depth = Math.min(MAX_NESTING, ReportMarkup.depthOf(item));
+				counters[depth] = (depth > previous? (depth == 0? start: 1): counters[depth] + 1);
+				previous = depth;
+
+				final String symbol = (ReportMarkup.orderedAt(item, depth, ordered)? counters[depth] + ".": BULLET);
+				final Phrase line = fonts.phrase(symbol + StringUtils.SPACE, BODY_SIZE, false, false, false, null);
+				final String text = ReportMarkup.withoutDepth(item);
+				final ReportMarkup.Task task = ReportMarkup.taskOf(text);
+				if(task != ReportMarkup.Task.NONE){
+					//(the box of a task: a symbol of the font of the dingbats, that every PDF has)
+					line.add(new Chunk((task == ReportMarkup.Task.DONE? "4": "o") + StringUtils.SPACE,
+						new Font(Font.ZAPFDINGBATS, BODY_SIZE * 0.8f)));
+				}
+				line.addAll(inline(ReportMarkup.withoutTask(text), BODY_SIZE, false, false, null));
+				final Paragraph para = paragraph(line, BODY_SIZE * LEADING_FACTOR);
+				if(rtl)
+					para.setIndentationRight(14 + depth * 14);
+				else
+					para.setIndentationLeft(14 + depth * 14);
+				pdf.add(para);
+			}
+		}
+
+		/** A block quote: its paragraphs are indented and in italics. */
+		private void writeQuote(final ReportSection.Quote q) throws DocumentException{
+			for(final String text : q.text().split("\n\n")){
+				if(text.isBlank())
+					continue;
+
+				final Paragraph para = paragraph(inline(text.strip(), BODY_SIZE, false, true, MUTED_COLOR), BODY_SIZE * LEADING_FACTOR);
+				if(rtl)
+					para.setIndentationRight(20);
+				else
+					para.setIndentationLeft(20);
+				para.setSpacingAfter(PAR_SPACE_AFTER);
+				pdf.add(para);
+			}
 		}
 
 
@@ -605,7 +669,7 @@ public final class PdfReportRenderer implements ReportRenderer{
 			// Header row (repeated on every page); the columns without a header are empty
 			if(!t.headers().isEmpty()){
 				for(int c = 0; c < cols; c ++){
-					final PdfPCell cell = cell(c < t.headers().size()? t.headers().get(c): StringUtils.EMPTY, true);
+					final PdfPCell cell = cell(c < t.headers().size()? t.headers().get(c): StringUtils.EMPTY, true, t.alignment(c));
 					cell.setBackgroundColor(TABLE_HEADER_BG);
 					table.addCell(cell);
 				}
@@ -618,7 +682,7 @@ public final class PdfReportRenderer implements ReportRenderer{
 					.get(r);
 
 				for(int c = 0; c < cols; c ++){
-					final PdfPCell cell = cell(c < row.size()? row.get(c): StringUtils.EMPTY, false);
+					final PdfPCell cell = cell(c < row.size()? row.get(c): StringUtils.EMPTY, false, t.alignment(c));
 					if(r % 2 == 1)
 						cell.setBackgroundColor(TABLE_ROW_ALT_BG);
 					table.addCell(cell);
@@ -628,7 +692,7 @@ public final class PdfReportRenderer implements ReportRenderer{
 			pdf.add(table);
 		}
 
-		private PdfPCell cell(final String text, final boolean header){
+		private PdfPCell cell(final String text, final boolean header, final String alignment){
 			final PdfPCell cell = new PdfPCell(header
 				? inline(text, BODY_SIZE, true, false, MINOR_HEADING_COLOR)
 				: inline(text, BODY_SIZE, false, false, null));
@@ -636,6 +700,14 @@ public final class PdfReportRenderer implements ReportRenderer{
 			cell.setBorderWidth(0.5f);
 			cell.setPadding(5);
 			cell.setVerticalAlignment(Element.ALIGN_MIDDLE);
+			switch(alignment){
+				case "left" -> cell.setHorizontalAlignment(Element.ALIGN_LEFT);
+				case "center" -> cell.setHorizontalAlignment(Element.ALIGN_CENTER);
+				case "right" -> cell.setHorizontalAlignment(Element.ALIGN_RIGHT);
+				default -> {
+					//(the alignment the format gives)
+				}
+			}
 			if(rtl)
 				cell.setRunDirection(PdfWriter.RUN_DIRECTION_RTL);
 			return cell;
@@ -745,12 +817,31 @@ public final class PdfReportRenderer implements ReportRenderer{
 		private Phrase inline(final String text, final float size, final boolean bold, final boolean italic, final Color color){
 			final Phrase phrase = new Phrase();
 			for(final ReportMarkup.Span span : ReportMarkup.spans(text)){
-				final Phrase part = fonts.phrase(span.text(), (span.code()? size - 1: size), bold || span.bold(),
+				if(span.lineBreak()){
+					phrase.add(Chunk.NEWLINE);
+					continue;
+				}
+
+				final boolean raised = (span.superscript() || span.subscript());
+				final float partSize = (span.code()? size - 1: (raised? size * 0.7f: size));
+				final Phrase part = fonts.phrase(span.text(), partSize, bold || span.bold(),
 					italic || span.italic(), span.code(), color);
 				final boolean linked = (span.link() != null && anchors.contains(span.link()));
 				for(final Chunk chunk : chunks(part)){
 					if(linked)
 						chunk.setLocalGoto(span.link());
+					if(span.url() != null){
+						chunk.setAnchor(span.url());
+						chunk.setUnderline(0.5f, -1.5f);
+					}
+					if(span.strike())
+						chunk.setUnderline(0.6f, size * 0.3f);
+					if(span.superscript())
+						chunk.setTextRise(size * 0.4f);
+					if(span.subscript())
+						chunk.setTextRise(-size * 0.15f);
+					if(span.highlight())
+						chunk.setBackground(HIGHLIGHT_COLOR);
 					phrase.add(chunk);
 				}
 			}

@@ -25,6 +25,7 @@
 package io.github.mtrevisan.familylegacy.reports.renderers;
 
 import io.github.mtrevisan.reports.ReportDocument;
+import io.github.mtrevisan.reports.ReportMarkup;
 import io.github.mtrevisan.reports.ReportRenderer;
 import io.github.mtrevisan.reports.ReportSection;
 import org.apache.commons.lang3.StringUtils;
@@ -55,6 +56,8 @@ public final class TextReportRenderer implements ReportRenderer{
 		return ".txt";
 	}
 
+	/** The deepest level of a list that is told apart (the ones below it are at it). */
+	private static final int MAX_NESTING = 8;
 	private static final Pattern LONE_ASTERISK = Pattern.compile("(?<!\\*)\\*(?!\\*)");
 	@Override
 	public void render(final ReportDocument doc, final Path target) throws IOException{
@@ -85,14 +88,19 @@ public final class TextReportRenderer implements ReportRenderer{
 		else if(s instanceof ReportSection.Spacer){
 			w.newLine();
 		}
-		else if(s instanceof ReportSection.BulletList(List<String> items)){
-			for(final String item : items){
-				w.write("  - ");
-				w.write(stripInline(item));
-				w.newLine();
-			}
+		else if(s instanceof ReportSection.BulletList(List<String> items))
+			writeItems(w, items, false, 1);
+		else if(s instanceof ReportSection.NumberedList(List<String> items, int start))
+			writeItems(w, items, true, start);
+		else if(s instanceof ReportSection.Quote(String text)){
+			for(final String line : text.split("\n"))
+				if(!line.isBlank()){
+					w.write("    | ");
+					w.write(stripInline(line.strip()));
+					w.newLine();
+				}
 		}
-		else if(s instanceof ReportSection.Table(List<String> headers, List<List<String>> rows)){
+		else if(s instanceof ReportSection.Table(List<String> headers, List<List<String>> rows, List<String> alignments)){
 			w.write(stripInline(String.join(" | ", headers)));
 			w.newLine();
 			w.write("-".repeat(60));
@@ -117,8 +125,26 @@ public final class TextReportRenderer implements ReportRenderer{
 		}
 	}
 
-	/** Rimuove **bold**, *italic*, `code`. */
+	/** The items of a list, a nested one indented by two spaces for each level, a numbered one counting from its first item. */
+	private static void writeItems(final BufferedWriter w, final List<String> items, final boolean ordered, final int start) throws IOException{
+		final int[] counters = new int[MAX_NESTING + 1];
+		int previous = -1;
+		for(final String item : items){
+			final int depth = Math.min(MAX_NESTING, ReportMarkup.depthOf(item));
+			counters[depth] = (depth > previous? (depth == 0? start: 1): counters[depth] + 1);
+			w.write("  ".repeat(depth + 1));
+			w.write(ReportMarkup.orderedAt(item, depth, ordered)? counters[depth] + ". ": "- ");
+			w.write(stripInline(ReportMarkup.withoutDepth(item)));
+			w.newLine();
+			previous = depth;
+		}
+	}
+
+	/** Takes the marks of the inline Markdown away (a text of several lines is preformatted: only the bold and the code marks are). */
 	public static String stripInline(final String s){
+		if(!s.contains(StringUtils.LF))
+			return ReportMarkup.plain(s);
+
 		return LONE_ASTERISK.matcher(s.replace("**", StringUtils.EMPTY)
 			.replace("`", StringUtils.EMPTY))
 			.replaceAll(StringUtils.EMPTY);

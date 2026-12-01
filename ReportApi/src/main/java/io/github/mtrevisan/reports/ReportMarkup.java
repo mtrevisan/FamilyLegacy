@@ -32,10 +32,20 @@ import java.util.regex.Pattern;
 
 
 /**
- * The text of a report as the renderers that write markup (XHTML, HTML) need it: the escaping, the inline Markdown, the protocol
- * links.
+ * The text of a report as the renderers that write markup (XHTML, HTML) and the ones that write styled runs (PDF, Word) need it: the escaping, the
+ * inline Markdown, the protocol links.
+ * <p>
+ * The inline marks are: {@code `code`}; {@code **bold**} and {@code __bold__}; {@code *italic*} and {@code _italic_}; {@code ***both***};
+ * {@code ~~strikethrough~~}; {@code ==highlight==}; {@code ^superscript^} and {@code ~subscript~} (without spaces); the internal links
+ * {@code [text](@id@)}; the links to an address ({@code [text](https://...)}, {@code <https://...>} and an address alone); and the break of a
+ * line, that is the character {@value #LINE_BREAK} in the text. A mark that is not closed, or whose text is not attached to the mark, is a literal
+ * ({@code *1850} is not an italic).
+ * </p>
  */
 public final class ReportMarkup{
+
+	/** The character that is a break of the line in the text of a paragraph (the line of a paragraph is a break only when the text says it). */
+	public static final char LINE_BREAK = ' ';
 
 	private static final Pattern INLINE_CODE = Pattern.compile("`([^`]+?)`");
 	/**
@@ -45,12 +55,43 @@ public final class ReportMarkup{
 	 */
 	private static final Pattern ITALIC = Pattern.compile("(?<![\\p{L}\\p{N}*])\\*(?![\\s*])([^*]+?)(?<![\\s*])\\*(?![\\p{L}\\p{N}*])");
 	private static final Pattern BOLD = Pattern.compile("(?<![\\p{L}\\p{N}*])\\*\\*(?![\\s*])(.+?)(?<![\\s*])\\*\\*(?![\\p{L}\\p{N}*])");
+	private static final Pattern BOLD_ITALIC = Pattern.compile("(?<![\\p{L}\\p{N}*])\\*\\*\\*(?![\\s*])(.+?)(?<![\\s*])\\*\\*\\*(?![\\p{L}\\p{N}*])");
+	/** The underscores are emphasis only at the edge of a word ({@code snake_case_name} is not). */
+	private static final Pattern ITALIC_UNDERSCORE = Pattern.compile("(?<![\\p{L}\\p{N}_])_(?![\\s_])([^_]+?)(?<![\\s_])_(?![\\p{L}\\p{N}_])");
+	private static final Pattern BOLD_UNDERSCORE = Pattern.compile("(?<![\\p{L}\\p{N}_])__(?![\\s_])(.+?)(?<![\\s_])__(?![\\p{L}\\p{N}_])");
+	private static final Pattern BOLD_ITALIC_UNDERSCORE = Pattern.compile("(?<![\\p{L}\\p{N}_])___(?![\\s_])(.+?)(?<![\\s_])___(?![\\p{L}\\p{N}_])");
+	private static final Pattern STRIKE = Pattern.compile("~~(?=\\S)(.+?)(?<=\\S)~~");
+	private static final Pattern HIGHLIGHT = Pattern.compile("==(?=\\S)(.+?)(?<=\\S)==");
+	/** A superscript that holds an internal link ({@code ^[1](@FN1@)^}: the number of a footnote): it is looked for before the links. */
+	private static final Pattern SUPERSCRIPT_LINK = Pattern.compile("\\^(\\[[^\\]]+?\\]\\(@[A-Za-z]+\\d+@\\))\\^");
+	private static final Pattern SUPERSCRIPT = Pattern.compile("\\^([^\\^\\s]+?)\\^");
+	private static final Pattern SUBSCRIPT = Pattern.compile("(?<!~)~(?!~)([^~\\s]+?)(?<!~)~(?!~)");
 	/** A record reference with the space that precedes it. */
 	private static final Pattern RECORD_ID_WITH_SPACE = Pattern.compile("\\s*\\[[A-Za-z]+\\d+\\]");
 	/** A record reference such as {@code [I12]} inside the text of a heading. */
 	private static final Pattern RECORD_ID = Pattern.compile("\\[([A-Za-z]+\\d+)\\]");
 	/** The protocol's internal link {@code [text](@id@)}. */
-	private static final Pattern INTERNAL_LINK = Pattern.compile("\\[([^\\]]+?)\\]\\(@([A-Za-z]+\\d+)@\\)");
+	private static final Pattern INTERNAL_LINK = Pattern.compile("\\[((?:[^\\[\\]]|\\[[^\\]]*\\])+?)\\]\\(@([A-Za-z]+\\d+)@\\)");
+	/** A link to an address: {@code [text](https://...)}. */
+	private static final Pattern EXTERNAL_LINK = Pattern.compile("\\[([^\\]]+?)\\]\\(((?:https?://|mailto:)[^)\\s]+)\\)");
+	/** An address between angle brackets: {@code <https://...>}. */
+	private static final Pattern ANGLE_LINK = Pattern.compile("<((?:https?://|mailto:)[^>\\s]+)>");
+	/** An address alone, that does not end with a punctuation mark. */
+	private static final Pattern BARE_LINK = Pattern.compile("(?<![\\p{L}\\p{N}/\"'=(<\\[])(https?://[^\\s<>\\]]*[^\\s<>\\].,;:!?)'\"])");
+
+	/** The kinds of inline mark, in the order they are looked for (a mark that holds the others is before them). */
+	private enum Kind{
+		INTERNAL, URL_TEXT, URL_ANGLE, URL_BARE, STRIKE, HIGHLIGHT, SUPERSCRIPT, SUBSCRIPT, BOLD_ITALIC, BOLD, ITALIC
+	}
+
+	private record Stage(Pattern pattern, Kind kind){}
+
+	private static final List<Stage> STAGES = List.of(
+		new Stage(SUPERSCRIPT_LINK, Kind.SUPERSCRIPT), new Stage(INTERNAL_LINK, Kind.INTERNAL), new Stage(EXTERNAL_LINK, Kind.URL_TEXT), new Stage(ANGLE_LINK, Kind.URL_ANGLE),
+		new Stage(BARE_LINK, Kind.URL_BARE), new Stage(STRIKE, Kind.STRIKE), new Stage(HIGHLIGHT, Kind.HIGHLIGHT),
+		new Stage(SUPERSCRIPT, Kind.SUPERSCRIPT), new Stage(SUBSCRIPT, Kind.SUBSCRIPT), new Stage(BOLD_ITALIC, Kind.BOLD_ITALIC),
+		new Stage(BOLD_ITALIC_UNDERSCORE, Kind.BOLD_ITALIC), new Stage(BOLD, Kind.BOLD), new Stage(BOLD_UNDERSCORE, Kind.BOLD), new Stage(ITALIC, Kind.ITALIC),
+		new Stage(ITALIC_UNDERSCORE, Kind.ITALIC));
 
 
 	private ReportMarkup(){}
@@ -83,8 +124,7 @@ public final class ReportMarkup{
 	}
 
 	/**
-	 * Escapes the text, then turns the internal links and the inline Markdown ({@code **bold**}, {@code *italic*}, {@code `code`}) into
-	 * markup.
+	 * Turns the inline Markdown (see the class) and the internal links into markup, escaping the text.
 	 *
 	 * @param text	The text (can be {@code null}).
 	 * @param linkTarget	Gives the address of the page that has the record whose identifier is passed ({@code "chapter-002.html#I1"});
@@ -92,36 +132,34 @@ public final class ReportMarkup{
 	 * @return	The markup.
 	 */
 	public static String inline(final String text, final UnaryOperator<String> linkTarget){
-		final String escaped = escape(text);
-		final StringBuilder sb = new StringBuilder(escaped.length() + 16);
-		//the code spans are taken first: what is inside them is not Markdown
-		final Matcher code = INLINE_CODE.matcher(escaped);
-		int start = 0;
-		while(code.find()){
-			sb.append(inlineText(escaped.substring(start, code.start()), linkTarget))
-				.append("<code>").append(code.group(1)).append("</code>");
-			start = code.end();
+		final StringBuilder sb = new StringBuilder((text == null? 0: text.length()) + 16);
+		for(final Span span : spans(text)){
+			if(span.lineBreak()){
+				sb.append("<br/>");
+				continue;
+			}
+
+			String markup = escape(span.text());
+			if(span.code())
+				markup = "<code>" + markup + "</code>";
+			if(span.bold())
+				markup = "<b>" + markup + "</b>";
+			if(span.italic())
+				markup = "<i>" + markup + "</i>";
+			if(span.strike())
+				markup = "<s>" + markup + "</s>";
+			if(span.highlight())
+				markup = "<mark>" + markup + "</mark>";
+			if(span.superscript())
+				markup = "<sup>" + markup + "</sup>";
+			if(span.subscript())
+				markup = "<sub>" + markup + "</sub>";
+			final String target = (span.link() != null? (linkTarget != null? linkTarget.apply(span.link()): null): span.url());
+			if(target != null)
+				markup = "<a href=\"" + escape(target) + "\">" + markup + "</a>";
+			sb.append(markup);
 		}
-		sb.append(inlineText(escaped.substring(start), linkTarget));
 		return sb.toString();
-	}
-
-	/** The internal links, the bold and the italic of a text already escaped and without code spans. */
-	private static String inlineText(final String escaped, final UnaryOperator<String> linkTarget){
-		final Matcher matcher = INTERNAL_LINK.matcher(escaped);
-		final StringBuilder sb = new StringBuilder();
-		while(matcher.find()){
-			final String target = (linkTarget != null? linkTarget.apply(matcher.group(2)): null);
-			matcher.appendReplacement(sb, Matcher.quoteReplacement(target != null
-				? "<a href=\"" + escape(target) + "\">" + matcher.group(1) + "</a>"
-				: matcher.group(1)));
-		}
-		matcher.appendTail(sb);
-
-		final String result = BOLD.matcher(sb)
-			.replaceAll("<b>$1</b>");
-		return ITALIC.matcher(result)
-			.replaceAll("<i>$1</i>");
 	}
 
 	/**
@@ -131,9 +169,35 @@ public final class ReportMarkup{
 	 * @param bold	Whether it is bold.
 	 * @param italic	Whether it is italic.
 	 * @param code	Whether it is a code span (monospaced).
+	 * @param strike	Whether it is struck through.
+	 * @param superscript	Whether it is raised.
+	 * @param subscript	Whether it is lowered.
+	 * @param highlight	Whether it is highlighted.
+	 * @param lineBreak	Whether it is a break of the line (it has no text).
 	 * @param link	The identifier of the record the text links to ({@code "I12"}), or {@code null}.
+	 * @param url	The address the text links to ({@code "https://..."}), or {@code null}.
 	 */
-	public record Span(String text, boolean bold, boolean italic, boolean code, String link){}
+	public record Span(String text, boolean bold, boolean italic, boolean code, boolean strike, boolean superscript, boolean subscript,
+			boolean highlight, boolean lineBreak, String link, String url){
+
+		/** A run with the styles of the first Markdown (bold, italic, code), that links to a record or to nothing. */
+		public Span(final String text, final boolean bold, final boolean italic, final boolean code, final String link){
+			this(text, bold, italic, code, false, false, false, false, false, link, null);
+		}
+
+	}
+
+	/** The styles of a run while the text is split. */
+	private record Style(boolean bold, boolean italic, boolean strike, boolean superscript, boolean subscript, boolean highlight, String link,
+			String url){
+
+		static final Style PLAIN = new Style(false, false, false, false, false, false, null, null);
+
+		boolean linked(){
+			return (link != null || url != null);
+		}
+
+	}
 
 
 	/**
@@ -151,68 +215,95 @@ public final class ReportMarkup{
 		final Matcher code = INLINE_CODE.matcher(text);
 		int start = 0;
 		while(code.find()){
-			linkSpans(text.substring(start, code.start()), spans);
-			spans.add(new Span(code.group(1), false, false, true, null));
+			split(text.substring(start, code.start()), Style.PLAIN, 0, spans);
+			spans.add(new Span(code.group(1), false, false, true, false, false, false, false, false, null, null));
 			start = code.end();
 		}
-		linkSpans(text.substring(start), spans);
+		split(text.substring(start), Style.PLAIN, 0, spans);
 		return spans;
 	}
 
-	private static void linkSpans(final String text, final List<Span> spans){
-		final Matcher matcher = INTERNAL_LINK.matcher(text);
+	/** Looks for the marks of the stage in the text: what is between them is split by the next stages, what they hold has their style. */
+	private static void split(final String text, final Style style, final int stage, final List<Span> spans){
+		if(text.isEmpty())
+			return;
+		if(stage == STAGES.size()){
+			literal(text, style, spans);
+			return;
+		}
+
+		final Stage current = STAGES.get(stage);
+		//(a link inside the text of a link is only text)
+		if(style.linked() && current.kind().ordinal() <= Kind.URL_BARE.ordinal()){
+			split(text, style, stage + 1, spans);
+			return;
+		}
+
+		final Matcher matcher = current.pattern().matcher(text);
 		int start = 0;
 		while(matcher.find()){
-			boldSpans(text.substring(start, matcher.start()), null, spans);
-			boldSpans(matcher.group(1), matcher.group(2), spans);
+			split(text.substring(start, matcher.start()), style, stage + 1, spans);
+			final String content = (current.kind() == Kind.URL_BARE || current.kind() == Kind.URL_ANGLE? matcher.group(1): matcher.group(1));
+			split(content, styled(style, current.kind(), matcher), stage + 1, spans);
 			start = matcher.end();
 		}
-		boldSpans(text.substring(start), null, spans);
+		split(text.substring(start), style, stage + 1, spans);
 	}
 
-	private static void boldSpans(final String text, final String link, final List<Span> spans){
-		final Matcher matcher = BOLD.matcher(text);
+	private static Style styled(final Style style, final Kind kind, final Matcher matcher){
+		return switch(kind){
+			case INTERNAL -> new Style(style.bold(), style.italic(), style.strike(), style.superscript(), style.subscript(), style.highlight(),
+				matcher.group(2), null);
+			case URL_TEXT -> new Style(style.bold(), style.italic(), style.strike(), style.superscript(), style.subscript(), style.highlight(),
+				null, matcher.group(2));
+			case URL_ANGLE, URL_BARE -> new Style(style.bold(), style.italic(), style.strike(), style.superscript(), style.subscript(),
+				style.highlight(), null, matcher.group(1));
+			case STRIKE -> new Style(style.bold(), style.italic(), true, style.superscript(), style.subscript(), style.highlight(),
+				style.link(), style.url());
+			case HIGHLIGHT -> new Style(style.bold(), style.italic(), style.strike(), style.superscript(), style.subscript(), true,
+				style.link(), style.url());
+			case SUPERSCRIPT -> new Style(style.bold(), style.italic(), style.strike(), true, false, style.highlight(), style.link(), style.url());
+			case SUBSCRIPT -> new Style(style.bold(), style.italic(), style.strike(), false, true, style.highlight(), style.link(), style.url());
+			case BOLD_ITALIC -> new Style(true, true, style.strike(), style.superscript(), style.subscript(), style.highlight(), style.link(),
+				style.url());
+			case BOLD -> new Style(true, style.italic(), style.strike(), style.superscript(), style.subscript(), style.highlight(), style.link(),
+				style.url());
+			case ITALIC -> new Style(style.bold(), true, style.strike(), style.superscript(), style.subscript(), style.highlight(), style.link(),
+				style.url());
+		};
+	}
+
+	/** The text with no mark: the breaks of the line are runs of their own. */
+	private static void literal(final String text, final Style style, final List<Span> spans){
 		int start = 0;
-		while(matcher.find()){
-			italicSpans(text.substring(start, matcher.start()), false, link, spans);
-			italicSpans(matcher.group(1), true, link, spans);
-			start = matcher.end();
+		int index;
+		while((index = text.indexOf(LINE_BREAK, start)) >= 0){
+			addSpan(spans, text.substring(start, index), style);
+			spans.add(new Span("", false, false, false, false, false, false, false, true, null, null));
+			start = index + 1;
 		}
-		italicSpans(text.substring(start), false, link, spans);
+		addSpan(spans, text.substring(start), style);
 	}
 
-	private static void italicSpans(final String text, final boolean bold, final String link, final List<Span> spans){
-		final Matcher matcher = ITALIC.matcher(text);
-		int start = 0;
-		while(matcher.find()){
-			addSpan(spans, text.substring(start, matcher.start()), bold, false, link);
-			addSpan(spans, matcher.group(1), bold, true, link);
-			start = matcher.end();
-		}
-		addSpan(spans, text.substring(start), bold, false, link);
-	}
-
-	private static void addSpan(final List<Span> spans, final String text, final boolean bold, final boolean italic, final String link){
+	private static void addSpan(final List<Span> spans, final String text, final Style style){
 		if(!text.isEmpty())
-			spans.add(new Span(text, bold, italic, false, link));
+			spans.add(new Span(text, style.bold(), style.italic(), false, style.strike(), style.superscript(), style.subscript(), style.highlight(),
+				false, style.link(), style.url()));
 	}
 
 	/**
 	 * @param text	The text (can be {@code null}).
-	 * @return	The text without the Markdown and link syntax, for the titles; the asterisks that are not a Markdown mark ({@code *1850}) stay.
+	 * @return	The text without the Markdown and link syntax, for the titles; the asterisks that are not a Markdown mark ({@code *1850}) stay, and a
+	 * 	break of the line is a space.
 	 */
 	public static String plain(final String text){
 		if(text == null)
 			return "";
 
-		final String linked = INTERNAL_LINK.matcher(text)
-			.replaceAll("$1");
-		final String bold = BOLD.matcher(linked)
-			.replaceAll("$1");
-		final String italic = ITALIC.matcher(bold)
-			.replaceAll("$1");
-		return INLINE_CODE.matcher(italic)
-			.replaceAll("$1")
+		final StringBuilder sb = new StringBuilder(text.length());
+		for(final Span span : spans(text))
+			sb.append(span.lineBreak()? " ": span.text());
+		return sb.toString()
 			.strip();
 	}
 
@@ -240,6 +331,91 @@ public final class ReportMarkup{
 			if(!ids.contains(matcher.group(1)))
 				ids.add(matcher.group(1));
 		return ids;
+	}
+
+	/** The state of an item of a list that is a task ({@code [ ] text}, {@code [x] text}): not a task, to do, done. */
+	public enum Task{
+		NONE, OPEN, DONE
+	}
+
+	/**
+	 * @param item	The text of an item of a list (can be {@code null}).
+	 * @return	Whether the item is a task, and if it is done.
+	 */
+	public static Task taskOf(final String item){
+		if(item == null)
+			return Task.NONE;
+		if(item.startsWith("[ ] "))
+			return Task.OPEN;
+		return (item.startsWith("[x] ") || item.startsWith("[X] ")? Task.DONE: Task.NONE);
+	}
+
+	/** @return	The text of an item of a list without the mark of a task ({@code [ ] }, {@code [x] }), if it has one. */
+	public static String withoutTask(final String item){
+		return (taskOf(item) == Task.NONE? (item == null? "": item): item.substring(4));
+	}
+
+	/** The character that begins an item of a nested list of bullets, one for each level it is in (the items of the first level have none). */
+	public static final char NESTED_BULLET = '\t';
+	/** The character that begins an item of a nested numbered list, one for each level it is in. */
+	public static final char NESTED_NUMBERED = '\u000B';
+
+	/** @return	How deep an item of a list is: the number of nesting characters it begins with ({@code 0} for the first level). */
+	public static int depthOf(final String item){
+		int depth = 0;
+		while(item != null && depth < item.length() && (item.charAt(depth) == NESTED_BULLET || item.charAt(depth) == NESTED_NUMBERED))
+			depth ++;
+		return depth;
+	}
+
+	/** @return	The text of an item of a list without the nesting characters. */
+	public static String withoutDepth(final String item){
+		return (item == null? "": item.substring(depthOf(item)));
+	}
+
+	/**
+	 * @param item	An item of a list.
+	 * @param level	A level of the list ({@code 1} is the first one under the first level).
+	 * @param topLevelOrdered	Whether the list of the first level is numbered.
+	 * @return	Whether the list the item is in at the level is numbered.
+	 */
+	public static boolean orderedAt(final String item, final int level, final boolean topLevelOrdered){
+		return (level <= 0? topLevelOrdered: item.charAt(level - 1) == NESTED_NUMBERED);
+	}
+
+	/**
+	 * The markup of a list whose items can be nested (see {@link #depthOf(String)}): the lists inside the items they belong to.
+	 *
+	 * @param items	The items.
+	 * @param ordered	Whether the list of the first level is numbered.
+	 * @param start	The number of the first item of the list of the first level.
+	 * @param itemMarkup	Gives the markup of the text of an item (without its nesting characters).
+	 */
+	public static String listMarkup(final List<String> items, final boolean ordered, final int start, final UnaryOperator<String> itemMarkup){
+		final StringBuilder sb = new StringBuilder();
+		int current = -1;
+		String previous = null;
+		for(final String item : items){
+			final int depth = depthOf(item);
+			while(current > depth){
+				sb.append(orderedAt(previous, current, ordered)? "</li></ol>": "</li></ul>");
+				current --;
+			}
+			if(current == depth)
+				sb.append("</li>");
+			while(current < depth){
+				current ++;
+				final boolean numbered = orderedAt(item, current, ordered);
+				sb.append(numbered? (current == 0 && start != 1? "<ol start=\"" + start + "\">": "<ol>"): "<ul>");
+			}
+			sb.append("<li>").append(itemMarkup.apply(withoutDepth(item)));
+			previous = item;
+		}
+		while(current >= 0){
+			sb.append(orderedAt(previous, current, ordered)? "</li></ol>": "</li></ul>");
+			current --;
+		}
+		return sb.toString();
 	}
 
 }

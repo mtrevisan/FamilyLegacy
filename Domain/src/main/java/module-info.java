@@ -66,6 +66,7 @@ open module io.github.mtrevisan.familylegacy.domain {
 	exports io.github.mtrevisan.familylegacy.reports.renderers;
 	exports io.github.mtrevisan.familylegacy.research;
 	exports io.github.mtrevisan.familylegacy.search;
+	exports io.github.mtrevisan.familylegacy.search.query;
 	exports io.github.mtrevisan.familylegacy.search.strategies;
 	exports io.github.mtrevisan.familylegacy.social;
 	exports io.github.mtrevisan.familylegacy.sources;

@@ -152,6 +152,31 @@ class EpubReportRendererTest{
 	}
 
 	@Test
+	void aLinkToAPlaceOfATextInAnotherChapterResolvesToIt(@TempDir final Path directory) throws Exception{
+		final ReportDocument document = new ReportDocument("Report", "", List.of(
+			new ReportSection.Heading(1, "Notes"),
+			new ReportSection.Anchor("C1"),
+			new ReportSection.Paragraph("Born in Treviso [[1](@B1@)]."),
+			new ReportSection.Heading(1, "Bibliography"),
+			new ReportSection.Heading(6, "[1] The register. [B1]"),
+			new ReportSection.Paragraph("*Cited in:* Anna ([1](@C1@))")));
+		final Path target = directory.resolve("places.epub");
+
+		epub().render(document, target);
+
+		try(final ZipFile zip = new ZipFile(target.toFile())){
+			final String notes = read(zip, "OEBPS/chapter-002.xhtml");
+			final String bibliography = read(zip, "OEBPS/chapter-003.xhtml");
+			assertWellFormed(notes, "notes");
+			assertWellFormed(bibliography, "bibliography");
+			//(the place is in the first chapter, the entry in the second: each link goes to the chapter that has its target)
+			Assertions.assertTrue(notes.contains("<a id=\"C1\"></a>"), notes);
+			Assertions.assertTrue(notes.contains("href=\"chapter-003.xhtml#B1\""), notes);
+			Assertions.assertTrue(bibliography.contains("href=\"chapter-002.xhtml#C1\""), bibliography);
+		}
+	}
+
+	@Test
 	void aDocumentWithoutHeadingsIsASingleChapter(@TempDir final Path directory) throws Exception{
 		final Path target = directory.resolve("plain.epub");
 

@@ -25,6 +25,7 @@
 package io.github.mtrevisan.familylegacy.ui.dialogs.help;
 
 import io.github.mtrevisan.familylegacy.i18n.I18N;
+import io.github.mtrevisan.familylegacy.ui.components.markdown.MarkdownToHtml;
 import io.github.mtrevisan.familylegacy.ui.helpers.AppLogo;
 import io.github.mtrevisan.familylegacy.ui.helpers.GUIHelper;
 import org.apache.commons.lang3.StringUtils;

@@ -29,6 +29,7 @@ import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecord;
 import io.github.mtrevisan.familylegacy.privacy.PrivacyPolicy;
 import io.github.mtrevisan.familylegacy.reports.i18n.ReportLanguage;
 import io.github.mtrevisan.familylegacy.reports.index.CollateralScope;
+import io.github.mtrevisan.familylegacy.reports.i18n.ReportLabels;
 import io.github.mtrevisan.reports.ReportDocument;
 
 import java.util.EnumSet;
@@ -76,6 +77,26 @@ public final class ReportBuilder{
 			final ReportProgressListener listener){
 		final ReportConfig tailored = tailorConfigFor(type, userConfig);
 
+		//the sources that the notes of the report link to are listed in a bibliography at its end (the bibliographies list the sources themselves)
+		try(final CitedSources.Scope cited = new CitedSources.Scope(); final ReportFootnotes.Scope footnotes = new ReportFootnotes.Scope()){
+			final ReportDocument document = ReportFootnotes.appendTo(generate(type, model, root, tailored, listener), footnotes,
+				new ReportLabels(tailored.language(), tailored.dateFormat()));
+			return (type == ReportType.FULL_BIBLIOGRAPHY || type == ReportType.BIBLIOGRAPHY
+				? document: CitedBibliography.appendTo(document, cited, model, tailored));
+		}
+	}
+
+	/**
+	 * Assembles the document of a report that is a chapter of a book: as {@link #build}, without the bibliography of the sources the texts cite
+	 * (the book has one for all its chapters, at its end), that the sources cited are told to the {@link CitedSources.Scope} of the book.
+	 */
+	static ReportDocument buildChapter(final ReportType type, final FLEFModel model, final FLEFRecord root, final ReportConfig userConfig,
+			final ReportProgressListener listener){
+		return generate(type, model, root, tailorConfigFor(type, userConfig), listener);
+	}
+
+	private static ReportDocument generate(final ReportType type, final FLEFModel model, final FLEFRecord root, final ReportConfig tailored,
+			final ReportProgressListener listener){
 		return switch(type){
 			case INDIVIDUAL, GROUP, RELATIONSHIP, PLACE, SOURCE, RESEARCH_QUESTION, GPS_PROOF, BIBLIOGRAPHY, RESEARCH_PROGRESS ->
 				new ReportGenerator(model, root, tailored, type)

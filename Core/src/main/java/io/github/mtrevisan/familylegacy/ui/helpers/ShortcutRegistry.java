@@ -101,6 +101,8 @@ public final class ShortcutRegistry{
 	public static final ShortcutDefinition NAV_JUMP_TO_INDIVIDUAL = register(I18N.t("menu.navigate"), I18N.t("menu.navigate.jump.to.individual"), KeyStroke.getKeyStroke(KeyEvent.VK_J, MENU_MASK), "Ctrl+J");
 	public static final ShortcutDefinition NAV_JUMP_TO_INDIVIDUAL_OR_GROUP = register(I18N.t("menu.navigate"), I18N.t("menu.navigate.jump.to.individual.or.group"), KeyStroke.getKeyStroke(KeyEvent.VK_J, MENU_MASK), "Ctrl+J");
 	public static final ShortcutDefinition NAV_FIND_RECORD = register(I18N.t("menu.navigate"), I18N.t("menu.navigate.find.record"), KeyStroke.getKeyStroke(KeyEvent.VK_F, MENU_MASK), "Ctrl+F");
+	public static final ShortcutDefinition NAV_ADVANCED_SEARCH = register(I18N.t("menu.navigate"), I18N.t("menu.navigate.advanced.search"), KeyStroke.getKeyStroke(KeyEvent.VK_F, MENU_MASK | InputEvent.SHIFT_DOWN_MASK), "Ctrl+Shift+F");
+	public static final ShortcutDefinition NAV_GO_TO_RECORD = register(I18N.t("menu.navigate"), I18N.t("menu.navigate.go.to.record"), KeyStroke.getKeyStroke(KeyEvent.VK_G, MENU_MASK), "Ctrl+G");
 
 	public static final ShortcutDefinition TREE_TOGGLE_LAYOUT = register(I18N.t("menu.view.biological_tree"), I18N.t("menu.view.biological_tree.toggle.layout"), KeyStroke.getKeyStroke(KeyEvent.VK_L, MENU_MASK), "Ctrl+L");
 	public static final ShortcutDefinition TREE_TOGGLE_LIFESPAN_EVENTS_STRIP = register(I18N.t("menu.view.biological_tree"), I18N.t("menu.view.biological_tree.toggle.lifespan.strip"), KeyStroke.getKeyStroke(KeyEvent.VK_T, MENU_MASK), "Ctrl+T");
@@ -116,6 +118,7 @@ public final class ShortcutRegistry{
 	public static final String CTX_RESEARCH_PALETTE = I18N.t("shortcut.context.research_palette");
 	public static final String CTX_LIST = I18N.t("shortcut.context.list");
 	public static final String CTX_DIALOG = I18N.t("shortcut.context.dialog");
+	public static final String CTX_MARKDOWN = I18N.t("shortcut.context.markdown");
 
 	public static final ShortcutDefinition CHRONOMAP_TOGGLE_3D = register(I18N.t("shortcut.category.chronomap"), I18N.t("shortcut.chronomap.toggle.3d"), KeyStroke.getKeyStroke(KeyEvent.VK_3, InputEvent.ALT_DOWN_MASK), "Alt+3", CTX_CHRONOMAP);
 	public static final ShortcutDefinition CHRONOMAP_TOGGLE_2D = register(I18N.t("shortcut.category.chronomap"), I18N.t("shortcut.chronomap.toggle.2d"), KeyStroke.getKeyStroke(KeyEvent.VK_2, InputEvent.ALT_DOWN_MASK), "Alt+2", CTX_CHRONOMAP);
@@ -140,9 +143,31 @@ public final class ShortcutRegistry{
 	public static final ShortcutDefinition DIALOG_REDO = register(I18N.t("shortcut.category.dialog"), I18N.t("shortcut.dialog.redo"), KeyStroke.getKeyStroke(KeyEvent.VK_Y, MENU_MASK), KeyStroke.getKeyStroke(KeyEvent.VK_Z, MENU_MASK | InputEvent.SHIFT_DOWN_MASK), (IS_MAC? "⌘⇧Z": "Ctrl+Y"), CTX_DIALOG);
 	public static final ShortcutDefinition DIALOG_CLOSE =register(I18N.t("shortcut.category.dialog"), I18N.t("shortcut.dialog.close"), KeyStroke.getKeyStroke(KeyEvent.VK_ESCAPE, 0), "Esc", CTX_DIALOG);
 
+	public static final ShortcutDefinition MARKDOWN_BOLD = markdown("shortcut.markdown.bold", KeyEvent.VK_B, MENU_MASK, "Ctrl+B");
+	public static final ShortcutDefinition MARKDOWN_ITALIC = markdown("shortcut.markdown.italic", KeyEvent.VK_I, MENU_MASK, "Ctrl+I");
+	public static final ShortcutDefinition MARKDOWN_STRIKETHROUGH = markdown("shortcut.markdown.strikethrough", KeyEvent.VK_X, MENU_MASK | InputEvent.SHIFT_DOWN_MASK, "Ctrl+Shift+X");
+	public static final ShortcutDefinition MARKDOWN_CODE = markdown("shortcut.markdown.code", KeyEvent.VK_E, MENU_MASK, "Ctrl+E");
+	public static final ShortcutDefinition MARKDOWN_LINK = markdown("shortcut.markdown.link", KeyEvent.VK_K, MENU_MASK, "Ctrl+K");
+	public static final ShortcutDefinition MARKDOWN_RECORD_LINK = markdown("shortcut.markdown.record_link", KeyEvent.VK_K, MENU_MASK | InputEvent.SHIFT_DOWN_MASK, "Ctrl+Shift+K");
+	public static final ShortcutDefinition MARKDOWN_TASK = markdown("shortcut.markdown.task", KeyEvent.VK_T, MENU_MASK | InputEvent.SHIFT_DOWN_MASK, "Ctrl+Shift+T");
+	public static final ShortcutDefinition MARKDOWN_RULE = markdown("shortcut.markdown.rule", KeyEvent.VK_H, MENU_MASK | InputEvent.SHIFT_DOWN_MASK, "Ctrl+Shift+H");
+	public static final ShortcutDefinition MARKDOWN_TABLE = markdown("shortcut.markdown.table", KeyEvent.VK_G, MENU_MASK | InputEvent.SHIFT_DOWN_MASK, "Ctrl+Shift+G");
+	public static final ShortcutDefinition MARKDOWN_IMAGE = markdown("shortcut.markdown.image", KeyEvent.VK_I, MENU_MASK | InputEvent.SHIFT_DOWN_MASK, "Ctrl+Shift+I");
+	public static final ShortcutDefinition MARKDOWN_FOOTNOTE = markdown("shortcut.markdown.footnote", KeyEvent.VK_6, MENU_MASK | InputEvent.SHIFT_DOWN_MASK, "Ctrl+Shift+6");
+	public static final ShortcutDefinition MARKDOWN_CITATION = markdown("shortcut.markdown.citation", KeyEvent.VK_C, MENU_MASK | InputEvent.SHIFT_DOWN_MASK, "Ctrl+Shift+C");
+	public static final ShortcutDefinition MARKDOWN_NUMBERED = markdown("shortcut.markdown.numbered", KeyEvent.VK_7, MENU_MASK | InputEvent.SHIFT_DOWN_MASK, "Ctrl+Shift+7");
+	public static final ShortcutDefinition MARKDOWN_BULLET = markdown("shortcut.markdown.bullet", KeyEvent.VK_8, MENU_MASK | InputEvent.SHIFT_DOWN_MASK, "Ctrl+Shift+8");
+	public static final ShortcutDefinition MARKDOWN_QUOTE = markdown("shortcut.markdown.quote", KeyEvent.VK_9, MENU_MASK | InputEvent.SHIFT_DOWN_MASK, "Ctrl+Shift+9");
+	public static final ShortcutDefinition MARKDOWN_INDENT = markdown("shortcut.markdown.indent", KeyEvent.VK_TAB, 0, "Tab");
+	public static final ShortcutDefinition MARKDOWN_OUTDENT = markdown("shortcut.markdown.outdent", KeyEvent.VK_TAB, InputEvent.SHIFT_DOWN_MASK, "Shift+Tab");
+
 
 	private ShortcutRegistry(){}
 
+
+	private static ShortcutDefinition markdown(final String actionKey, final int keyCode, final int modifiers, final String displayKeys){
+		return register(I18N.t("shortcut.category.markdown"), I18N.t(actionKey), KeyStroke.getKeyStroke(keyCode, modifiers), displayKeys, CTX_MARKDOWN);
+	}
 
 	public static ShortcutDefinition register(final String category, final String action,
 			final KeyStroke defaultStroke, final String displayKeys){

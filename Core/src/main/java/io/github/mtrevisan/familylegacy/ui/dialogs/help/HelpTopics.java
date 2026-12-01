@@ -24,6 +24,7 @@
  */
 package io.github.mtrevisan.familylegacy.ui.dialogs.help;
 
+import io.github.mtrevisan.familylegacy.ui.components.markdown.MarkdownToHtml;
 import org.apache.commons.lang3.StringUtils;
 
 import java.io.IOException;

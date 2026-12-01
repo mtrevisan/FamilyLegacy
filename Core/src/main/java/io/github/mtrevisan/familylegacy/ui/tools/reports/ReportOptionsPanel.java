@@ -28,6 +28,7 @@ import io.github.mtrevisan.familylegacy.i18n.I18N;
 import io.github.mtrevisan.familylegacy.preferences.UxLevel;
 import io.github.mtrevisan.familylegacy.privacy.LivingPrivacy;
 import io.github.mtrevisan.familylegacy.privacy.PrivacyPolicy;
+import io.github.mtrevisan.familylegacy.reports.CitationStyle;
 import io.github.mtrevisan.familylegacy.reports.ConflictConfidence;
 import io.github.mtrevisan.familylegacy.reports.ConflictFilter;
 import io.github.mtrevisan.familylegacy.reports.ConflictRecordType;
@@ -192,6 +193,7 @@ public final class ReportOptionsPanel extends JPanel{
 	private final JComboBox<TextPlacement> sourcesPlacement = enumCombo(TextPlacement.values(), "enum.text_placement.");
 	private final JCheckBox researchNotes = cb("research_notes");
 	private final JComboBox<StoryPlacement> stories = enumCombo(StoryPlacement.values(), "enum.story_placement.");
+	private final JComboBox<CitationStyle> citationStyle = enumCombo(CitationStyle.values(), "enum.citation_style.");
 	private final JComboBox<Integer> longTextLines = intCombo(new Integer[]{0, 1, 2, 3, 4, 5, 6, 8, 10, 15, 20, 30}, "text.report.long_text.never");
 	private final JCheckBox principalSourcesOnly = cb("principal_sources_only");
 	private final JCheckBox sourceLocator = cb("source_locator");
@@ -365,6 +367,7 @@ public final class ReportOptionsPanel extends JPanel{
 		sourcesPlacement.setSelectedItem(initial.sourcesPlacement());
 		stories.setSelectedItem(initial.stories());
 		researchNotes.setSelected(initial.researchNotes());
+		citationStyle.setSelectedItem(initial.citationStyle());
 		selectInt(longTextLines, initial.longTextLines());
 		principalSourcesOnly.setSelected(initial.principalSourcesOnly());
 		sourceLocator.setSelected(initial.sourceLocator());
@@ -482,7 +485,8 @@ public final class ReportOptionsPanel extends JPanel{
 			surnameAllNames.isSelected(),
 			surnameSimilar.isSelected(),
 			(StoryPlacement)stories.getSelectedItem(),
-			researchNotes.isSelected());
+			researchNotes.isSelected(),
+			(CitationStyle)citationStyle.getSelectedItem());
 	}
 
 	private static int intOf(final JComboBox<Integer> combo){
@@ -713,6 +717,7 @@ public final class ReportOptionsPanel extends JPanel{
 		addCombo(p, ReportOption.NOTES_PLACEMENT, "label.notes_placement", "tooltip.report.notes_placement", notesPlacement);
 		addCombo(p, ReportOption.SOURCES_PLACEMENT, "label.sources_placement", "tooltip.report.sources_placement", sourcesPlacement);
 		addCombo(p, ReportOption.STORIES, "label.stories", "tooltip.report.stories", stories);
+		addCombo(p, ReportOption.CITATION_STYLE, "label.citation_style", "tooltip.report.citation_style", citationStyle);
 		addCombo(p, ReportOption.LONG_TEXT_LINES, "label.long_text_lines", "tooltip.report.long_text_lines", longTextLines);
 		addOption(p, ReportOption.PRINCIPAL_SOURCES_ONLY, principalSourcesOnly);
 		addOption(p, ReportOption.SOURCE_LOCATOR, sourceLocator);
@@ -801,7 +806,7 @@ public final class ReportOptionsPanel extends JPanel{
 	/** @return the lowest interface level at which the option is offered (the research and the context contents of a report, the stories). */
 	static UxLevel minimumLevel(final ReportOption option){
 		return switch(option){
-			case CONTEXT_AND_RESEARCH, RESEARCH_NOTES, STORIES -> UxLevel.STANDARD;
+			case CONTEXT_AND_RESEARCH, RESEARCH_NOTES, STORIES, CITATION_STYLE -> UxLevel.STANDARD;
 			case CULTURAL_NORMS, HISTORIC_EVENTS, EVIDENCE -> UxLevel.ADVANCED;
 			default -> UxLevel.BASIC;
 		};

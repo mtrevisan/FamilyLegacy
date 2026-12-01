@@ -193,6 +193,11 @@ public final class FlefLinkAssistant{
 		}
 	}
 
+	/** Offers to choose the record (or the confidential marker) to link, as when the user types {@code flef:}. */
+	public void offer(){
+		showPopup();
+	}
+
 	void showPopup(){
 		if(!field.isShowing())
 			return;

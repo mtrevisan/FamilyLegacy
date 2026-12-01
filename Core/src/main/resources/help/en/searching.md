@@ -2,7 +2,7 @@
 
 ## The toolbar and the history
 
-From the left, the toolbar has **◄** and **►** (back and forward in the history, `Ctrl+Left` and `Ctrl+Right`; they do nothing while the history is empty), **Jump To...** (`Ctrl+J`) and **Edit...** (`F2`, edits the selected person or group in whichever view is active). Then come the four view buttons and **Sidebar**. **View > Show Toolbar** hides the whole toolbar. There is no button for *Find record*: use **Navigate > Find record...** (`Ctrl+F`).
+From the left, the toolbar has **◄** and **►** (back and forward in the history, `Ctrl+Left` and `Ctrl+Right`; they do nothing while the history is empty), **Jump To...** (`Ctrl+J`) and **Edit...** (`F2`, edits the selected person or group in whichever view is active). Then come the four view buttons and **Sidebar**. **View > Show Toolbar** hides the whole toolbar. There is no button for *Find record*: use **Navigate > Find record...** (`Ctrl+F`); the other searches are in the same menu (see *Advanced search* and *Go to record* below).
 
 **Navigate > Clear History** forgets the roots you have visited (the entry is grey afterwards: there is no message). **Back** and **Forward** skip a record that has been deleted since you visited it.
 
@@ -67,6 +67,33 @@ The result list shows, for individuals, the sex (`[M]`, `[F]`, `[U]`), the name,
 ### Search fields in the lists and boards
 
 The search field of **Manage Media**, **Event Types**, **Research Log**, **Research Board**, **Context Board**, **Find Duplicates** and **Citation Analysis** works as the one of *Find record*: the text is matched word by word, a row with more of the words ranks higher. The field shows a grey hint (*Search…*) while it is empty, and a tooltip explains how it works. The small **funnel button** at its right end (or `Alt+Down` in the field) opens a menu of options that narrow the search to **Whole word** or widen it to typos (**Fuzzy**); the menu stays open while you switch several options, and the funnel shows a dot while one is on (its tooltip lists them). In the list of uncited assertions of **Citation Analysis**, **Search in notes and citations** looks in the notes too, and the best matches come first.
+
+## Advanced search (`Ctrl+Shift+F`)
+
+**Navigate > Advanced search...** finds **individuals** with conditions that can be combined, and keeps the searches you want to use again. It only finds: it never changes the data.
+
+The conditions are a tree. The first line says **All of these hold** (every condition under it must be true) or **At least one of these holds**; **AND/OR** turns the selected group the other way. **Add condition...** adds a condition to the selected group (or to the group of the selected condition), **Add group** adds a group inside it, **Edit...** (also a double click, or `Enter`) changes the selected condition, and **Remove** (also `Del`) takes it away. **NOT** puts "not" on the selected condition or group, which then finds the individuals that do *not* hold it, and takes it off again. A group with nothing in it asks nothing, so everybody matches.
+
+The kinds of condition:
+
+- **Name**: every word is in one of the names of the person; capitals and accents do not matter (*perez* finds *Pérez*).
+- **Sex**.
+- **Tag**: a free tag of the person (see [Editors](editors.md)); a saved search keeps the tags it asks for.
+- **Date of an event**: the type of the event (or any), and the first and last year (either can be left empty). *The date is entirely within the years* finds the people whose date cannot fall outside them: "born before 1800" finds the ones that cannot have been born in 1800 or later. *The date may fall in the years* also finds the ones whose date is known only as *between 1795 and 1805*. An event without a usable date matches neither.
+- **Place of an event**: the type of the event (or any) and words of the name of the place (the place itself, not the larger places it is part of).
+- **Has something**: a name, a birth or a death (with its date, its place or a source), a source (of the person or of one of the events), a note, a father, a mother, a parent, a spouse or partner, a child, an occupation. To find what is *missing*, put **NOT** on it: "without a source for the birth".
+- **Attribute**: the type (occupation, military rank...) and, if you want, words of its value.
+- **Relatives**: the parents, the father, the mother, the spouses and partners or the children. Add under it the conditions that the relative must hold ("a spouse who was born after 1780"); the person is found if at least one relative holds all of them.
+
+How it counts: an event is the event of a person only when the person is its main participant (a witness did not marry); when the file holds several births for a person, the person is found if any of them holds the condition. The people that the [privacy policy](privacy.md) hides are never found, and are not counted as relatives.
+
+**Search** (`Enter`) lists the individuals found, in the order of the file. A double click opens the editor of the person; **Show** shows the selected person in the views and closes the dialog.
+
+**Saved searches.** **Save...** asks a name (a name that differs only by capitals is the same search; a search with other conditions is replaced after a confirmation), and choosing a name in the list loads the search and runs it; **Delete** removes it. A saved search is a **dynamic group**: the people are not stored, they are found again every time, so the group follows the data. Examples: people born before 1800, people with no source for the birth, military ancestors (an *Attribute* condition on the military rank). The searches are kept next to the file (in `<file>.flef.meta`, see [One folder for each project](files.md#one-folder-for-each-project)), so they travel with the folder and are in the backups; a file that was never saved keeps them until the application is closed. For now the saved searches are used in this dialog only: reports, views and exports do not take them yet.
+
+## Go to record (`Ctrl+G`)
+
+Every record has an **address**: `flef:` and its identifier, such as `flef:I12`. It is the one that the links of the notes use (`[Giovanni](flef:I12)`, see [Editors](editors-sources.md#note)). **Navigate > Go to record...** asks for an address and goes to the record: a person is shown in the views (and a group in the ego network), any other record is opened in its editor, as *Find record* does. You can type the identifier alone (`I12`, in any case), the address, or paste a whole link copied from a note. If the file has no such record the dialog says so.
 
 ## Bookmarks
 

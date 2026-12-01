@@ -64,15 +64,45 @@ public sealed interface ReportSection{
 	}
 
 	/**
+	 * @param items	The items.
+	 * @param start	The number of the first one (the next ones follow it).
+	 */
+	record NumberedList(List<String> items, int start) implements ReportSection{
+		public NumberedList{
+			items = allOrEmpty(items);
+		}
+
+		/** A list that starts from 1. */
+		public NumberedList(final List<String> items){
+			this(items, 1);
+		}
+	}
+
+	/** @param text	The text of a block quote; the paragraphs of it are separated by blank lines. */
+	record Quote(String text) implements ReportSection{
+		public Quote{
+			text = nullToEmpty(text);
+		}
+	}
+
+	/**
 	 * @param headers	The headers; can be empty.
 	 * @param rows	The rows; a row shorter than the widest one is completed with empty cells.
+	 * @param alignments	The alignment of each column: {@code left}, {@code center}, {@code right}, or empty (as the format does); can be shorter
+	 * 	than the columns.
 	 */
-	record Table(List<String> headers, List<List<String>> rows) implements ReportSection{
+	record Table(List<String> headers, List<List<String>> rows, List<String> alignments) implements ReportSection{
 		public Table{
 			headers = allOrEmpty(headers);
 			rows = rows.stream()
 				.map(ReportSection::allOrEmpty)
 				.toList();
+			alignments = allOrEmpty(alignments);
+		}
+
+		/** A table whose columns have the alignment the format gives them. */
+		public Table(final List<String> headers, final List<List<String>> rows){
+			this(headers, rows, List.of());
 		}
 
 		/** @return	The number of columns: the one of the widest between the headers and the rows. */
@@ -81,6 +111,11 @@ public sealed interface ReportSection{
 			for(final List<String> row : rows)
 				columns = Math.max(columns, row.size());
 			return columns;
+		}
+
+		/** @return	The alignment of a column ({@code left}, {@code center} or {@code right}), empty if it has none. */
+		public String alignment(final int column){
+			return (column >= 0 && column < alignments.size()? alignments.get(column): "");
 		}
 	}
 
@@ -99,6 +134,18 @@ public sealed interface ReportSection{
 		/** An image where the format puts it by default. */
 		public Image(final Path file, final String caption){
 			this(file, caption, ImageAlignment.DEFAULT);
+		}
+	}
+
+	/**
+	 * A place of the report that a link points to ({@code [text](@id@)}): nothing is written for it, but the formats that have links make the
+	 * place reachable by the identifier. (The headings that end with the identifier of a record are places too: this is for a place in a text.)
+	 *
+	 * @param id	The identifier: a letter or more and a number ({@code C12}), as the identifier of a record is.
+	 */
+	record Anchor(String id) implements ReportSection{
+		public Anchor{
+			id = nullToEmpty(id);
 		}
 	}
 

@@ -328,6 +328,16 @@ public final class SectionLabelProvider{
 		return labels.getString("NOTE");
 	}
 
+	/** @return	The title of the section that has the footnotes of the texts, at the end of a report. */
+	public String footnotes(){
+		return labels.getString("FOOTNOTES");
+	}
+
+	/** @return	What introduces the records whose notes cite a source, in its entry of the bibliography ({@code Cited in}). */
+	public String citedIn(){
+		return labels.getString("CITED_IN");
+	}
+
 	public String description(){
 		return labels.getString("DESCRIPTION");
 	}

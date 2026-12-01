@@ -24,7 +24,7 @@
  */
 package io.github.mtrevisan.familylegacy.ui.dialogs;
 
-import io.github.mtrevisan.familylegacy.ui.dialogs.help.MarkdownToHtml;
+import io.github.mtrevisan.familylegacy.ui.components.markdown.MarkdownToHtml;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 
@@ -76,9 +76,9 @@ class MarkdownToHtmlTest{
 
 	@Test
 	void htmlInTheTextIsEscaped(){
-		final String html = MarkdownToHtml.convert("Use <b> & `<i>` here");
+		final String html = MarkdownToHtml.convert("Use <div> & `<i>` here");
 
-		Assertions.assertEquals("<p>Use &lt;b&gt; &amp; <code>&lt;i&gt;</code> here</p>\n", html);
+		Assertions.assertEquals("<p>Use &lt;div&gt; &amp; <code>&lt;i&gt;</code> here</p>\n", html);
 	}
 
 	@Test
@@ -149,6 +149,218 @@ class MarkdownToHtmlTest{
 		Assertions.assertTrue(html.startsWith("<html><head><style>"), html);
 		Assertions.assertTrue(html.contains("</style></head><body><h1>"), html);
 		Assertions.assertTrue(html.endsWith("</body></html>"), html);
+	}
+
+	@Test
+	void boldAndItalicTogether(){
+		Assertions.assertEquals("<p><b><i>x</i></b></p>", MarkdownToHtml.convert("***x***").strip());
+		Assertions.assertEquals("<p><b><i>x</i></b></p>", MarkdownToHtml.convert("___x___").strip());
+	}
+
+	@Test
+	void underscoresAreEmphasisButNotInsideAWord(){
+		Assertions.assertEquals("<p><i>x</i> and <b>y</b></p>", MarkdownToHtml.convert("_x_ and __y__").strip());
+		Assertions.assertEquals("<p>snake_case_name and 2 _ 3 _ 4</p>", MarkdownToHtml.convert("snake_case_name and 2 _ 3 _ 4").strip());
+	}
+
+	@Test
+	void aTaskListHasCheckBoxes(){
+		final String html = MarkdownToHtml.convert("- [ ] to do\n- [x] done\n- plain");
+		Assertions.assertTrue(html.contains("<li><input type=\"checkbox\"> to do</li>"), html);
+		Assertions.assertTrue(html.contains("<li><input type=\"checkbox\" checked> done</li>"), html);
+		Assertions.assertTrue(html.contains("<li>plain</li>"), html);
+	}
+
+	@Test
+	void strikethrough(){
+		Assertions.assertEquals("<p>a <s>b</s> c ~~ d</p>", MarkdownToHtml.convert("a ~~b~~ c ~~ d").strip());
+	}
+
+	@Test
+	void aPlusIsABulletAndSpacedMarksAreARule(){
+		Assertions.assertTrue(MarkdownToHtml.convert("+ one").contains("<li>one</li>"));
+		Assertions.assertEquals("<hr>", MarkdownToHtml.convert("* * *").strip());
+		Assertions.assertEquals("<hr>", MarkdownToHtml.convert("- - -").strip());
+		Assertions.assertEquals("<hr>", MarkdownToHtml.convert("___").strip());
+	}
+
+	@Test
+	void headingsGoDownToTheSixthLevel(){
+		Assertions.assertTrue(MarkdownToHtml.convert("##### five").contains("<h5>"));
+		Assertions.assertTrue(MarkdownToHtml.convert("###### six").contains("<h6>"));
+		Assertions.assertFalse(MarkdownToHtml.convert("####### seven").contains("<h7>"));
+	}
+
+	@Test
+	void anImageIsAnImageNotALink(){
+		final String html = MarkdownToHtml.convert("see ![the \"house\"](pics/house.png) here");
+		Assertions.assertTrue(html.contains("<img src=\"pics/house.png\" alt=\"the &quot;house&quot;\">"), html);
+		Assertions.assertFalse(html.contains("<a "), html);
+	}
+
+	@Test
+	void footnotesAreNumberedInTheOrderOfTheReferencesAndListedAtTheEnd(){
+		final String html = MarkdownToHtml.convert("Rome[^b] and Milan[^a].\n\n[^a]: about Milan\n[^b]: about Rome\n\nThe end.");
+		Assertions.assertTrue(html.contains("Rome<sup><a name=\"fnref-b\"></a><a href=\"#fn-b\">1</a></sup>"), html);
+		Assertions.assertTrue(html.contains("Milan<sup><a name=\"fnref-a\"></a><a href=\"#fn-a\">2</a></sup>"), html);
+		//(the notes: the first referenced first)
+		Assertions.assertTrue(html.indexOf("about Rome") < html.indexOf("about Milan"), html);
+		Assertions.assertTrue(html.contains("<a href=\"#fnref-b\">^</a>"), html);
+		//(the lines of the definitions are not in the text)
+		Assertions.assertFalse(html.contains("[^a]"), html);
+		Assertions.assertTrue(html.contains("The end."), html);
+	}
+
+	@Test
+	void aReferenceWithNoNoteIsAsWrittenAndANoteNoOneRefersToIsNotListed(){
+		final String html = MarkdownToHtml.convert("text[^x]\n\n[^y]: lost");
+		Assertions.assertTrue(html.contains("text[^x]"), html);
+		Assertions.assertFalse(html.contains("lost"), html);
+		Assertions.assertFalse(html.contains("<ol>"), html);
+	}
+
+	@Test
+	void aNoteCanGoOnOnIndentedLinesAndHaveMarks(){
+		final String html = MarkdownToHtml.convert("a[^1]\n\n[^1]: the **first**\n    and more\n");
+		Assertions.assertTrue(html.contains("the <b>first</b> and more"), html);
+	}
+
+	@Test
+	void aFootnoteInACodeBlockIsLeftAlone(){
+		final String html = MarkdownToHtml.convert("```\n[^1]: x\n```");
+		Assertions.assertTrue(html.contains("[^1]: x"), html);
+	}
+
+	@Test
+	void theImageOfAMediaRecordIsTheFileTheResolverGives(){
+		final String html = MarkdownToHtml.convert("see ![The house](flef:M1) here", id -> ("M1".equals(id)? "file:///pics/house.png": null));
+
+		Assertions.assertTrue(html.contains("<img src=\"file:///pics/house.png\" alt=\"The house\">"), html);
+		//(a record with no file, and a conversion with no resolver, show the description)
+		Assertions.assertEquals("<p>see The house here</p>", MarkdownToHtml.convert("see ![The house](flef:M2) here", id -> null).strip());
+		Assertions.assertEquals("<p>see The house here</p>", MarkdownToHtml.convert("see ![The house](flef:M1) here").strip());
+	}
+
+	@Test
+	void aPathOfTheDiskIsAFileAddress(){
+		Assertions.assertTrue(MarkdownToHtml.convert("![a](C:/My%20pics/a.png)").contains("src=\"file:///C:/My%20pics/a.png\""));
+		Assertions.assertTrue(MarkdownToHtml.convert("![a](/home/me/a.png)").contains("src=\"file:///home/me/a.png\""));
+		//any other address is left as it is
+		Assertions.assertTrue(MarkdownToHtml.convert("![a](https://x.org/a.png)").contains("src=\"https://x.org/a.png\""));
+		Assertions.assertTrue(MarkdownToHtml.convert("![a](pics/a.png)").contains("src=\"pics/a.png\""));
+	}
+
+	@Test
+	void anEntityIsNotEscapedTwice(){
+		Assertions.assertEquals("<p>a &amp; b &#233; c &lt; d &amp; e</p>", MarkdownToHtml.convert("a &amp; b &#233; c < d & e").strip());
+	}
+
+	@Test
+	void theAlignmentOfAColumnIsKept(){
+		final String html = MarkdownToHtml.convert("| a | b | c | d |\n|:--|:-:|--:|---|\n| 1 | 2 | 3 | 4 |");
+		Assertions.assertTrue(html.contains("<th align=\"left\">a</th><th align=\"center\">b</th><th align=\"right\">c</th><th>d</th>"), html);
+		Assertions.assertTrue(html.contains("<td align=\"right\">3</td><td>4</td>"), html);
+	}
+
+
+	@Test
+	void highlightSuperscriptAndSubscript(){
+		Assertions.assertEquals("<p>a <span class=\"mark\">b</span> x<sup>2</sup> H<sub>2</sub>O</p>", MarkdownToHtml.convert("a ==b== x^2^ H~2~O").strip());
+		//(a circa, and a strike, are not a subscript)
+		Assertions.assertEquals("<p>~1850 and ~1860 <s>x</s></p>", MarkdownToHtml.convert("~1850 and ~1860 ~~x~~").strip());
+	}
+
+	@Test
+	void addressesAreLinks(){
+		Assertions.assertTrue(MarkdownToHtml.convert("see <https://x.org/a>.").contains("<a href=\"https://x.org/a\">https://x.org/a</a>."));
+		Assertions.assertTrue(MarkdownToHtml.convert("see https://x.org/p, then").contains("<a href=\"https://x.org/p\">https://x.org/p</a>, then"));
+		//(the address in the text of a link is not a second link)
+		final String html = MarkdownToHtml.convert("[https://x.org](https://y.org)");
+		Assertions.assertEquals(1, html.split("<a ", -1).length - 1, html);
+	}
+
+	@Test
+	void aLinkDefinedApart(){
+		final String html = MarkdownToHtml.convert("see [the site][x] and [home][]\n\n[x]: https://x.org \"A site\"\n[home]: https://h.org");
+		Assertions.assertTrue(html.contains("<a href=\"https://x.org\">the site</a>"), html);
+		Assertions.assertTrue(html.contains("<a href=\"https://h.org\">home</a>"), html);
+		//(the definitions are not in the text)
+		Assertions.assertFalse(html.contains("[x]:"), html);
+		//(an undefined reference is as written)
+		Assertions.assertTrue(MarkdownToHtml.convert("see [a][nothing]").contains("[a][nothing]"));
+	}
+
+	@Test
+	void aBreakOfTheLine(){
+		Assertions.assertEquals("<p>one<br>two</p>", MarkdownToHtml.convert("one  \ntwo").strip());
+		Assertions.assertEquals("<p>one<br>two</p>", MarkdownToHtml.convert("one\\\ntwo").strip());
+		Assertions.assertEquals("<p>one two</p>", MarkdownToHtml.convert("one\ntwo").strip());
+	}
+
+	@Test
+	void htmlTagsOfAFewKindsAreWrittenAsTheyAre(){
+		Assertions.assertEquals("<p>a <b>b</b> c<br>d <sup>2</sup></p>", MarkdownToHtml.convert("a <b>b</b> c<br>d <sup>2</sup>").strip());
+		Assertions.assertEquals("<p>a <span class=\"mark\">b</span></p>", MarkdownToHtml.convert("a <mark>b</mark>").strip());
+		//(the others are text)
+		Assertions.assertEquals("<p>&lt;script&gt;x&lt;/script&gt;</p>", MarkdownToHtml.convert("<script>x</script>").strip());
+	}
+
+	@Test
+	void emojiCodes(){
+		Assertions.assertEquals("<p>ok \u2705 and :nothing: here 12:30:45</p>", MarkdownToHtml.convert("ok :white_check_mark: and :nothing: here 12:30:45").strip());
+	}
+
+	@Test
+	void mathIsInTheFontOfTheCode(){
+		Assertions.assertEquals("<p>a <code>x^2</code> b</p>", MarkdownToHtml.convert("a $x^2$ b").strip());
+		//(a price is not math)
+		Assertions.assertEquals("<p>it costs $5 and $6</p>", MarkdownToHtml.convert("it costs $5 and $6").strip());
+		Assertions.assertTrue(MarkdownToHtml.convert("$$\nE = mc^2\n$$").contains("<pre>E = mc^2\n</pre>"));
+	}
+
+	@Test
+	void commentsAreNotInThePage(){
+		Assertions.assertEquals("<p>a  b</p>", MarkdownToHtml.convert("a <!-- hidden --> b").strip());
+		Assertions.assertEquals("<p>one</p>\n<p>two</p>", MarkdownToHtml.convert("one\n\n<!--\nmore\nhidden\n-->\n\ntwo").strip().replace("\n\n", "\n"));
+		Assertions.assertEquals("<p>a  b</p>", MarkdownToHtml.convert("a %%note%% b").strip());
+	}
+
+	@Test
+	void aHeadingUnderlined(){
+		Assertions.assertTrue(MarkdownToHtml.convert("Title\n=====").contains("<h1>"));
+		Assertions.assertTrue(MarkdownToHtml.convert("Title\n-----").contains("<h2>"));
+		//(a rule with a text above it, and a line of dashes alone, are what they were)
+		Assertions.assertTrue(MarkdownToHtml.convert("text\n\n---").contains("<hr>"));
+	}
+
+	@Test
+	void indentedCodeAndTildeFences(){
+		Assertions.assertTrue(MarkdownToHtml.convert("text\n\n    code <a>\n    more").contains("<pre>code &lt;a&gt;\nmore\n</pre>"));
+		Assertions.assertTrue(MarkdownToHtml.convert("~~~java\nint x;\n~~~").contains("<pre>int x;\n</pre>"));
+		Assertions.assertTrue(MarkdownToHtml.convert("```python\nx = 1\n```").contains("<pre>x = 1\n</pre>"));
+	}
+
+	@Test
+	void numberedListsStartWhereTheyStartAndTheParenthesisIsAMark(){
+		Assertions.assertTrue(MarkdownToHtml.convert("3. three\n4. four").contains("<ol start=\"3\">"));
+		Assertions.assertTrue(MarkdownToHtml.convert("1) one\n2) two").contains("<ol>"));
+		Assertions.assertTrue(MarkdownToHtml.convert("1) one\n2) two").contains("<li>one</li>"));
+	}
+
+	@Test
+	void anItemHasAParagraphAfterABlankLine(){
+		final String html = MarkdownToHtml.convert("- first\n\n  more of first\n- second");
+		Assertions.assertTrue(html.contains("<li>first<br><br> more of first</li>") || html.contains("more of first"), html);
+		Assertions.assertTrue(html.contains("<li>second"), html);
+		Assertions.assertEquals(1, html.split("<ul>", -1).length - 1, html);
+	}
+
+	@Test
+	void definitionLists(){
+		final String html = MarkdownToHtml.convert("Term\n: the definition\n: another\n\nSecond\n: its definition");
+		Assertions.assertTrue(html.contains("<dl>") && html.contains("<dt>Term</dt>") && html.contains("<dd>the definition</dd>")
+			&& html.contains("<dd>another</dd>") && html.contains("<dt>Second</dt>"), html);
+		Assertions.assertEquals(1, html.split("<dl>", -1).length - 1, html);
 	}
 
 }

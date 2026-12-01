@@ -26,6 +26,7 @@ package io.github.mtrevisan.familylegacy.reports.renderers;
 
 import io.github.mtrevisan.familylegacy.reports.index.ReportFormatters;
 import io.github.mtrevisan.reports.ReportDocument;
+import io.github.mtrevisan.reports.ReportMarkup;
 import io.github.mtrevisan.reports.ReportRenderer;
 import io.github.mtrevisan.reports.ReportSection;
 import org.apache.commons.lang3.StringUtils;
@@ -79,6 +80,11 @@ public final class HtmlReportRenderer implements ReportRenderer{
 	private static final Pattern INLINE_CODE = Pattern.compile("`([^`]+?)`");
 	private static final Pattern ITALIC = Pattern.compile("(?<!\\*)\\*(?!\\*)([^*]+?)(?<!\\*)\\*(?!\\*)");
 	private static final Pattern BOLD = Pattern.compile("\\*\\*(.+?)\\*\\*");
+	private static final Pattern BOLD_ITALIC = Pattern.compile("\\*\\*\\*(.+?)\\*\\*\\*");
+	private static final Pattern STRIKE = Pattern.compile("~~(?=\\S)(.+?)(?<=\\S)~~");
+	/** The underscores are emphasis only at the edge of a word ({@code snake_case_name} is not). */
+	private static final Pattern BOLD_UNDERSCORE = Pattern.compile("(?<![_\\p{L}\\p{N}])__(?=\\S)(.+?)(?<=\\S)__(?![_\\p{L}\\p{N}])");
+	private static final Pattern ITALIC_UNDERSCORE = Pattern.compile("(?<![_\\p{L}\\p{N}])_(?!_)(?=\\S)([^_]+?)(?<=\\S)_(?![_\\p{L}\\p{N}])");
 	private static final String STYLE =
 		"body{font-family:Georgia,serif;max-width:48em;margin:2em auto;line-height:1.5;}"
 			+ "h1,h2,h3{border-bottom:1px solid #ccc;padding-bottom:.2em;}"
@@ -172,6 +178,10 @@ public final class HtmlReportRenderer implements ReportRenderer{
 			w.write("<br>");
 		else if(s instanceof ReportSection.BulletList b)
 			writeBulletList(w, b);
+		else if(s instanceof ReportSection.NumberedList n)
+			writeNumberedList(w, n);
+		else if(s instanceof ReportSection.Quote q)
+			writeQuote(w, q);
 		else if(s instanceof ReportSection.Table t)
 			writeTable(w, t);
 		else if(s instanceof ReportSection.Image img)
@@ -180,6 +190,8 @@ public final class HtmlReportRenderer implements ReportRenderer{
 			w.write("<hr>");
 		else if(s instanceof ReportSection.PageBreak)
 			w.write("<div style=\"page-break-after:always\"></div>");
+		else if(s instanceof ReportSection.Anchor anchor && !anchor.id().isEmpty())
+			w.write("<a id=\"" + html(anchor.id()) + "\"></a>");
 	}
 
 
@@ -231,13 +243,37 @@ public final class HtmlReportRenderer implements ReportRenderer{
 
 	private static void writeBulletList(final BufferedWriter w, final ReportSection.BulletList b)
 		throws IOException{
-		w.write("<ul>");
-		for(final String item : b.items()){
-			w.write("<li>");
-			w.write(inline(item));
-			w.write("</li>");
-		}
-		w.write("</ul>");
+		w.write(ReportMarkup.listMarkup(b.items(), false, 1, HtmlReportRenderer::item));
+	}
+
+	private static void writeNumberedList(final BufferedWriter w, final ReportSection.NumberedList n) throws IOException{
+		w.write(ReportMarkup.listMarkup(n.items(), true, n.start(), HtmlReportRenderer::item));
+	}
+
+	private static void writeQuote(final BufferedWriter w, final ReportSection.Quote q) throws IOException{
+		w.write("<blockquote>");
+		for(final String paragraph : q.text().split("\n\n"))
+			if(!paragraph.isBlank()){
+				w.write("<p>");
+				w.write(inline(paragraph.strip()));
+				w.write("</p>");
+			}
+		w.write("</blockquote>");
+	}
+
+	/** @return	The text of an item of a list as markup: a task has a check box (that cannot be changed) before its text. */
+	private static String item(final String item){
+		final ReportMarkup.Task task = ReportMarkup.taskOf(item);
+		if(task == ReportMarkup.Task.NONE)
+			return inline(item);
+
+		return "<input type=\"checkbox\" disabled" + (task == ReportMarkup.Task.DONE? " checked": "") + "> " + inline(ReportMarkup.withoutTask(item));
+	}
+
+	/** @return	The attribute that aligns a column ({@code style="text-align:right"}), empty if the column has no alignment. */
+	private static String alignment(final ReportSection.Table t, final int column){
+		final String alignment = t.alignment(column);
+		return (alignment.isEmpty()? "": " style=\"text-align:" + alignment + "\"");
 	}
 
 
@@ -253,9 +289,9 @@ public final class HtmlReportRenderer implements ReportRenderer{
 		final int cols = t.headers().size();
 
 		w.write("<table><thead><tr>");
-		for(final String h : t.headers()){
-			w.write("<th>");
-			w.write(inline(h));
+		for(int i = 0; i < t.headers().size(); i ++){
+			w.write("<th" + alignment(t, i) + ">");
+			w.write(inline(t.headers().get(i)));
 			w.write("</th>");
 		}
 		w.write("</tr></thead><tbody>");
@@ -264,7 +300,7 @@ public final class HtmlReportRenderer implements ReportRenderer{
 			w.write("<tr>");
 			for(int i = 0; i < cols; i ++){
 				final String cell = (i < row.size()? row.get(i): StringUtils.EMPTY);
-				w.write("<td>");
+				w.write("<td" + alignment(t, i) + ">");
 				w.write(inline(cell));
 				w.write("</td>");
 			}
@@ -322,51 +358,23 @@ public final class HtmlReportRenderer implements ReportRenderer{
 	}
 
 	/**
-	 * Converts a small subset of inline syntax to HTML:
-	 * <ol>
-	 *   <li>the protocol's internal link {@code [text](@id@)} is turned into
-	 *       {@code <a href="#id">text</a>};</li>
-	 *   <li>{@code **bold**} becomes {@code <b>}</li>
-	 *   <li>{@code *italic*} becomes {@code <i>}</li>
-	 *   <li>{@code `code`} becomes {@code <code>}</li>
-	 * </ol>
-	 *
-	 * <p>Link conversion runs first so that inline markers inside the link
-	 * text are still processed afterwards.</p>
+	 * Converts the inline Markdown of a text to HTML (see {@link ReportMarkup}): bold, italic, code, strikethrough, highlight, superscript,
+	 * subscript, the links to an address and the protocol's internal link {@code [text](@id@)}, that becomes {@code <a href="#id">text</a>}; the
+	 * text is escaped.
 	 */
 	private static String inline(final String s){
-		String t = html(s);
-
-		// Internal links: [text](@id@) -> <a href="#id">text</a>
-		final Matcher m = INTERNAL_LINK_PATTERN.matcher(t);
-		final StringBuilder sb = new StringBuilder();
-		while(m.find()){
-			final String text = m.group(1);
-			final String id = m.group(2);
-			m.appendReplacement(sb, Matcher.quoteReplacement(
-				"<a href=\"#" + id + "\">" + text + "</a>"));
-		}
-		m.appendTail(sb);
-		t = sb.toString();
-
-		//`code` spans are set apart first, so that a `*` inside them is not taken as an emphasis marker
-		final Matcher code = INLINE_CODE.matcher(t);
-		final StringBuilder out = new StringBuilder();
-		int last = 0;
-		while(code.find()){
-			out.append(emphasis(t.substring(last, code.start())))
-				.append("<code>").append(code.group(1)).append("</code>");
-			last = code.end();
-		}
-		out.append(emphasis(t.substring(last)));
-		return out.toString();
+		return ReportMarkup.inline(s, id -> "#" + id);
 	}
 
 	private static String emphasis(final String text){
-		// **bold**
-		final String bold = BOLD.matcher(text).replaceAll("<b>$1</b>");
+		// ***bold italic***, then **bold**
+		final String both = BOLD_ITALIC.matcher(text).replaceAll("<b><i>$1</i></b>");
+		final String bold = BOLD.matcher(both).replaceAll("<b>$1</b>");
 		// *italic* — single asterisk not adjacent to another asterisk
-		return ITALIC.matcher(bold).replaceAll("<i>$1</i>");
+		final String italic = ITALIC.matcher(bold).replaceAll("<i>$1</i>");
+		// __bold__, _italic_ and ~~strikethrough~~
+		final String underscored = ITALIC_UNDERSCORE.matcher(BOLD_UNDERSCORE.matcher(italic).replaceAll("<b>$1</b>")).replaceAll("<i>$1</i>");
+		return STRIKE.matcher(underscored).replaceAll("<s>$1</s>");
 	}
 
 

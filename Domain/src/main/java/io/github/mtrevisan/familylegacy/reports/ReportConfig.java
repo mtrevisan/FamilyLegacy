@@ -151,7 +151,9 @@ public record ReportConfig(
 	/** Whether the stories (the notes of kind story) are in the report, and where: they are chosen apart from the other notes. */
 	StoryPlacement stories,
 	/** Whether the research notes (the notes of kind research: reasoning, findings and comments of the research) are in the report, among the notes. */
-	boolean researchNotes
+	boolean researchNotes,
+	/** How the sources that the notes cite are cited in the text and listed in the bibliography at the end. */
+	CitationStyle citationStyle
 ){
 
 	public ReportConfig{
@@ -176,6 +178,7 @@ public record ReportConfig(
 		Objects.requireNonNull(surnamePlaceLevel, "surnamePlaceLevel");
 		Objects.requireNonNull(surnamePeriod, "surnamePeriod");
 		Objects.requireNonNull(stories, "stories");
+		Objects.requireNonNull(citationStyle, "citationStyle");
 		generations = Math.max(0, generations);
 		firstGeneration = Math.max(0, firstGeneration);
 		unknownName = (unknownName != null? unknownName.strip(): "");
@@ -261,7 +264,7 @@ public record ReportConfig(
 			(value? ConflictConfidence.LOW: ConflictConfidence.ALL), (value? ConflictRecordType.EVENT: ConflictRecordType.ALL),
 			(value? HypothesisFilter.OPEN: HypothesisFilter.ALL), (value? HypothesisRecordType.INDIVIDUAL: HypothesisRecordType.ALL),
 			(value? SurnamePlaceLevel.PROVINCE: SurnamePlaceLevel.PLACE), (value? SurnamePeriod.CENTURY: SurnamePeriod.WHOLE), value, value,
-			(value? StoryPlacement.SECTION: StoryPlacement.EXCLUDE), value);
+			(value? StoryPlacement.SECTION: StoryPlacement.EXCLUDE), value, (value? CitationStyle.AUTHOR_YEAR: CitationStyle.NUMBERED));
 	}
 
 	public static ReportConfig defaults(){
@@ -334,7 +337,8 @@ public record ReportConfig(
 			true,
 			false,
 			StoryPlacement.SECTION,
-			true
+			true,
+			CitationStyle.NUMBERED
 		);
 	}
 

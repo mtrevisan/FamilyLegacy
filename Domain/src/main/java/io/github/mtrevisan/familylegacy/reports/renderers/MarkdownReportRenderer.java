@@ -26,6 +26,7 @@ package io.github.mtrevisan.familylegacy.reports.renderers;
 
 import io.github.mtrevisan.familylegacy.reports.index.ReportFormatters;
 import io.github.mtrevisan.reports.ReportDocument;
+import io.github.mtrevisan.reports.ReportMarkup;
 import io.github.mtrevisan.reports.ReportRenderer;
 import io.github.mtrevisan.reports.ReportSection;
 import org.apache.commons.lang3.StringUtils;
@@ -83,6 +84,13 @@ public final class MarkdownReportRenderer implements ReportRenderer{
 
 	/** Matches the protocol's internal-link syntax {@code (@id@)}. */
 	private static final Pattern INTERNAL_LINK_PATTERN = Pattern.compile("\\(@([A-Za-z]+\\d+)@\\)");
+	/** The deepest level of a list that is told apart (the ones below it are at it). */
+	private static final int MAX_NESTING = 8;
+	/** A code span, that is left as it is. */
+	private static final Pattern CODE_SPAN = Pattern.compile("`[^`]+?`");
+	private static final Pattern HIGHLIGHT = Pattern.compile("==(?=\\S)(.+?)(?<=\\S)==");
+	private static final Pattern SUPERSCRIPT = Pattern.compile("\\^([^\\^\\s]+?)\\^");
+	private static final Pattern SUBSCRIPT = Pattern.compile("(?<!~)~(?!~)([^~\\s]+?)(?<!~)~(?!~)");
 
 
 	@Override
@@ -174,6 +182,10 @@ public final class MarkdownReportRenderer implements ReportRenderer{
 			w.newLine();
 		else if(s instanceof ReportSection.BulletList b)
 			writeBulletList(w, b);
+		else if(s instanceof ReportSection.NumberedList n)
+			writeNumberedList(w, n);
+		else if(s instanceof ReportSection.Quote q)
+			writeQuote(w, q);
 		else if(s instanceof ReportSection.Table t)
 			writeTable(w, t);
 		else if(s instanceof ReportSection.Image img)
@@ -182,6 +194,11 @@ public final class MarkdownReportRenderer implements ReportRenderer{
 			writeHorizontalRule(w);
 		else if(s instanceof ReportSection.PageBreak)
 			writePageBreak(w);
+		else if(s instanceof ReportSection.Anchor anchor && !anchor.id().isEmpty()){
+			//(an anchor is inline HTML, as the ones before the headings: the section that follows goes on right under it)
+			w.write("<a id=\"" + anchor.id() + "\"></a>");
+			w.newLine();
+		}
 	}
 
 
@@ -229,10 +246,47 @@ public final class MarkdownReportRenderer implements ReportRenderer{
 
 	private static void writeBulletList(final BufferedWriter w, final ReportSection.BulletList b)
 		throws IOException{
-		for(final String item : b.items()){
-			w.write("- ");
-			w.write(linkify(item));
+		//(a task, "[ ] text", is a task of GitHub Markdown as it is)
+		writeItems(w, b.items(), false, 1);
+	}
+
+	private static void writeNumberedList(final BufferedWriter w, final ReportSection.NumberedList n) throws IOException{
+		writeItems(w, n.items(), true, n.start());
+	}
+
+	/** The items of a list, a nested one indented by four spaces for each level, a numbered one counting from its first item. */
+	private static void writeItems(final BufferedWriter w, final List<String> items, final boolean ordered, final int start) throws IOException{
+		final int[] counters = new int[MAX_NESTING + 1];
+		int previous = -1;
+		for(final String item : items){
+			final int depth = Math.min(MAX_NESTING, ReportMarkup.depthOf(item));
+			//(a list that is opened counts from its start, the next item of a list from the one before)
+			counters[depth] = (depth > previous? (depth == 0? start: 1): counters[depth] + 1);
+			w.write("    ".repeat(depth));
+			w.write(ReportMarkup.orderedAt(item, depth, ordered)? counters[depth] + ". ": "- ");
+			w.write(linkify(ReportMarkup.withoutDepth(item)));
 			w.newLine();
+			previous = depth;
+		}
+		w.newLine();
+	}
+
+	private static void writeQuote(final BufferedWriter w, final ReportSection.Quote q) throws IOException{
+		boolean first = true;
+		for(final String paragraph : q.text().split("\n\n")){
+			if(paragraph.isBlank())
+				continue;
+
+			if(!first){
+				w.write(">");
+				w.newLine();
+			}
+			for(final String line : paragraph.strip().split("\n")){
+				w.write("> ");
+				w.write(linkify(line));
+				w.newLine();
+			}
+			first = false;
 		}
 		w.newLine();
 	}
@@ -260,7 +314,12 @@ public final class MarkdownReportRenderer implements ReportRenderer{
 		// Separator row
 		w.write('|');
 		for(int i = 0; i < cols; i ++)
-			w.write(" --- |");
+			w.write(switch(t.alignment(i)){
+				case "left" -> " :--- |";
+				case "center" -> " :---: |";
+				case "right" -> " ---: |";
+				default -> " --- |";
+			});
 		w.newLine();
 
 		// Body rows
@@ -351,15 +410,50 @@ public final class MarkdownReportRenderer implements ReportRenderer{
 	 * left untouched, so any legitimate {@code @} in the text is preserved.
 	 */
 	private static String linkify(final String text){
-		if(text == null || !text.contains("(@"))
-			return text == null? StringUtils.EMPTY: text;
+		if(text == null)
+			return StringUtils.EMPTY;
 
-		final Matcher m = INTERNAL_LINK_PATTERN.matcher(text);
-		final StringBuilder sb = new StringBuilder();
-		while(m.find())
-			m.appendReplacement(sb, Matcher.quoteReplacement("(#" + m.group(1) + ")"));
-		m.appendTail(sb);
-		return sb.toString();
+		String linked = text;
+		if(text.contains("(@")){
+			final Matcher m = INTERNAL_LINK_PATTERN.matcher(text);
+			final StringBuilder sb = new StringBuilder();
+			while(m.find())
+				m.appendReplacement(sb, Matcher.quoteReplacement("(#" + m.group(1) + ")"));
+			m.appendTail(sb);
+			linked = sb.toString();
+		}
+		return extensions(linked);
+	}
+
+	/**
+	 * The marks of the inline Markdown that GitHub Markdown does not have are written as the HTML it accepts: {@code ==highlight==} is
+	 * {@code <mark>}, {@code ^superscript^} is {@code <sup>}, {@code ~subscript~} is {@code <sub>}, and the break of the line is {@code <br>}.
+	 * What is in a code span is left as it is.
+	 */
+	private static String extensions(final String text){
+		if(text.indexOf('=') < 0 && text.indexOf('^') < 0 && text.indexOf('~') < 0 && text.indexOf(ReportMarkup.LINE_BREAK) < 0)
+			return text;
+
+		final Matcher code = CODE_SPAN.matcher(text);
+		final StringBuilder out = new StringBuilder(text.length() + 16);
+		int start = 0;
+		while(code.find()){
+			out.append(extensionsOutsideCode(text.substring(start, code.start())))
+				.append(code.group());
+			start = code.end();
+		}
+		out.append(extensionsOutsideCode(text.substring(start)));
+		return out.toString();
+	}
+
+	private static String extensionsOutsideCode(final String text){
+		final String marked = HIGHLIGHT.matcher(text)
+			.replaceAll("<mark>$1</mark>");
+		final String raised = SUPERSCRIPT.matcher(marked)
+			.replaceAll("<sup>$1</sup>");
+		final String lowered = SUBSCRIPT.matcher(raised)
+			.replaceAll("<sub>$1</sub>");
+		return lowered.replace(String.valueOf(ReportMarkup.LINE_BREAK), "<br>");
 	}
 
 	/**

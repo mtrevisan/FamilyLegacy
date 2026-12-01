@@ -105,12 +105,21 @@ public final class ReportXhtml{
 				else
 					sb.append("<p>").append(ReportMarkup.inline(paragraph.text(), linkTarget)).append("</p>\n");
 			}
+			case ReportSection.Anchor anchor -> {
+				if(!anchor.id().isEmpty() && writtenAnchors.add(anchor.id()))
+					sb.append("<a id=\"").append(ReportMarkup.escape(anchor.id())).append("\"></a>");
+			}
 			case ReportSection.Spacer ignored -> sb.append("<br/>\n");
-			case ReportSection.BulletList list -> {
-				sb.append("<ul>");
-				for(final String item : list.items())
-					sb.append("<li>").append(ReportMarkup.inline(item, linkTarget)).append("</li>");
-				sb.append("</ul>\n");
+			case ReportSection.BulletList list ->
+				sb.append(ReportMarkup.listMarkup(list.items(), false, 1, item -> item(item, linkTarget))).append('\n');
+			case ReportSection.NumberedList list ->
+				sb.append(ReportMarkup.listMarkup(list.items(), true, list.start(), item -> item(item, linkTarget))).append('\n');
+			case ReportSection.Quote quote -> {
+				sb.append("<blockquote>");
+				for(final String paragraph : quote.text().split("\n\n"))
+					if(!paragraph.isBlank())
+						sb.append("<p>").append(ReportMarkup.inline(paragraph.strip(), linkTarget)).append("</p>");
+				sb.append("</blockquote>\n");
 			}
 			case ReportSection.Table table -> writeTable(sb, table, linkTarget);
 			case ReportSection.Image image -> writeImage(sb, image, imageHref);
@@ -119,6 +128,22 @@ public final class ReportXhtml{
 				//a book and a website have no pages
 			}
 		}
+	}
+
+	/** @return	The text of an item of a list as markup: a task has a check box (that cannot be changed) before its text. */
+	private static String item(final String item, final UnaryOperator<String> linkTarget){
+		final ReportMarkup.Task task = ReportMarkup.taskOf(item);
+		if(task == ReportMarkup.Task.NONE)
+			return ReportMarkup.inline(item, linkTarget);
+
+		return "<input type=\"checkbox\" disabled=\"disabled\"" + (task == ReportMarkup.Task.DONE? " checked=\"checked\"": "") + "/> "
+			+ ReportMarkup.inline(ReportMarkup.withoutTask(item), linkTarget);
+	}
+
+	/** @return	The attribute that aligns a column ({@code style="text-align:right"}), empty if the column has no alignment. */
+	private static String alignment(final ReportSection.Table table, final int column){
+		final String alignment = table.alignment(column);
+		return (alignment.isEmpty()? "": " style=\"text-align:" + alignment + "\"");
 	}
 
 	private static void writeTable(final StringBuilder sb, final ReportSection.Table table, final UnaryOperator<String> linkTarget){
@@ -131,15 +156,16 @@ public final class ReportXhtml{
 		if(!table.headers().isEmpty()){
 			sb.append("<thead><tr>");
 			for(int i = 0; i < columns; i ++)
-				sb.append("<th>").append(ReportMarkup.inline(i < table.headers().size()? table.headers().get(i): "", linkTarget))
-					.append("</th>");
+				sb.append("<th").append(alignment(table, i)).append('>')
+					.append(ReportMarkup.inline(i < table.headers().size()? table.headers().get(i): "", linkTarget)).append("</th>");
 			sb.append("</tr></thead>");
 		}
 		sb.append("<tbody>");
 		for(final List<String> row : table.rows()){
 			sb.append("<tr>");
 			for(int i = 0; i < columns; i ++)
-				sb.append("<td>").append(ReportMarkup.inline(i < row.size()? row.get(i): "", linkTarget)).append("</td>");
+				sb.append("<td").append(alignment(table, i)).append('>').append(ReportMarkup.inline(i < row.size()? row.get(i): "", linkTarget))
+					.append("</td>");
 			sb.append("</tr>");
 		}
 		sb.append("</tbody></table>\n");

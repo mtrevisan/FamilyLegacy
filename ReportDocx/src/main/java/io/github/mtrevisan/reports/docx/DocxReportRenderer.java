@@ -26,6 +26,7 @@ package io.github.mtrevisan.reports.docx;
 
 import io.github.mtrevisan.reports.ReportDocument;
 import io.github.mtrevisan.reports.ReportLayout;
+import io.github.mtrevisan.reports.ReportMarkup;
 import io.github.mtrevisan.reports.ReportRenderer;
 import io.github.mtrevisan.reports.ReportSection;
 import org.apache.commons.lang3.StringUtils;
@@ -35,6 +36,8 @@ import org.apache.poi.util.Units;
 import org.apache.poi.wp.usermodel.HeaderFooterType;
 import org.apache.poi.xwpf.usermodel.Borders;
 import org.apache.poi.xwpf.usermodel.ParagraphAlignment;
+import org.apache.poi.xwpf.usermodel.UnderlinePatterns;
+import org.apache.poi.xwpf.usermodel.VerticalAlign;
 import org.apache.poi.xwpf.usermodel.XWPFAbstractNum;
 import org.apache.poi.xwpf.usermodel.XWPFDocument;
 import org.apache.poi.xwpf.usermodel.XWPFFooter;
@@ -110,6 +113,17 @@ public final class DocxReportRenderer implements ReportRenderer{
 
 	private static final Set<String> EAST_ASIAN_LANGUAGES = Set.of("zh", "ja", "ko");
 
+	/** The deepest level of a list that is told apart (the ones below it are at it), and the indentation of a nested item, in twips. */
+	private static final int MAX_NESTING = 8;
+	private static final int NESTED_INDENT = 360;
+	private static final int BULLET_INDENT = 720;
+	/** The indentation of a numbered list and of a block quote, in twips (1 pt = 20 twips). */
+	private static final int NUMBER_INDENT = 720;
+	private static final int NUMBER_HANGING = 360;
+	private static final int QUOTE_INDENT = 720;
+	private static final String QUOTE_COLOR = "595959";
+	/** The color of the text of an address that is a link (RRGGBB). */
+	private static final String LINK_COLOR = "0563C1";
 	/** Heading sizes, in points. */
 	private static final int TITLE_SIZE = 24;
 	private static final int SUBTITLE_SIZE = 12;
@@ -142,7 +156,6 @@ public final class DocxReportRenderer implements ReportRenderer{
 	private static final int TOC_SPACING_AFTER = 40;
 	private static final String TOC_INSTRUCTION = "TOC \\o \"1-4\" \\u";
 	/** Indentation of a bullet, in twips. */
-	private static final int BULLET_INDENT = 720;
 	private static final int BULLET_HANGING = 360;
 
 	/** Maximum image box, in points. */
@@ -559,20 +572,7 @@ public final class DocxReportRenderer implements ReportRenderer{
 
 		/** The text without the Markdown markers. */
 		private static String plainText(final String text){
-			final StringBuilder plain = new StringBuilder();
-			for(final Span span : parse(text))
-				plain.append(span.text());
-			return plain.toString();
-		}
-
-		/** Splits the text in spans; a marker that is opened and never closed is kept as literal text (each pass makes one more literal, so it ends). */
-		private static List<Span> parse(final String text){
-			final Set<Integer> literals = new HashSet<>();
-			final List<Span> spans = new ArrayList<>();
-			int unmatched;
-			while((unmatched = scan(text, literals, spans)) >= 0)
-				literals.add(unmatched);
-			return spans;
+			return ReportMarkup.plain(text);
 		}
 
 		private void writeSection(final ReportSection s){
@@ -582,10 +582,16 @@ public final class DocxReportRenderer implements ReportRenderer{
 				case ReportSection.Paragraph p -> writeParagraph(p);
 				case ReportSection.Spacer ignored -> writeSpacer();
 				case ReportSection.BulletList b -> writeBulletList(b);
+				case ReportSection.NumberedList n -> writeNumberedList(n);
+				case ReportSection.Quote q -> writeQuote(q);
 				case ReportSection.Table t -> writeTable(t);
 				case ReportSection.HorizontalRule ignored -> writeHorizontalRule();
 				case ReportSection.PageBreak ignored -> pendingPageBreak = true;
 				case ReportSection.Image img -> writeImage(img);
+				//(the Word file has no internal links: there is nothing that points to a place of the text)
+				case ReportSection.Anchor ignored -> {
+					//nothing is written
+				}
 			}
 		}
 
@@ -658,12 +664,77 @@ public final class DocxReportRenderer implements ReportRenderer{
 		 * ================================================================== */
 
 		private void writeBulletList(final ReportSection.BulletList b){
+			final int[] counters = new int[MAX_NESTING + 1];
+			int previous = -1;
 			for(final String item : b.items()){
+				final int depth = Math.min(MAX_NESTING, ReportMarkup.depthOf(item));
+				counters[depth] = (depth > previous? 1: counters[depth] + 1);
+				previous = depth;
+				if(ReportMarkup.orderedAt(item, depth, false)){
+					writeNumberedItem(item, depth, counters[depth]);
+					continue;
+				}
+
 				final XWPFParagraph p = paragraph();
 				p.setStyle(STYLE_BULLET);
 				p.setNumID(bulletNumId);
 				p.setSpacingAfter(BULLET_SPACING_AFTER);
-				writeInlineMarkdown(p, item, BODY_SIZE, false, false, null);
+				if(depth > 0)
+					//(a nested item is more to the right: the bullet and the text move together)
+					p.setIndentationLeft(BULLET_INDENT + depth * NESTED_INDENT);
+				writeInlineMarkdown(p, taskText(ReportMarkup.withoutDepth(item)), BODY_SIZE, false, false, null);
+			}
+		}
+
+		/** @return	The text of an item of a list: a task starts with a box, empty or checked (what the Word fonts have), instead of {@code [ ]} or {@code [x]}. */
+		private static String taskText(final String item){
+			return switch(ReportMarkup.taskOf(item)){
+				case OPEN -> "\u2610 " + ReportMarkup.withoutTask(item);
+				case DONE -> "\u2611 " + ReportMarkup.withoutTask(item);
+				case NONE -> item;
+			};
+		}
+
+		/** A numbered list: a paragraph for each item, that starts with its number and a tab, with a hanging indent. */
+		private void writeNumberedList(final ReportSection.NumberedList n){
+			final int[] counters = new int[MAX_NESTING + 1];
+			int previous = -1;
+			for(final String item : n.items()){
+				final int depth = Math.min(MAX_NESTING, ReportMarkup.depthOf(item));
+				counters[depth] = (depth > previous? (depth == 0? n.start(): 1): counters[depth] + 1);
+				previous = depth;
+				if(ReportMarkup.orderedAt(item, depth, true))
+					writeNumberedItem(item, depth, counters[depth]);
+				else{
+					final XWPFParagraph p = paragraph();
+					p.setIndentationLeft(NUMBER_INDENT + depth * NESTED_INDENT);
+					p.setIndentationHanging(NUMBER_HANGING);
+					p.setSpacingAfter(BULLET_SPACING_AFTER);
+					run(p, "\u2022\t", BODY_SIZE, false, false, null, false);
+					writeInlineMarkdown(p, taskText(ReportMarkup.withoutDepth(item)), BODY_SIZE, false, false, null);
+				}
+			}
+		}
+
+		private void writeNumberedItem(final String item, final int depth, final int number){
+			final XWPFParagraph p = paragraph();
+			p.setIndentationLeft(NUMBER_INDENT + depth * NESTED_INDENT);
+			p.setIndentationHanging(NUMBER_HANGING);
+			p.setSpacingAfter(BULLET_SPACING_AFTER);
+			run(p, number + ".\t", BODY_SIZE, false, false, null, false);
+			writeInlineMarkdown(p, taskText(ReportMarkup.withoutDepth(item)), BODY_SIZE, false, false, null);
+		}
+
+		/** A block quote: its paragraphs are indented and in italics, in the grey of the secondary text. */
+		private void writeQuote(final ReportSection.Quote q){
+			for(final String text : q.text().split("\n\n")){
+				if(text.isBlank())
+					continue;
+
+				final XWPFParagraph p = paragraph();
+				p.setIndentationLeft(QUOTE_INDENT);
+				p.setSpacingAfter(BULLET_SPACING_AFTER);
+				writeInlineMarkdown(p, text.strip(), BODY_SIZE, false, true, QUOTE_COLOR);
 			}
 		}
 
@@ -700,7 +771,7 @@ public final class DocxReportRenderer implements ReportRenderer{
 				for(int c = 0; c < cols; c ++){
 					final XWPFTableCell cell = headerRow.getCell(c);
 					cell.setColor(HEADER_BG);
-					writeText(prepareCell(cell), cellText(t.headers(), c), true);
+					writeText(aligned(prepareCell(cell), t.alignment(c)), cellText(t.headers(), c), true);
 				}
 			}
 
@@ -711,7 +782,7 @@ public final class DocxReportRenderer implements ReportRenderer{
 				final XWPFTableRow tableRow = table.getRow(r + offset);
 				tableRow.setCantSplitRow(true);
 				for(int c = 0; c < cols; c ++)
-					writeText(prepareCell(tableRow.getCell(c)), cellText(row, c), false);
+					writeText(aligned(prepareCell(tableRow.getCell(c)), t.alignment(c)), cellText(row, c), false);
 			}
 
 			// Small gap after the table.
@@ -763,6 +834,19 @@ public final class DocxReportRenderer implements ReportRenderer{
 		 * Prepares the default paragraph of a table cell: removes the built-in
 		 * spacing and returns it so runs can be appended.
 		 */
+		/** The alignment of a column ({@code left}, {@code center}, {@code right}) for the paragraph of a cell; the one of the format if it has none. */
+		private static XWPFParagraph aligned(final XWPFParagraph p, final String alignment){
+			switch(alignment){
+				case "left" -> p.setAlignment(ParagraphAlignment.LEFT);
+				case "center" -> p.setAlignment(ParagraphAlignment.CENTER);
+				case "right" -> p.setAlignment(ParagraphAlignment.RIGHT);
+				default -> {
+					//(the alignment the format gives)
+				}
+			}
+			return p;
+		}
+
 		private XWPFParagraph prepareCell(final XWPFTableCell cell){
 			final XWPFParagraph p = cell.getParagraphs()
 				.getFirst();
@@ -879,21 +963,9 @@ public final class DocxReportRenderer implements ReportRenderer{
 		 *                          Inline Markdown
 		 * ================================================================== */
 
-		/** A piece of text with its inline look. */
-		private record Span(String text, boolean bold, boolean italic, boolean code){}
-
 		/**
-		 * Parses a tiny subset of inline Markdown and appends styled runs to the
-		 * given paragraph:
-		 * <ul>
-		 *   <li>{@code **bold**}</li>
-		 *   <li>{@code *italic*}</li>
-		 *   <li>{@code `code`} (rendered in a monospaced font one point smaller)</li>
-		 * </ul>
-		 *
-		 * <p>The parser is state-machine based: markers toggle a state, and the
-		 * accumulated text is flushed as a run whenever the state changes. A marker that is opened and never closed is kept as literal
-		 * text (the text is scanned again without it).</p>
+		 * Appends the styled runs of a text with inline Markdown (bold, italic, code, strikethrough, highlight, superscript, subscript, links, the
+		 * break of the line: see {@link ReportMarkup}) to the paragraph.
 		 *
 		 * <p>{@code baseBold} and {@code baseItalic} describe the styling that
 		 * applies to every run in the paragraph (e.g. headings are bold). Inline
@@ -913,75 +985,30 @@ public final class DocxReportRenderer implements ReportRenderer{
 			if(StringUtils.isEmpty(text))
 				return;
 
-			for(final Span span : parse(text))
-				run(p, span.text(), (span.code()? baseSize - 1: baseSize), baseBold || span.bold(), baseItalic || span.italic(), baseColor,
-					span.code());
-		}
-
-		/**
-		 * Splits the text in spans.
-		 *
-		 * @param text	The text.
-		 * @param literals	The positions of the markers to be taken as text.
-		 * @param spans	The output, cleared first.
-		 * @return	The position of a marker that was opened and never closed, {@code -1} if there is none.
-		 */
-		private static int scan(final String text, final Set<Integer> literals, final List<Span> spans){
-			spans.clear();
-			final StringBuilder buf = new StringBuilder();
-			boolean bold = false;
-			boolean italic = false;
-			boolean code = false;
-			int boldAt = -1;
-			int italicAt = -1;
-			int codeAt = -1;
-
-			for(int i = 0; i < text.length(); i ++){
-				final char c = text.charAt(i);
-
-				if(c == '*' && i + 1 < text.length() && text.charAt(i + 1) == '*' && !code){
-					if(literals.contains(i))
-						buf.append("**");
-					else{
-						flush(spans, buf, bold, italic, code);
-						bold = !bold;
-						boldAt = (bold? i: -1);
-					}
-					i ++;
+			for(final ReportMarkup.Span span : ReportMarkup.spans(text)){
+				if(span.lineBreak()){
+					p.createRun()
+						.addBreak();
+					continue;
 				}
-				else if(c == '*' && !code){
-					if(literals.contains(i))
-						buf.append(c);
-					else{
-						flush(spans, buf, bold, italic, code);
-						italic = !italic;
-						italicAt = (italic? i: -1);
-					}
+
+				final int size = (span.code()? baseSize - 1: (span.superscript() || span.subscript()? Math.max(6, baseSize - 2): baseSize));
+				final XWPFRun run = run(p, span.text(), size, baseBold || span.bold(), baseItalic || span.italic(), baseColor, span.code());
+				if(span.strike())
+					run.setStrikeThrough(true);
+				if(span.superscript())
+					run.setSubscript(VerticalAlign.SUPERSCRIPT);
+				if(span.subscript())
+					run.setSubscript(VerticalAlign.SUBSCRIPT);
+				if(span.highlight())
+					run.setTextHighlightColor("yellow");
+				if(span.url() != null){
+					//(the address is a link of the Word file: written as the blue underlined text it is)
+					run.setUnderline(UnderlinePatterns.SINGLE);
+					if(baseColor == null)
+						run.setColor(LINK_COLOR);
 				}
-				else if(c == '`' && !bold && !italic){
-					if(literals.contains(i))
-						buf.append(c);
-					else{
-						flush(spans, buf, bold, italic, code);
-						code = !code;
-						codeAt = (code? i: -1);
-					}
-				}
-				else
-					buf.append(c);
 			}
-			flush(spans, buf, bold, italic, code);
-
-			return (boldAt >= 0? boldAt: (italicAt >= 0? italicAt: codeAt));
-		}
-
-		private static void flush(final List<Span> spans, final StringBuilder buf, final boolean bold, final boolean italic,
-				final boolean code){
-			if(buf.isEmpty())
-				return;
-
-			spans.add(new Span(buf.toString(), bold, italic, code));
-			buf.setLength(0);
 		}
 
 	}

@@ -59,6 +59,35 @@ class ReportXhtmlTest{
 	}
 
 	@Test
+	void theColumnsHaveTheirAlignment(){
+		final String xhtml = write(new ReportSection.Table(List.of("a", "b", "c"), List.of(List.of("1", "2", "3")), List.of("left", "center", "right")));
+
+		Assertions.assertTrue(xhtml.contains("<th style=\"text-align:left\">a</th><th style=\"text-align:center\">b</th><th style=\"text-align:right\">c</th>"), xhtml);
+		Assertions.assertTrue(xhtml.contains("<td style=\"text-align:right\">3</td>"), xhtml);
+	}
+
+	@Test
+	void aNumberedListStartsWhereItStarts(){
+		Assertions.assertEquals("<ol><li>a</li><li>b</li></ol>\n", write(new ReportSection.NumberedList(List.of("a", "b"))));
+		Assertions.assertEquals("<ol start=\"3\"><li>a</li></ol>\n", write(new ReportSection.NumberedList(List.of("a"), 3)));
+	}
+
+	@Test
+	void aQuoteIsABlockQuoteWithItsParagraphs(){
+		Assertions.assertEquals("<blockquote><p>one <i>two</i></p><p>three</p></blockquote>\n",
+			write(new ReportSection.Quote("one *two*\n\nthree")));
+	}
+
+	@Test
+	void aTaskHasACheckBox(){
+		final String xhtml = write(new ReportSection.BulletList(List.of("[ ] to do", "[x] done", "plain")));
+
+		Assertions.assertTrue(xhtml.contains("<li><input type=\"checkbox\" disabled=\"disabled\"/> to do</li>"), xhtml);
+		Assertions.assertTrue(xhtml.contains("<li><input type=\"checkbox\" disabled=\"disabled\" checked=\"checked\"/> done</li>"), xhtml);
+		Assertions.assertTrue(xhtml.contains("<li>plain</li>"), xhtml);
+	}
+
+	@Test
 	void emptyTableIsNothing(){
 		Assertions.assertEquals("", write(new ReportSection.Table(List.of(), List.of())));
 	}

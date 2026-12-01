@@ -296,6 +296,8 @@ public final class GEDCOMMapper{
 		IndividualAttributeReader.ENUM_TYPE_LANGUAGE, IndividualAttributeReader.ENUM_TYPE_LANGUAGE,
 		IndividualAttributeReader.ENUM_TYPE_SOCIAL_CLASS, IndividualAttributeReader.ENUM_TYPE_SOCIAL_CLASS);
 
+	/** What a token that would start with a digit is prefixed with, as a custom value starts with a letter. */
+	private static final String CUSTOM_TOKEN_DIGIT_PREFIX = "x_";
 	private static final Pattern PATTERN_NON_TOKEN = Pattern.compile("[^a-z0-9]+");
 	private static final Pattern PATTERN_DIACRITICS = Pattern.compile("\\p{M}+");
 	/** Maximum number of words of a TYPE that is still a type and not a description. */
@@ -718,7 +720,7 @@ public final class GEDCOMMapper{
 	}
 
 	/**
-	 * Converts a free-text GEDCOM type into a token valid as a FLEF custom type ({@code [a-z0-9_]+}).
+	 * Converts a free-text GEDCOM type into a token valid as a FLEF custom type ({@code ([a-z][a-z0-9_]*:)?[a-z][a-z0-9_]*}).
 	 *
 	 * @param gedcomType	The type (e.g. {@code Military Service}).
 	 * @return	The token (e.g. {@code military_service}), or {@code null} if the text is empty or is a description rather than
@@ -732,7 +734,11 @@ public final class GEDCOMMapper{
 			.replaceAll(StringUtils.EMPTY);
 		final String token = StringUtils.strip(PATTERN_NON_TOKEN.matcher(ascii.toLowerCase(Locale.ROOT))
 			.replaceAll("_"), "_");
-		return (!token.isEmpty()? token: null);
+		if(token.isEmpty())
+			return null;
+
+		//a custom value starts with a letter (`1940 census` -> `x_1940_census`)
+		return (token.charAt(0) >= 'a' && token.charAt(0) <= 'z'? token: CUSTOM_TOKEN_DIGIT_PREFIX + token);
 	}
 
 	/**

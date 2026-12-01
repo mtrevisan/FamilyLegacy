@@ -21,12 +21,6 @@ is in `../../assistant/README.md`.
 - **Search:** decide whether boolean queries are worth it in `SearchService` / `SearchMatcher`, and whether a Trie helps. A global search
   that matches text in notes and citations does not say where the text is; places are not yet found through the names of the places that
   contain them (other records that point to a place neither).
-- **AI-powered Research Assistant (optional layer).** The assistant today is rule-based and offline. A provider layer (`AIProvider` with
-  Claude, OpenAI, Azure, ... behind it; no local model required; FamilyLegacy fully working offline) could add natural-language help:
-  interpret historical date expressions, explain conflicts, draft biographies and plans. Constraints: never send the whole FLEF file, only
-  the minimum context of the current task (current DateStructure/extract/place; individual + candidates + relatives + key events + sources;
-  place hierarchy; conflicting records; question/activities/tasks/conclusions); never modify, create, merge or resolve anything by itself;
-  every output marked as generated assistance; respect the Basic/Standard/Advanced levels; use `Ctrl+Shift+A` as the entry point.
 
 ## LOW
 
@@ -42,8 +36,6 @@ is in `../../assistant/README.md`.
   negative`: faded body with a diagonal hatch, X on points, as `TemporalSpanRenderer` draws it in the group views).
 - **DNA:** CSV import of segments (chromosome, start, end, cM, SNP) and a chromosome browser with paternal and maternal bars (a block of
   its own); a field for the Y-DNA label as a person attribute, in the format R-BY44535+ (the simple place to start).
-- **Calendars:** inverse conversion JDN -> native date for all calendars (today only to Julian and proleptic Gregorian:
-  `CalendarType.jdnToProlepticGregorianLocalDate`, `CivilDates` of the assistant).
 - **Identity assistant on a huge closed community, incremental by pair:** measured on `LargeFileBenchmark` (30,000 individuals, 355,000
   records, the worst case: everybody shares names) the identity assistant takes 26 s, consanguinity 7 s, the others under 3 s. Making
   identity incremental (only the pairs that touch an edited individual) was not done on purpose: a score depends on global things (the

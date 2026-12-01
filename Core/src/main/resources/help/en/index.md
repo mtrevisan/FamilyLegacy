@@ -11,7 +11,7 @@ Family Legacy is a genealogical data manager built on the **Family LEgacy Format
 - [Navigating the tree](navigating.md) covers the views, the sidebar, the history and the bookmarks.
 - [The tree, the graph and the ego network](views.md): what the boxes, the lines and the sidebar do.
 - [The Chronomap](chronomap.md): the map, the list and the timeline.
-- [Jump to, Find record and bookmarks](searching.md): how the searches work, and what a bookmark stores.
+- [Jump to, Find record and bookmarks](searching.md): how the searches work (including the advanced search and the saved searches, and going to a record by its address), and what a bookmark stores.
 - [Editing people, groups and places](editing.md) explains how to change the data, including the common question of how to change a date of birth.
 
 ## The records

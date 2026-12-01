@@ -84,6 +84,8 @@ public record ReportChapter(String title, boolean titlePage, List<ReportSection>
 				if(section instanceof ReportSection.Heading heading)
 					for(final String id : ReportMarkup.recordIds(heading.text()))
 						anchors.putIfAbsent(id, i);
+				else if(section instanceof ReportSection.Anchor anchor && !anchor.id().isEmpty())
+					anchors.putIfAbsent(anchor.id(), i);
 		return anchors;
 	}
 

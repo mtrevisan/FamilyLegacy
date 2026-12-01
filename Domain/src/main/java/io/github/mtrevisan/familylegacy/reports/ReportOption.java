@@ -96,7 +96,8 @@ public enum ReportOption{
 	SURNAME_ALL_NAMES(ReportConfig::surnameAllNames),
 	SURNAME_SIMILAR(ReportConfig::surnameSimilar),
 	STORIES(ReportConfig::stories),
-	RESEARCH_NOTES(ReportConfig::researchNotes);
+	RESEARCH_NOTES(ReportConfig::researchNotes),
+	CITATION_STYLE(ReportConfig::citationStyle);
 
 
 	private final Function<ReportConfig, Object> reader;

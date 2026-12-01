@@ -23,6 +23,51 @@
 // - References MUST resolve to an existing record.
 // - Renaming a record Id requires updating every reference to it, including `flef:<Id>` links in notes.
 //
+// ## Core Concepts
+// FLEF distinguishes several layers of genealogical knowledge.
+// 
+// Source
+//     A source is an evidence-bearing artifact such as a record, document, publication, image, interview, or database entry.
+// Extract
+//     An extract is a transcription, translation, summary, or normalized rendering of information taken from a source.
+// SourceCitation
+//     A citation uses one or more extracts as evidence for a specific assertion.
+// Assertion
+//     An assertion is any statement represented by a record or structure:
+//     an event, relationship, attribute, place identification, date, cultural norm, etc.
+// Confidence
+//     Confidence expresses the researcher's current assessment that an assertion is true.
+// Identity Hypothesis
+//     An identity hypothesis proposes that two records may represent the same real-world entity.
+// Conclusion
+//     A conclusion evaluates competing assertions or hypotheses and records the researcher's judgment.
+// Research Question
+//     A research question identifies a problem to investigate.
+// Research Activity
+//     A research activity records work performed during the investigation.
+// Research Task
+//     A research task describes work that should be performed.
+// 
+// Typical evidence flow:
+//     Source
+//         ↓
+//     Extract
+//         ↓
+//     SourceCitation
+//         ↓
+//     Assertion
+//         ↓
+//     Conclusion
+// 
+// Typical research flow:
+//     ResearchQuestion
+//         ↓
+//     ResearchActivity
+//         ↓
+//     ResearchTask
+//         ↓
+//     Conclusion
+//
 // ## Merge
 // When two records are judged to represent the same real-world entity, they are merged:
 // - only the surviving record remains; every reference to the absorbed record is redirected to the survivor;
@@ -78,9 +123,20 @@
 // - A multi-line value is enclosed in triple quotes (`"""` … `"""`): the opening `"""` is followed by a
 //   line break, incidental indentation (up to the closing `"""`) is stripped, and no escape sequences are processed.
 // - In an `enum | Text` position, a bare token is an enum member if the protocol version declared in HEADER.PROTOCOL.VERSION
-//   defines it; otherwise it is a custom value. Custom values MUST match [a-z0-9_]+ so that they can later be promoted to
+//   defines it; otherwise it is a custom value. Custom values MUST match ([a-z][a-z0-9_]*:)?[a-z][a-z0-9_]* so that they can later be promoted to
 //   enum members without rewriting data. Validators SHOULD warn about unknown tokens (especially near-misses of enum members)
-//   but MUST accept them. Free prose belongs in DESCRIPTION or NOTE fields, not in TYPE fields.
+//   but MUST accept them.
+// - Applications defining custom values are encouraged to use application-specific prefixes in order to reduce collisions between
+//   independently developed extensions.
+// 
+//   Examples:
+//       familylegacy:military_archive
+//       archive:township_roll
+//       myapp:fan_cluster
+//       military_archive            (no prefix)
+// A prefix is a namespace: lowercase letter first, then letters, digits and `_`, followed by `:`.
+// 
+// - Free prose belongs in DESCRIPTION or NOTE fields, not in TYPE fields.
 //
 // ## Privacy
 // - The effective privacy level of a structure is the most restrictive of: its own PRIVACY, the effective level of the structure
@@ -217,7 +273,7 @@ record HeaderRecord {
 // to that individual. Two records believed to describe the same individual are candidates for a merge (see IdentityHypothesisRecord and Merge).
 record IndividualRecord {
   name*: PersonalNameStructure   // names associated with this individual (birth name, married name, alias, etc.)
-  source*: SourceCitation        // the evidence that this individual existed; facts about the individual are cited on their own records (names, events, attributes, relationships, SEX included)
+  source*: SourceCitation        // facts about the individual are cited on their own records (names, events, attributes and relationships)
   note*: NoteStructure           // free-text notes about this individual
   media*: MediaCitation          // the photographs, scans and other media of this individual (see MediaCitation)
   preferred_image?: struct {
@@ -628,6 +684,17 @@ TextValueVariant = oneof {
 // TYPE is a closed list: relationships not listed here are expressed as ASSOCIATE with a ROLE (e.g. `godparent`, `servant`, `business_partner`).
 // CHILD and SPOUSE are used when the evidence does not state the nature of the relationship; they SHOULD be replaced by the specific
 // type when it becomes known.
+// Relationships and events represent different concepts.
+// An EventRecord describes something that happened.
+// A RelationshipRecord describes an enduring association that exists independently of any one event.
+// 
+// Example:
+//     Marriage event
+//         → describes the wedding itself.
+//     Spouse relationship
+//         → describes the ongoing marital relationship.
+// 
+// Events may create, modify, document, or terminate relationships, but they do not replace them.
 record RelationshipRecord {
   subject: RelationshipParticipant   // The entity for which the relationship is being asserted. The SUBJECT is always the entity whose role is described by TYPE and ROLE relative to the TARGET. Example: `biological_child(Alice -> John)` means that Alice is the biological child of John.
   target: RelationshipParticipant    // the entity to which the subject is related to
@@ -676,6 +743,19 @@ RelationshipParticipant = oneof {
 // PlaceRecords linked by PlaceRelationshipRecords are also used when the identity of the place changes (e.g. merger, division,
 // suppression).
 // A place that returns to a previous status is a new PlaceRecord; earlier records are not reused, so that succession chains stay acyclic.
+//
+// Examples:
+//     A village that changes name:
+//         same PlaceRecord,
+//         additional NameStructure entries.
+// 
+//     A hamlet that becomes a municipality:
+//         new PlaceRecord,
+//         linked by successor_of.
+// 
+//     A municipality merged into another municipality:
+//         new PlaceRecord,
+//         linked by merged_from or successor_of.
 record PlaceRecord {
   name+: NameStructure      // the name of the place formatted for display and address generation
   type?: enum {
@@ -776,10 +856,10 @@ struct NoteStructure {
   kind?: enum {
     general,    // an ordinary note (the default when KIND is absent)
     research,   // reasoning, temporary findings and comments of the research: working material, not meant for publication
-    story       // narrative prose meant to be read and published (a biography, a family tradition, a migration, a military service, an oral history); not evidence, citation, observation, hypothesis, conclusion or task note
+    story       // narrative prose intended for reading and publication (a biography, a family tradition, a migration, a military service, an oral history, etc.); not evidence, citation, observation, hypothesis, conclusion, research notes/activities, or task note
   } | Text       // what the note is for: reports and views MAY present notes of different kinds separately
   text: Text     // comments or opinions from the submitter. In markdown or HTML notes, references to records in this file are written as links to the URI `flef:<Id>` (e.g. `[Giovanni](flef:I12)`), and text that SHOULD be hidden when confidential information is suppressed is written as a link to `flef:confidential` (e.g. `[born at home](flef:confidential)`).
-  mime?: Text    // media type of TEXT and of its translations: text/plain (default), text/markdown, text/html, etc.
+  mime?: Text    // media type of TEXT and of its translations: text/plain (default), text/markdown (preferred for stories and rich notes), text/html (for imported or WYSIWYG-authored content)
   locale?: LocaleCode
   translation*: struct {
     text: Text   // a translated version of the note
@@ -997,12 +1077,41 @@ ImpactTarget = oneof {
 // A source from which genealogical information is derived. A source may represent a document, publication, archive record, inscription, oral
 // testimony, database entry, image, audio recording, or any other evidence-bearing artifact.
 // DERIVED_FROM relationships MUST NOT form cycles: a source cannot be derived from itself, directly or through other sources.
+// A source has two independent classifications.
+// 
+// media_type
+//     Physical form of the source.
+// 
+//     Examples:
+//         book
+//         manuscript
+//         newspaper
+//         photo
+//         film
+// 
+// kind
+//     Genealogical genre of the source.
+// 
+//     Examples:
+//         census
+//         church_register
+//         military_record
+//         tax_roll
+// 
+// Examples:
+//     A digitized parish register:
+//         media_type = electronic
+//         kind = church_register
+// 
+//     A printed census volume:
+//         media_type = book
+//         kind = census
 record SourceRecord {
   title+: NameStructure             // the title of the work, record, or item and, when appropriate, the title of the larger work or series of which it is a part
   author*: Agent                    // the persons, groups, or entities who created the record (author, compiler, transcriber, notary, clerk, ...). For a published work, this could be the author, compiler, transcriber, abstractor, or editor. For an unpublished source, this may be an individual, a government agency, church organization, or private organization, etc.
   publisher?: Text                  // name of the publisher of the publication
   date?: DateStructure              // the date this source was created
-  place?: PlaceCitation             // the place this source was created
+  place?: PlaceCitation             // the place this source was created or published
   media_type?: enum {
     audio, book, card, electronic, fiche, film, magazine, manuscript, map, newspaper, photo, tombstone, video
   } | Text
@@ -1389,7 +1498,7 @@ record ResearchTaskRecord {
   outcome?: Text                              // notes describing the result once completed
   related*: ResearchTarget                    // records the task is about, directly (the ones of its questions are implied)
   rationale?: Text                            // why the task is proposed (e.g. the finding of the Research Assistant that generated it)
-  assistant_finding_id?: Text                 // Optional identifier of the Research Assistant finding that generated this task. Used for task deduplication and workflow continuity. Applications that do not implement assistant-generated tasks may safely ignore this field. It is assistant metadata, not genealogical content.
+  assistant_finding_id?: Text                 // Optional identifier of the Research Assistant finding that generated this task. Used for task deduplication and workflow continuity. Applications that do not implement assistant-generated tasks may safely ignore this field. This field is workflow metadata rather than genealogical evidence.
   note*: NoteStructure      // reasoning, temporary findings, comments
   media*: MediaCitation     // screenshots, documents under evaluation, and other research material; no dedicated activity date: an activity may span many sessions, and the AuditStructure already records creation and modification
   privacy?: PrivacyStructure
@@ -1528,3 +1637,30 @@ enum Confidence {
   medium,   // evidence generally supports the assertion, but gaps or uncertainties remain
   high      // evidence strongly supports the assertion and no significant unresolved conflicts are known
 }
+
+
+// ## Glossary
+//
+// Assertion
+//     A statement represented by a record or structure.
+// 
+// Confidence
+//     The researcher's assessment that an assertion is true.
+// 
+// Conclusion
+//     A research judgment evaluating competing assertions or hypotheses.
+// 
+// Extract
+//     A representation of information taken from a source.
+// 
+// Research Activity
+//     Work performed by the researcher.
+// 
+// Research Task
+//     Work that should be performed.
+// 
+// Source
+//     An evidence-bearing artifact.
+// 
+// Source Citation
+//     The use of extracts as evidence for an assertion.

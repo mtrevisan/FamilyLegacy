@@ -28,6 +28,7 @@ import io.github.mtrevisan.familylegacy.i18n.I18N;
 import io.github.mtrevisan.familylegacy.io.FLEFParser;
 import io.github.mtrevisan.familylegacy.io.model.FLEFModel;
 import io.github.mtrevisan.familylegacy.io.model.ModelHistory;
+import io.github.mtrevisan.familylegacy.io.model.RecordAddress;
 import io.github.mtrevisan.familylegacy.io.model.RecordTags;
 import io.github.mtrevisan.familylegacy.io.model.readers.IndividualReader;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecord;
@@ -49,11 +50,14 @@ import io.github.mtrevisan.familylegacy.ui.components.projections.bookmarks.Book
 import io.github.mtrevisan.familylegacy.ui.components.projections.chronomap.ChronomapWorkspace;
 import io.github.mtrevisan.familylegacy.ui.components.projections.common.ProjectionType;
 import io.github.mtrevisan.familylegacy.ui.components.projections.individualtree.TreeType;
+import io.github.mtrevisan.familylegacy.ui.components.searches.service.AdvancedSearchDialog;
 import io.github.mtrevisan.familylegacy.ui.components.searches.service.FindRecordDialog;
 import io.github.mtrevisan.familylegacy.ui.components.searches.service.JumpToIndividualDialog;
 import io.github.mtrevisan.familylegacy.ui.features.FeatureVisibilityService;
 import io.github.mtrevisan.familylegacy.ui.handlers.GroupHandler;
+import io.github.mtrevisan.familylegacy.ui.handlers.HandlerRegistry;
 import io.github.mtrevisan.familylegacy.ui.handlers.IndividualHandler;
+import io.github.mtrevisan.familylegacy.ui.handlers.RecordTypeHandler;
 import io.github.mtrevisan.familylegacy.ui.helpers.AppIcon;
 import io.github.mtrevisan.familylegacy.ui.helpers.ClippedTextTooltips;
 import io.github.mtrevisan.familylegacy.ui.helpers.DialogEscapeSupport;
@@ -460,18 +464,64 @@ public class FamilyLegacyFrame extends JFrame{
 	 */
 	void openFindDialog(){
 		final FindRecordDialog.Found found = FindRecordDialog.showAndGet(this, model);
-		if(found == null)
+		if(found != null)
+			showRecord(found.record(), found.handler());
+	}
+
+	/**
+	 * Goes to a record by its address (Ctrl+G): {@code flef:I12}, the identifier alone, or a whole link of a note. It is shown as the records
+	 * found by {@link #openFindDialog()} are.
+	 */
+	void openGoToRecordDialog(){
+		final Object answer = JOptionPane.showInputDialog(this, I18N.t("goto.prompt"), I18N.t("goto.title"), JOptionPane.QUESTION_MESSAGE);
+		if(answer == null)
 			return;
 
-		final FLEFRecord record = found.record();
+		final String text = answer.toString();
+		if(text.isBlank())
+			return;
+
+		if(RecordAddress.parse(text) == null){
+			MessageDialogs.show(this, I18N.tf("goto.not_address", text.strip()), I18N.t("goto.title"), JOptionPane.INFORMATION_MESSAGE);
+			return;
+		}
+		final FLEFRecord record = RecordAddress.resolve(model, text);
+		if(record == null){
+			MessageDialogs.show(this, I18N.tf("goto.not_found", RecordAddress.parse(text)), I18N.t("goto.title"), JOptionPane.INFORMATION_MESSAGE);
+			return;
+		}
+
+		showRecord(record, HandlerRegistry.getHandler(record.getTag()));
+	}
+
+	/**
+	 * Searches the individuals with conditions that can be combined, and saves the search (Ctrl+Shift+F). An individual chosen in the result
+	 * is shown in the views.
+	 */
+	void openAdvancedSearchDialog(){
+		new AdvancedSearchDialog(this, model, currentFilePath(), record -> showRecord(record, HandlerRegistry.getHandler(record.getTag())))
+			.setVisible(true);
+	}
+
+	/**
+	 * Shows a record: an individual in the views, as Ctrl+J does, and so is a group in the ego network; any other record is opened in its
+	 * editor, and the views are built again if it is saved.
+	 *
+	 * @param record	The record.
+	 * @param handler	The handler of its type, {@code null} if it has none (and then the record cannot be opened).
+	 */
+	private void showRecord(final FLEFRecord record, final RecordTypeHandler<?> handler){
 		final boolean ego = (switcher.getCurrentProjectionType() == ProjectionType.EGO_NETWORK);
 		if(IndividualHandler.isOfType(record) || ego && GroupHandler.isOfType(record)){
 			loadRoot(record.getId());
 			return;
 		}
+		if(handler == null){
+			MessageDialogs.show(this, I18N.tf("goto.no_editor", record.getId()), I18N.t("goto.title"), JOptionPane.INFORMATION_MESSAGE);
+			return;
+		}
 
-		final RecordDialog dialog = found.handler()
-			.createEditDialog(this, model, record);
+		final RecordDialog dialog = handler.createEditDialog(this, model, record);
 		dialog.setVisible(true);
 		if(dialog.isSaved())
 			SwingUtilities.invokeLater(this::rebuildViews);

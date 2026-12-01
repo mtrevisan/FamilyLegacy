@@ -26,6 +26,7 @@ package io.github.mtrevisan.reports.pdf;
 
 import io.github.mtrevisan.reports.ReportDocument;
 import io.github.mtrevisan.reports.ReportLayout;
+import io.github.mtrevisan.reports.ReportMarkup;
 import io.github.mtrevisan.reports.ReportSection;
 import org.apache.commons.lang3.StringUtils;
 import org.junit.jupiter.api.Assertions;
@@ -79,6 +80,40 @@ class PdfReportRendererTest{
 		}
 	}
 
+
+	@Test
+	void theMarksOfTheMarkdownAreNotInTheText(@TempDir final Path directory) throws IOException{
+		final Path file = render(directory, document(new ReportSection.Paragraph("a ~~gone~~ ==marked== x^2^ H~2~O _it_ ***both*** a [site](https://x.org) one"
+			+ ReportMarkup.LINE_BREAK + "two")));
+
+		final String text = text(file);
+		Assertions.assertTrue(text.contains("gone") && text.contains("marked") && text.contains("both") && text.contains("site"), text);
+		Assertions.assertFalse(text.contains("~~") || text.contains("==") || text.contains("***") || text.contains("_it_"), text);
+		Assertions.assertTrue(text.contains("one") && text.contains("two"), text);
+	}
+
+	@Test
+	void theNumberedListTheQuoteAndTheAlignedTableAreWritten(@TempDir final Path directory) throws IOException{
+		final Path file = render(directory, document(new ReportSection.NumberedList(List.of("alpha", "beta"), 3),
+			new ReportSection.Quote("said *this*\n\nand that"),
+			new ReportSection.Table(List.of("A", "B"), List.of(List.of("one", "two")), List.of("center", "right"))));
+
+		final String text = text(file);
+		Assertions.assertTrue(text.contains("3.") && text.contains("alpha") && text.contains("4.") && text.contains("beta"), text);
+		Assertions.assertTrue(text.contains("said") && text.contains("this") && text.contains("and that"), text);
+		Assertions.assertTrue(text.contains("one") && text.contains("two"), text);
+		Assertions.assertFalse(text.contains("*this*"), text);
+	}
+
+	@Test
+	void aPlaceOfATextIsADestinationAndTheTextAroundItIsWritten(@TempDir final Path directory) throws IOException{
+		final Path file = render(directory, document(new ReportSection.Anchor("C1"), new ReportSection.Paragraph("Before the place."),
+			new ReportSection.Anchor("C1"), new ReportSection.Paragraph("Go back to [the place](@C1@).")));
+
+		final String text = text(file);
+		Assertions.assertTrue(text.contains("Before the place."), text);
+		Assertions.assertTrue(text.contains("the place"), text);
+	}
 
 	@Test
 	void aRowWiderThanTheHeaderKeepsItsCells(@TempDir final Path directory) throws IOException{

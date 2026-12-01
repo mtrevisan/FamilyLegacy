@@ -31,9 +31,11 @@ import io.github.mtrevisan.familylegacy.io.model.readers.EventParticipationReade
 import io.github.mtrevisan.familylegacy.io.model.readers.EventReader;
 import io.github.mtrevisan.familylegacy.io.model.readers.EvidenceQualifiersReader;
 import io.github.mtrevisan.familylegacy.io.model.readers.ExtractReader;
+import io.github.mtrevisan.familylegacy.io.model.readers.MediaReader;
 import io.github.mtrevisan.familylegacy.io.model.readers.NoteReader;
 import io.github.mtrevisan.familylegacy.io.model.readers.PrivacyReader;
 import io.github.mtrevisan.familylegacy.io.model.readers.SourceCitationReader;
+import io.github.mtrevisan.familylegacy.io.model.readers.SourceReader;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecord;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecordHelper;
 import io.github.mtrevisan.familylegacy.privacy.PrivacyPolicy;
@@ -43,7 +45,9 @@ import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.Strings;
 
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -82,6 +86,14 @@ public final class CitationRenderer{
 
 	/** A link of the text of a note, to a record ({@code [text](flef:I12)}) or the marker of confidential text; the target is the second group. */
 	private static final Pattern TEXT_LINK = Pattern.compile("\\[([^\\]]*)\\]\\(flef:([^)\\s]+)\\)");
+	/** The link of a citation to its entry of the bibliography, in both styles ({@code [[3](@B3@)]}, {@code ([Rossi 1850](@B3@))}): the number is the group. */
+	private static final Pattern CITATION_NUMBER = Pattern.compile("\\(@B(\\d+)@\\)");
+	/** The link of a reference to a footnote ({@code ^[3](@FN3@)^}): the number is the group. */
+	private static final Pattern FOOTNOTE_NUMBER = Pattern.compile("\\(@FN(\\d+)@\\)");
+	/** An image: {@code ![description](address)}. */
+	private static final Pattern IMAGE_MARKUP = Pattern.compile("!\\[([^\\]]*)\\]\\([^)\\s]+\\)");
+	/** An image of a media record: {@code ![description](flef:M12)}. */
+	private static final Pattern MEDIA_IMAGE = Pattern.compile("!\\[([^\\]]*)\\]\\(flef:([^)\\s]+)\\)");
 	/** The target of a link that marks confidential text. */
 	private static final String CONFIDENTIAL_TARGET = "confidential";
 	/** What stands for a record that the privacy policy hides. */
@@ -204,6 +216,17 @@ public final class CitationRenderer{
 	 * 	section of the record otherwise, with {@link #storiesOf(FLEFRecord)}).
 	 */
 	private List<ReportSection> notes(final FLEFRecord rec, final boolean withStories){
+		//the sources the notes cite are told to the bibliography with the record that has the notes
+		final CitedSources.Owner previous = CitedSources.enter(rec.getId(), () -> ctx.displayText(rec));
+		try{
+			return notesOf(rec, withStories);
+		}
+		finally{
+			CitedSources.leave(previous);
+		}
+	}
+
+	private List<ReportSection> notesOf(final FLEFRecord rec, final boolean withStories){
 		final List<ReportSection> out = new ArrayList<>();
 		for(final FLEFRecord n : ctx.visibleChildren(rec, TAG_NOTE)){
 			if(!ctx.isVisible(n))
@@ -221,7 +244,8 @@ public final class CitationRenderer{
 			if(!ctx.config.researchNotes() && NoteReader.isResearch(n))
 				continue;
 
-			final String text = noteBody(n);
+			//(a note is a label and a text, not a document: an image in it is its description; the stories have the images)
+			final String text = IMAGE_MARKUP.matcher(noteBody(n)).replaceAll("$1");
 			final String suffix = noteMetadataSuffix(n);
 			//the title of a note is its label ("Agency: Ospedale ..."), not a separate line after the text
 			final String title = ReportFormatters.noteTitle(n);
@@ -246,13 +270,14 @@ public final class CitationRenderer{
 			if(ctx.config.sources())
 				block.addAll(citations(n));
 
+			final List<ReportSection> placed = withCitationAnchors(block);
 			if(section){
 				deferredNoteCount ++;
-				deferredNotes.addAll(block);
+				deferredNotes.addAll(placed);
 				out.add(new ReportSection.Paragraph("*[" + ctx.labels.sections().note() + number + "]*"));
 			}
 			else
-				out.addAll(block);
+				out.addAll(placed);
 		}
 		return out;
 	}
@@ -282,6 +307,16 @@ public final class CitationRenderer{
 	 * 	paragraphs (the privacy policy applies; empty if the report leaves the stories out).
 	 */
 	List<ReportSection> storiesOf(final FLEFRecord rec){
+		final CitedSources.Owner previous = CitedSources.enter(rec.getId(), () -> ctx.displayText(rec));
+		try{
+			return storiesOfRecord(rec);
+		}
+		finally{
+			CitedSources.leave(previous);
+		}
+	}
+
+	private List<ReportSection> storiesOfRecord(final FLEFRecord rec){
 		final List<ReportSection> out = new ArrayList<>();
 		if(ctx.config.stories() == StoryPlacement.EXCLUDE)
 			return out;
@@ -361,7 +396,56 @@ public final class CitationRenderer{
 			block.add(new ReportSection.Paragraph(translation));
 		if(ctx.config.sources())
 			block.addAll(citations(story));
-		return block;
+		return withCitationAnchors(block);
+	}
+
+	/**
+	 * @param blocks	The sections of a note or of a story.
+	 * @return	The sections with an anchor before each one that cites a source (the link of the citation to its entry is in its text), for
+	 * 	the entry of the source in the bibliography to link to the place.
+	 */
+	private static List<ReportSection> withCitationAnchors(final List<ReportSection> blocks){
+		final List<ReportSection> placed = new ArrayList<>(blocks.size());
+		for(final ReportSection block : blocks){
+			//(a place for each source the section cites, whatever the times)
+			final Set<Integer> numbers = new LinkedHashSet<>();
+			for(final String text : textsOf(block)){
+				final Matcher marker = CITATION_NUMBER.matcher(text);
+				while(marker.find())
+					numbers.add(Integer.parseInt(marker.group(1)));
+			}
+			for(final int number : numbers){
+				final String anchor = CitedSources.anchorFor(CitedSources.sourceOf(number));
+				if(anchor != null)
+					placed.add(new ReportSection.Anchor(anchor));
+			}
+			//(the place of the references to the footnotes: the notes link back to it)
+			final Set<Integer> notes = new LinkedHashSet<>();
+			for(final String text : textsOf(block)){
+				final Matcher reference = FOOTNOTE_NUMBER.matcher(text);
+				while(reference.find())
+					notes.add(Integer.parseInt(reference.group(1)));
+			}
+			for(final int note : notes)
+				placed.add(new ReportSection.Anchor(ReportFootnotes.referenceAnchorOf(note)));
+			placed.add(block);
+		}
+		return placed;
+	}
+
+	/** @return	The texts of a section where a citation can be. */
+	private static List<String> textsOf(final ReportSection section){
+		return switch(section){
+			case ReportSection.Paragraph paragraph -> List.of(paragraph.text());
+			case ReportSection.BulletList list -> list.items();
+			case ReportSection.NumberedList list -> list.items();
+			case ReportSection.Quote quote -> List.of(quote.text());
+			case ReportSection.Heading heading -> List.of(heading.text());
+			case ReportSection.Table table -> table.rows().stream()
+				.flatMap(List::stream)
+				.toList();
+			default -> List.of();
+		};
 	}
 
 	/**
@@ -371,12 +455,17 @@ public final class CitationRenderer{
 	 * ({@code flef:Id}) become the internal links of the report ({@code @Id@}).
 	 */
 	private String noteBody(final FLEFRecord note){
-		final String body = ReportFormatters.noteBody(note);
+		String body = ReportFormatters.noteBody(note);
 		if(body == null || body.isEmpty())
 			return StringUtils.EMPTY;
 
+		//(what a Markdown text has that is written as the renderers read it: the links of a reference, a few HTML tags, the emoji, no comments)
+		final String mime = FLEFRecordHelper.getChildValue(note, NoteReader.TAG_MIME);
+		if(mime != null && mime.contains("markdown"))
+			body = MarkdownExtras.expand(body);
+
 		final boolean hideConfidential = (ctx.config.privacyPolicy() != PrivacyPolicy.SHOW_ALL);
-		final Matcher matcher = TEXT_LINK.matcher(body);
+		final Matcher matcher = TEXT_LINK.matcher(withMediaFiles(body));
 		final StringBuilder sb = new StringBuilder(body.length());
 		while(matcher.find()){
 			final String id = matcher.group(2);
@@ -385,14 +474,66 @@ public final class CitationRenderer{
 				replacement = (hideConfidential? StringUtils.EMPTY: matcher.group(1));
 			else{
 				final FLEFRecord target = ctx.model.getRecordById(id);
-				replacement = (target != null && !ctx.isVisible(target)
-					? OMITTED
-					: "[" + matcher.group(1) + "](@" + id + "@)");
+				//(a link to the record of a source is a citation: the bibliography of the report lists the source)
+				final int number = (target != null && ctx.isVisible(target) && SourceReader.TYPE.equalsIgnoreCase(target.getTag())
+					? CitedSources.cite(id): 0);
+				//(the citation of a source has the number of its entry in the bibliography after it, or the author and the year, as a link to the entry)
+				if(target != null && !ctx.isVisible(target))
+					replacement = OMITTED;
+				else if(number > 0)
+					replacement = matcher.group(1) + " " + CitedBibliography.markerOf(ctx.config.citationStyle(), number, target);
+				else
+					replacement = "[" + matcher.group(1) + "](@" + id + "@)";
 			}
 			matcher.appendReplacement(sb, Matcher.quoteReplacement(replacement));
 		}
 		matcher.appendTail(sb);
+		//(the footnotes of the text: their numbers are here, and their texts are in the section of the end of the report)
+		return ReportFootnotes.process(sb.toString());
+	}
+
+	/**
+	 * An image of a media record of the file ({@code ![description](flef:M12)}) is written as the image of its file ({@code ![description](path)}, with the spaces
+	 * and the parentheses of the path encoded), if the report has the pictures and the record is shown and has its file there; as its description if the
+	 * report has no pictures or the record has no file; as a placeholder if the privacy policy hides the record.
+	 */
+	private String withMediaFiles(final String body){
+		if(!body.contains("![") || !body.contains("](flef:"))
+			return body;
+
+		final Matcher matcher = MEDIA_IMAGE.matcher(body);
+		final StringBuilder sb = new StringBuilder(body.length());
+		while(matcher.find()){
+			final FLEFRecord media = ctx.model.getRecordById(matcher.group(2));
+			if(media == null || !MediaReader.TYPE.equalsIgnoreCase(media.getTag())){
+				//(not a media record: it is a link to a record, as the text says)
+				matcher.appendReplacement(sb, Matcher.quoteReplacement(matcher.group()));
+				continue;
+			}
+
+			final String uri = MediaReader.extractUri(media);
+			final String replacement;
+			if(!ctx.isVisible(media))
+				replacement = OMITTED;
+			else if(uri != null && ctx.config.includePictures() && isLocalFile(uri))
+				replacement = "![" + matcher.group(1) + "](" + StringUtils.replaceEach(uri.replace(String.valueOf((char)92), "/"), new String[]{" ", "(", ")"},
+					new String[]{"%20", "%28", "%29"}) + ")";
+			else
+				replacement = matcher.group(1);
+			matcher.appendReplacement(sb, Matcher.quoteReplacement(replacement));
+		}
+		matcher.appendTail(sb);
 		return sb.toString();
+	}
+
+	/** @return	Whether the address is the path of a file of this computer that is there (an address of a site, or one that is not a path, is not). */
+	private static boolean isLocalFile(final String uri){
+		try{
+			return java.nio.file.Files.isRegularFile(java.nio.file.Path.of(uri));
+		}
+		catch(final IllegalArgumentException e){
+			return false;
+		}
 	}
 
 	/** @return	The paragraphs of a text (separated by blank lines), at least one (empty if the text is). */

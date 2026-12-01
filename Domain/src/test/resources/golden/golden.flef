@@ -1,0 +1,382 @@
+header {
+	protocol {
+		name Family LEgacy Format
+		version 0.2.0
+	}
+	date 2026-01-01T00:00:00Z
+}
+source S1 {
+	title.value Parish register of Treviso
+	audit.creation.date 2020-01-01T00:00:00Z
+}
+place P1 {
+	name.value Treviso
+	type city
+	audit.creation.date 2020-01-01T00:00:00Z
+}
+place P2 {
+	name.value Venezia
+	type city
+	audit.creation.date 2020-01-01T00:00:00Z
+}
+place P3 {
+	name.value Padova
+	type city
+	audit.creation.date 2020-01-01T00:00:00Z
+}
+individual I1 {
+	name {
+		part {
+			type given
+			value Giovanni
+		}
+		part {
+			type family
+			value Rossi
+		}
+	}
+	sex male
+	audit.creation.date 2020-01-01T00:00:00Z
+}
+individual I2 {
+	name {
+		part {
+			type given
+			value Maria
+		}
+		part {
+			type family
+			value Bianchi
+		}
+	}
+	sex female
+	audit.creation.date 2020-01-01T00:00:00Z
+}
+individual I3 {
+	name {
+		part {
+			type given
+			value Antonio
+		}
+		part {
+			type family
+			value Rossi
+		}
+	}
+	sex male
+	note {
+		title The marriage
+		kind story
+		text Antonio, son of [Giovanni](flef:I1), married [Lucia](flef:I4) in Treviso.
+		mime text/markdown
+	}
+	audit.creation.date 2020-01-01T00:00:00Z
+}
+individual I4 {
+	name {
+		part {
+			type given
+			value Lucia
+		}
+		part {
+			type family
+			value Verdi
+		}
+	}
+	sex female
+	audit.creation.date 2020-01-01T00:00:00Z
+}
+individual I5 {
+	name {
+		part {
+			type given
+			value Francesco
+		}
+		part {
+			type family
+			value Rossi
+		}
+	}
+	sex male
+	audit.creation.date 2020-01-01T00:00:00Z
+}
+individual I6 {
+	name {
+		part {
+			type given
+			value Teresa
+		}
+		part {
+			type family
+			value Rossi
+		}
+	}
+	sex female
+	audit.creation.date 2020-01-01T00:00:00Z
+}
+individual I7 {
+	name {
+		part {
+			type given
+			value Giuseppe
+		}
+		part {
+			type family
+			value Rossi
+		}
+	}
+	sex male
+	audit.creation.date 2020-01-01T00:00:00Z
+}
+individual I8 {
+	name {
+		part {
+			type given
+			value Anna
+		}
+		part {
+			type family
+			value Neri
+		}
+	}
+	sex female
+	audit.creation.date 2020-01-01T00:00:00Z
+}
+individual I9 {
+	name {
+		part {
+			type given
+			value José
+		}
+		part {
+			type family
+			value Pérez
+		}
+	}
+	sex male
+	audit.creation.date 2020-01-01T00:00:00Z
+}
+event E1 {
+	type birth
+	date.value.point.value.full_date 1750-03-02
+	place.place P1
+	source {
+		source S1
+	}
+	audit.creation.date 2020-01-01T00:00:00Z
+}
+event_participation EP1 {
+	event E1
+	participant.individual I1
+	role principal
+}
+event E2 {
+	type death
+	date.value.point.value.full_date 1810-05-01
+	place.place P1
+	audit.creation.date 2020-01-01T00:00:00Z
+}
+event_participation EP2 {
+	event E2
+	participant.individual I1
+	role principal
+}
+event E3 {
+	type birth
+	date.value.point.value.full_date 1755
+	place.place P3
+	audit.creation.date 2020-01-01T00:00:00Z
+}
+event_participation EP3 {
+	event E3
+	participant.individual I2
+	role principal
+}
+event E4 {
+	type birth
+	date.value.point.value.full_date 1780-06-15
+	place.place P1
+	audit.creation.date 2020-01-01T00:00:00Z
+}
+event_participation EP4 {
+	event E4
+	participant.individual I3
+	role principal
+}
+event E5 {
+	type death
+	date.value.point.value.full_date 1850-01-01
+	place.place P2
+	source {
+		source S1
+	}
+	audit.creation.date 2020-01-01T00:00:00Z
+}
+event_participation EP5 {
+	event E5
+	participant.individual I3
+	role principal
+}
+event E6 {
+	type birth
+	date.value.point.value.full_date 1785-09-09
+	place.place P2
+	audit.creation.date 2020-01-01T00:00:00Z
+}
+event_participation EP6 {
+	event E6
+	participant.individual I4
+	role principal
+}
+event E7 {
+	type birth
+	date.value.point.value.full_date 1810-01-10
+	place.place P1
+	source {
+		source S1
+	}
+	audit.creation.date 2020-01-01T00:00:00Z
+}
+event_participation EP7 {
+	event E7
+	participant.individual I5
+	role principal
+}
+event E8 {
+	type death
+	date.value.point.value.full_date 1880-04-04
+	place.place P1
+	audit.creation.date 2020-01-01T00:00:00Z
+}
+event_participation EP8 {
+	event E8
+	participant.individual I5
+	role principal
+}
+event E9 {
+	type birth
+	date.value.point.value.full_date 1815-02-02
+	place.place P1
+	audit.creation.date 2020-01-01T00:00:00Z
+}
+event_participation EP9 {
+	event E9
+	participant.individual I6
+	role principal
+}
+event E10 {
+	type birth
+	date {
+		value {
+			bounded {
+				not_before.value.full_date 1795-01-01
+				not_after.value.full_date 1805-12-31
+			}
+		}
+	}
+	audit.creation.date 2020-01-01T00:00:00Z
+}
+event_participation EP10 {
+	event E10
+	participant.individual I7
+	role principal
+}
+event E11 {
+	type marriage
+	date.value.point.value.full_date 1805-05-05
+	place.place P1
+	audit.creation.date 2020-01-01T00:00:00Z
+}
+event_participation EP11 {
+	event E11
+	participant.individual I3
+	role principal
+}
+event_participation EP12 {
+	event E11
+	participant.individual I4
+	role principal
+}
+event_participation EP13 {
+	event E11
+	participant.individual I9
+	role witness
+}
+relationship RL1 {
+	subject.individual I3
+	target.individual I1
+	type biological_child
+	audit.creation.date 2020-01-01T00:00:00Z
+}
+relationship RL2 {
+	subject.individual I3
+	target.individual I2
+	type biological_child
+	audit.creation.date 2020-01-01T00:00:00Z
+}
+relationship RL3 {
+	subject.individual I7
+	target.individual I1
+	type biological_child
+	audit.creation.date 2020-01-01T00:00:00Z
+}
+relationship RL4 {
+	subject.individual I7
+	target.individual I2
+	type biological_child
+	audit.creation.date 2020-01-01T00:00:00Z
+}
+relationship RL5 {
+	subject.individual I1
+	target.individual I2
+	type spouse
+	audit.creation.date 2020-01-01T00:00:00Z
+}
+relationship RL6 {
+	subject.individual I3
+	target.individual I4
+	type spouse
+	audit.creation.date 2020-01-01T00:00:00Z
+}
+relationship RL7 {
+	subject.individual I5
+	target.individual I3
+	type biological_child
+	audit.creation.date 2020-01-01T00:00:00Z
+}
+relationship RL8 {
+	subject.individual I5
+	target.individual I4
+	type biological_child
+	audit.creation.date 2020-01-01T00:00:00Z
+}
+relationship RL9 {
+	subject.individual I6
+	target.individual I3
+	type biological_child
+	audit.creation.date 2020-01-01T00:00:00Z
+}
+relationship RL10 {
+	subject.individual I6
+	target.individual I4
+	type biological_child
+	audit.creation.date 2020-01-01T00:00:00Z
+}
+individual_attribute IA1 {
+	individual I1
+	type occupation
+	value soldier
+	audit.creation.date 2020-01-01T00:00:00Z
+}
+individual_attribute IA2 {
+	individual I1
+	type military_rank
+	value sergeant
+	audit.creation.date 2020-01-01T00:00:00Z
+}
+individual_attribute IA3 {
+	individual I5
+	type occupation
+	value farmer
+	audit.creation.date 2020-01-01T00:00:00Z
+}

@@ -44,12 +44,3 @@ plurals, `LanguageNeutralTextTest` keeps it so. Left: the "(s)" of 12 other mess
 the identifiers in square brackets and the locator labels of `ArchivalReferenceParser` (data, not language), and the grammar the code
 cannot know (the gender of "high"/"medium"/"low" next to a noun). The date language of a historical date is on hold (see the memory note
 on the date-language priority).
-
-## Not tested (needs the interface)
-
-The real click that opens the palette; the look of the indicator button (its colour and timer are tested, the painting and the blinking
-decision are not); the check box "Only about ..."; the category box and `Ctrl+L`; the menu of `Ctrl+Shift+D` and its right click; `Ctrl+G`
-(the choice of the record is tested, the window is not); the file choosers of the exports and of the ignored findings; the reopening of
-the palette with its notice and selection; the keys `Ctrl+D` / `Ctrl+I`; the `AppPreferences` adapters of the ignored findings and of the
-settings (they would write the preferences of whoever runs the tests); the two editors of `RecordDifferentAction` in a row. The Swing
-visual-check method (paint the palette to a PNG from a test, see the memory note) would cover the first four without a real display.

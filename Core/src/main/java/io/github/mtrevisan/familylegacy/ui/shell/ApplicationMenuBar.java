@@ -790,6 +790,16 @@ final class ApplicationMenuBar{
 		findRecord.addActionListener(e -> frame.openFindDialog());
 		menu.add(findRecord);
 
+		final JMenuItem advancedSearch = new JMenuItem(ShortcutRegistry.NAV_ADVANCED_SEARCH.action(), KeyEvent.VK_A);
+		advancedSearch.setAccelerator(ShortcutRegistry.NAV_ADVANCED_SEARCH.keyStroke());
+		advancedSearch.addActionListener(e -> frame.openAdvancedSearchDialog());
+		menu.add(advancedSearch);
+
+		final JMenuItem goToRecord = new JMenuItem(ShortcutRegistry.NAV_GO_TO_RECORD.action(), KeyEvent.VK_G);
+		goToRecord.setAccelerator(ShortcutRegistry.NAV_GO_TO_RECORD.keyStroke());
+		goToRecord.addActionListener(e -> frame.openGoToRecordDialog());
+		menu.add(goToRecord);
+
 		menu.add(new JSeparator());
 
 		final JMenuItem clearHistory = new JMenuItem(I18N.t("menu.navigate.clear.history"), KeyEvent.VK_C);
