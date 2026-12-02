@@ -107,6 +107,10 @@ public final class NarrativeFormatter{
 		return tidy(String.format(labels.getString("NARRATIVE_RELOCATION_BASE"), name, place, dateFrag(date)));
 	}
 
+	public String togetherWith(final String name, final String companions){
+		return String.format(labels.getString("NARRATIVE_TOGETHER_WITH"), name, companions);
+	}
+
 	public String death(final String name, final String date, final String place, final String cause){
 		return tidy(String.format(labels.getString("NARRATIVE_DEATH_BASE"), name, causeFrag(cause), dateFrag(date), placeFrag(place)));
 	}

@@ -6,7 +6,7 @@
 	<parent>
 		<groupId>io.github.mtrevisan</groupId>
 		<artifactId>FamilyLegacy</artifactId>
-		<version>1.0.0</version>
+		<version>0.1.0</version>
 	</parent>
 
 	<!-- The report renderer that writes a static website (no library: a folder of XHTML pages).

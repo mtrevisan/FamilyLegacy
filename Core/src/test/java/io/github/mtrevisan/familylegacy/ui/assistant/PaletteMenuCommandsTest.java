@@ -42,6 +42,7 @@ import java.awt.event.KeyEvent;
 import java.lang.reflect.InvocationTargetException;
 import java.util.EnumSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.concurrent.atomic.AtomicInteger;
 
 
@@ -144,7 +145,7 @@ class PaletteMenuCommandsTest{
 	void theHelpPagesAndTheirHeadingsAreFound() throws Exception{
 		onEventDispatchThread(() -> {
 			final List<io.github.mtrevisan.familylegacy.ui.dialogs.help.HelpTopics.Entry> entries =
-				io.github.mtrevisan.familylegacy.ui.dialogs.help.HelpTopics.entries(java.util.Locale.ENGLISH);
+				io.github.mtrevisan.familylegacy.ui.dialogs.help.HelpTopics.entries(Locale.ENGLISH);
 
 			//a heading of the assistant page, found by its words
 			final var found = ResearchAssistantService.searchHelp("ignore findings", EnumSet.noneOf(SearchMode.class), entries);

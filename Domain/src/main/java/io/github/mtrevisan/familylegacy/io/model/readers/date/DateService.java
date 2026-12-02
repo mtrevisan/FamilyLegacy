@@ -217,6 +217,15 @@ public class DateService{
 
 
 	public static String getYearDisplayText(final FLEFRecord record){
+		return getYearDisplayText(record, false);
+	}
+
+	/**
+	 * @param record	The date.
+	 * @param instant	Whether the date is of something that happens in an instant (a birth, a death): a {@code from ... to} date of it is
+	 * 	then an interval of uncertainty, as a {@code between ... and} one, and is shown as {@code middle±radius} when both limits are years.
+	 */
+	public static String getYearDisplayText(final FLEFRecord record, final boolean instant){
 		if(record == null)
 			return StringUtils.EMPTY;
 
@@ -234,7 +243,7 @@ public class DateService{
 
 		final FLEFRecord spanning = FLEFRecordHelper.findChild(valueRecord, DateReader.TAG_SPANNING);
 		if(spanning != null)
-			return getSpanningYearDisplayText(spanning);
+			return getSpanningYearDisplayText(spanning, instant);
 
 		return StringUtils.EMPTY;
 	}
@@ -297,6 +306,18 @@ public class DateService{
 			.getYear();
 	}
 
+	/** @return	{@code middle±radius} if both limits are plain years, the radius covering the whole interval; {@code null} otherwise. */
+	private static String collapseYears(final FLEFRecord firstRecord, final FLEFRecord secondRecord){
+		final Integer from = getFullDateYear(firstRecord);
+		final Integer to = getFullDateYear(secondRecord);
+		if(from == null || to == null || from > to)
+			return null;
+
+		final int middle = (int)Math.round((from + to) / 2.);
+		final int radius = Math.max(middle - from, to - middle);
+		return (radius > 0? middle + "±" + radius: String.valueOf(middle));
+	}
+
 	private static String getBoundedYearDisplayText(final FLEFRecord boundedRecord){
 		final FLEFRecord notBeforeRecord = FLEFRecordHelper.findChild(boundedRecord, DateReader.TAG_NOT_BEFORE);
 		final FLEFRecord notAfterRecord = FLEFRecordHelper.findChild(boundedRecord, DateReader.TAG_NOT_AFTER);
@@ -305,13 +326,9 @@ public class DateService{
 
 		if(!notBefore.isEmpty() && !notAfter.isEmpty()){
 			//two limits that are plain years collapse into "middle±radius" (shorter), the radius covering the whole interval
-			final Integer from = getFullDateYear(notBeforeRecord);
-			final Integer to = getFullDateYear(notAfterRecord);
-			if(from != null && to != null && from <= to){
-				final int middle = (int)Math.round((from + to) / 2.);
-				final int radius = Math.max(middle - from, to - middle);
-				return (radius > 0? middle + "±" + radius: String.valueOf(middle));
-			}
+			final String collapsed = collapseYears(notBeforeRecord, notAfterRecord);
+			if(collapsed != null)
+				return collapsed;
 			return notBefore + "-" + notAfter;
 		}
 
@@ -324,14 +341,16 @@ public class DateService{
 		return StringUtils.EMPTY;
 	}
 
-	private static String getSpanningYearDisplayText(final FLEFRecord spanningRecord){
+	private static String getSpanningYearDisplayText(final FLEFRecord spanningRecord, final boolean instant){
 		final FLEFRecord fromRecord = FLEFRecordHelper.findChild(spanningRecord, DateReader.TAG_FROM);
 		final FLEFRecord toRecord = FLEFRecordHelper.findChild(spanningRecord, DateReader.TAG_TO);
 		final String from = getSingleDateYearDisplayText(fromRecord);
 		final String to = getSingleDateYearDisplayText(toRecord);
 
-		if(!from.isEmpty() && !to.isEmpty())
-			return from + "-" + to;
+		if(!from.isEmpty() && !to.isEmpty()){
+			final String collapsed = (instant? collapseYears(fromRecord, toRecord): null);
+			return (collapsed != null? collapsed: from + "-" + to);
+		}
 
 		if(!from.isEmpty())
 			return from + "-";

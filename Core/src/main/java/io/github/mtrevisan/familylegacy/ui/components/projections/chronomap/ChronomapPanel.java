@@ -49,6 +49,7 @@ import javax.swing.JCheckBox;
 import javax.swing.JCheckBoxMenuItem;
 import javax.swing.JComponent;
 import javax.swing.JFrame;
+import javax.swing.JMenuItem;
 import javax.swing.JPanel;
 import javax.swing.JPopupMenu;
 import javax.swing.JToggleButton;
@@ -180,6 +181,7 @@ public class ChronomapPanel extends JPanel{
 	private boolean viewIsReset;
 	private boolean applyingReset;
 	private final JButton geocodeButton = new JButton(I18N.t("button.geocode_places"));
+	private final JButton retryGeocodeButton = new JButton(I18N.t("button.geocode_retry"));
 	private final GeocodingProgressPanel geocodingProgress = new GeocodingProgressPanel();
 	private SwingWorker<Integer, ?> geocodingWorker;
 
@@ -276,6 +278,27 @@ public class ChronomapPanel extends JPanel{
 
 		geocodeButton.setToolTipText(I18N.t("tooltip.geocode_places"));
 		geocodeButton.addActionListener(e -> startGeocoding(placeResolver));
+		retryGeocodeButton.setToolTipText(I18N.t("tooltip.geocode_retry"));
+		retryGeocodeButton.addActionListener(e -> {
+			final JPopupMenu menu = new JPopupMenu();
+			final JMenuItem retryFailed = new JMenuItem(I18N.t("menu.geocode_retry_failed"));
+			retryFailed.addActionListener(ev -> {
+				placeResolver.forgetFailures();
+				startGeocoding(placeResolver);
+			});
+			menu.add(retryFailed);
+			final JMenuItem retryAll = new JMenuItem(I18N.t("menu.geocode_retry_all"));
+			retryAll.addActionListener(ev -> {
+				placeResolver.forgetAll();
+				index.rebuild();
+				mapViewer.repaint();
+				if(globeModeActive)
+					refreshGlobeMarkers();
+				startGeocoding(placeResolver);
+			});
+			menu.add(retryAll);
+			menu.show(retryGeocodeButton, 0, retryGeocodeButton.getHeight());
+		});
 		startGeocoding(placeResolver);
 
 		//every tile factory has its own pool of threads and its cache of tiles: they are released with the window
@@ -301,10 +324,15 @@ public class ChronomapPanel extends JPanel{
 
 		//the button is enabled only if there is something left to geocode, and no run is in progress
 		geocodeButton.setEnabled(false);
+		//the retry is possible whenever no run is in progress (the results of a run can be thrown away)
+		retryGeocodeButton.setEnabled(geocodingWorker == null);
 		if(geocodingWorker != null)
 			geocodingWorker.addPropertyChangeListener(evt -> {
 				if("state".equals(evt.getPropertyName()) && evt.getNewValue() == SwingWorker.StateValue.DONE)
-					SwingUtilities.invokeLater(() -> geocodeButton.setEnabled(placeResolver.hasMissingPlaces()));
+					SwingUtilities.invokeLater(() -> {
+						geocodeButton.setEnabled(placeResolver.hasMissingPlaces());
+						retryGeocodeButton.setEnabled(true);
+					});
 			});
 	}
 
@@ -730,6 +758,7 @@ public class ChronomapPanel extends JPanel{
 		resetButton.addActionListener(e -> resetView());
 		toolbar.add(resetButton);
 		toolbar.add(geocodeButton);
+		toolbar.add(retryGeocodeButton);
 
 		toolbar.add(button2D);
 		toolbar.add(button3D);

@@ -31,6 +31,8 @@ import io.github.mtrevisan.familylegacy.io.model.readers.NoteReader;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecord;
 import org.apache.commons.lang3.StringUtils;
 
+import java.util.List;
+
 
 /** Builds the notes of the converted records. */
 final class NoteBuilder{
@@ -39,7 +41,31 @@ final class NoteBuilder{
 	static final String AGE_NOTE_TITLE = GedcomTexts.t("title.age");
 
 
+	/** The keys of the titles that the importer gives to the notes it makes (a note that starts with one of them, as the exporters write it, has it). */
+	private static final List<String> TITLE_KEYS = List.of("additional_file", "age", "agency", "alternative_file", "association", "cause", "census",
+		"contact", "date", "date_alternative", "date_original", "derived", "events_recorded", "format", "linkage_status", "media_type", "midwife",
+		"named_after", "other_coordinates", "other_place", "published_by", "religion", "role", "sealed_to_family", "sex", "status", "status_date",
+		"temple", "translation", "type");
+
+
 	private NoteBuilder(){}
+
+	/**
+	 * The exporters write the title of a note as its first paragraph: this takes it back.
+	 *
+	 * @return	The title and the text, {@code null} if the text does not start with one of the titles the importer gives.
+	 */
+	static String[] splitTitle(final String text){
+		if(text == null)
+			return null;
+
+		for(final String key : TITLE_KEYS){
+			final String title = GedcomTexts.t("title." + key);
+			if(text.startsWith(title + "\n\n") && StringUtils.isNotBlank(text.substring(title.length())))
+				return new String[]{title, text.substring(title.length() + 2)};
+		}
+		return null;
+	}
 
 	static FLEFRecord createNoteStruct(String title, String text, GEDCOMNode node){
 		if(StringUtils.isBlank(text))

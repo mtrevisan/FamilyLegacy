@@ -40,6 +40,7 @@ import java.awt.GraphicsEnvironment;
 import java.awt.Window;
 import java.util.List;
 import java.util.function.Consumer;
+import java.util.function.Predicate;
 import java.util.function.Supplier;
 
 
@@ -84,7 +85,7 @@ class SelectParentsDialogTest{
 	}
 
 	@SuppressWarnings("unchecked")
-	private static <T extends Component> T find(final Container root, final Class<T> type, final java.util.function.Predicate<T> filter){
+	private static <T extends Component> T find(final Container root, final Class<T> type, final Predicate<T> filter){
 		for(final Component child : root.getComponents()){
 			if(type.isInstance(child) && filter.test((T)child))
 				return (T)child;

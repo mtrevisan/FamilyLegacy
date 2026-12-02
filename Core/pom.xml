@@ -6,7 +6,7 @@
 	<parent>
 		<groupId>io.github.mtrevisan</groupId>
 		<artifactId>FamilyLegacy</artifactId>
-		<version>1.0.0</version>
+		<version>0.1.0</version>
 	</parent>
 
 	<artifactId>Core</artifactId>
@@ -231,6 +231,18 @@
 		<dependency>
 			<groupId>io.github.mtrevisan</groupId>
 			<artifactId>ImporterGramps</artifactId>
+			<version>${project.version}</version>
+			<scope>test</scope>
+		</dependency>
+		<dependency>
+			<groupId>io.github.mtrevisan</groupId>
+			<artifactId>ExporterGedcom</artifactId>
+			<version>${project.version}</version>
+			<scope>test</scope>
+		</dependency>
+		<dependency>
+			<groupId>io.github.mtrevisan</groupId>
+			<artifactId>ExporterGramps</artifactId>
 			<version>${project.version}</version>
 			<scope>test</scope>
 		</dependency>

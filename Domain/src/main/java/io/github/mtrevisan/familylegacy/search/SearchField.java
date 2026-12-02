@@ -40,6 +40,15 @@ public enum SearchField{
 	/** The names of the places that contain a place. */
 	CONTAINING_PLACES,
 
+	/** The names of the place a record points to (an event, a source, ...) and of all the places that contain it. */
+	PLACES,
+
+	/** The remarks of an extract. */
+	REMARKS,
+
+	/** The titles of the source an extract belongs to. */
+	SOURCE,
+
 	/** All the names of the members of a group. */
 	MEMBER_NAMES,
 

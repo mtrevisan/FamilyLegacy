@@ -48,7 +48,7 @@ import java.util.regex.Pattern;
  * lists ({@code - item}, {@code 1. item}, {@code 1) item}; a numbered one is a numbered list, that starts from its first number), the horizontal
  * rules ({@code ---}, {@code * * *}), the tables ({@code | a | b |}, with an optional line of dashes after the headers, whose colons are the
  * alignment of the columns), the block quotes ({@code > text}), the definitions ({@code Term} and, under it, {@code : definition}), the blocks of
- * code (fenced, or indented by four spaces) and of math ({@code $$}), that are preformatted, and an image alone in a paragraph
+ * code (fenced, or indented by four spaces) and of math ({@code $$}: LaTeX, typeset as an image; code if it is not valid), and an image alone in a paragraph
  * ({@code ![alt](file)}, when the file is there); the comments are not in the report. The inline marks are left to the renderers.
  */
 final class StoryBlocks{
@@ -264,7 +264,13 @@ final class StoryBlocks{
 						i ++;
 					}
 				}
-				addPreformatted(pending, math);
+				//(typeset if it is valid LaTeX, otherwise left as code)
+				final String formula = String.join("\n", math).strip();
+				final ReportSection typeset = (formula.isEmpty()? null: MathImages.of(formula));
+				if(typeset != null)
+					pending.blocks.add(typeset);
+				else
+					addPreformatted(pending, math);
 				continue;
 			}
 			if((line.startsWith("    ") || line.startsWith("\t")) && pending.paragraph.isEmpty() && pending.items.isEmpty()

@@ -25,6 +25,7 @@
 open module io.github.mtrevisan.familylegacy.domain {
 	requires java.desktop;
 	requires java.net.http;
+	requires jlatexmath;
 	requires io.github.mtrevisan.calendars;
 	requires io.github.mtrevisan.reports;
 	requires org.apache.commons.lang3;
@@ -43,6 +44,7 @@ open module io.github.mtrevisan.familylegacy.domain {
 	exports io.github.mtrevisan.familylegacy.groups;
 	exports io.github.mtrevisan.familylegacy.i18n;
 	exports io.github.mtrevisan.familylegacy.imaging;
+	exports io.github.mtrevisan.familylegacy.exporter;
 	exports io.github.mtrevisan.familylegacy.importer;
 	exports io.github.mtrevisan.familylegacy.individual;
 	exports io.github.mtrevisan.familylegacy.io;
@@ -88,6 +90,9 @@ open module io.github.mtrevisan.familylegacy.domain {
 
 	// The formats of the files that can be imported are found as providers, all of them live in modules of their own (plugins)
 	uses io.github.mtrevisan.familylegacy.importer.FileImporter;
+
+	// The formats of the files that can be exported are found as providers too (plugins)
+	uses io.github.mtrevisan.familylegacy.exporter.FileExporter;
 
 	// The formats of the reports are found as providers, the heavy ones (PDF, Word) live in modules of their own
 	uses io.github.mtrevisan.reports.ReportRenderer;

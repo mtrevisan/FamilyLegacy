@@ -27,6 +27,8 @@ package io.github.mtrevisan.familylegacy.ui.dialogs;
 import io.github.mtrevisan.familylegacy.comparison.IndividualFacts;
 import io.github.mtrevisan.familylegacy.consanguinity.ConsanguinityLoops;
 import io.github.mtrevisan.familylegacy.consanguinity.ConsanguinityReport;
+import io.github.mtrevisan.familylegacy.exporter.FileExporter;
+import io.github.mtrevisan.familylegacy.exporter.FileExporters;
 import io.github.mtrevisan.familylegacy.importer.ImportReport;
 import io.github.mtrevisan.familylegacy.io.FLEFParser;
 import io.github.mtrevisan.familylegacy.io.merger.manual.MergeGrammar;
@@ -126,6 +128,8 @@ class ToolDialogsEscapeTest{
 			return (Runnable)() -> {};
 		if(type == BookmarkStore.class)
 			return new BookmarkStore();
+		if(type == FileExporter.class)
+			return FileExporters.available().getFirst();
 		if(type == ImportReport.class)
 			return new ImportReport();
 		if(type == ConsanguinityReport.class)
@@ -272,7 +276,7 @@ class ToolDialogsEscapeTest{
 					});
 				}
 				catch(final Exception | AssertionError e){
-					notBuilt.put(name, String.valueOf(e));
+					notBuilt.put(name, org.apache.commons.lang3.exception.ExceptionUtils.getRootCauseMessage(e));
 					continue;
 				}
 				final JDialog dialog = built[0];

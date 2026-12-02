@@ -42,6 +42,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.UnaryOperator;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -198,6 +199,7 @@ final class CitedBibliography{
 			case ReportSection.NumberedList list -> list.items();
 			case ReportSection.Quote quote -> List.of(quote.text());
 			case ReportSection.Heading heading -> List.of(heading.text());
+			case ReportSection.Footnotes footnotes -> footnotes.notes();
 			case ReportSection.Table table -> table.rows().stream()
 				.flatMap(List::stream)
 				.toList();
@@ -206,7 +208,7 @@ final class CitedBibliography{
 	}
 
 	/** @return	The section with its texts changed by the function (the other sections as they are). */
-	private static ReportSection mapTexts(final ReportSection section, final java.util.function.UnaryOperator<String> change){
+	private static ReportSection mapTexts(final ReportSection section, final UnaryOperator<String> change){
 		return switch(section){
 			case ReportSection.Paragraph paragraph -> new ReportSection.Paragraph(change.apply(paragraph.text()));
 			case ReportSection.BulletList list -> new ReportSection.BulletList(list.items().stream()
@@ -216,6 +218,9 @@ final class CitedBibliography{
 				.map(change)
 				.toList(), list.start());
 			case ReportSection.Quote quote -> new ReportSection.Quote(change.apply(quote.text()));
+			case ReportSection.Footnotes footnotes -> new ReportSection.Footnotes(footnotes.heading(), footnotes.notes().stream()
+				.map(change)
+				.toList());
 			case ReportSection.Table table -> new ReportSection.Table(table.headers(), table.rows().stream()
 				.map(row -> row.stream()
 					.map(change)

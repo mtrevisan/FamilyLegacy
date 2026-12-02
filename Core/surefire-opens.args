@@ -127,3 +127,8 @@
 --add-opens io.github.mtrevisan.familylegacy.core/io.github.mtrevisan.familylegacy.ui.components.markdown=ALL-UNNAMED
 --add-opens io.github.mtrevisan.familylegacy.core/io.github.mtrevisan.familylegacy.ui.components.markdown=org.junit.platform.commons
 --add-opens io.github.mtrevisan.familylegacy.core/io.github.mtrevisan.familylegacy.ui.components.markdown=org.junit.jupiter.api
+--add-reads io.github.mtrevisan.familylegacy.core=io.github.mtrevisan.exporters.gedcom
+--add-reads io.github.mtrevisan.familylegacy.core=io.github.mtrevisan.exporters.gramps
+--add-opens io.github.mtrevisan.familylegacy.core/io.github.mtrevisan.familylegacy.ui.tools.files.exportation=ALL-UNNAMED
+--add-opens io.github.mtrevisan.familylegacy.core/io.github.mtrevisan.familylegacy.ui.tools.files.exportation=org.junit.platform.commons
+--add-opens io.github.mtrevisan.familylegacy.core/io.github.mtrevisan.familylegacy.ui.tools.files.exportation=org.junit.jupiter.api

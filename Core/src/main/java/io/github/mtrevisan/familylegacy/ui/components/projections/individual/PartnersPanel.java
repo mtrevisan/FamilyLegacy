@@ -28,6 +28,7 @@ import io.github.mtrevisan.familylegacy.i18n.I18N;
 import io.github.mtrevisan.familylegacy.individual.IndividualSummary;
 import io.github.mtrevisan.familylegacy.io.FLEFParser;
 import io.github.mtrevisan.familylegacy.io.model.FLEFModel;
+import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecord;
 import io.github.mtrevisan.familylegacy.tree.GenealogyRepository;
 import io.github.mtrevisan.familylegacy.tree.PartnerCycleListener;
 import io.github.mtrevisan.familylegacy.tree.Side;
@@ -40,6 +41,7 @@ import net.miginfocom.swing.MigLayout;
 import org.apache.commons.lang3.StringUtils;
 
 import javax.swing.BorderFactory;
+import javax.swing.Icon;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
@@ -92,6 +94,54 @@ public class PartnersPanel extends JPanel{
 	// Colors
 	private static final Color GROUP_BACKGROUND = Color.WHITE;
 	private static final Color BORDER_COLOR = Color.BLACK;
+	/** The colour of the indicator of the other parents of a person: it is not the black of the partners. */
+	private static final Color PARENT_SET_COLOR = new Color(0x1F6E8C);
+	/** The indicator of the other partners of a person: two linked rings, in the colour of the text. */
+	private static final Icon PARTNER_ICON = new Icon(){
+		@Override
+		public void paintIcon(final Component c, final Graphics g, final int x, final int y){
+			final Graphics2D g2 = (Graphics2D)g.create();
+			g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+			g2.setColor(c != null? c.getForeground(): Color.BLACK);
+			g2.drawOval(x, y + 2, 6, 6);
+			g2.drawOval(x + 4, y + 2, 6, 6);
+			g2.dispose();
+		}
+
+		@Override
+		public int getIconWidth(){
+			return 10;
+		}
+
+		@Override
+		public int getIconHeight(){
+			return 10;
+		}
+	};
+	private static final Icon PARENT_SET_ICON = new Icon(){
+		@Override
+		public void paintIcon(final Component c, final Graphics g, final int x, final int y){
+			final Graphics2D g2 = (Graphics2D)g.create();
+			g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+			g2.setColor(PARENT_SET_COLOR);
+			//two parents above, one line to the child below
+			g2.fillOval(x, y, 4, 4);
+			g2.fillOval(x + 6, y, 4, 4);
+			g2.drawLine(x + 2, y + 4, x + 5, y + 9);
+			g2.drawLine(x + 8, y + 4, x + 5, y + 9);
+			g2.dispose();
+		}
+
+		@Override
+		public int getIconWidth(){
+			return 10;
+		}
+
+		@Override
+		public int getIconHeight(){
+			return 10;
+		}
+	};
 
 	// Dimensions
 	private static final int ASCENDANTS_HEIGHT = 12;
@@ -133,6 +183,9 @@ public class PartnersPanel extends JPanel{
 	/** {@code true} when the partner label can be clicked to cycle. */
 	private boolean partnerCycleEnabled;
 	private JLabel fatherPartnersLabel;
+	/** The indicator of the other sets of parents (adoptions) of the father and of the mother: it shows them one after the other. */
+	private JLabel fatherParentSetLabel;
+	private JLabel motherParentSetLabel;
 	private JLabel motherPartnersLabel;
 	private List<String> fatherPartnerIds = List.of();
 	private List<String> motherPartnerIds = List.of();
@@ -224,15 +277,19 @@ public class PartnersPanel extends JPanel{
 		groupPanel.setBorder(BorderFactory.createDashedBorder(BORDER_COLOR));
 
 		fatherPartnersLabel = new JLabel();
-		fatherPartnersLabel.setPreferredSize(TreeIcons.ARROW_SIZE);
-		fatherPartnersLabel.setHorizontalAlignment(SwingConstants.CENTER);
+		//the indicators are as wide as their content and hug the outer edge, so they stay clear of the vertical segment of the couple
+		fatherPartnersLabel.setHorizontalAlignment(SwingConstants.LEADING);
+		fatherPartnersLabel.setIcon(PARTNER_ICON);
+		fatherPartnersLabel.setIconTextGap(2);
 		fatherPartnersLabel.setFont(fatherPartnersLabel.getFont().deriveFont(Font.PLAIN, 9f));
 		fatherPartnersLabel.setVisible(false);
+		fatherParentSetLabel = createParentSetLabel(Side.LEFT);
 		fatherAncestorsLabel = new JLabel();
 		fatherAncestorsLabel.setPreferredSize(TreeIcons.ARROW_SIZE);
 		final JPanel arrow1Panel = new JPanel(new MigLayout("ins 0,hidemode 3",
-			"[]" + NAVIGATION_ARROW_SEPARATION + "[right,grow]", "[]"));
+			"[]0[]" + NAVIGATION_ARROW_SEPARATION + "[right,grow]", "[]"));
 		arrow1Panel.add(fatherPartnersLabel, "left");
+		arrow1Panel.add(fatherParentSetLabel, "left");
 		arrow1Panel.add(fatherAncestorsLabel, "right");
 		arrow1Panel.setOpaque(false);
 
@@ -246,16 +303,19 @@ public class PartnersPanel extends JPanel{
 		arrowFatherPanel.setOpaque(false);
 
 		motherPartnersLabel = new JLabel();
-		motherPartnersLabel.setPreferredSize(TreeIcons.ARROW_SIZE);
-		motherPartnersLabel.setHorizontalAlignment(SwingConstants.CENTER);
+		motherPartnersLabel.setHorizontalAlignment(SwingConstants.TRAILING);
+		motherPartnersLabel.setIcon(PARTNER_ICON);
+		motherPartnersLabel.setIconTextGap(2);
 		motherPartnersLabel.setFont(motherPartnersLabel.getFont().deriveFont(Font.PLAIN, 9f));
 		motherPartnersLabel.setVisible(false);
+		motherParentSetLabel = createParentSetLabel(Side.RIGHT);
 		motherAncestorsLabel = new JLabel();
 		motherAncestorsLabel.setPreferredSize(TreeIcons.ARROW_SIZE);
 		final JPanel arrow2Panel = new JPanel(new MigLayout("ins 0,hidemode 3",
-			"[]" + NAVIGATION_ARROW_SEPARATION + "[right,grow]", "[]"));
+			"[]" + NAVIGATION_ARROW_SEPARATION + "[right,grow]0[]", "[]"));
 		arrow2Panel.add(motherAncestorsLabel);
 		arrow2Panel.add(motherPartnersLabel, "right");
+		arrow2Panel.add(motherParentSetLabel, "right");
 		arrow2Panel.setOpaque(false);
 
 		attachCycleHandler(motherPartnersLabel, Side.RIGHT);
@@ -272,14 +332,95 @@ public class PartnersPanel extends JPanel{
 		applyLayoutConstraints();
 	}
 
-	private void attachCycleHandler(final JLabel label, final Side side){
+	private JLabel createParentSetLabel(final Side side){
+		final JLabel label = new JLabel();
+		label.setForeground(PARENT_SET_COLOR);
+		label.setIcon(PARENT_SET_ICON);
+		label.setIconTextGap(2);
+		label.setFont(label.getFont().deriveFont(Font.BOLD, 9f));
+		label.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+		//as wide as its content, next to the partners indicator and away from the vertical segment of the couple
+		label.setBorder(BorderFactory.createEmptyBorder(0, (side == Side.LEFT? 6: 0), 0, (side == Side.RIGHT? 6: 0)));
+		label.setHorizontalAlignment(side == Side.LEFT? SwingConstants.LEADING: SwingConstants.TRAILING);
+		label.setVisible(false);
+		onClick(label, () -> {
+			final IndividualSummary person = (side == Side.LEFT? father: mother);
+			if(genealogyRepository != null && person != null && !person.isEmpty())
+				//the tree is told by the repository, and shows the next set of parents of the person
+				genealogyRepository.cycleParentSet(person.getId());
+		});
+		return label;
+	}
+
+	/**
+	 * Runs the action when the left button is pressed and released over the label. It does not wait for the {@code mouseClicked} event, that
+	 * the toolkit does not send when the pointer moves a little between the press and the release (a touchpad, a shaky hand): the first
+	 * click on the indicator would do nothing.
+	 */
+	private static void onClick(final JLabel label, final Runnable action){
 		label.addMouseListener(new MouseAdapter(){
+			private boolean pressed;
+
+
 			@Override
-			public void mouseClicked(final MouseEvent e){
-				if(SwingUtilities.isLeftMouseButton(e)
-						&& label.getClientProperty(PROPERTY_PARTNERS_CYCLE_ENABLED) == Boolean.TRUE)
-					cyclePartner(side);
+			public void mousePressed(final MouseEvent e){
+				pressed = SwingUtilities.isLeftMouseButton(e);
 			}
+
+			@Override
+			public void mouseReleased(final MouseEvent e){
+				final boolean click = (pressed && SwingUtilities.isLeftMouseButton(e) && label.contains(e.getPoint()));
+				pressed = false;
+				if(click)
+					action.run();
+			}
+		});
+	}
+
+	/**
+	 * Shows, beside a person that has been taken in by other parents than the ones by birth, which set of parents is shown and how many
+	 * there are ({@code 2/3}); the tooltip lists them all.
+	 */
+	private void updateParentSetLabel(final JLabel label, final IndividualSummary person){
+		final List<GenealogyRepository.ParentSet> sets = (genealogyRepository != null && person != null && !person.isEmpty()
+			? genealogyRepository.getParentSets(person.getId())
+			: List.of());
+		if(sets.size() < 2){
+			label.setText(StringUtils.EMPTY);
+			label.setToolTipText(null);
+			label.setVisible(false);
+			return;
+		}
+
+		final int shown = genealogyRepository.getParentSetIndex(person.getId());
+		//always "which one of how many" (the first is the one by birth): the number only changes when the person is clicked
+		label.setText(I18N.tf("panel.parent_sets.badge", shown + 1, sets.size()));
+
+		final StringBuilder sb = new StringBuilder("<html>").append(escapeHtml(I18N.t("panel.parent_sets.tooltip")));
+		for(int i = 0, size = sets.size(); i < size; i ++){
+			final GenealogyRepository.ParentSet set = sets.get(i);
+			final StringBuilder names = new StringBuilder();
+			for(final FLEFRecord parent : set.parents()){
+				final IndividualSummary data = genealogyRepository.getIndividualData(parent);
+				if(names.length() > 0)
+					names.append(" + ");
+				names.append(data != null && data.hasName()? data.getNameText(): parent.getId());
+			}
+			final String type = (set.biological()
+				? I18N.t("panel.parent_sets.birth")
+				: I18N.t("enum.relationship.type." + set.relationshipType()));
+			//the number is the one of the badge, the set that is shown is in bold (no symbol: the font of a tooltip may not have it)
+			final String line = (i + 1) + "/" + size + " " + escapeHtml(type) + ": " + escapeHtml(names.toString());
+			sb.append("<br>").append(i == shown? "<b>" + line + "</b>": line);
+		}
+		label.setToolTipText(sb.append("</html>").toString());
+		label.setVisible(true);
+	}
+
+	private void attachCycleHandler(final JLabel label, final Side side){
+		onClick(label, () -> {
+			if(label.getClientProperty(PROPERTY_PARTNERS_CYCLE_ENABLED) == Boolean.TRUE)
+				cyclePartner(side);
 		});
 	}
 
@@ -328,7 +469,7 @@ public class PartnersPanel extends JPanel{
 
 		if(canCycle){
 			label.setText((index + 1) + "/" + ids.size());
-			label.setToolTipText(I18N.tf((partnerCycleEnabled? "panel.partners.cycle.click.tooltip": "panel.partners.cycle.tooltip"), ids.size()));
+			label.setToolTipText(partnersTooltip(ids, index));
 			label.setVisible(true);
 		}
 		else{
@@ -336,6 +477,20 @@ public class PartnersPanel extends JPanel{
 			label.setToolTipText(null);
 			label.setVisible(false);
 		}
+	}
+
+	/** The list of the partners, the one that is shown in bold. */
+	private String partnersTooltip(final List<String> ids, final int index){
+		final StringBuilder sb = new StringBuilder("<html>")
+			.append(escapeHtml(I18N.tf((partnerCycleEnabled? "panel.partners.cycle.click.tooltip": "panel.partners.cycle.tooltip"),
+				ids.size())));
+		for(int i = 0, size = ids.size(); i < size; i ++){
+			final FLEFRecord record = model.getRecordById(ids.get(i));
+			final IndividualSummary data = (record != null && genealogyRepository != null? genealogyRepository.getIndividualData(record): null);
+			final String line = (i + 1) + "/" + size + " " + escapeHtml(data != null && data.hasName()? data.getNameText(): ids.get(i));
+			sb.append("<br>").append(i == index? "<b>" + line + "</b>": line);
+		}
+		return sb.append("</html>").toString();
 	}
 
 	private void cyclePartner(final Side anchorSide){
@@ -618,6 +773,8 @@ public class PartnersPanel extends JPanel{
 
 
 		updatePartnerLists();
+		updateParentSetLabel(fatherParentSetLabel, father);
+		updateParentSetLabel(motherParentSetLabel, mother);
 
 
 		updateUnionTooltip();
@@ -697,6 +854,7 @@ public class PartnersPanel extends JPanel{
 		return SwingUtilities.convertPoint(motherPanel, p, this);
 	}
 
+	/** @return the point where the line to the parents starts. */
 	public final Point getPaintingExitPoint(){
 		//only one of the two is shown (the missing one is not drawn): the line starts from the box that is there, not from a group connector
 		final boolean fatherShown = fatherPanel.isVisible();

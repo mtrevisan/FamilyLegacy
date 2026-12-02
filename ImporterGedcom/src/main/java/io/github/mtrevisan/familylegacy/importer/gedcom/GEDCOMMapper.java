@@ -142,6 +142,8 @@ public final class GEDCOMMapper{
 	public static final String TAG_CUSTOM_PUBLISHER = "_PUBL";
 	public static final String TAG_CUSTOM_PRIMARY = "_PRIMARY";
 	public static final String TAG_CUSTOM_PREFERRED = "_PREF";
+	/** The kind of the union of a family ({@code civil} or {@code religious}), written by the exporters. */
+	public static final String TAG_CUSTOM_UNION_KIND = "_KIND";
 	public static final String TAG_CUSTOM_CUT = "_CUTD";
 	public static final String TAG_LATITUDE = "LATI";
 	public static final String TAG_LONGITUDE = "LONG";
@@ -171,7 +173,7 @@ public final class GEDCOMMapper{
 		TAG_FAMILY_CHILD, TAG_ALIAS, TAG_ASSOCIATION, TAG_RESTRICTION);
 	/** The tags of a family read by the converter (apart from the events and the attributes). */
 	public static final Set<String> FAMILY_CONSUMED_TAGS = Set.of(TAG_HUSBAND, TAG_WIFE, TAG_CHILD, TAG_NUMBER_OF_CHILDREN, TAG_SOURCE,
-		TAG_NOTE, TAG_NON_EVENT, TAG_ASSOCIATION, TAG_MULTIMEDIA, TAG_RESTRICTION);
+		TAG_NOTE, TAG_NON_EVENT, TAG_ASSOCIATION, TAG_MULTIMEDIA, TAG_RESTRICTION, TAG_CUSTOM_UNION_KIND);
 	/** The tags of an event or of an attribute read by the converter. */
 	public static final Set<String> EVENT_CONSUMED_TAGS = Set.of(TAG_TYPE, TAG_DATE, TAG_PLACE, TAG_ADDRESS, TAG_CAUSE, TAG_AGENCY,
 		TAG_RELIGION, TAG_TEMPLE, TAG_STATUS, TAG_FAMILY_CHILD, TAG_SOURCE, TAG_NOTE, TAG_MULTIMEDIA, TAG_RESTRICTION, TAG_AGE,
@@ -596,6 +598,7 @@ public final class GEDCOMMapper{
 		// ------------------------------
 		roleMap.put("CHILD", EventParticipationReader.ENUM_ROLE_PRINCIPAL);
 		roleMap.put("PARENT", EventParticipationReader.ENUM_ROLE_PRINCIPAL);
+		roleMap.put("PRINCIPAL", EventParticipationReader.ENUM_ROLE_PRINCIPAL);
 		roleMap.put("SPOUSE", EventParticipationReader.ENUM_ROLE_PRINCIPAL);
 		roleMap.put("SPONSOR", EventParticipationReader.ENUM_ROLE_SPONSOR);
 		roleMap.put("POWER_OF_ATTORNEY", EventParticipationReader.ENUM_ROLE_POWER_OF_ATTORNEY);
@@ -678,6 +681,21 @@ public final class GEDCOMMapper{
 	}
 
 	// ---- Metodi pubblici ----
+	/** The standard event types that are acts between more parties, where the individual may have a role other than the principal. */
+	private static final Set<String> MULTI_PARTY_EVENT_TYPES = Set.of(EventReader.ENUM_TYPE_MARRIAGE_CONTRACT, EventReader.ENUM_TYPE_MARRIAGE_LICENSE,
+		EventReader.ENUM_TYPE_MARRIAGE_SETTLEMENT, EventReader.ENUM_TYPE_MARRIAGE_BANN, EventReader.ENUM_TYPE_MARRIAGE, EventReader.ENUM_TYPE_ENGAGEMENT, EventReader.ENUM_TYPE_DEED,
+		EventReader.ENUM_TYPE_ESCROW, EventReader.ENUM_TYPE_CHANCERY, EventReader.ENUM_TYPE_WILL, EventReader.ENUM_TYPE_PROBATE, EventReader.ENUM_TYPE_GUARDIANSHIP,
+		EventReader.ENUM_TYPE_PRISON, EventReader.ENUM_TYPE_PARDON, EventReader.ENUM_TYPE_JURY_DUTY, EventReader.ENUM_TYPE_BANKRUPTCY, EventReader.ENUM_TYPE_ADOPTION,
+		EventReader.ENUM_TYPE_EMANCIPATION, EventReader.ENUM_TYPE_DIVORCE, EventReader.ENUM_TYPE_DIVORCE_FILED, EventReader.ENUM_TYPE_DIVORCE_DECREE,
+		EventReader.ENUM_TYPE_ANNULMENT, EventReader.ENUM_TYPE_SEPARATION, EventReader.ENUM_TYPE_INTERNMENT, EventReader.ENUM_TYPE_LIBERATION,
+		EventReader.ENUM_TYPE_DEPORTATION, EventReader.ENUM_TYPE_CORONER_REPORT);
+
+	/** Whether the event is of a standard type about one individual (a relocation, a census...): the cited individual is its principal. */
+	public static boolean isSingleSubjectEventType(final String type){
+		return (type != null && FLEF_EVENT_TYPES.contains(type) && !MULTI_PARTY_EVENT_TYPES.contains(type));
+	}
+
+	/** Maps a GEDCOM event tag to the FLEF type of the event. */
 	public static String mapEvent(String gedcomTag, String defaultValue){
 		if(gedcomTag == null)
 			return defaultValue;

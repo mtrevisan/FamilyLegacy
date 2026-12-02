@@ -122,7 +122,16 @@ public final class GEDCOMRecordBuilder{
 		if(noteNode == null)
 			return;
 
-		final FLEFRecord note = NoteBuilder.createNoteStruct(title, GEDCOMHelper.extractFullText(noteNode), noteNode);
+		String noteTitle = title;
+		String noteText = GEDCOMHelper.extractFullText(noteNode);
+		if(noteTitle == null){
+			final String[] split = NoteBuilder.splitTitle(noteText);
+			if(split != null){
+				noteTitle = split[0];
+				noteText = split[1];
+			}
+		}
+		final FLEFRecord note = NoteBuilder.createNoteStruct(noteTitle, noteText, noteNode);
 		if(note == null)
 			return;
 
@@ -1263,7 +1272,9 @@ public final class GEDCOMRecordBuilder{
 				continue;
 			}
 
-			final String gedcomRole = GEDCOMHelper.findFirstValue(assoNode, GEDCOMMapper.TAG_ROLE);
+			//GEDCOM 5.5.1 states the role as RELA, GEDCOM 7 as ROLE
+			final String gedcomRole = ObjectUtils.firstNonNull(GEDCOMHelper.findFirstValue(assoNode, GEDCOMMapper.TAG_ROLE),
+				GEDCOMHelper.findFirstValue(assoNode, "RELA"));
 			final String role = GEDCOMMapper.mapEventRole(gedcomRole);
 			final FLEFRecord participation = FLEFRecord.createMainRecord(IDGenerator.nextId(EventParticipationReader.ID_PREFIX),
 					EventParticipationReader.TYPE)

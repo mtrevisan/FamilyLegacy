@@ -26,6 +26,7 @@ package io.github.mtrevisan.familylegacy.ui.components.projections.individualtre
 
 import io.github.mtrevisan.familylegacy.tree.TreeNode;
 import io.github.mtrevisan.familylegacy.ui.components.projections.common.TreeLayout;
+import io.github.mtrevisan.familylegacy.ui.components.projections.individual.IndividualPanel;
 import io.github.mtrevisan.familylegacy.ui.components.projections.individual.PartnersPanel;
 import io.github.mtrevisan.familylegacy.ui.components.projections.individual.SiblingsPanel;
 
@@ -33,6 +34,7 @@ import javax.swing.JPanel;
 import javax.swing.SwingUtilities;
 import java.awt.Component;
 import java.awt.Point;
+import java.awt.Rectangle;
 import java.awt.geom.Path2D;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -47,6 +49,8 @@ public final class LayoutRenderer{
 	private static final double DASH_LENGTH = 2.;
 	/** The distance of each of two side by side connections from the common axis (pixels). */
 	private static final int PARALLEL_OFFSET = 2;
+	/** How far from the border of a box a line enters it, so as not to touch the rounded corner. */
+	private static final int STRAIGHT_MARGIN = 8;
 
 	/** The distance between two tracks of overlapping runs (pixels). */
 	private static final int TRACK_SPACING = 8;
@@ -97,19 +101,60 @@ public final class LayoutRenderer{
 		//parent to ITS OWN parents, so the kind of the line (biological or not) is the one of the links of the parent, not of the node
 		if(father != null){
 			if(isDrawn(fatherPanel) && isDrawn(nodePanel) && nodePanel.getFatherPanel().isVisible())
-				connections.add(new Connection(father,
-					SwingUtilities.convertPoint(fatherPanel, fatherPanel.getPaintingExitPoint(), container),
-					SwingUtilities.convertPoint(nodePanel, nodePanel.getPaintingFatherEnterPoint(), container)));
+				connections.add(straight(treeLayout, father, fatherPanel, nodePanel, nodePanel.getFatherPanel(),
+					nodePanel.getPaintingFatherEnterPoint(), container));
 			buildTreeConnections(connections, treeLayout, father, nodeToPanelMap, container);
 		}
 
 		if(mother != null){
 			if(isDrawn(motherPanel) && isDrawn(nodePanel) && nodePanel.getMotherPanel().isVisible())
-				connections.add(new Connection(mother,
-					SwingUtilities.convertPoint(motherPanel, motherPanel.getPaintingExitPoint(), container),
-					SwingUtilities.convertPoint(nodePanel, nodePanel.getPaintingMotherEnterPoint(), container)));
+				connections.add(straight(treeLayout, mother, motherPanel, nodePanel, nodePanel.getMotherPanel(),
+					nodePanel.getPaintingMotherEnterPoint(), container));
 			buildTreeConnections(connections, treeLayout, mother, nodeToPanelMap, container);
 		}
+	}
+
+	/**
+	 * The line from the parents panel to the box of the child. It enters the box wherever the line is straight: when the start of the line
+	 * (the union of the two parents, or the box of the only one) and the box of the child overlap along the other axis, the line is a
+	 * single segment, not one that jumps sideways in the middle; otherwise it enters in the middle of the box.
+	 */
+	private static Connection straight(final TreeLayout treeLayout, final TreeNode individual, final PartnersPanel parentsPanel,
+			final PartnersPanel childPanel, final IndividualPanel childBox, final Point childEnter, final Component container){
+		final boolean vertical = (treeLayout == TreeLayout.VERTICAL);
+		final Point exit = SwingUtilities.convertPoint(parentsPanel, parentsPanel.getPaintingExitPoint(), container);
+		final Point enter = SwingUtilities.convertPoint(childPanel, childEnter, container);
+
+		final int exitLow;
+		final int exitHigh;
+		if(parentsPanel.getFatherPanel().isVisible() != parentsPanel.getMotherPanel().isVisible()){
+			final IndividualPanel shown = (parentsPanel.getFatherPanel().isVisible()? parentsPanel.getFatherPanel(): parentsPanel.getMotherPanel());
+			final Rectangle box = SwingUtilities.convertRectangle(shown.getParent(), shown.getBounds(), container);
+			exitLow = (vertical? box.x: box.y) + STRAIGHT_MARGIN;
+			exitHigh = (vertical? box.x + box.width: box.y + box.height) - STRAIGHT_MARGIN;
+		}
+		else{
+			exitLow = (vertical? exit.x: exit.y);
+			exitHigh = exitLow;
+		}
+		final Rectangle childBounds = SwingUtilities.convertRectangle(childBox.getParent(), childBox.getBounds(), container);
+		final int enterLow = (vertical? childBounds.x: childBounds.y) + STRAIGHT_MARGIN;
+		final int enterHigh = (vertical? childBounds.x + childBounds.width: childBounds.y + childBounds.height) - STRAIGHT_MARGIN;
+
+		final int low = Math.max(exitLow, enterLow);
+		final int high = Math.min(exitHigh, enterHigh);
+		if(low <= high){
+			final int position = (exitLow == exitHigh? exitLow: (low + high) / 2);
+			if(vertical){
+				exit.x = position;
+				enter.x = position;
+			}
+			else{
+				exit.y = position;
+				enter.y = position;
+			}
+		}
+		return new Connection(individual, exit, enter);
 	}
 
 	/** A line from the panel of a parent to the panel of the child; {@code shift} moves its middle run away from the default. */

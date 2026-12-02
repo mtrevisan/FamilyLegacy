@@ -10,11 +10,13 @@ From the left, the toolbar has **◄** and **►** (back and forward in the hist
 
 It searches **individuals** by name and **re-roots** the current view on the one you choose. In the **Ego Network** view it also finds groups, and the menu entry reads *Jump to individual/Group...*; a *Type* list then appears.
 
+When you open it again, the box holds the **previous search** with its **filters** and record type (the text is selected, so typing replaces it) and the list is already filtered. This holds for every search dialog (Jump to individual, Find record, and the ones that choose a record): each kind remembers its own last search until the application is closed. The **Clear search and filters** button, below the filters, empties the text, the tags and all the filters at once.
+
 In the **Chronomap** view nothing is re-rooted: the list holds every individual, and choosing one **moves the timeline** to a moment when that person is alive (it is left alone if they already are; otherwise it goes to their birth, or to their first event with a position), then selects them and centers the map on them. If the person has no event or attribute with a position, or no moment of their life can be determined (no birth date is known), a message explains why, the timeline and the map are left unchanged, and the **Show in the other views** button re-roots the view as usual.
 
 ## Find record (`Ctrl+F`)
 
-It searches **any type of record**: individual, group, event, event participation, place, source, repository, media, relationship, place relationship, conclusion, identity hypothesis, research question, research activity, research task, historic event and cultural norm. What happens when you choose one:
+It searches **any type of record**: individual, group, event, event participation, place, source, extract, repository, media, relationship, place relationship, conclusion, identity hypothesis, research question, research activity, research task, historic event and cultural norm. What happens when you choose one:
 
 - an **individual**: the view is re-rooted on it;
 - a **group**: the view is re-rooted if the Ego Network is active; in the other views the editor of the group opens;
@@ -36,7 +38,7 @@ The search starts by itself about 0.4 seconds after you stop typing or change a 
 
 **What the text is matched against.** The *display text* of the record. For an individual it is the **first name** and the identifier, such as `Bortolo Gallinaro [I12]`: other names, dates and places are not searched by the text (use the filters for them). The text is split into words; each word is looked for in the words of the record, in any order (`gall bor` finds `Bortolo Gallinaro`). A record qualifies if **at least one** word matches, and the records that match more words come first, then by relevance (BM25: a rare word counts more than a common one, a short text more than a long one, a typo less than an exact word), then alphabetically. Hover a result to see which words were found, in what (text, other names, containing places, members of a group, notes and citations, stories) and the relevance.
 
-**Places** are also found by the places that contain them: the text (and the *Name* filter) of a *place* search is matched against the names of the place and against the names of every place it is part of, through any relationship (administrative, ecclesiastical, ...), so `Treviso Veneto` finds Treviso, which is part of Veneto, and `Veneto` finds every place in Veneto. Events were already found by the complete name of their place.
+**Places** are also found by the places that contain them: the text (and the *Name* filter) of a *place* search is matched against the names of the place and against the names of every place it is part of, through any relationship (administrative, ecclesiastical, ...), so `Treviso Veneto` finds Treviso, which is part of Veneto, and `Veneto` finds every place in Veneto. The same holds for the other records that point to a place (events, historic events, sources, repositories, cultural norms): their text is also matched against the names of their place and of every place that contains it, through every relationship and so every jurisdiction chain, so `Veneto` finds a birth that took place in a village of Veneto. The explanation of a result calls these names *places*.
 
 **Groups** are also found by their members: the text of a *group* search is matched against the name of the group and against **every name of every member** (a person can have many), so `Mario Rossi Anna Bianchi` finds the family of the two spouses even if the group is named differently. A group of type *family* or *household* is also found by the names of the **parents and children of its members** ("child of" relationships of any kind, since they link individuals and never a group), so `Mario Rossi Anna Bianchi` finds the family whose members are their children. Members and relatives hidden by the [privacy](privacy.md) policy are not used. The tooltip of a group in the results lists its **members with their role**.
 
@@ -48,7 +50,13 @@ The search starts by itself about 0.4 seconds after you stop typing or change a 
 - An empty text lists everything that passes the filters.
 - **Exact phrase**: text between double quotes, such as `"Bortolo Gallinaro"`, must be found exactly as written (ignoring capitals), spaces and punctuation included; it is not fuzzy, and with *Whole word* it must start and end on a word boundary.
 - **Wildcards**: `*` stands for any run of letters (even none) and `?` for exactly one, and the pattern must match a whole word: `gall*` finds Gallinaro, `b?rtolo` finds Bortolo.
-- **Escape**: a backslash makes the next character literal: `\"`, `\*`, `\?` and `\\`, so `"\"Zuanne\""` finds a name written between quotation marks. A quote that is never closed ends with the text.
+- **All terms**: by default a record that matches at least one word is found, and the ones that match more words come first; with this option a record must match every word (AND).
+- **Exclude**: a minus in front of a word, a phrase or a wildcard leaves out the records where it is found, with or without *All terms*: `Rossi -Anna` finds the Rossi that are not Anna, `Rossi -"Anna Maria"` leaves out only that phrase, and `-Anna` alone lists everything except Anna. A minus inside a word (`Rossi-Bianchi`) or alone is an ordinary character, and `\-` makes a leading minus literal. There are no parentheses nor OR/AND words: the two options above cover the common cases.
+- **Escape**: a backslash makes the next character literal: `\"`, `\*`, `\?`, `\-` and `\\`, so `"\"Zuanne\""` finds a name written between quotation marks. A quote that is never closed ends with the text.
+
+**Extracts.** The type *Extract* lists the transcriptions, translations and summaries of the sources. The text is matched against the whole text of the extract (not only the start shown in the list), its remarks and the titles of its source, and the filters are the source, the type (verbatim, summarized, ...) and the locale. The list shows each extract with its source, and a double-click opens it.
+
+**Where the text was found.** Hover a result: the tooltip tells, for each word, where it was found (the text of the record, another name, the places, the tags, the notes and citations, the stories) and, for a long text such as a note, a few words around the match in italics. For the notes and citations it also says which one it is: the title of the note, or the extract or the cited source (`in X12`) when the text belongs to another record. In that case right-click the result and choose **Open X12, where the text was found** to open that record in its editor; a double-click still does what it always did on the record found.
 
 The result list shows, for individuals, the sex (`[M]`, `[F]`, `[U]`), the name, the identifier, and the birth and death date and place.
 
@@ -89,7 +97,23 @@ How it counts: an event is the event of a person only when the person is its mai
 
 **Search** (`Enter`) lists the individuals found, in the order of the file. A double click opens the editor of the person; **Show** shows the selected person in the views and closes the dialog.
 
-**Saved searches.** **Save...** asks a name (a name that differs only by capitals is the same search; a search with other conditions is replaced after a confirmation), and choosing a name in the list loads the search and runs it; **Delete** removes it. A saved search is a **dynamic group**: the people are not stored, they are found again every time, so the group follows the data. Examples: people born before 1800, people with no source for the birth, military ancestors (an *Attribute* condition on the military rank). The searches are kept next to the file (in `<file>.flef.meta`, see [One folder for each project](files.md#one-folder-for-each-project)), so they travel with the folder and are in the backups; a file that was never saved keeps them until the application is closed. For now the saved searches are used in this dialog only: reports, views and exports do not take them yet.
+**Saved searches.** **Save...** asks a name (a name that differs only by capitals is the same search; a search with other conditions is replaced after a confirmation), and choosing a name in the list loads the search and runs it; **Delete** removes it. A saved search is a **dynamic group**: the people are not stored, they are found again every time, so the group follows the data. Examples: people born before 1800, people with no source for the birth, military ancestors (an *Attribute* condition on the military rank). The searches are kept next to the file (in `<file>.flef.meta`, see [One folder for each project](files.md#one-folder-for-each-project)), so they travel with the folder and are in the backups; a file that was never saved keeps them until the application is closed. A saved search can also be the scope of an **export** (see [Exporting to GEDCOM and Gramps](files.md#exporting-to-gedcom-and-gramps)); reports, views and statistics do not take it yet.
+
+### Examples
+
+**Find the people born before 1800 whose birth has no source** (a research to-do list):
+
+1. Open **Navigate > Advanced search...** (`Ctrl+Shift+F`). The first line says *All of these hold*: keep it.
+2. **Add condition...**, kind **Date of an event**, event *birth*, last year *1799*, *The date is entirely within the years*. **OK**.
+3. **Add condition...**, kind **Has something**, choose *a source for the birth*. **OK**. Select this condition and press **NOT**: it now reads "does not have".
+4. **Search** (`Enter`). Double-click a person to open the editor, or **Show** to see them in the views.
+5. **Save...** and type *Early, no birth source*: it is in the list from now on, and finds again the people that fit, as the data changes.
+
+**Find the people with a spouse born after 1780:** add a **Relatives** condition, choose *the spouses and partners*, then select it and add under it a **Date of an event** condition (event *birth*, first year *1781*).
+
+**Find the surname Pérez, whoever the given name:** a **Name** condition with `perez` (capitals and accents do not matter).
+
+**Find the people that are either sailors or fishermen:** put the dropdown of the first line on *At least one of these holds*, and add two **Attribute** conditions (*occupation*, value `sailor` and value `fisherman`).
 
 ## Go to record (`Ctrl+G`)
 

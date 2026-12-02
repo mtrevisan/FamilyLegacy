@@ -36,6 +36,8 @@ import io.github.mtrevisan.familylegacy.ui.handlers.SourceHandler;
 import io.github.mtrevisan.familylegacy.ui.helpers.GUIHelper;
 
 import java.awt.Window;
+import java.nio.file.Files;
+import java.nio.file.Path;
 
 
 /**
@@ -87,8 +89,8 @@ public final class NoteCitationSources implements CitationSources{
 		if(uri == null)
 			return null;
 
-		final java.nio.file.Path file = java.nio.file.Path.of(uri);
-		return (java.nio.file.Files.isRegularFile(file)? file.toUri().toString(): null);
+		final Path file = Path.of(uri);
+		return (Files.isRegularFile(file)? file.toUri().toString(): null);
 	}
 
 	@Override

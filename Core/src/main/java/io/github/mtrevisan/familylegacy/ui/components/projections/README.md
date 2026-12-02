@@ -4,13 +4,6 @@ Only what is still to do, by priority. Done work is in the code and in the help 
 items are in git history (this file before the cleanup of 2026-11-23), to avoid proposing them again. The backlog of the Research Assistant
 is in `../../assistant/README.md`.
 
-## HIGH
-
-- **Export GEDCOM 5.5.1 / 7.0.** Only the FLEF export exists (`ExportGedcom551Tool` / `ExportGedcom7Tool` are commented in
-  `FileToolRegistry`, the classes do not exist). It will be a plugin like the importers (`FileExporter`; SPI `FileImporter` /
-  `FileImporters` in Domain, jar `importer-<id>.jar` in `Core/plugins`). State what is lost (conclusions, research, context, privacy) and
-  apply `PrivacyExporter`. Then a round-trip test.
-
 ## MEDIUM
 
 - **Ego network:** filter by relationship type and toggles for the groups (start from `SocialFilters`, Domain `social`, or from commit
@@ -18,9 +11,6 @@ is in `../../assistant/README.md`.
 - **Tree:** filters and expansion of branches (useful only for big trees).
 - **Pedigree collapse / consanguinity:** the ancestry with linked duplicates (the list at the top does not report it); highlight of the
   consanguinity rings on the Sugiyama graph (the layout has no hook to highlight a selection of ancestors).
-- **Search:** decide whether boolean queries are worth it in `SearchService` / `SearchMatcher`, and whether a Trie helps. A global search
-  that matches text in notes and citations does not say where the text is; places are not yet found through the names of the places that
-  contain them (other records that point to a place neither).
 
 ## LOW
 

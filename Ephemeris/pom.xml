@@ -6,7 +6,7 @@
 	<parent>
 		<groupId>io.github.mtrevisan</groupId>
 		<artifactId>FamilyLegacy</artifactId>
-		<version>1.0.0</version>
+		<version>0.1.0</version>
 	</parent>
 
 	<artifactId>Ephemeris</artifactId>
@@ -59,7 +59,7 @@
 			<properties>
 				<package.type>exe</package.type>
 				<package.name>FamilyLegacy</package.name>
-				<package.version>1.0.0</package.version>
+				<package.version>0.1.0</package.version>
 				<package.mainClass>io.github.mtrevisan.familylegacy.FamilyLegacyApplication</package.mainClass>
 				<!-- must never change: it lets a new version upgrade the installed one -->
 				<package.upgradeUuid>5d3f2c1e-8a47-4b6e-9c1d-2f7a9e0b6c41</package.upgradeUuid>
@@ -166,7 +166,7 @@
 				<id>windows-inno</id>
 				<properties>
 					<package.name>FamilyLegacy</package.name>
-					<package.version>1.0.0</package.version>
+					<package.version>0.1.0</package.version>
 					<package.mainClass>io.github.mtrevisan.familylegacy.FamilyLegacyApplication</package.mainClass>
 					<!-- must never change: it lets a new version upgrade the installed one (same as windows-exe) -->
 					<package.upgradeUuid>5d3f2c1e-8a47-4b6e-9c1d-2f7a9e0b6c41</package.upgradeUuid>
@@ -272,7 +272,7 @@
 			<properties>
 				<package.type>app-image</package.type>
 				<package.name>FamilyLegacy</package.name>
-				<package.version>1.0.0</package.version>
+				<package.version>0.1.0</package.version>
 				<package.mainClass>io.github.mtrevisan.familylegacy.FamilyLegacyApplication</package.mainClass>
 				<package.coreTarget>${project.basedir}/../Core/target</package.coreTarget>
 			</properties>

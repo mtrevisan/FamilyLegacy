@@ -99,6 +99,29 @@ class EventTypeInfoServiceTest{
 		Assertions.assertTrue(EventTypeInfoService.checkPrincipals("birth", 1).isEmpty());
 	}
 
+	@Test
+	void relocationAllowsManyPrincipals(){
+		for(final String type : new String[]{"relocation", "emigration", "immigration", "deportation", "internment", "liberation", "census"}){
+			Assertions.assertTrue(EventTypeInfoService.allowsManyPrincipals(type), type);
+			Assertions.assertTrue(EventTypeInfoService.checkPrincipals(type, 4).isEmpty(), type);
+		}
+		Assertions.assertTrue(EventTypeInfoService.allowsManyPrincipals("relocation"));
+		Assertions.assertFalse(EventTypeInfoService.allowsManyPrincipals("birth"));
+		Assertions.assertTrue(EventTypeInfoService.checkPrincipals("relocation", 1).isEmpty());
+		Assertions.assertTrue(EventTypeInfoService.checkPrincipals("relocation", 5).isEmpty());
+		Assertions.assertEquals(ParticipantAdvisory.NO_PRINCIPAL, EventTypeInfoService.checkPrincipals("relocation", 0).orElseThrow());
+	}
+
+
+	@Test
+	void actsBetweenMorePartiesMayHaveNoPrincipal(){
+		for(final String type : new String[]{"deed", "escrow", "chancery", "will", "probate", "guardianship", "land_sale", "land_purchase"})
+			Assertions.assertTrue(EventTypeInfoService.isPrincipalOptional(type), type);
+		Assertions.assertFalse(EventTypeInfoService.isPrincipalOptional("burial"));
+		Assertions.assertFalse(EventTypeInfoService.isPrincipalOptional("relocation"));
+		Assertions.assertFalse(EventTypeInfoService.isPrincipalOptional(null));
+	}
+
 
 	private static void assertInfo(final String type, final int principals, final boolean afterDeath, final boolean marital){
 		final EventTypeInfo info = EventTypeInfoService.find(type).orElseThrow();

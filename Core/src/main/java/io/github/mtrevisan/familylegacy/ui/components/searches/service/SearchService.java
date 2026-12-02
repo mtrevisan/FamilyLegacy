@@ -27,9 +27,11 @@ package io.github.mtrevisan.familylegacy.ui.components.searches.service;
 import io.github.mtrevisan.familylegacy.i18n.I18N;
 import io.github.mtrevisan.familylegacy.io.model.FLEFModel;
 import io.github.mtrevisan.familylegacy.io.model.RecordTags;
+import io.github.mtrevisan.familylegacy.io.model.readers.ExtractReader;
 import io.github.mtrevisan.familylegacy.io.model.readers.GroupReader;
 import io.github.mtrevisan.familylegacy.io.model.readers.IndividualReader;
 import io.github.mtrevisan.familylegacy.io.model.readers.PlaceReader;
+import io.github.mtrevisan.familylegacy.io.model.readers.PlaceRelationshipReader;
 import io.github.mtrevisan.familylegacy.io.model.readers.RepositoryReader;
 import io.github.mtrevisan.familylegacy.io.model.readers.SourceReader;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecord;
@@ -38,6 +40,7 @@ import io.github.mtrevisan.familylegacy.privacy.PrivacyService;
 import io.github.mtrevisan.familylegacy.search.AttachedTextExtractor;
 import io.github.mtrevisan.familylegacy.search.Bm25;
 import io.github.mtrevisan.familylegacy.search.GroupMemberNames;
+import io.github.mtrevisan.familylegacy.search.ReferencedPlaceNames;
 import io.github.mtrevisan.familylegacy.search.SearchCriteria;
 import io.github.mtrevisan.familylegacy.search.SearchField;
 import io.github.mtrevisan.familylegacy.search.SearchMatcher;
@@ -48,6 +51,7 @@ import io.github.mtrevisan.familylegacy.search.strategies.ConclusionSearchStrate
 import io.github.mtrevisan.familylegacy.search.strategies.CulturalNormSearchStrategy;
 import io.github.mtrevisan.familylegacy.search.strategies.EventParticipationSearchStrategy;
 import io.github.mtrevisan.familylegacy.search.strategies.EventSearchStrategy;
+import io.github.mtrevisan.familylegacy.search.strategies.ExtractSearchStrategy;
 import io.github.mtrevisan.familylegacy.search.strategies.GroupSearchStrategy;
 import io.github.mtrevisan.familylegacy.search.strategies.HistoricEventSearchStrategy;
 import io.github.mtrevisan.familylegacy.search.strategies.IdentityHypothesisSearchStrategy;
@@ -65,6 +69,7 @@ import io.github.mtrevisan.familylegacy.ui.handlers.ConclusionHandler;
 import io.github.mtrevisan.familylegacy.ui.handlers.CulturalNormHandler;
 import io.github.mtrevisan.familylegacy.ui.handlers.EventHandler;
 import io.github.mtrevisan.familylegacy.ui.handlers.EventParticipationHandler;
+import io.github.mtrevisan.familylegacy.ui.handlers.ExtractHandler;
 import io.github.mtrevisan.familylegacy.ui.handlers.GroupHandler;
 import io.github.mtrevisan.familylegacy.ui.handlers.HandlerRegistry;
 import io.github.mtrevisan.familylegacy.ui.handlers.HistoricEventHandler;
@@ -122,6 +127,7 @@ public class SearchService{
 		REGISTRY.put(MediaHandler.class, new MediaSearchStrategy());
 		REGISTRY.put(EventHandler.class, new EventSearchStrategy());
 		REGISTRY.put(EventParticipationHandler.class, new EventParticipationSearchStrategy());
+		REGISTRY.put(ExtractHandler.class, new ExtractSearchStrategy());
 		REGISTRY.put(GroupHandler.class, new GroupSearchStrategy());
 		REGISTRY.put(HistoricEventHandler.class, new HistoricEventSearchStrategy());
 		REGISTRY.put(IdentityHypothesisHandler.class, new IdentityHypothesisSearchStrategy());
@@ -144,7 +150,7 @@ public class SearchService{
 	public static List<Class<? extends RecordTypeHandler<?>>> searchableHandlers(){
 		return List.of(
 			IndividualHandler.class, GroupHandler.class, EventHandler.class, EventParticipationHandler.class, PlaceHandler.class, SourceHandler.class,
-			RepositoryHandler.class, MediaHandler.class, RelationshipHandler.class, PlaceRelationshipHandler.class,
+			ExtractHandler.class, RepositoryHandler.class, MediaHandler.class, RelationshipHandler.class, PlaceRelationshipHandler.class,
 			ConclusionHandler.class, IdentityHypothesisHandler.class, ResearchQuestionHandler.class, ResearchActivityHandler.class,
 			ResearchTaskHandler.class, HistoricEventHandler.class, CulturalNormHandler.class);
 	}
@@ -188,8 +194,16 @@ public class SearchService{
 	 * @param matchedTerms	How many terms of the query were found in the record, 0 when there is no text query.
 	 * @param relevance	The BM25 relevance, 0 when there is no text query.
 	 * @param explanation	Html telling which terms were found, where and how relevant the record is; {@code null} when there is no text query.
+	 * @param foundIn		The id of another record where the text was found (an extract, a cited source), {@code null} when it was found in the
+	 * 	record itself or there is no text query.
 	 */
-	public record SearchHit(FLEFRecord record, int matchedTerms, double relevance, String explanation){}
+	public record SearchHit(FLEFRecord record, int matchedTerms, double relevance, String explanation, String foundIn){
+
+		public SearchHit(final FLEFRecord record, final int matchedTerms, final double relevance, final String explanation){
+			this(record, matchedTerms, relevance, explanation, null);
+		}
+
+	}
 
 	/**
 	 * Performs the search according to the given criteria and reports progress.
@@ -255,6 +269,10 @@ public class SearchService{
 		final boolean inStories = modes.contains(SearchMode.STORIES);
 		//a place is also found by the name of the places that contain it ("Treviso Veneto" finds Treviso, part of Veneto)
 		final PlaceNameResolver placeNames = (PlaceReader.TYPE.equals(handler.getType())? new PlaceNameResolver(model): null);
+		//the other records that point to a place (an event, a source, ...) are found by the names of that place and of its containers too
+		final ReferencedPlaceNames referencedPlaces = (placeNames == null && !PlaceRelationshipReader.TYPE.equals(handler.getType())
+			? new ReferencedPlaceNames(model, new PlaceNameResolver(model))
+			: null);
 		final List<FLEFRecord> corpusRecords = new ArrayList<>();
 		final List<String> displayTexts = new ArrayList<>();
 		final List<SearchMatcher.Analysis> analyses = new ArrayList<>();
@@ -276,6 +294,23 @@ public class SearchService{
 				if(placeNames != null)
 					segments.add(new SearchMatcher.Segment(SearchField.CONTAINING_PLACES,
 						String.join("\n", placeNames.containerNames(record.getId()))));
+				if(ExtractReader.TYPE.equals(handler.getType())){
+					//the list shows a shortened text: the whole text, the remarks and the titles of the source are searched
+					final String text = ExtractReader.extractText(record);
+					if(StringUtils.isNotEmpty(text))
+						segments.add(new SearchMatcher.Segment(SearchField.DISPLAY_TEXT, text));
+					final List<String> remarks = ExtractReader.extractRemarks(record);
+					if(!remarks.isEmpty())
+						segments.add(new SearchMatcher.Segment(SearchField.REMARKS, String.join("\n", remarks)));
+					final FLEFRecord source = model.getRecordById(ExtractReader.extractSource(record));
+					if(source != null)
+						segments.add(new SearchMatcher.Segment(SearchField.SOURCE, String.join("\n", SourceReader.extractTitles(source))));
+				}
+				if(referencedPlaces != null){
+					final List<String> places = referencedPlaces.names(record);
+					if(!places.isEmpty())
+						segments.add(new SearchMatcher.Segment(SearchField.PLACES, String.join("\n", places)));
+				}
 				if(memberNames != null){
 					final List<String> members = memberNames.names(record);
 					if(!members.isEmpty())
@@ -288,7 +323,8 @@ public class SearchService{
 					segments.add(new SearchMatcher.Segment(SearchField.TAGS, String.join(StringUtils.LF, tags)));
 				//with the notes included, the text of the notes is matched together with the display text
 				if(inNotes)
-					segments.add(new SearchMatcher.Segment(SearchField.NOTES_AND_CITATIONS, AttachedTextExtractor.extract(record, model)));
+					for(final AttachedTextExtractor.Part part : AttachedTextExtractor.parts(record, model))
+						segments.add(new SearchMatcher.Segment(SearchField.NOTES_AND_CITATIONS, part.text(), part.originId(), part.caption()));
 				//the stories are searched on their own option
 				if(inStories)
 					segments.add(new SearchMatcher.Segment(SearchField.STORIES, AttachedTextExtractor.extractStories(record)));
@@ -313,9 +349,9 @@ public class SearchService{
 		final List<ScoredRecord> scored = new ArrayList<>();
 		for(int i = 0; i < analyses.size(); i ++){
 			final SearchMatcher.Analysis analysis = analyses.get(i);
-			final int matched = analysis.matchedTerms();
-			if(matched > 0)
-				scored.add(new ScoredRecord(corpusRecords.get(i), displayTexts.get(i), matched, relevance[i], analysis));
+			//a record where a negated term was found is left out; with ALL_TERMS, one that misses a term is too
+			if(analysis.passes(modes))
+				scored.add(new ScoredRecord(corpusRecords.get(i), displayTexts.get(i), analysis.matchedTerms(), relevance[i], analysis));
 		}
 
 		// Ranking: number of matched query terms first (a record matching
@@ -329,7 +365,8 @@ public class SearchService{
 
 		final List<SearchHit> hits = new ArrayList<>(scored.size());
 		for(final ScoredRecord sr : scored)
-			hits.add(new SearchHit(sr.record(), sr.matchedTerms(), sr.relevance(), withMembers(explain(sr.analysis(), sr.relevance()), sr.record(), memberNames)));
+			hits.add(new SearchHit(sr.record(), sr.matchedTerms(), sr.relevance(),
+				withMembers(explain(sr.analysis(), sr.relevance()), sr.record(), memberNames), foundIn(sr.record(), sr.analysis())));
 		return hits;
 	}
 
@@ -375,12 +412,15 @@ public class SearchService{
 		final StringBuilder sb = new StringBuilder("<html>");
 		final List<SearchQuery.Term> terms = analysis.query().terms();
 		for(int t = 0; t < terms.size(); t ++){
+			//a negated term is never found in a record that is shown: there is nothing to tell about it
+			if(terms.get(t).negated())
+				continue;
+
 			final String term = escapeHtml(terms.get(t).display());
 			if(analysis.best(t) > 0.){
 				final List<String> found = new ArrayList<>();
-				for(final SearchMatcher.Evidence evidence : analysis.evidence(t))
-					found.add(escapeHtml(evidence.text()) + " ("
-						+ I18N.t("search.explain.field." + evidence.field().name().toLowerCase(Locale.ROOT)) + ")");
+				for(final SearchMatcher.Spot spot : analysis.spots(t))
+					found.add(escapeHtml(spot.text()) + " (" + describe(spot) + ")");
 				sb.append(I18N.tf("search.explain.found", term, String.join(", ", found)));
 			}
 			else
@@ -390,6 +430,31 @@ public class SearchService{
 		return sb.append(I18N.tf("search.explain.relevance", Math.round(relevance * 100.) / 100.))
 			.append("</html>")
 			.toString();
+	}
+
+	/** @return	Where a term was found: the field, then the context and what the text belongs to (a note, an extract), if any. */
+	private static String describe(final SearchMatcher.Spot spot){
+		final StringBuilder sb = new StringBuilder(I18N.t("search.explain.field." + spot.field().name().toLowerCase(Locale.ROOT)));
+		if(spot.originId() != null)
+			sb.append(", ").append(I18N.tf("search.explain.origin", escapeHtml(spot.originId())));
+		else if(spot.caption() != null)
+			sb.append(", ").append(I18N.tf("search.explain.note", escapeHtml(spot.caption())));
+		if(spot.snippet() != null)
+			sb.append(": <i>").append(escapeHtml(spot.snippet())).append("</i>");
+		return sb.toString();
+	}
+
+	/**
+	 * @return	The id of the first other record (an extract, a cited source) where the text of the hit was found, {@code null} if it was
+	 * 	found in the record itself or the other record does not exist.
+	 */
+	private String foundIn(final FLEFRecord record, final SearchMatcher.Analysis analysis){
+		final int terms = analysis.query().terms().size();
+		for(int t = 0; t < terms; t ++)
+			for(final SearchMatcher.Spot spot : analysis.spots(t))
+				if(spot.originId() != null && !spot.originId().equals(record.getId()) && model.getRecordById(spot.originId()) != null)
+					return spot.originId();
+		return null;
 	}
 
 	private static String escapeHtml(final String text){

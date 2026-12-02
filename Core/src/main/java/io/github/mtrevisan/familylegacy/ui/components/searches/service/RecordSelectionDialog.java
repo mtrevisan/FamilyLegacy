@@ -81,8 +81,10 @@ import javax.swing.JComponent;
 import javax.swing.JDialog;
 import javax.swing.JLabel;
 import javax.swing.JList;
+import javax.swing.JMenuItem;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
+import javax.swing.JPopupMenu;
 import javax.swing.JProgressBar;
 import javax.swing.JRootPane;
 import javax.swing.JScrollPane;
@@ -166,7 +168,14 @@ public class RecordSelectionDialog extends JDialog{
 
 
 	/** A result: the record, the text to show, the tooltip, and its handler when the search covers several types (otherwise {@code null}). */
-	private record DisplayItem(FLEFRecord record, String displayText, String explanation, RecordTypeHandler<?> handler){}
+	/** @param foundIn	The id of another record (an extract, a cited source) where the text searched was found, {@code null} if in the record itself. */
+	private record DisplayItem(FLEFRecord record, String displayText, String explanation, RecordTypeHandler<?> handler, String foundIn){
+
+		private DisplayItem(final FLEFRecord record, final String displayText, final String explanation, final RecordTypeHandler<?> handler){
+			this(record, displayText, explanation, handler, null);
+		}
+
+	}
 
 	/** The pseudo-type "Any": the search covers all the types offered by the dialog. It has no records of its own. */
 	private static final class AnyTypeHandler implements RecordTypeHandler<RecordDialog>{
@@ -344,6 +353,45 @@ public class RecordSelectionDialog extends JDialog{
 		return this;
 	}
 
+	/** What the user has typed and chosen in the dialog: the record type (when several are offered), the text and the filters. */
+	public record SearchState(String type, String text, Map<String, String> filters){
+
+		public static final SearchState EMPTY = new SearchState(null, StringUtils.EMPTY, Map.of());
+
+	}
+
+	/** Restores a state read by {@link #searchState()}: the type first (it rebuilds the filters), then the filters, then the text. */
+	public RecordSelectionDialog withSearchState(final SearchState state){
+		if(state == null)
+			return this;
+
+		if(typeCombo != null && state.type() != null)
+			for(int i = 0, count = typeCombo.getItemCount(); i < count; i ++){
+				final RecordTypeHandler<?> handler = typeCombo.getItemAt(i);
+				if(state.type().equals(handler.getType())){
+					if(typeCombo.getSelectedIndex() != i)
+						typeCombo.setSelectedIndex(i);
+					break;
+				}
+			}
+		if(filterPanelHolder.getComponentCount() > 0 && filterPanelHolder.getComponent(0) instanceof RecordFilterPanel filterPanel)
+			filterPanel.setFilters(state.filters());
+		if(StringUtils.isNotEmpty(state.text())){
+			searchBox.field().setText(state.text());
+			searchBox.field().selectAll();
+		}
+
+		return this;
+	}
+
+	public SearchState searchState(){
+		final RecordTypeHandler<?> handler = (typeCombo != null? (RecordTypeHandler<?>)typeCombo.getSelectedItem(): null);
+		final Map<String, String> filters = (filterPanelHolder.getComponentCount() > 0
+			&& filterPanelHolder.getComponent(0) instanceof RecordFilterPanel filterPanel? filterPanel.getFilters(): Map.of());
+
+		return new SearchState((handler != null? handler.getType(): null), searchBox.field().getText(), filters);
+	}
+
 	public RecordSelectionDialog withFilter(final String key, final String value){
 		if(key != null && value != null)
 			initialFilters.put(key, value);
@@ -388,7 +436,7 @@ public class RecordSelectionDialog extends JDialog{
 	}
 
 	private void initComponents(){
-		setLayout(new MigLayout("ins 10,fill", "[grow,fill]", "[][][grow][]"));
+		setLayout(new MigLayout("ins 10,fill", "[grow,fill]", "[][][][grow][]"));
 
 		// Top Panel: Type + Text Search + Search-mode checkboxes
 		final JPanel topPanel = new JPanel(new MigLayout("wrap 2", "[][grow,fill]", "[]"));
@@ -413,6 +461,12 @@ public class RecordSelectionDialog extends JDialog{
 
 		// Dynamic Filters Panel
 		add(filterPanelHolder, "growx,wrap");
+
+		// Clear: below both the search and the filters panels, since it empties them all
+		final JButton clearButton = new JButton(I18N.t("search.clear"));
+		clearButton.setToolTipText(I18N.t("search.clear.tooltip"));
+		clearButton.addActionListener(e -> clearSearch());
+		add(clearButton, "right,wrap");
 
 		// Results Panel: a card container that switches between the flat
 		// list and the place hierarchy, depending on the selected type.
@@ -525,6 +579,18 @@ public class RecordSelectionDialog extends JDialog{
 				}
 			});
 
+		//a right click on a result whose text was found in another record (an extract, a cited source) offers to open that record
+		resultList.addMouseListener(new MouseAdapter(){
+			@Override
+			public void mousePressed(final MouseEvent e){
+				showWhereFoundMenu(e);
+			}
+
+			@Override
+			public void mouseReleased(final MouseEvent e){
+				showWhereFoundMenu(e);
+			}
+		});
 		resultList.addMouseListener(new MouseAdapter(){
 			@Override
 			public void mouseClicked(final MouseEvent e){
@@ -538,6 +604,51 @@ public class RecordSelectionDialog extends JDialog{
 		});
 
 		updateWindowTitle();
+	}
+
+	private void showWhereFoundMenu(final MouseEvent e){
+		if(!e.isPopupTrigger())
+			return;
+
+		final int index = resultList.locationToIndex(e.getPoint());
+		if(index < 0 || !resultList.getCellBounds(index, index).contains(e.getPoint()))
+			return;
+
+		resultList.setSelectedIndex(index);
+		final DisplayItem item = listModel.get(index);
+		if(item.foundIn() == null)
+			return;
+
+		final JMenuItem open = new JMenuItem(I18N.tf("search.show_where_found", item.foundIn()));
+		open.addActionListener(ev -> showWhereFound(item));
+		final JPopupMenu menu = new JPopupMenu();
+		menu.add(open);
+		menu.show(resultList, e.getX(), e.getY());
+	}
+
+	/** Opens the record where the text of the result was found (an extract, a cited source) in its editor. */
+	private void showWhereFound(final DisplayItem item){
+		final FLEFRecord origin = model.getRecordById(item.foundIn());
+		final RecordTypeHandler<?> handler = (origin != null? HandlerRegistry.getHandler(origin.getTag()): null);
+		if(handler == null)
+			return;
+
+		final RecordDialog dialog = handler.createEditDialog(this, model, origin);
+		dialog.setVisible(true);
+		if(dialog.isSaved()){
+			displayTextCache.clear();
+			performSearch();
+		}
+	}
+
+	/** Empties the text, the tags and every filter, so that the search covers all the records of the type again. */
+	private void clearSearch(){
+		searchBox.field().setText(StringUtils.EMPTY);
+		tagsField.setText(StringUtils.EMPTY);
+		if(filterPanelHolder.getComponentCount() > 0 && filterPanelHolder.getComponent(0) instanceof RecordFilterPanel filterPanel)
+			filterPanel.setFilters(Map.of());
+		searchBox.field().requestFocusInWindow();
+		performSearch();
 	}
 
 	private void setupEscapeKey(){
@@ -875,10 +986,10 @@ public class RecordSelectionDialog extends JDialog{
 					final String text = displayTextCache.computeIfAbsent(record, searchService::getDisplayText);
 					if(types > 1){
 						final RecordTypeHandler<?> recordHandler = handlersByRecord.get(record);
-						items.add(new DisplayItem(record, "[" + recordHandler.getLabel() + "] " + text, hit.explanation(), recordHandler));
+						items.add(new DisplayItem(record, "[" + recordHandler.getLabel() + "] " + text, hit.explanation(), recordHandler, hit.foundIn()));
 					}
 					else
-						items.add(new DisplayItem(record, text, hit.explanation(), null));
+						items.add(new DisplayItem(record, text, hit.explanation(), null, hit.foundIn()));
 
 					final int progress = 50 + (int)(((i + 1) / (double)total) * 50);
 					publish(progress);
@@ -1271,8 +1382,36 @@ public class RecordSelectionDialog extends JDialog{
 			performSearch();
 	}
 
+	/**
+	 * The last search of each kind of dialog (same title and same record types), offered again when a dialog of that kind is opened
+	 * again; kept for the session.
+	 */
+	private static final Map<String, SearchState> LAST_SEARCH = new ConcurrentHashMap<>();
+
+	private String memoryKey;
+
+	/** Whether the dialog starts from the previous search: not when the caller has fixed some filters of its own. */
+	private boolean remembersSearch(){
+		return (initialFilters.isEmpty() && lockedSex == null);
+	}
+
+	@Override
+	public void setVisible(final boolean visible){
+		if(visible && memoryKey == null){
+			memoryKey = getTitle() + typeHandlers.stream().map(RecordTypeHandler::getType).toList() + (defaultType != null? defaultType.getType(): "")
+				+ allowCreation + manageMode;
+			if(remembersSearch())
+				withSearchState(LAST_SEARCH.get(memoryKey));
+		}
+
+		super.setVisible(visible);
+	}
+
 	@Override
 	public void dispose(){
+		if(memoryKey != null && remembersSearch())
+			LAST_SEARCH.put(memoryKey, searchState());
+
 		//no search is left running, or scheduled, for a dialog that is gone
 		searchDebouncer.terminate();
 		if(currentWorker != null)

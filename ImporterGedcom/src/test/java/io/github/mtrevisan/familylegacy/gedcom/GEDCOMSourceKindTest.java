@@ -40,6 +40,7 @@ import org.junit.jupiter.api.Test;
 import java.io.IOException;
 import java.io.StringReader;
 import java.util.List;
+import java.util.Objects;
 
 
 /** The type of a GEDCOM source (_TYPE) is its kind: known types are mapped, others are kept as a custom kind, descriptions stay notes. */
@@ -131,7 +132,7 @@ class GEDCOMSourceKindTest{
 		//with a cited source the type is not a description (the baptism cites none: its type stays as the description)
 		final List<String> descriptions = model.getRecordsByType("event").stream()
 			.map(event -> FLEFRecordHelper.getChildValue(event, "description"))
-			.filter(java.util.Objects::nonNull)
+			.filter(Objects::nonNull)
 			.toList();
 		Assertions.assertEquals(List.of("religious"), descriptions);
 	}

@@ -32,7 +32,7 @@ On OK, the type and the description are required.
 
 ## Event participation
 
-It says that an individual, a group or a place took part in an event, and in which role. The same event can have several participants. Open it from the **Participations** tab of an individual, group, place or event, or with **Event > Manage Participants...**.
+It says that an individual, a group or a place took part in an event, and in which role. The same event can have several participants. Events that are often shared by many (relocation, emigration, immigration, deportation, internment, liberation, census) can have any number of principals, individuals and groups, and are never reported as having too many; the narrative of an individual tells who moved with them ("Anna, together with Carlo, Rossi family, moved to Treviso"). Open it from the **Participations** tab of an individual, group, place or event, or with **Event > Manage Participants...**.
 
 | Field | Meaning |
 |---|---|

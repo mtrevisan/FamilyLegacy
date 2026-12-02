@@ -30,6 +30,7 @@ import org.apache.commons.lang3.StringUtils;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Objects;
 import java.util.Set;
 import java.util.regex.Pattern;
 
@@ -64,6 +65,10 @@ public final class SearchMatcher{
 
 	/** How many different pieces of text are remembered as the evidence of a term, at most. */
 	private static final int MAX_EVIDENCE_PER_TERM = 3;
+	/** How many characters of context are kept on each side of a match in a snippet. */
+	private static final int SNIPPET_CONTEXT = 40;
+	/** A text this short is shown as it is: no snippet. */
+	private static final int SNIPPET_MIN_TEXT = 80;
 
 
 	private SearchMatcher(){}
@@ -103,6 +108,18 @@ public final class SearchMatcher{
 	public record Evidence(SearchField field, String text){}
 
 	/**
+	 * Where a piece of text that satisfied a term was, in more detail than {@link Evidence}.
+	 *
+	 * @param field		Which text of the record it was found in.
+	 * @param text			The word (or the phrase) that matched, in lower case.
+	 * @param snippet		A few words around the match, {@code null} if the text is short enough to be read as it is.
+	 * @param originId	The id of the record the text belongs to when it is not the one searched (an extract, a cited source),
+	 * 	{@code null} otherwise.
+	 * @param caption		What tells which note or citation it is (the title of the note, the id of the cited source), may be {@code null}.
+	 */
+	public record Spot(SearchField field, String text, String snippet, String originId, String caption){}
+
+	/**
 	 * How a whole record fared against the terms of a query: for each term, how well it matched, how often, and where.
 	 * It is filled one piece of text at a time by {@link #analyse(SearchQuery, List, Set)}.
 	 */
@@ -112,6 +129,7 @@ public final class SearchMatcher{
 		private final double[] best;
 		private final double[] frequency;
 		private final List<List<Evidence>> evidence;
+		private final List<List<Spot>> spots;
 		private int length;
 
 
@@ -121,8 +139,11 @@ public final class SearchMatcher{
 			best = new double[terms];
 			frequency = new double[terms];
 			evidence = new ArrayList<>(terms);
-			for(int i = 0; i < terms; i ++)
+			spots = new ArrayList<>(terms);
+			for(int i = 0; i < terms; i ++){
 				evidence.add(new ArrayList<>(1));
+				spots.add(new ArrayList<>(1));
+			}
 		}
 
 
@@ -153,27 +174,60 @@ public final class SearchMatcher{
 			return evidence.get(term);
 		}
 
-		/** @return	How many terms were found. */
+		/** @return	Where the term was found with some detail (the context, the record it comes from), empty when it was not. */
+		public List<Spot> spots(final int term){
+			return spots.get(term);
+		}
+
+		/** @return	How many of the terms to be found (the negated ones are not counted) were found. */
 		public int matchedTerms(){
 			int count = 0;
-			for(final double b : best)
-				if(b > 0.)
+			final List<SearchQuery.Term> terms = query.terms();
+			for(int i = 0; i < best.length; i ++)
+				if(best[i] > 0. && !terms.get(i).negated())
 					count ++;
 			return count;
 		}
 
+		/** @return	Whether a negated term was found: the record is left out, whatever else it matches. */
+		public boolean isExcluded(){
+			final List<SearchQuery.Term> terms = query.terms();
+			for(int i = 0; i < best.length; i ++)
+				if(best[i] > 0. && terms.get(i).negated())
+					return true;
+			return false;
+		}
+
+		/**
+		 * @param modes	The admission modes; may be {@code null} or empty.
+		 * @return	Whether the record is a candidate: no negated term was found and, if there are terms to be found, at least one of them
+		 * 	was (all of them with {@link SearchMode#ALL_TERMS}). A query of negated terms only admits every record that is not excluded.
+		 */
+		public boolean passes(final Set<SearchMode> modes){
+			if(isExcluded())
+				return false;
+
+			final int positive = query.positiveCount();
+			if(positive == 0)
+				return true;
+
+			final int matched = matchedTerms();
+			return (modes != null && modes.contains(SearchMode.ALL_TERMS)? matched == positive: matched > 0);
+		}
+
 		/** @return	The score as the plain matcher gives it: no corpus statistics, the similarities of the terms summed. */
-		MatchScore toMatchScore(){
-			int matched = 0;
+		MatchScore toMatchScore(final Set<SearchMode> modes){
+			if(!passes(modes))
+				return MatchScore.NONE;
+			if(query.positiveCount() == 0)
+				return MatchScore.ANY;
+
 			double total = 0.;
-			for(final double b : best)
-				if(b > 0.){
-					matched ++;
-					total += b;
-				}
-			return (matched > 0
-				? new MatchScore(matched, total, true)
-				: MatchScore.NONE);
+			final List<SearchQuery.Term> terms = query.terms();
+			for(int i = 0; i < best.length; i ++)
+				if(best[i] > 0. && !terms.get(i).negated())
+					total += best[i];
+			return new MatchScore(matchedTerms(), total, true);
 		}
 
 	}
@@ -183,8 +237,16 @@ public final class SearchMatcher{
 	 *
 	 * @param field	What the text is.
 	 * @param text		The text itself.
+	 * @param originId	The id of the record the text belongs to when it is not the one searched, {@code null} otherwise.
+	 * @param caption	What tells which note or citation it is, may be {@code null}.
 	 */
-	public record Segment(SearchField field, String text){}
+	public record Segment(SearchField field, String text, String originId, String caption){
+
+		public Segment(final SearchField field, final String text){
+			this(field, text, null, null);
+		}
+
+	}
 
 
 	/**
@@ -221,7 +283,7 @@ public final class SearchMatcher{
 			return MatchScore.NONE;
 
 		return analyse(parsed, List.of(new Segment(SearchField.DISPLAY_TEXT, target)), modes)
-			.toMatchScore();
+			.toMatchScore(modes);
 	}
 
 	/**
@@ -251,9 +313,9 @@ public final class SearchMatcher{
 		for(int i = 0; i < terms.size(); i ++){
 			final SearchQuery.Term term = terms.get(i);
 			switch(term.kind()){
-				case WORD -> analyseWord(analysis, i, term.text(), tokens, segment.field(), modes);
-				case WILDCARD -> analyseWildcard(analysis, i, term.text(), tokens, segment.field());
-				case PHRASE -> analysePhrase(analysis, i, term.text(), text, segment.field(), modes);
+				case WORD -> analyseWord(analysis, i, term.text(), tokens, segment, text, modes);
+				case WILDCARD -> analyseWildcard(analysis, i, term.text(), tokens, segment, text);
+				case PHRASE -> analysePhrase(analysis, i, term.text(), text, segment, modes);
 			}
 		}
 	}
@@ -268,26 +330,26 @@ public final class SearchMatcher{
 	}
 
 	private static void analyseWord(final Analysis analysis, final int term, final String word, final List<String> tokens,
-			final SearchField field, final Set<SearchMode> modes){
+			final Segment segment, final String text, final Set<SearchMode> modes){
 		for(final String token : tokens){
 			if(!admits(word, token, modes))
 				continue;
 
 			final double s = similarity(word, token);
 			if(s > 0.)
-				record(analysis, term, s, s, field, token);
+				record(analysis, term, s, s, segment, text, token);
 		}
 	}
 
 	private static void analyseWildcard(final Analysis analysis, final int term, final String pattern, final List<String> tokens,
-			final SearchField field){
+			final Segment segment, final String text){
 		for(final String token : tokens)
 			if(globMatches(pattern, token))
-				record(analysis, term, 1., 1., field, token);
+				record(analysis, term, 1., 1., segment, text, token);
 	}
 
 	private static void analysePhrase(final Analysis analysis, final int term, final String phrase, final String text,
-			final SearchField field, final Set<SearchMode> modes){
+			final Segment segment, final Set<SearchMode> modes){
 		final boolean wholeWord = (modes != null && modes.contains(SearchMode.WHOLE_WORD));
 		int occurrences = 0;
 		int from = 0;
@@ -297,7 +359,7 @@ public final class SearchMatcher{
 				occurrences ++;
 		}
 		if(occurrences > 0)
-			record(analysis, term, 1., occurrences, field, phrase);
+			record(analysis, term, 1., occurrences, segment, text, phrase);
 	}
 
 	/** @return	Whether the text between {@code start} (included) and {@code end} (excluded) is not the part of a longer word. */
@@ -308,7 +370,8 @@ public final class SearchMatcher{
 	}
 
 	private static void record(final Analysis analysis, final int term, final double similarity, final double frequency,
-			final SearchField field, final String found){
+			final Segment segment, final String lowerCaseText, final String found){
+		final SearchField field = segment.field();
 		if(similarity > analysis.best[term])
 			analysis.best[term] = similarity;
 		analysis.frequency[term] += frequency;
@@ -319,6 +382,41 @@ public final class SearchMatcher{
 			if(!evidence.contains(e))
 				evidence.add(e);
 		}
+
+		final List<Spot> spots = analysis.spots.get(term);
+		if(spots.size() < MAX_EVIDENCE_PER_TERM && !hasSpot(spots, field, found, segment.originId())){
+			final String original = segment.text();
+			spots.add(new Spot(field, found, snippet((original.length() == lowerCaseText.length()? original: lowerCaseText), lowerCaseText, found),
+				segment.originId(), segment.caption()));
+		}
+	}
+
+	private static boolean hasSpot(final List<Spot> spots, final SearchField field, final String found, final String originId){
+		for(final Spot spot : spots)
+			if(spot.field() == field && spot.text().equals(found) && Objects.equals(spot.originId(), originId))
+				return true;
+		return false;
+	}
+
+	/**
+	 * @param shown	The text to cut the snippet from (the original one, so that the capitals are kept).
+	 * @param lowerCaseText	The same text in lower case, where {@code found} is looked for.
+	 * @param found	What was found, in lower case.
+	 * @return	A few words around the first occurrence, with an ellipsis where the text goes on; {@code null} if the text is short or the
+	 * 	occurrence is not found (a fuzzy match is always a word of the text, so it is).
+	 */
+	static String snippet(final String shown, final String lowerCaseText, final String found){
+		if(lowerCaseText.length() <= SNIPPET_MIN_TEXT)
+			return null;
+
+		final int at = lowerCaseText.indexOf(found);
+		if(at < 0)
+			return null;
+
+		final int start = Math.max(0, at - SNIPPET_CONTEXT);
+		final int end = Math.min(shown.length(), at + found.length() + SNIPPET_CONTEXT);
+		final String cut = StringUtils.normalizeSpace(shown.substring(start, end));
+		return (start > 0? "…": StringUtils.EMPTY) + cut + (end < shown.length()? "…": StringUtils.EMPTY);
 	}
 
 

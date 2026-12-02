@@ -34,7 +34,10 @@ import javax.swing.JRootPane;
 import javax.swing.KeyStroke;
 import javax.swing.MenuElement;
 import javax.swing.RootPaneContainer;
+import java.awt.Component;
 import java.awt.Window;
+import java.awt.event.InputEvent;
+import java.awt.event.KeyEvent;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -106,7 +109,7 @@ final class MenuCommands{
 		final String title = clean(item.getText());
 		if(item instanceof JMenu menu){
 			final String path = (parentPath.isEmpty()? title: parentPath + PATH_SEPARATOR + title);
-			for(final java.awt.Component child : menu.getMenuComponents())
+			for(final Component child : menu.getMenuComponents())
 				if(child instanceof JMenuItem childItem)
 					collect(childItem, path, entries);
 		}
@@ -124,8 +127,8 @@ final class MenuCommands{
 		if(accelerator == null)
 			return StringUtils.EMPTY;
 
-		final String modifiers = java.awt.event.InputEvent.getModifiersExText(accelerator.getModifiers());
-		final String key = java.awt.event.KeyEvent.getKeyText(accelerator.getKeyCode());
+		final String modifiers = InputEvent.getModifiersExText(accelerator.getModifiers());
+		final String key = KeyEvent.getKeyText(accelerator.getKeyCode());
 		return (modifiers.isEmpty()? key: modifiers + "+" + key);
 	}
 

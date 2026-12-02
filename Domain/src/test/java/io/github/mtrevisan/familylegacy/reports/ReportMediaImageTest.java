@@ -43,7 +43,6 @@ import org.junit.jupiter.api.io.TempDir;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.List;
 
 
 /** An image of a media record in a story ({@code ![description](flef:M12)}): the image of its file, in the report. */

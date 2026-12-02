@@ -27,6 +27,7 @@ package io.github.mtrevisan.familylegacy.util;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -63,7 +64,7 @@ class MiniJsonTest{
 
 	@Test
 	void whatIsWrittenIsReadBack(){
-		final Map<String, Object> original = new java.util.LinkedHashMap<>();
+		final Map<String, Object> original = new LinkedHashMap<>();
 		original.put("text", "tab\there \"quoted\" back\\slash \u0001 line\nend");
 		original.put("year", 1850L);
 		original.put("list", List.of(true, false, Map.of("k", "v")));

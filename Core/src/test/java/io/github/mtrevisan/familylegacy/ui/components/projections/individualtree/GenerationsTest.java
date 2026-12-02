@@ -42,6 +42,8 @@ import java.awt.Container;
 import java.awt.GraphicsEnvironment;
 import java.awt.Point;
 import java.awt.Rectangle;
+import java.awt.image.BufferedImage;
+import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -180,10 +182,10 @@ class GenerationsTest{
 			Assertions.assertFalse(boxes.isEmpty());
 			final String dir = System.getenv("GROUP_VIEW_IMAGES");
 			if(dir != null){
-				final java.awt.image.BufferedImage image = new java.awt.image.BufferedImage(frame[0].getContentPane().getWidth(),
-					frame[0].getContentPane().getHeight(), java.awt.image.BufferedImage.TYPE_INT_RGB);
+				final BufferedImage image = new BufferedImage(frame[0].getContentPane().getWidth(),
+					frame[0].getContentPane().getHeight(), BufferedImage.TYPE_INT_RGB);
 				frame[0].getContentPane().paint(image.createGraphics());
-				javax.imageio.ImageIO.write(image, "png", new java.io.File(dir, "compact.png"));
+				javax.imageio.ImageIO.write(image, "png", new File(dir, "compact.png"));
 			}
 
 			//nothing is drawn over something else

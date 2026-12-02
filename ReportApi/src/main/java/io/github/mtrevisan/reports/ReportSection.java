@@ -25,6 +25,7 @@
 package io.github.mtrevisan.reports;
 
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 
@@ -123,17 +124,60 @@ public sealed interface ReportSection{
 	 * @param file	The image file.
 	 * @param caption	The caption; empty if {@code null}.
 	 * @param alignment	Where the image is put; {@link ImageAlignment#DEFAULT} if {@code null}.
+	 * @param formula	The source (LaTeX) of a formula whose typeset image this is; empty if the image is not a formula. The formats that cannot show
+	 * 	the image write the source, the others use it as the alternative text.
 	 */
-	record Image(Path file, String caption, ImageAlignment alignment) implements ReportSection{
+	record Image(Path file, String caption, ImageAlignment alignment, String formula) implements ReportSection{
 		public Image{
 			Objects.requireNonNull(file, "The image file is required");
 			caption = nullToEmpty(caption);
 			alignment = (alignment != null? alignment: ImageAlignment.DEFAULT);
+			formula = nullToEmpty(formula);
+		}
+
+		/** An image where the format puts it by default, or somewhere else. */
+		public Image(final Path file, final String caption, final ImageAlignment alignment){
+			this(file, caption, alignment, null);
 		}
 
 		/** An image where the format puts it by default. */
 		public Image(final Path file, final String caption){
-			this(file, caption, ImageAlignment.DEFAULT);
+			this(file, caption, ImageAlignment.DEFAULT, null);
+		}
+	}
+
+	/**
+	 * The footnotes of a report: the texts of the notes, the first one is number 1. The text of a reference to a note is {@code ^[1](@FN1@)^}
+	 * (a raised number that links to the note). A format with pages (PDF, Word) writes each note at the foot of the page of its reference and
+	 * writes nothing at the place of this section; the other formats list the notes where the section is (see {@link #listed()}).
+	 *
+	 * @param heading	The heading of the list of the notes, for the formats that list them.
+	 * @param notes	The texts of the notes (Markdown inline text).
+	 */
+	record Footnotes(String heading, List<String> notes) implements ReportSection{
+		/** The prefix of the identifier of the place of a note ({@code FN3}). */
+		public static final String NOTE_PREFIX = "FN";
+		/** The prefix of the identifier of the place of a text where a note is referenced ({@code FR3}). */
+		public static final String REFERENCE_PREFIX = "FR";
+
+		public Footnotes{
+			heading = nullToEmpty(heading);
+			notes = allOrEmpty(notes);
+		}
+
+		/** @return	The sections that list the notes: the heading, then each note preceded by its anchor and with its number as a link back to the reference. */
+		public List<ReportSection> listed(){
+			if(notes.isEmpty())
+				return List.of();
+
+			final List<ReportSection> sections = new ArrayList<>(notes.size() * 2 + 1);
+			sections.add(new Heading(1, heading));
+			for(int i = 0; i < notes.size(); i ++){
+				final int number = i + 1;
+				sections.add(new Anchor(NOTE_PREFIX + number));
+				sections.add(new Paragraph("^[" + number + "](@" + REFERENCE_PREFIX + number + "@)^ " + notes.get(i)));
+			}
+			return sections;
 		}
 	}
 

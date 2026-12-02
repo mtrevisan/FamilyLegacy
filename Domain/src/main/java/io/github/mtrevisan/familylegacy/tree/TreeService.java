@@ -175,9 +175,13 @@ public class TreeService{
 			if(currentIndividualId == null)
 				continue;
 
-			final List<FLEFRecord> parents = repository.getParents(currentIndividualId);
-			if(parents.isEmpty())
+			//the parents of the tree are one set: the ones by birth unless the user chose another (an individual adopted more than once would
+			//have more parents than the tree can draw: the other sets are reached from the indicator of the box)
+			final GenealogyRepository.ParentSet parentSet = repository.getSelectedParentSet(currentIndividualId);
+			if(parentSet == null)
 				continue;
+
+			final List<FLEFRecord> parents = new ArrayList<>(parentSet.parents());
 
 			final int nextGeneration = currentGeneration + 1;
 			FLEFRecord father = extractParent(parents, SexType.MALE);
@@ -263,6 +267,14 @@ public class TreeService{
 		return childrenDataCache.computeIfAbsent(parentId, this::computeChildrenData);
 	}
 
+	/** @return	The ids of the parents of the individual, whatever the kind of link. */
+	private Set<String> parentIds(final String individualId){
+		final Set<String> ids = new HashSet<>();
+		for(final GenealogyRepository.ParentLink link : repository.getParentLinks(individualId))
+			ids.add(link.parent().getId());
+		return ids;
+	}
+
 	private Map<IndividualSummary, SiblingsData> computeChildrenData(final String parentId){
 		final List<FLEFRecord> children = repository.getChildren(parentId);
 		if(children == null || children.isEmpty())
@@ -273,13 +285,18 @@ public class TreeService{
 		// unions (M,S) and biological couplings that were never registered
 		// as partnerships (M,F).
 		final Set<String> candidatePartnerIds = new LinkedHashSet<>(repository.getPartnerIds(parentId));
+		final Set<String> parentsOfParent = parentIds(parentId);
 		for(int i = 0, size = children.size(); i < size; i ++){
 			final FLEFRecord child = children.get(i);
 			final List<GenealogyRepository.ParentLink> links = repository.getParentLinks(child.getId());
 			for(int j = 0, linksSize = links.size(); j < linksSize; j ++){
 				final GenealogyRepository.ParentLink link = links.get(j);
-				if(!parentId.equals(link.parent().getId()))
-					candidatePartnerIds.add(link.parent().getId());
+				final String otherParentId = link.parent().getId();
+				//two parents of the same child that share a parent are siblings (an uncle who adopts his nieces): without a recorded
+				//partnership they are not a couple, and the child is shown under each of them alone
+				if(!parentId.equals(otherParentId) && !candidatePartnerIds.contains(otherParentId)
+						&& Collections.disjoint(parentsOfParent, parentIds(otherParentId)))
+					candidatePartnerIds.add(otherParentId);
 			}
 		}
 		//the couples are shown in chronological order (the order is computed here, at render time: it is not stored anywhere)
@@ -291,6 +308,8 @@ public class TreeService{
 		// and compute the couple relationship type for each shared child.
 		final Map<FLEFRecord, Set<FLEFRecord>> childrenByCouple = new LinkedHashMap<>();
 		final Map<FLEFRecord, Map<String, String>> typesByCouple = new LinkedHashMap<>();
+		//for each couple, the link of each child to each of the two parents (a child may be biological of one and adopted by the other)
+		final Map<FLEFRecord, Map<String, Map<String, String>>> parentTypesByCouple = new LinkedHashMap<>();
 		final Set<String> groupedChildIds = new HashSet<>();
 
 		for(final String partnerId : candidatePartnerIds){
@@ -316,6 +335,13 @@ public class TreeService{
 					.add(child);
 				typesByCouple.computeIfAbsent(partnerRecord, k -> new HashMap<>())
 					.put(child.getId(), coupleType);
+				final Map<String, String> parentTypes = new HashMap<>(2);
+				if(typeToParent != null)
+					parentTypes.put(parentId, typeToParent);
+				if(typeToPartner != null)
+					parentTypes.put(partnerId, typeToPartner);
+				parentTypesByCouple.computeIfAbsent(partnerRecord, k -> new HashMap<>())
+					.put(child.getId(), parentTypes);
 				groupedChildIds.add(child.getId());
 			}
 		}
@@ -330,8 +356,12 @@ public class TreeService{
 
 			childrenByCouple.computeIfAbsent(null, k -> new LinkedHashSet<>())
 				.add(child);
+			final String typeToParent = repository.getParentLinkType(child.getId(), parentId);
 			typesByCouple.computeIfAbsent(null, k -> new HashMap<>())
-				.put(child.getId(), repository.getParentLinkType(child.getId(), parentId));
+				.put(child.getId(), typeToParent);
+			if(typeToParent != null)
+				parentTypesByCouple.computeIfAbsent(null, k -> new HashMap<>())
+					.put(child.getId(), Map.of(parentId, typeToParent));
 		}
 
 		// Build one SiblingsData per couple
@@ -355,7 +385,7 @@ public class TreeService{
 			}
 
 			resultMap.put(otherParentData,
-				SiblingsData.create(childrenDataList, types, childrenWithDescendants));
+				SiblingsData.create(childrenDataList, types, parentTypesByCouple.get(otherParent), childrenWithDescendants));
 		}
 
 		return resultMap;

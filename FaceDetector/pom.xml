@@ -6,7 +6,7 @@
 	<parent>
 		<groupId>io.github.mtrevisan</groupId>
 		<artifactId>FamilyLegacy</artifactId>
-		<version>1.0.0</version>
+		<version>0.1.0</version>
 	</parent>
 
 	<!-- The detector of the faces of a portrait: OpenCV with the YuNet model (FaceDetectorYN).

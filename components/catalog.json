@@ -38,6 +38,24 @@
 			"requires": ["importer-gedcom"]
 		},
 		{
+			"id": "exporter-gedcom",
+			"name": "GEDCOM exporter",
+			"description": "Saves GEDCOM files (5.5.1 and 7.0)",
+			"target": "plugins",
+			"asset": "exporter-gedcom.jar",
+			"release": "components",
+			"files": ["exporter-gedcom.jar"]
+		},
+		{
+			"id": "exporter-gramps",
+			"name": "Gramps exporter",
+			"description": "Saves Gramps XML files (.gramps)",
+			"target": "plugins",
+			"asset": "exporter-gramps.jar",
+			"release": "components",
+			"files": ["exporter-gramps.jar"]
+		},
+		{
 			"id": "report-pdf",
 			"name": "PDF reports",
 			"description": "Prints the reports and the charts as PDF files",

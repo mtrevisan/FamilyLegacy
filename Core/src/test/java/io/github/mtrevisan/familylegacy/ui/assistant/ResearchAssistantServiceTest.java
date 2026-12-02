@@ -302,4 +302,19 @@ class ResearchAssistantServiceTest{
 		Assertions.assertTrue(new SwingAssistantContext(null, null, null).focusedAncestor(HistoricalDateAssistantHost.class).isEmpty());
 	}
 
+	@Test
+	void anIdentityHypothesisReportedByThePlannerIsNotReportedAlsoByTheConclusionAssistant(){
+		final Diagnostic planner = new Diagnostic(Diagnostic.Severity.INFORMATION, AssistantCategory.RESEARCH, "p", "p",
+			List.of("I1", "I2", "IH1"), null, "planner.identity|I1|I2|IH1");
+		final Diagnostic conclusion = new Diagnostic(Diagnostic.Severity.INFORMATION, AssistantCategory.RESEARCH, "c", "c",
+			List.of("IH1", "I1", "I2"), null, "conclusion.unresolved_identity|IH1");
+		final Diagnostic other = new Diagnostic(Diagnostic.Severity.INFORMATION, AssistantCategory.RESEARCH, "o", "o",
+			List.of("IH2", "I3", "I4"), null, "conclusion.unresolved_identity|IH2");
+
+		final List<Diagnostic> findings = new ArrayList<>(List.of(planner, conclusion, other));
+		ResearchAssistantService.dropDuplicatedIdentityHypotheses(findings);
+
+		Assertions.assertEquals(List.of(planner, other), findings);
+	}
+
 }

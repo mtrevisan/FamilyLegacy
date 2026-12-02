@@ -58,6 +58,11 @@ public interface ToolOperation{
 	}
 
 	/** Runs the operation. */
+	/** @return	What a tooltip says about the entry (for example why it is disabled), {@code null} for none. */
+	default String getTooltip(){
+		return null;
+	}
+
 	void run(ToolContext context);
 
 	/**

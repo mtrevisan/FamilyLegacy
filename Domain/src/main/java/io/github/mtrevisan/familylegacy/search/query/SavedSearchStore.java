@@ -79,12 +79,36 @@ public final class SavedSearchStore{
 	}
 
 
+	/** The searches of the file that was never saved: in memory only, shared until the file has a name. */
+	private static final SavedSearchStore UNSAVED_DOCUMENT = new SavedSearchStore(null);
+
 	/** The path of the file, {@code null} to keep the searches in memory only. */
 	private final Path file;
 	/** By the name in lower case: two names that differ only by case are the same search. */
 	private final Map<String, SavedSearch> searches = new TreeMap<>();
 	/** The JSON of the searches that could not be read, to write them back untouched. */
 	private final Map<String, String> unreadable = new TreeMap<>();
+
+
+	/**
+	 * The store to use for a file, wherever it is asked (the search dialog, the export): a file that was never saved has no place on disk, so
+	 * its searches are kept in one store shared by everybody until the file is saved; the searches of the file saved are then written next to it.
+	 *
+	 * @param documentPath	The path of the FLEF file, {@code null} for a file that was never saved.
+	 * @return	The store of the file.
+	 */
+	public static SavedSearchStore forDocument(final String documentPath){
+		if(documentPath == null)
+			return UNSAVED_DOCUMENT;
+
+		final SavedSearchStore store = new SavedSearchStore(documentPath);
+		//what was kept in memory while the file had no name now belongs to the file
+		for(final SavedSearch search : UNSAVED_DOCUMENT.list())
+			if(store.get(search.name()) == null)
+				store.save(search);
+		UNSAVED_DOCUMENT.searches.clear();
+		return store;
+	}
 
 
 	/**

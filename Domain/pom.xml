@@ -6,7 +6,7 @@
 	<parent>
 		<groupId>io.github.mtrevisan</groupId>
 		<artifactId>FamilyLegacy</artifactId>
-		<version>1.0.0</version>
+		<version>0.1.0</version>
 	</parent>
 
 	<!-- The model and the logic of FamilyLegacy: parsing and validating FLEF, importers, merge, privacy, reports, search, family tree.
@@ -58,6 +58,12 @@
 		<dependency>
 			<groupId>com.ibm.icu</groupId>
 			<artifactId>icu4j</artifactId>
+		</dependency>
+
+		<!-- Math -->
+		<dependency>
+			<groupId>org.scilab.forge</groupId>
+			<artifactId>jlatexmath</artifactId>
 		</dependency>
 
 		<!-- Logger -->

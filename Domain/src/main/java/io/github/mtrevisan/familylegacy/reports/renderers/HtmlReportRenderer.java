@@ -104,7 +104,8 @@ public final class HtmlReportRenderer implements ReportRenderer{
 
 
 	@Override
-	public void render(final ReportDocument doc, final Path target) throws IOException{
+	public void render(final ReportDocument document, final Path target) throws IOException{
+		final ReportDocument doc = document.withFootnotesListed();
 		try(BufferedWriter w = Files.newBufferedWriter(target, StandardCharsets.UTF_8)){
 			writeDocument(w, doc, target.getParent());
 		}
@@ -331,7 +332,7 @@ public final class HtmlReportRenderer implements ReportRenderer{
 		w.write(style != null? "<figure style=\"" + style + "\"><img src=\"": "<figure><img src=\"");
 		w.write(html(ReportFormatters.linkTarget(href)));
 		w.write("\" alt=\"");
-		w.write(html(img.caption() == null? StringUtils.EMPTY: img.caption()));
+		w.write(html(img.caption() != null && !img.caption().isBlank()? img.caption(): img.formula()));
 		w.write("\" style=\"max-width:100%\">");
 		if(img.caption() != null && !img.caption().isBlank()){
 			w.write("<figcaption>");

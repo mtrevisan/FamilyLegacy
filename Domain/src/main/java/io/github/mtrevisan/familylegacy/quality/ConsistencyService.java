@@ -486,8 +486,8 @@ public final class ConsistencyService{
 	}
 
 	/**
-	 * The number of principals that the catalog of the event types expects (a marriage has two, a burial one): an advisory, because the
-	 * data may well be incomplete. A participant without a role may be a principal, so it is given the benefit of the doubt.
+	 * The number of principals that the catalog of the event types expects (a marriage has two, a burial one): too many is reported, too
+	 * few is not (the data may well be incomplete). A participant without a role may be a principal, so it is given the benefit of the doubt.
 	 */
 	private static void checkPrincipalCount(final FLEFRecord event, final String type, final String name, final List<String> roles,
 			final List<Issue> issues){
@@ -505,11 +505,11 @@ public final class ConsistencyService{
 		switch(advisory.get()){
 			case NO_PRINCIPAL -> {
 				//the events of the life of a person are already reported by the check above
-				if(!PRINCIPAL_EVENT_TYPES.contains(type.toLowerCase(Locale.ROOT)))
+				if(!PRINCIPAL_EVENT_TYPES.contains(type.toLowerCase(Locale.ROOT)) && !EventTypeInfoService.isPrincipalOptional(type))
 					issues.add(issue(Severity.WARNING, event.getId(), "text.consistency.issue.event_no_principal", type, name));
 			}
-			case TOO_FEW_PRINCIPALS -> issues.add(issue(Severity.WARNING, event.getId(), "text.consistency.issue.event_few_principals",
-				type, name, principals, expected));
+			//fewer principals than usual (a marriage with only one spouse in the tree) is incomplete data, not an inconsistency: not reported
+			case TOO_FEW_PRINCIPALS -> {}
 			case TOO_MANY_PRINCIPALS -> issues.add(issue(Severity.WARNING, event.getId(), "text.consistency.issue.event_many_principals",
 				type, name, principals, expected));
 		}

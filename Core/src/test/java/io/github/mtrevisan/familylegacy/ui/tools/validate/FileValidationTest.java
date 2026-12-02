@@ -796,7 +796,7 @@ class FileValidationTest{
 	@Test
 	void anEventWithAnUnusualNumberOfPrincipalsIsAnAdvisoryWarning() throws IOException{
 		final FLEFModel model = model();
-		//a marriage with one principal only: the spouse may be unknown
+		//a marriage with one principal only: the spouse may be unknown, so it is not reported
 		model.addRecord(event("E1", EventReader.ENUM_TYPE_MARRIAGE));
 		model.addRecord(participation("P1", "E1", "I1", EventParticipationReader.ENUM_ROLE_PRINCIPAL));
 		//a birth with two principals
@@ -818,7 +818,7 @@ class FileValidationTest{
 		model.addRecord(participation("P6a", "E6", "I1", EventParticipationReader.ENUM_ROLE_PRINCIPAL));
 		model.addRecord(participation("P6b", "E6", "I2", EventParticipationReader.ENUM_ROLE_PRINCIPAL));
 
-		Assertions.assertEquals(List.of("event_few_principals:E1", "event_many_principals:E2"), principalCountIssues(model));
+		Assertions.assertEquals(List.of("event_many_principals:E2"), principalCountIssues(model));
 		ConsistencyService.check(model).issues().stream().filter(issue -> issue.kind().endsWith("_principals"))
 			.forEach(issue -> Assertions.assertEquals(ConsistencyService.Severity.WARNING, issue.severity()));
 	}
@@ -835,6 +835,20 @@ class FileValidationTest{
 		final List<String> noPrincipal = ConsistencyService.check(model).issues().stream()
 			.filter(issue -> issue.kind().equals("event_no_principal")).map(ConsistencyService.Issue::recordId).toList();
 		Assertions.assertEquals(List.of("E1", "E2"), noPrincipal);
+	}
+
+	@Test
+	void aDeedKnownOnlyThroughAWitnessIsNotWithoutAPrincipal() throws IOException{
+		final FLEFModel model = model();
+		model.addRecord(event("E1", EventReader.ENUM_TYPE_DEED));
+		model.addRecord(participation("P1", "E1", "I1", EventParticipationReader.ENUM_ROLE_WITNESS));
+		//a census with only an informant is still reported
+		model.addRecord(event("E2", EventReader.ENUM_TYPE_CENSUS));
+		model.addRecord(participation("P2", "E2", "I1", EventParticipationReader.ENUM_ROLE_INFORMANT));
+
+		final List<String> noPrincipal = ConsistencyService.check(model).issues().stream()
+			.filter(issue -> issue.kind().equals("event_no_principal")).map(ConsistencyService.Issue::recordId).toList();
+		Assertions.assertEquals(List.of("E2"), noPrincipal);
 	}
 
 	@Test

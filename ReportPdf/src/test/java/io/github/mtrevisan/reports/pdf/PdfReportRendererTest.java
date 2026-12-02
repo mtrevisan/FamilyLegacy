@@ -37,7 +37,9 @@ import org.openpdf.text.pdf.PdfDictionary;
 import org.openpdf.text.pdf.PdfName;
 import org.openpdf.text.pdf.PdfReader;
 import org.openpdf.text.pdf.SimpleBookmark;
+import org.openpdf.text.pdf.parser.MatchedPattern;
 import org.openpdf.text.pdf.parser.PdfTextExtractor;
+import org.openpdf.text.pdf.parser.PdfTextLocator;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -424,6 +426,79 @@ class PdfReportRendererTest{
 		final String text = text(file);
 		Assertions.assertTrue(text.contains("Draft footnote"), text);
 		Assertions.assertTrue(text.contains("Prepared for the family"), text);
+	}
+
+	@Test
+	void aFootnoteIsWrittenAtTheFootOfThePageOfItsReference(@TempDir final Path directory) throws IOException{
+		final List<ReportSection> sections = new ArrayList<>();
+		for(int i = 0; i < 90; i ++)
+			sections.add(new ReportSection.Paragraph("paragraph number " + i + (i == 70? "^[1](@FN1@)^": "") + (i == 71? "^[2](@FN2@)^": "") + "."));
+		sections.add(new ReportSection.Footnotes("Footnotes", List.of("FIRSTNOTE text of the first note", "SECONDNOTE text of the second note")));
+		final Path file = render(directory, new ReportDocument("Title", null, sections));
+
+		final PdfReader reader = new PdfReader(Files.readAllBytes(file));
+		try{
+			final PdfTextExtractor extractor = new PdfTextExtractor(reader);
+			int page = 0;
+			for(int i = 1; i <= reader.getNumberOfPages(); i ++)
+				if(extractor.getTextFromPage(i).contains("paragraph number 70"))
+					page = i;
+			Assertions.assertTrue(page > 0);
+			final String onPage = extractor.getTextFromPage(page);
+			//(the notes of the references of the page are on it, after the text, and are not listed at the end of the report)
+			Assertions.assertTrue(onPage.contains("FIRSTNOTE"), onPage);
+			Assertions.assertTrue(onPage.indexOf("FIRSTNOTE") > onPage.indexOf("paragraph number 70"), onPage);
+			Assertions.assertFalse(text(file).contains("Footnotes"), "no list of the notes at the end");
+			Assertions.assertEquals(1, StringUtils.countMatches(text(file), "FIRSTNOTE"));
+		}
+		finally{
+			reader.close();
+		}
+	}
+
+	@Test
+	void theNotesTakeRoomAtTheFootOfThePageAndTheTextDoesNotRunOverThem(@TempDir final Path directory) throws IOException{
+		final List<ReportSection> sections = new ArrayList<>();
+		for(int i = 0; i < 90; i ++)
+			sections.add(new ReportSection.Paragraph("line " + String.format("%03d", i) + "^[" + (i / 3 + 1) + "](@FN" + (i / 3 + 1) + "@)^"));
+		final List<String> texts = new ArrayList<>();
+		for(int i = 0; i < 30; i ++)
+			texts.add("NOTE" + String.format("%02d", i + 1) + " " + "a long note ".repeat(12));
+		sections.add(new ReportSection.Footnotes("Footnotes", texts));
+		final Path file = render(directory, new ReportDocument("Title", null, sections));
+
+		final PdfReader reader = new PdfReader(Files.readAllBytes(file));
+		try{
+			final PdfTextLocator locator = new PdfTextLocator(reader);
+			int pagesWithNotes = 0;
+			for(int page = 1; page <= reader.getNumberOfPages(); page ++){
+				final List<MatchedPattern> body = locator.searchPage(page, "line [0-9]{3}");
+				final List<MatchedPattern> notes = locator.searchPage(page, "NOTE[0-9][0-9]");
+				if(notes.isEmpty())
+					continue;
+
+				pagesWithNotes ++;
+				float lowestBody = Float.MAX_VALUE;
+				for(final MatchedPattern match : body)
+					lowestBody = Math.min(lowestBody, match.getCoordinates()[1]);
+				float highestNote = 0;
+				for(final MatchedPattern match : notes)
+					highestNote = Math.max(highestNote, match.getCoordinates()[1]);
+				Assertions.assertTrue(lowestBody > highestNote, "page " + page + ": the text (" + lowestBody + ") is over the notes (" + highestNote + ")");
+			}
+			Assertions.assertTrue(pagesWithNotes > 3, "the notes are at the foot of the pages: " + pagesWithNotes);
+			//(every note is on the page of its first reference, and none is lost or written twice)
+			for(int i = 0; i < 30; i ++){
+				final String note = String.format("NOTE%02d", i + 1);
+				int found = 0;
+				for(int page = 1; page <= reader.getNumberOfPages(); page ++)
+					found += locator.searchPage(page, note).size();
+				Assertions.assertEquals(1, found, note);
+			}
+		}
+		finally{
+			reader.close();
+		}
 	}
 
 	@Test

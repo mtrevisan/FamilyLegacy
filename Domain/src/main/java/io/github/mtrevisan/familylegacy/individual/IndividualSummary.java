@@ -414,7 +414,7 @@ public final class IndividualSummary{
 		final String dateOriginalText = DateReader.extractAssistantFindingIdalText(dateRecord);
 		final String date = DateReader.extractPrettyPrintDate(dateRecord);
 		final FLEFRecord valueRecord = FLEFRecordHelper.findChild(dateRecord, DateReader.TAG_VALUE);
-		final String year = DateService.getYearDisplayText(valueRecord);
+		final String year = DateService.getYearDisplayText(valueRecord, true);
 		final TemporalSpan temporalSpan = DateReader.extractTemporalSpan(dateRecord);
 		final NormalizedDate representativeDate = (temporalSpan != null? temporalSpan.representativeDate(): null);
 		final String place = PlaceCitationReader.extractPlace(event, model);

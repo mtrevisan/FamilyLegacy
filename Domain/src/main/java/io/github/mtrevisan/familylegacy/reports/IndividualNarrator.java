@@ -26,7 +26,9 @@ package io.github.mtrevisan.familylegacy.reports;
 
 import io.github.mtrevisan.familylegacy.i18n.I18N;
 import io.github.mtrevisan.familylegacy.io.model.FLEFModel;
+import io.github.mtrevisan.familylegacy.io.model.readers.EventParticipationReader;
 import io.github.mtrevisan.familylegacy.io.model.readers.EventReader;
+import io.github.mtrevisan.familylegacy.io.model.readers.GroupReader;
 import io.github.mtrevisan.familylegacy.io.model.readers.IndividualAttributeReader;
 import io.github.mtrevisan.familylegacy.io.model.readers.IndividualReader;
 import io.github.mtrevisan.familylegacy.io.model.readers.NameReader;
@@ -220,7 +222,7 @@ public final class IndividualNarrator{
 		for(final FLEFRecord relocation : IndividualLifeStorySection.chronological(findEvents(events, EventReader.ENUM_TYPE_RELOCATION))){
 			final String place = orNull(PlaceCitationReader.extractPlace(relocation, model));
 			if(place != null)
-				sentences.add(labels.narrativeRelocation(name, place, orNull(labels.dateText(relocation))));
+				sentences.add(labels.narrativeRelocation(withCompanions(person, name, relocation), place, orNull(labels.dateText(relocation))));
 		}
 
 		// 9. Custom events with descriptions (awards, honors, military events, etc.)
@@ -540,6 +542,24 @@ public final class IndividualNarrator{
 	/* ======================================================================
 	 *                          Spouse lookup
 	 * ====================================================================== */
+
+	/**
+	 * @return	The name of the person followed by the other principals of the event (individuals and groups) that moved with them, if any:
+	 *		{@code Anna, together with Carlo, Maria, the Rossi family,}.
+	 */
+	private String withCompanions(final FLEFRecord person, final String name, final FLEFRecord event){
+		final List<String> companions = new ArrayList<>();
+		for(final EventIndex.Participant participant : idx.participantsOf(event)){
+			if(!EventParticipationReader.ENUM_ROLE_PRINCIPAL.equalsIgnoreCase(participant.role())
+					|| Objects.equals(participant.record().getId(), person.getId()))
+				continue;
+			if(IndividualReader.TYPE.equalsIgnoreCase(participant.kind()))
+				companions.add(mentionName(participant.record()));
+			else if(GroupReader.TYPE.equalsIgnoreCase(participant.kind()))
+				companions.add(ReportFormatters.escape(GroupReader.displayName(participant.record())));
+		}
+		return (companions.isEmpty()? name: labels.narrativeTogetherWith(name, String.join(", ", companions)));
+	}
 
 	private FLEFRecord spouseFromEvent(final FLEFRecord person, final FLEFRecord event){
 		//only an individual can be the spouse (not a place or a group that takes part in the event)

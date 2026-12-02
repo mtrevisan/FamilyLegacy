@@ -138,6 +138,19 @@ public final class EventTypeInfoService{
 		add(EventReader.ENUM_TYPE_LAND_SALE, 1, false, false, PRINCIPAL, GRANTOR, GRANTEE);
 	}
 
+	/** The event types whose principals may be many, individuals or groups: the number of principals is never 'too many'. */
+	private static final Set<String> COLLECTIVE_TYPES = Set.of(EventReader.ENUM_TYPE_RELOCATION,
+		EventReader.ENUM_TYPE_EMIGRATION, EventReader.ENUM_TYPE_IMMIGRATION, EventReader.ENUM_TYPE_DEPORTATION,
+		EventReader.ENUM_TYPE_INTERNMENT, EventReader.ENUM_TYPE_LIBERATION, EventReader.ENUM_TYPE_CENSUS);
+
+	/**
+	 * The acts between more parties (possessions and titles): the people of the tree may be only the grantor, the grantee, the witnesses,
+	 * the executor, the judge, and the person the act is about may be outside it, so having none as principal is no anomaly.
+	 */
+	private static final Set<String> PRINCIPAL_OPTIONAL_TYPES = Set.of(EventReader.ENUM_TYPE_DEED, EventReader.ENUM_TYPE_ESCROW,
+		EventReader.ENUM_TYPE_CHANCERY, EventReader.ENUM_TYPE_WILL, EventReader.ENUM_TYPE_PROBATE, EventReader.ENUM_TYPE_GUARDIANSHIP,
+		EventReader.ENUM_TYPE_LAND_PURCHASE, EventReader.ENUM_TYPE_LAND_SALE);
+
 	private static final Set<String> MARRIAGE_FORMATION_TYPES;
 	static{
 		final Set<String> types = new LinkedHashSet<>();
@@ -220,10 +233,23 @@ public final class EventTypeInfoService{
 				return Optional.of(ParticipantAdvisory.NO_PRINCIPAL);
 			if(principalCount < info.principals())
 				return Optional.of(ParticipantAdvisory.TOO_FEW_PRINCIPALS);
-			if(principalCount > info.principals())
+			if(principalCount > info.principals() && !allowsManyPrincipals(type))
 				return Optional.of(ParticipantAdvisory.TOO_MANY_PRINCIPALS);
 			return Optional.empty();
 		});
+	}
+
+	/** @return	Whether the event is an act between more parties, in which no principal in the tree is not an anomaly (see {@link #PRINCIPAL_OPTIONAL_TYPES}). */
+	public static boolean isPrincipalOptional(final String type){
+		return (type != null && PRINCIPAL_OPTIONAL_TYPES.contains(type.strip().toLowerCase(Locale.ROOT)));
+	}
+
+	/**
+	 * @return	Whether the event may have any number of principals, individuals and/or groups (a relocation of a whole family or
+	 *		community): too many principals is never flagged (false for a custom type, which has no expectation at all).
+	 */
+	public static boolean allowsManyPrincipals(final String type){
+		return (type != null && COLLECTIVE_TYPES.contains(type.strip().toLowerCase(Locale.ROOT)));
 	}
 
 }

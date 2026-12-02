@@ -36,6 +36,7 @@ Where a person is at the playhead is worked out in this order: an event exactly 
 |---|---|
 | **Reset view** | Fits all the live markers (a single marker is shown at a close zoom; none, the whole world), and resets the timeline zoom. Not available in 3D. |
 | **Geolocate places** | Restarts the search of the coordinates of the places that are not yet resolved. |
+| **Retry...** | Searches again: either only the places that were not found (**Retry the places not found**), or every place, discarding all the results remembered so far (**Retry all the places**). Not available while a search is running. |
 | **2D** and **3D** | Flat map, or a pseudo-3D globe (drag to rotate, wheel to zoom). The centre is kept when you switch. |
 | **Historical Map** | See below. |
 | **Layers** | **Markers**, **Image overlays**, and one entry for each historical map shown. |
@@ -60,7 +61,7 @@ The coordinates of a place are taken, in this order:
 
 1. its own **coordinates** (the *Location* tab of the place);
 2. the coordinates of the **place that contains it** (an administrative or geographic *part of* relationship), with a larger uncertainty;
-3. a **search by name** on OpenStreetMap, using the full address of the place. This starts by itself whenever the Chronomap opens and with **Geolocate places**, at about one request per second, with a progress strip and a **Cancel** button; the map updates as places are found. Places whose address contains a question mark are not searched. The result, found or not, is remembered, so the next time the search is not repeated.
+3. a **search by name** on OpenStreetMap, using the full address of the place. This starts by itself whenever the Chronomap opens and with **Geolocate places**, at about one request per second, with a progress strip and a **Cancel** button; the map updates as places are found. Places whose address contains a question mark are not searched. The result, found or not, is remembered, so the next time the search is not repeated; use **Retry...** to search again the places not found, or all of them.
 
 The circle of uncertainty is never drawn larger than 100 km. Places hidden by the privacy policy are not searched.
 

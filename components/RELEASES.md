@@ -82,6 +82,7 @@ component of the catalog, uploaded to the `components` release:
 | `ephemeris` | `ephemeris.jar` | `Ephemeris/target/ephemeris-shaded.jar` (copied to `Core/plugins/ephemeris.jar`) |
 | `importer-gedcom` | `importer-gedcom.jar` | `Core/plugins/importer-gedcom.jar` |
 | `importer-gramps` | `importer-gramps.jar` (`"requires": ["importer-gedcom"]`) | `Core/plugins/importer-gramps.jar` |
+| `exporter-gedcom`, `exporter-gramps` | `exporter-*.jar` | `Core/plugins/exporter-*.jar` |
 | `report-pdf`, `report-docx`, `report-epub`, `report-site` | `report-*.jar` | `Core/plugins/report-*.jar` |
 | `facedetector` | `face-detector.jar` | `Core/plugins/face-detector.jar` |
 

@@ -32,6 +32,8 @@ import javax.swing.JMenuItem;
 import javax.swing.JPopupMenu;
 import java.awt.Component;
 import java.awt.event.MouseEvent;
+import java.awt.event.MouseListener;
+import java.lang.reflect.Field;
 import java.util.concurrent.atomic.AtomicInteger;
 
 
@@ -84,7 +86,7 @@ class PickMenuTest{
 
 		//the menu is shown by a popup trigger: it is built once, with the two items
 		final JPopupMenu[] shown = new JPopupMenu[1];
-		for(final java.awt.event.MouseListener listener : field.getMouseListeners())
+		for(final MouseListener listener : field.getMouseListeners())
 			if(listener.getClass().getName().startsWith(PickMenu.class.getName()))
 				shown[0] = menuOf(listener);
 		Assertions.assertNotNull(shown[0]);
@@ -97,13 +99,13 @@ class PickMenuTest{
 	private static void click(final Component component, final int count){
 		final MouseEvent event = new MouseEvent(component, MouseEvent.MOUSE_CLICKED, System.currentTimeMillis(), 0, 5, 5, count, false,
 			MouseEvent.BUTTON1);
-		for(final java.awt.event.MouseListener listener : component.getMouseListeners())
+		for(final MouseListener listener : component.getMouseListeners())
 			listener.mouseClicked(event);
 	}
 
-	private static JPopupMenu menuOf(final java.awt.event.MouseListener listener){
+	private static JPopupMenu menuOf(final MouseListener listener){
 		try{
-			for(final java.lang.reflect.Field field : listener.getClass().getDeclaredFields())
+			for(final Field field : listener.getClass().getDeclaredFields())
 				if(JPopupMenu.class.isAssignableFrom(field.getType())){
 					field.setAccessible(true);
 					return (JPopupMenu)field.get(listener);

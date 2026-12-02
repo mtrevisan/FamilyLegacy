@@ -39,12 +39,21 @@ public final class SiblingsData{
 
 	private final List<IndividualSummary> siblings;
 	private final Map<String, String> relationshipTypes;
+	private final Map<String, Map<String, String>> parentRelationshipTypes;
 	private final Set<String> siblingIdsWithDescendants;
 
 
 	public static SiblingsData create(final List<IndividualSummary> siblings, final Map<String, String> relationshipTypes,
 			final Set<String> siblingIdsWithDescendants){
-		return new SiblingsData(siblings, relationshipTypes, siblingIdsWithDescendants);
+		return new SiblingsData(siblings, relationshipTypes, null, siblingIdsWithDescendants);
+	}
+
+	/**
+	 * @param parentRelationshipTypes	For each child, the relationship type to each of the parents of the couple (by parent id).
+	 */
+	public static SiblingsData create(final List<IndividualSummary> siblings, final Map<String, String> relationshipTypes,
+			final Map<String, Map<String, String>> parentRelationshipTypes, final Set<String> siblingIdsWithDescendants){
+		return new SiblingsData(siblings, relationshipTypes, parentRelationshipTypes, siblingIdsWithDescendants);
 	}
 
 	/**
@@ -52,7 +61,7 @@ public final class SiblingsData{
 	 * is not known and will not be displayed.
 	 */
 	public static SiblingsData createSingleChild(final IndividualSummary siblings){
-		return new SiblingsData(Collections.singletonList(siblings), Collections.emptyMap(), null);
+		return new SiblingsData(Collections.singletonList(siblings), Collections.emptyMap(), null, null);
 	}
 
 	/**
@@ -61,7 +70,7 @@ public final class SiblingsData{
 	 */
 	public static SiblingsData create(final List<IndividualSummary> siblings,
 			final Set<String> siblingIdsWithDescendants){
-		return new SiblingsData(siblings, Collections.emptyMap(), siblingIdsWithDescendants);
+		return new SiblingsData(siblings, Collections.emptyMap(), null, siblingIdsWithDescendants);
 	}
 
 
@@ -72,11 +81,12 @@ public final class SiblingsData{
 	 * @param siblingIdsWithDescendants     set of individual IDs that have descendants
 	 */
 	private SiblingsData(final List<IndividualSummary> siblings, final Map<String, String> relationshipTypes,
-			final Set<String> siblingIdsWithDescendants){
+			final Map<String, Map<String, String>> parentRelationshipTypes, final Set<String> siblingIdsWithDescendants){
 		//the children are shown by birth, whatever the order they were given in; the order is computed here, at render time, from the
 		//evidence: it is not genealogical data and it is never written back to the model
 		this.siblings = (siblings != null? Collections.unmodifiableList(PresentationOrder.children(siblings)): Collections.emptyList());
 		this.relationshipTypes = (relationshipTypes != null? relationshipTypes: Collections.emptyMap());
+		this.parentRelationshipTypes = (parentRelationshipTypes != null? parentRelationshipTypes: Collections.emptyMap());
 		this.siblingIdsWithDescendants = (siblingIdsWithDescendants != null
 			? siblingIdsWithDescendants
 			: Collections.emptySet());
@@ -97,6 +107,16 @@ public final class SiblingsData{
 	 */
 	public String getRelationshipType(final String childId){
 		return (childId != null? relationshipTypes.get(childId): null);
+	}
+
+	/**
+	 * @param childId	The child id.
+	 * @param parentId	The id of one of the parents of the couple.
+	 * @return	The relationship type through which the child is linked to that parent, or {@code null} when it is not known.
+	 */
+	public String getRelationshipType(final String childId, final String parentId){
+		final Map<String, String> types = (childId != null? parentRelationshipTypes.get(childId): null);
+		return (types != null && parentId != null? types.get(parentId): null);
 	}
 
 	public boolean hasDescendants(final String individualId){

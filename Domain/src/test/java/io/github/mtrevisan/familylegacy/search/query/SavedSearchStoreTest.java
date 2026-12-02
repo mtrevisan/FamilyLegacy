@@ -162,6 +162,20 @@ class SavedSearchStoreTest{
 	}
 
 	@Test
+	void theSearchesOfAFileNeverSavedSurviveTheDialogAndFollowTheFileWhenItIsSaved(){
+		SavedSearchStore.forDocument(null).save(new SavedSearch("Mine", BORN_BEFORE_1800));
+
+		//another dialog, another moment: the same file with no name still has it
+		Assertions.assertEquals(1, SavedSearchStore.forDocument(null).list().size());
+
+		//the file is saved: the search is written next to it, and the memory is empty again
+		final SavedSearchStore saved = SavedSearchStore.forDocument(document());
+		Assertions.assertEquals(BORN_BEFORE_1800, saved.get("mine").query());
+		Assertions.assertEquals(1, new SavedSearchStore(document()).list().size());
+		Assertions.assertTrue(SavedSearchStore.forDocument(null).list().isEmpty());
+	}
+
+	@Test
 	void theNameOfASearchHasToBeReasonable(){
 		Assertions.assertThrows(IllegalArgumentException.class, () -> new SavedSearch("  ", BORN_BEFORE_1800));
 		Assertions.assertThrows(IllegalArgumentException.class, () -> new SavedSearch("x".repeat(SavedSearchStore.MAX_NAME_LENGTH + 1), BORN_BEFORE_1800));

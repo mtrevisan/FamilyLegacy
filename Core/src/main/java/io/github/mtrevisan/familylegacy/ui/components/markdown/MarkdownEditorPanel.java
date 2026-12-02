@@ -52,14 +52,17 @@ import javax.swing.text.BadLocationException;
 import javax.swing.text.JTextComponent;
 import java.awt.BorderLayout;
 import java.awt.Component;
-import java.awt.Graphics;
 import java.awt.Font;
+import java.awt.Graphics;
+import java.awt.Insets;
 import java.awt.event.ActionEvent;
 import java.awt.event.KeyEvent;
+import java.awt.font.TextAttribute;
 import java.io.File;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 
@@ -123,7 +126,7 @@ public class MarkdownEditorPanel extends JPanel{
 		addCommand("S", null, ShortcutRegistry.MARKDOWN_STRIKETHROUGH,
 			() -> MarkdownFormatter.toggleWrap(text(), selectionStart(), selectionEnd(), "~~"));
 		final JButton strike = buttons.getLast();
-		strike.setFont(strike.getFont().deriveFont(java.util.Map.of(java.awt.font.TextAttribute.STRIKETHROUGH, java.awt.font.TextAttribute.STRIKETHROUGH_ON)));
+		strike.setFont(strike.getFont().deriveFont(Map.of(TextAttribute.STRIKETHROUGH, TextAttribute.STRIKETHROUGH_ON)));
 		addCommand("</>", null, ShortcutRegistry.MARKDOWN_CODE,
 			() -> MarkdownFormatter.toggleCode(text(), selectionStart(), selectionEnd()));
 		toolBar.addSeparator();
@@ -275,7 +278,7 @@ public class MarkdownEditorPanel extends JPanel{
 
 		final JButton button = new JButton("H" + "…");
 		button.setFocusable(false);
-		button.setMargin(new java.awt.Insets(2, 6, 2, 6));
+		button.setMargin(new Insets(2, 6, 2, 6));
 		button.setToolTipText(I18N.t("text.markdown.headings_more"));
 		button.getAccessibleContext()
 			.setAccessibleName(I18N.t("text.markdown.headings_more"));
@@ -395,7 +398,7 @@ public class MarkdownEditorPanel extends JPanel{
 		final JButton button = new JButton(action);
 		holder[0] = button;
 		button.setFocusable(false);
-		button.setMargin(new java.awt.Insets(2, 6, 2, 6));
+		button.setMargin(new Insets(2, 6, 2, 6));
 		if(fontStyle != null)
 			button.setFont(button.getFont().deriveFont(fontStyle));
 		button.setToolTipText(shortcut.action() + " (" + shortcut.displayKeys() + ")");

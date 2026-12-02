@@ -24,6 +24,7 @@
  */
 package io.github.mtrevisan.reports;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
@@ -64,6 +65,23 @@ public record ReportDocument(String title, String subtitle, List<ReportSection> 
 		this(title, subtitle, sections, DEFAULT_LANGUAGE, DEFAULT_CONTENTS_TITLE);
 	}
 
+
+	/**
+	 * @return	The document with its footnotes written as sections where they are (for the formats that have no foot of a page); the document itself
+	 * 	if it has none.
+	 */
+	public ReportDocument withFootnotesListed(){
+		if(sections.stream().noneMatch(ReportSection.Footnotes.class::isInstance))
+			return this;
+
+		final List<ReportSection> listed = new ArrayList<>(sections.size() + 8);
+		for(final ReportSection section : sections)
+			if(section instanceof ReportSection.Footnotes footnotes)
+				listed.addAll(footnotes.listed());
+			else
+				listed.add(section);
+		return new ReportDocument(title, subtitle, listed, language, contentsTitle);
+	}
 
 	/** @return	Whether the language is written from right to left. */
 	public boolean isRightToLeft(){

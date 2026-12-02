@@ -24,12 +24,13 @@
  */
 package io.github.mtrevisan.familylegacy.reports;
 
-import io.github.mtrevisan.reports.ReportSection;
-import org.junit.jupiter.api.io.TempDir;
 import io.github.mtrevisan.reports.ReportMarkup;
+import io.github.mtrevisan.reports.ReportSection;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
+import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -153,11 +154,25 @@ class StoryBlocksTest{
 	}
 
 	@Test
+	void theMathIsTypeset() throws java.io.IOException{
+		final List<ReportSection> blocks = StoryBlocks.parse("$$\nE = mc^2\n$$", true, 2, true);
+
+		Assertions.assertEquals(1, blocks.size());
+		final ReportSection.Image image = Assertions.assertInstanceOf(ReportSection.Image.class, blocks.getFirst());
+		Assertions.assertEquals("E = mc^2", image.formula());
+		Assertions.assertTrue(Files.size(image.file()) > 0);
+		Assertions.assertNotNull(javax.imageio.ImageIO.read(image.file().toFile()));
+		//(on one line too)
+		Assertions.assertEquals("x^2", Assertions.assertInstanceOf(ReportSection.Image.class, StoryBlocks.parse("$$x^2$$", true, 2, true).getFirst()).formula());
+	}
+
+	@Test
 	void theCodeAndTheMathArePreformatted(){
 		Assertions.assertEquals(List.of(new ReportSection.Paragraph("int x;\n  y();\n")), StoryBlocks.parse("```java\nint x;\n  y();\n```", true, 2, true));
 		Assertions.assertEquals(List.of(new ReportSection.Paragraph("a\nb\n")), StoryBlocks.parse("~~~\na\nb\n~~~", true, 2, true));
 		Assertions.assertEquals(List.of(new ReportSection.Paragraph("code <a>\nmore\n")), StoryBlocks.parse("    code <a>\n    more", true, 2, true));
-		Assertions.assertEquals(List.of(new ReportSection.Paragraph("E = mc^2\n")), StoryBlocks.parse("$$\nE = mc^2\n$$", true, 2, true));
+		//(LaTeX that is not valid stays as code)
+		Assertions.assertEquals(List.of(new ReportSection.Paragraph("\\notacommand{1}\n")), StoryBlocks.parse("$$\n\\notacommand{1}\n$$", true, 2, true));
 		//(one line is preformatted too)
 		Assertions.assertEquals(List.of(new ReportSection.Paragraph("x\n")), StoryBlocks.parse("```\nx\n```", true, 2, true));
 	}
@@ -185,7 +200,7 @@ class StoryBlocksTest{
 	@Test
 	void anImageAloneInAParagraphIsAnImageIfTheFileIsThere(@TempDir final Path directory) throws IOException{
 		final Path file = Files.createFile(directory.resolve("my pic.png"));
-		final String address = file.toAbsolutePath().toString().replace(java.io.File.separatorChar, '/').replace(" ", "%20");
+		final String address = file.toAbsolutePath().toString().replace(File.separatorChar, '/').replace(" ", "%20");
 
 		final List<ReportSection> blocks = StoryBlocks.parse("![A pic](" + address + ")\n\n![Lost](" + address + "x)\n\nbefore ![A pic](" + address + ") after", true, 2, true);
 

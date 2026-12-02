@@ -35,6 +35,7 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 
@@ -121,7 +122,7 @@ class BookmarkStoreTest{
 		//a copy of the file with its folder has the bookmarks, whatever path they were made under
 		TagStore.copyMetaDirectory(file, copy);
 		store.bindDocument(copy);
-		Assertions.assertEquals(List.of("old", "new"), names(store.visible(model, copy)).stream().sorted(java.util.Comparator.reverseOrder()).toList());
+		Assertions.assertEquals(List.of("old", "new"), names(store.visible(model, copy)).stream().sorted(Comparator.reverseOrder()).toList());
 
 		//a file with no bookmarks gets no folder; a document with no file has none
 		store.bindDocument(directory.resolve("empty.flef").toString());

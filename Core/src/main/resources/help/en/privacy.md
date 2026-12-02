@@ -64,6 +64,8 @@ The export to a FLEF file asks first which privacy policy to apply (the default 
 
 The export is in the menu **File > Export > FLEF File…**.
 
+The exports to **GEDCOM** and **Gramps XML** ask for the privacy policy in their own window, together with the other options, and apply it in the same way; see [Exporting to GEDCOM and Gramps](files.md#exporting-to-gedcom-and-gramps).
+
 ## The confidential marker in notes
 
 In the text of a note, `[text](flef:confidential)` marks text to hide when confidential data is suppressed. Write it exactly like this, with the `flef:` prefix: no other form is recognised. The marker acts in the FLEF export and in the reports: with a hiding policy the marked text is removed, and a link to a hidden record becomes `[omitted]`. It has no effect on screen. Do not rely on it to keep anything private.
@@ -73,6 +75,16 @@ In the text of a note, `[text](flef:confidential)` marks text to hide when confi
 - The editors, always.
 - **File > Save as...**, **Backup...** and the `.flef` file itself: they contain everything.
 - Import does not touch privacy; it only converts the restriction flags of the source (see [Importing from GEDCOM and Gramps](import.md)).
+
+## Examples
+
+**Show the tree on a screen at a family gathering without exposing the living.** **View > Privacy > Hide Restricted and Confidential**. Everybody who may be living becomes a masked box. Go back to *Show All* when you resume the work.
+
+**Open up your grandfather, who died in 1987 but has no events in the file.** Add a death event (even without a date): he is no longer *possibly living*. Or, in his **Privacy** tab, set the level to *public*.
+
+**Keep one document private even when everybody else is open.** In the **Privacy** tab of its record choose *confidential*, a reason (*repository license*, for example) and, if the restriction ends, **Expires** `2035`. Until the end of 2035 the document is hidden by *Hide Confidential*.
+
+**Hide a sentence in a note only in what you share.** In the note write `The inheritance dispute [the lawsuit of 1952](flef:confidential) split the family.` The sentence is removed from the reports and the FLEF export with a hiding policy, and stays on screen.
 
 ## Practical advice
 

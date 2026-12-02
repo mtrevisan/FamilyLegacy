@@ -103,6 +103,50 @@ class GEDCOMCensusResidenceTest{
 			""").isEmpty());
 	}
 
+	private static final String SPOUSES = "0 @I1@ INDI\n1 NAME Mario /Rossi/\n1 SEX M\n1 FAMS @F1@\n"
+		+ "0 @I2@ INDI\n1 NAME Anna /Bianchi/\n1 SEX F\n1 FAMS @F1@\n";
+
+	@Test
+	void aCensusOfTheFamilyGivesAResidenceToEachSpouse() throws IOException{
+		final List<FLEFRecord> residences = residences(SPOUSES
+			+ "0 @F1@ FAM\n1 HUSB @I1@\n1 WIFE @I2@\n1 CENS Y\n2 DATE 1857\n2 PLAC Canizzano, Treviso, Italia\n");
+
+		Assertions.assertEquals(2, residences.size());
+		Assertions.assertEquals(List.of("I1", "I2"), residences.stream()
+			.map(r -> FLEFRecordHelper.getChildValue(r, IndividualAttributeReader.TAG_INDIVIDUAL))
+			.sorted()
+			.toList());
+		Assertions.assertNotNull(FLEFRecordHelper.findChild(residences.get(0), IndividualAttributeReader.TAG_PLACE));
+		Assertions.assertNotNull(FLEFRecordHelper.findChild(residences.get(0), IndividualAttributeReader.TAG_VALID_FROM));
+	}
+
+	@Test
+	void aCensusOfTheFamilyGivesNothingToASpouseWithAResidence() throws IOException{
+		final List<FLEFRecord> residences = residences("0 @I1@ INDI\n1 NAME Mario /Rossi/\n1 SEX M\n1 FAMS @F1@\n1 RESI\n2 PLAC Treviso, Italia\n"
+			+ "0 @I2@ INDI\n1 NAME Anna /Bianchi/\n1 SEX F\n1 FAMS @F1@\n"
+			+ "0 @F1@ FAM\n1 HUSB @I1@\n1 WIFE @I2@\n1 CENS Y\n2 DATE 1857\n2 PLAC Canizzano, Treviso, Italia\n");
+
+		Assertions.assertEquals(2, residences.size());
+		Assertions.assertEquals(1, residences.stream()
+			.filter(r -> "I2".equals(FLEFRecordHelper.getChildValue(r, IndividualAttributeReader.TAG_INDIVIDUAL)))
+			.count());
+	}
+
+	@Test
+	void aCensusOfTheFamilyWithoutPlaceGivesNothing() throws IOException{
+		Assertions.assertTrue(residences(SPOUSES + "0 @F1@ FAM\n1 HUSB @I1@\n1 WIFE @I2@\n1 CENS Y\n2 DATE 1857\n").isEmpty());
+	}
+
+	@Test
+	void aSpouseWhoDiedBeforeTheCensusOfTheFamilyGetsNoResidence() throws IOException{
+		final List<FLEFRecord> residences = residences("0 @I1@ INDI\n1 NAME Mario /Rossi/\n1 SEX M\n1 FAMS @F1@\n1 DEAT\n2 DATE 1850\n"
+			+ "0 @I2@ INDI\n1 NAME Anna /Bianchi/\n1 SEX F\n1 FAMS @F1@\n"
+			+ "0 @F1@ FAM\n1 HUSB @I1@\n1 WIFE @I2@\n1 CENS Y\n2 DATE 1857\n2 PLAC Canizzano, Treviso, Italia\n");
+
+		Assertions.assertEquals(1, residences.size());
+		Assertions.assertEquals("I2", FLEFRecordHelper.getChildValue(residences.get(0), IndividualAttributeReader.TAG_INDIVIDUAL));
+	}
+
 	@Test
 	void anIndividualWithAResidenceGetsNoOtherOne() throws IOException{
 		Assertions.assertEquals(1, residences("""

@@ -127,7 +127,7 @@ class MarkdownEditorPanelTest{
 	void theMenuOfTheHeadingsFourToSixWritesThem(){
 		final JTextArea area = new JTextArea("Title");
 		final MarkdownEditorPanel panel = new MarkdownEditorPanel(area, null);
-		final java.util.List<javax.swing.JMenuItem> items = new ArrayList<>();
+		final List<javax.swing.JMenuItem> items = new ArrayList<>();
 		for(final Component component : panel.getHeadingsMenu().getComponents())
 			if(component instanceof javax.swing.JMenuItem item)
 				items.add(item);
@@ -206,7 +206,7 @@ class MarkdownEditorPanelTest{
 			}
 		});
 		panel.setImageChooser(() -> java.nio.file.Path.of("pics", "a b.png").toAbsolutePath());
-		final java.util.List<javax.swing.JMenuItem> items = new ArrayList<>();
+		final List<javax.swing.JMenuItem> items = new ArrayList<>();
 		for(final Component component : panel.getImageMenu().getComponents())
 			if(component instanceof javax.swing.JMenuItem item)
 				items.add(item);

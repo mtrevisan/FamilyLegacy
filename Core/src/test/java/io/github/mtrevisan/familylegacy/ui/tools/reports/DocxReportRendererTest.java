@@ -30,6 +30,7 @@ import io.github.mtrevisan.reports.ReportLayout;
 import io.github.mtrevisan.reports.ReportMarkup;
 import io.github.mtrevisan.reports.ReportRenderer;
 import io.github.mtrevisan.reports.ReportSection;
+import org.apache.commons.lang3.StringUtils;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -343,6 +344,22 @@ class DocxReportRendererTest{
 				footers.append(footer);
 		}
 		Assertions.assertTrue(footers.toString().contains("Draft footnote"), footers.toString());
+	}
+
+	@Test
+	void theFootnotesAreRealFootnotesOfTheFile(@TempDir final Path directory) throws IOException{
+		final Path file = directory.resolve("notes.docx");
+		renderer().render(new ReportDocument("Report title", null, List.of(
+			new ReportSection.Paragraph("Born in Treviso^[1](@FN1@)^ and died in Rome^[2](@FN2@)^, again^[1](@FN1@)^."),
+			new ReportSection.Footnotes("Footnotes", List.of("FIRSTNOTE the first", "SECONDNOTE the second")))), file);
+
+		final String document = entry(file, "word/document.xml");
+		//(a footnote of the file for each note, referenced where the text has it; the list of the notes is not written)
+		Assertions.assertEquals(2, StringUtils.countMatches(document, "<w:footnoteReference"), document);
+		Assertions.assertFalse(document.contains(">Footnotes<"), document);
+		final String notes = entry(file, "word/footnotes.xml");
+		Assertions.assertTrue(notes.contains("FIRSTNOTE") && notes.contains("SECONDNOTE"), notes);
+		Assertions.assertFalse(document.contains("FIRSTNOTE"), document);
 	}
 
 	@Test

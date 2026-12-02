@@ -23,21 +23,9 @@ Every major feature should reinforce those capabilities.
 
 ### MEDIUM
 
-1. **Saved groups: use them where the data is used** (the advanced search and the saved searches are done: `search.query`, Navigate > Advanced search).
-
-A saved search is a dynamic group (its members are computed when it is asked: `SavedSearchStore.members`), but it is used only in the search dialog. Make it usable in:
-
-- reports (a report of the members of a group);
-- views (show only the members of a group);
-- exports;
-- statistics;
-- Research Assistant workflows.
-
-Not expressible with the query model yet, because they are not questions about individuals: *open research questions* (they are records of their own) and *possible duplicate individuals* (the duplicate finder exists, it is not a condition).
-
-Avoid protocol changes unless long-term interchange of saved groups becomes a demonstrated requirement.
-
 ### LOW
+
+- **Saved groups in the statistics** (only if the need shows up): `StatisticsCalculator(model)` works on the whole model; give it an optional set of individual ids that filters the individuals and, with them, events, participations and relationships, and check that the totals stay coherent for a family that is only partly in the group. Picker in `StatisticsDialog`. The saved groups are used in the search dialog and in the exports; reports, views and the Research Assistant were left out on purpose: the gain does not pay for the work.
 
 - **Translations (on request only).** For now only English is maintained. When asked, generate: the UI bundle
   `Domain/src/main/resources/i18n/ui/messages_<lang>.properties`; the missing keys of the report bundles
@@ -56,11 +44,14 @@ Avoid protocol changes unless long-term interchange of saved groups becomes a de
   change, so undo, selection and the formatting commands of `MarkdownFormatter` stay the same. HTML: only the inline tags (`<b>`, `<i>`, `<a>`, `<h1>`...),
   not lists and tables. The MIME type of the note would choose the tokenizer (`text/markdown`, `text/html`; plain for the others). The Preview tab stays.
 
-- **Markdown not supported yet.** The note editor, its Preview tab and the reports share it: headings (also underlined), paragraphs, bold and italic (asterisks or underscores), strikethrough,
+- **Markdown: what is left.** The note editor, its Preview tab and the reports share one Markdown: headings (also underlined), paragraphs, bold and italic (asterisks or underscores), strikethrough,
   highlight, super and subscript, code (inline, fenced, indented), quotes, bulleted, numbered, nested and task lists (with paragraphs in an item), tables with alignment, rules, links (to an address, to a
-  record, to a source, by reference), images (a media record or a file), footnotes, emoji codes, the HTML tags `<b>`, `<i>`, `<sup>`..., comments, a break of the line. What is left:
-  - *In the reports*: the math is shown as code, not typeset; the task box is a glyph in Word and PDF (the text `[ ]` in plain text); footnotes are at the end of the report, not at the foot of the page
-    (a PDF could have them in the page, a Word file as real notes); the PDF fonts do not all have every emoji.
+  record, to a source, by reference), images (a media record or a file), footnotes (at the foot of the page in PDF and Word, listed at the end in the other formats), emoji codes, the HTML tags `<b>`, `<i>`, `<sup>`..., comments,
+  a break of the line. What is left:
+  - *In the editor*: the Markdown is not coloured while it is typed (a syntax highlighter such as RSyntaxTextArea was the candidate; see also the live preview above); only the text of the notes and of their translations has the toolbar,
+    the shortcuts and the Preview tab: the narrative of a conclusion, the description of an event and the text of an extract are still plain text areas (wrap them in `MarkdownEditorPanel`); a toolbar command that changes the selected
+    text is two steps of undo (the text is removed and inserted).
+  - *In the reports*: the task box is a glyph in Word and PDF (the text `[ ]` in plain text); the PDF fonts do not all have every emoji.
   - *Bibliography and citations*: the sources are listed with the citation of the text as a number or as author and year. Still to do: other styles (the full forms of Chicago, a short title, `ibid.`),
     that need the data of the author as a structure (the author is a text: in the author and year citation it is written as the file has it, not cut to the surname).
   - *Not a gap*: the sources cited by the notes of a record that the report does not show are not in its bibliography (the bibliography is of what the report cites).
