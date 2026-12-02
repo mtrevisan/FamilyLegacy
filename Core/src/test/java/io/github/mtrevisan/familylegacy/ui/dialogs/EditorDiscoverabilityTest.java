@@ -38,6 +38,7 @@ import javax.swing.JDialog;
 import javax.swing.JList;
 import javax.swing.KeyStroke;
 import javax.swing.SwingUtilities;
+import javax.swing.border.TitledBorder;
 import java.awt.Component;
 import java.awt.Container;
 import java.awt.GraphicsEnvironment;
@@ -108,9 +109,9 @@ class EditorDiscoverabilityTest{
 	}
 
 
-	private static String title(final java.awt.Component c){
-		for(java.awt.Component x = c; x != null; x = x.getParent())
-			if(x instanceof JComponent j && j.getBorder() instanceof javax.swing.border.TitledBorder t)
+	private static String title(final Component c){
+		for(Component x = c; x != null; x = x.getParent())
+			if(x instanceof JComponent j && j.getBorder() instanceof TitledBorder t)
 				return t.getTitle();
 		return "?";
 	}

@@ -24,15 +24,21 @@
  */
 package io.github.mtrevisan.familylegacy.ui.tools.files;
 
+import io.github.mtrevisan.familylegacy.exporter.FileExporter;
+import io.github.mtrevisan.familylegacy.exporter.FileExporters;
 import io.github.mtrevisan.familylegacy.importer.FileImporters;
 import io.github.mtrevisan.familylegacy.ui.components.projections.actions.ToolOperation;
+import io.github.mtrevisan.familylegacy.ui.tools.files.exportation.ExportFileTool;
 import io.github.mtrevisan.familylegacy.ui.tools.files.exportation.ExportFlefTool;
 import io.github.mtrevisan.familylegacy.ui.tools.files.importation.ImportFileTool;
 import io.github.mtrevisan.familylegacy.ui.tools.files.importation.LastImportReportTool;
 import io.github.mtrevisan.familylegacy.ui.tools.maintenance.BackupTool;
 import io.github.mtrevisan.familylegacy.ui.tools.maintenance.RestoreFromBackupTool;
 
+import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 
 /**
@@ -58,20 +64,32 @@ public final class FileToolRegistry{
 		return new ImportFileTool(FileImporters.available());
 	}
 
+	/** @return	The entry that opens the folder of the open file (enabled only if the document has a file on the disk). */
+	public static ToolOperation showInFolderTool(){
+		return new ShowInFolderTool();
+	}
+
 	/** @return	The entry that shows again the report of the import that created the open file (enabled only if there is one). */
 	public static ToolOperation lastImportReportTool(){
 		return new LastImportReportTool();
 	}
 
+	/**
+	 * @return	FLEF (always there, it is lossless) and one entry for each format of the exporters, which are plugins: the ones that are not
+	 * 	installed are shown disabled, with the jar that gives them.
+	 */
 	public static List<ToolOperation> exportTools(){
-		return List.of(
-			new ExportFlefTool()
-			// TODO ?
-//			new ExportGedcom551Tool(),
-//			new ExportGedcom7Tool(),
-//			new ExportImageTool(),
-//			new ExportExcelTool()
-		);
+		final List<ToolOperation> tools = new ArrayList<>();
+		tools.add(new ExportFlefTool());
+		final Set<String> installed = new HashSet<>();
+		for(final FileExporter exporter : FileExporters.available()){
+			tools.add(new ExportFileTool(exporter));
+			installed.add(exporter.id());
+		}
+		for(final FileExporters.Known known : FileExporters.KNOWN)
+			if(!installed.contains(known.id()))
+				tools.add(new ExportFileTool(known));
+		return tools;
 	}
 
 }

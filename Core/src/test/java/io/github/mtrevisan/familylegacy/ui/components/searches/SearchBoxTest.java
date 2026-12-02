@@ -37,6 +37,8 @@ import java.awt.GraphicsEnvironment;
 import java.awt.Point;
 import java.awt.event.InputEvent;
 import java.awt.event.MouseEvent;
+import java.lang.reflect.Field;
+import java.lang.reflect.Method;
 import java.util.EnumSet;
 import java.util.Set;
 
@@ -49,13 +51,14 @@ class SearchBoxTest{
 	@Test
 	void defaultOptionsAreOffAndFollowTheNotesFlag(){
 		final SearchBox plain = new SearchBox(10, false);
-		Assertions.assertEquals(2, plain.popupItemCount());
+		Assertions.assertEquals(3, plain.popupItemCount());
+		Assertions.assertEquals(SearchMode.ALL_TERMS, plain.options().get(2).mode());
 		Assertions.assertTrue(plain.modes().isEmpty());
 
 		final SearchBox withNotes = new SearchBox(10, true);
-		Assertions.assertEquals(4, withNotes.popupItemCount());
-		Assertions.assertEquals(SearchMode.NOTES_AND_CITATIONS, withNotes.options().get(2).mode());
-		Assertions.assertEquals(SearchMode.STORIES, withNotes.options().get(3).mode());
+		Assertions.assertEquals(5, withNotes.popupItemCount());
+		Assertions.assertEquals(SearchMode.NOTES_AND_CITATIONS, withNotes.options().get(3).mode());
+		Assertions.assertEquals(SearchMode.STORIES, withNotes.options().get(4).mode());
 	}
 
 	@Test
@@ -90,7 +93,7 @@ class SearchBoxTest{
 				frame.add(box);
 				frame.pack();
 				frame.setVisible(true);
-				final java.lang.reflect.Method show;
+				final Method show;
 				try{
 					show = SearchBox.class.getDeclaredMethod("showOptions");
 					show.setAccessible(true);
@@ -100,7 +103,7 @@ class SearchBoxTest{
 					throw new RuntimeException(e);
 				}
 			});
-			final java.lang.reflect.Field popupField = SearchBox.class.getDeclaredField("popup");
+			final Field popupField = SearchBox.class.getDeclaredField("popup");
 			popupField.setAccessible(true);
 			final JPopupMenu popup = (JPopupMenu)popupField.get(box);
 			final JMenuItem fuzzy = (JMenuItem)popup.getComponent(1);

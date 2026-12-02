@@ -122,7 +122,8 @@ public final class EpubReportRenderer implements ReportRenderer{
 	}
 
 	@Override
-	public void render(final ReportDocument doc, final Path target) throws IOException{
+	public void render(final ReportDocument document, final Path target) throws IOException{
+		final ReportDocument doc = document.withFootnotesListed();
 		final List<ReportChapter> chapters = ReportChapter.split(doc);
 		final Map<String, Integer> anchors = ReportChapter.anchors(chapters);
 		final String[] files = new String[chapters.size()];

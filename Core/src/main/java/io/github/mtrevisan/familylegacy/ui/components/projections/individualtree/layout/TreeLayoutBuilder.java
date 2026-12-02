@@ -144,8 +144,8 @@ public final class TreeLayoutBuilder{
 			// Assign full span (maxLeafUnits) to root depth (depth 0) to keep parents centered,
 			// otherwise use the calculated span for ancestor generations
 			final String cellConstraints = (isVertical
-				? "cell " + dimension + StringUtils.SPACE + (maxDepth - depth) + ",span " + span + " 1,align center"
-				: "cell " + (depth + 1) + StringUtils.SPACE + dimension + ",span 1 " + span + ",align center");
+				? "cell " + (dimension + 1) + StringUtils.SPACE + (maxDepth - depth) + ",span " + span + " 1,align center"
+				: "cell " + (depth + 1) + StringUtils.SPACE + (dimension + 1) + ",span 1 " + span + ",align center");
 			if(LOGGER.isDebugEnabled())
 				LOGGER.debug("{}+{}: {}", (node.getFather() != null? node.getFather().getIndividualId(): "null"),
 					(node.getMother() != null? node.getMother().getIndividualId(): "null"), cellConstraints);
@@ -196,8 +196,8 @@ public final class TreeLayoutBuilder{
 			showPartner, treeLayout);
 		//no nested scroll pane: the children live on the main canvas, which is the only scrolling/panning surface
 		final String childrenCellConstraints = (isVertical
-			? "cell 0 " + (maxDepth + 1) + ",span " + maxLeafUnits + ",align center"
-			: "cell 0 0,span 1 " + maxLeafUnits + ",align center");
+			? "cell 0 " + (maxDepth + 1) + ",span " + (maxLeafUnits + 2) + ",align center"
+			: "cell 0 0,span 1 " + (maxLeafUnits + 2) + ",align center");
 		mainPanel.add(childrenPanel, childrenCellConstraints);
 
 		return childrenPanel;
@@ -307,12 +307,15 @@ public final class TreeLayoutBuilder{
 	 * @return the secondary constraints string
 	 */
 	private static String buildSecondaryConstraints(final int totalLeafUnits){
-		final StringBuilder constraints = new StringBuilder();
+		//the columns of the ancestors do not grow: a wide slot below (the children) widens only the two equal fillers at the sides, so
+		//the position of the ancestors, relative to the root, does not depend on the size of anything else
+		final StringBuilder constraints = new StringBuilder("[grow,sg pad]0");
 		for(int i = 0; i < totalLeafUnits; i ++){
 			if(i > 0)
 				constraints.append(PartnersPanel.GROUP_SEPARATION);
-			constraints.append("[grow,center,sg col]");
+			constraints.append("[center,sg col]");
 		}
+		constraints.append("0[grow,sg pad]");
 		return constraints.toString();
 	}
 

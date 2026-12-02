@@ -45,7 +45,6 @@ import io.github.mtrevisan.familylegacy.ui.handlers.NoteHandler;
 import io.github.mtrevisan.familylegacy.ui.helpers.GUIHelper;
 import io.github.mtrevisan.familylegacy.ui.helpers.MessageDialogs;
 import io.github.mtrevisan.familylegacy.util.LocaleHelper;
-import org.apache.commons.lang3.StringUtils;
 
 import javax.swing.JButton;
 import javax.swing.JComponent;
@@ -56,6 +55,7 @@ import java.awt.Component;
 import java.awt.Window;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 
 /**
@@ -339,7 +339,7 @@ public class NoteStructureDialog extends BaseRecordDialog{
 		//a text that is HTML (or Markdown) and a type that says the other: ask, the reports would show it as written
 		final MimeMismatch.Kind mismatch = MimeMismatch.check(NoteReader.normalizeMime(mimeCombo.getText()), textArea.getText());
 		if(mismatch != MimeMismatch.Kind.NONE
-				&& MessageDialogs.confirm(this, I18N.t("dialog.note.mime.mismatch." + mismatch.name().toLowerCase(java.util.Locale.ROOT)),
+				&& MessageDialogs.confirm(this, I18N.t("dialog.note.mime.mismatch." + mismatch.name().toLowerCase(Locale.ROOT)),
 				I18N.t("validation.title"), JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE) != JOptionPane.YES_OPTION){
 			if(hasMoreHidden())
 				showMore(true);

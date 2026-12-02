@@ -29,8 +29,12 @@ import io.github.mtrevisan.familylegacy.io.model.readers.NoteReader;
 import io.github.mtrevisan.familylegacy.io.model.readers.SourceCitationReader;
 import io.github.mtrevisan.familylegacy.io.model.readers.SourceReader;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecord;
+import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecordHelper;
 import io.github.mtrevisan.familylegacy.io.model.record.RecordLookup;
 import org.apache.commons.lang3.StringUtils;
+
+import java.util.ArrayList;
+import java.util.List;
 
 
 /**
@@ -58,10 +62,50 @@ public final class AttachedTextExtractor{
 			return StringUtils.EMPTY;
 
 		final StringBuilder sb = new StringBuilder();
-		if(NoteReader.isOfType(record) && !NoteReader.isStory(record))
-			appendNote(record, sb);
-		collect(record, lookup, sb);
+		for(final Part part : parts(record, lookup))
+			append(sb, part.text());
 		return sb.toString();
+	}
+
+	/** What a piece of attached text is. */
+	public enum Kind{
+
+		/** A note (a story excepted): the title and the text of the note and of its translations. */
+		NOTE,
+		/** The locator of a citation. */
+		CITATION,
+		/** The text or the remark of an extract that a citation references. */
+		EXTRACT
+
+	}
+
+	/**
+	 * A piece of the text attached to a record, and where it comes from.
+	 *
+	 * @param kind	What it is.
+	 * @param text	The text.
+	 * @param originId	The id of the record that holds the text when it is not the searched one: the extract, or the source cited by the
+	 * 	citation; {@code null} for a note, that is written in the record.
+	 * @param caption	What tells which one it is: the title of the note, the id of the cited source, the id of the extract; may be {@code null}.
+	 */
+	public record Part(Kind kind, String text, String originId, String caption){}
+
+	/**
+	 * The same text as {@link #extract(FLEFRecord, RecordLookup)}, piece by piece and in the same order, each with the place it comes from.
+	 *
+	 * @param record	The record to read.
+	 * @param lookup	Where the extracts referenced by the citations are looked up.
+	 * @return	The pieces, never {@code null}.
+	 */
+	public static List<Part> parts(final FLEFRecord record, final RecordLookup lookup){
+		if(record == null)
+			return List.of();
+
+		final List<Part> parts = new ArrayList<>();
+		if(NoteReader.isOfType(record) && !NoteReader.isStory(record))
+			addNote(record, parts);
+		collectParts(record, lookup, parts);
+		return parts;
 	}
 
 	/**
@@ -80,16 +124,16 @@ public final class AttachedTextExtractor{
 		return sb.toString();
 	}
 
-	private static void collect(final FLEFRecord node, final RecordLookup lookup, final StringBuilder sb){
+	private static void collectParts(final FLEFRecord node, final RecordLookup lookup, final List<Part> parts){
 		for(final FLEFRecord child : node.getChildren()){
 			final String tag = child.getTag();
 			if(NoteReader.TYPE.equalsIgnoreCase(tag)){
 				if(!NoteReader.isStory(child))
-					appendNote(child, sb);
+					addNote(child, parts);
 			}
 			else if(SourceCitationReader.TAG_SOURCE.equalsIgnoreCase(tag) || SourceReader.TAG_DERIVED_FROM.equalsIgnoreCase(tag))
-				appendCitation(child, lookup, sb);
-			collect(child, lookup, sb);
+				addCitation(child, lookup, parts);
+			collectParts(child, lookup, parts);
 		}
 	}
 
@@ -105,14 +149,28 @@ public final class AttachedTextExtractor{
 	 * The locator, and the text and the remarks of every extract (the source cited is another record: not read here; the extracts are
 	 * records of their own, but they are read as part of the citation that references them).
 	 */
-	private static void appendCitation(final FLEFRecord citation, final RecordLookup lookup, final StringBuilder sb){
+	private static void addCitation(final FLEFRecord citation, final RecordLookup lookup, final List<Part> parts){
+		final String cited = SourceCitationReader.extractSource(citation);
+		final String sourceId = (StringUtils.isNotBlank(cited)? cited: null);
 		for(final FLEFRecord child : citation.getChildren())
 			if(SourceCitationReader.TAG_LOCATOR.equalsIgnoreCase(child.getTag()))
-				append(sb, child.getValue());
+				addPart(parts, Kind.CITATION, child.getValue(), sourceId, sourceId);
 		for(final FLEFRecord extract : ExtractReader.extractsOf(citation, lookup))
 			for(final FLEFRecord part : extract.getChildren())
 				if(ExtractReader.TAG_TEXT.equalsIgnoreCase(part.getTag()) || ExtractReader.TAG_REMARK.equalsIgnoreCase(part.getTag()))
-					append(sb, part.getValue());
+					addPart(parts, Kind.EXTRACT, part.getValue(), extract.getId(), extract.getId());
+	}
+
+	/** One piece for the whole note: its title, its text and the text of its translations, one per line. */
+	private static void addNote(final FLEFRecord note, final List<Part> parts){
+		final StringBuilder sb = new StringBuilder();
+		appendNote(note, sb);
+		addPart(parts, Kind.NOTE, sb.toString(), null, FLEFRecordHelper.getChildValue(note, NoteReader.TAG_TITLE));
+	}
+
+	private static void addPart(final List<Part> parts, final Kind kind, final String text, final String originId, final String caption){
+		if(StringUtils.isNotBlank(text))
+			parts.add(new Part(kind, text, originId, (StringUtils.isNotBlank(caption)? caption: null)));
 	}
 
 	private static void appendNote(final FLEFRecord note, final StringBuilder sb){

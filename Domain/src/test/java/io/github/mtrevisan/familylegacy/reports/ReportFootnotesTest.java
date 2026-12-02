@@ -71,12 +71,19 @@ class ReportFootnotesTest{
 
 	private static String texts(final ReportDocument document){
 		final StringBuilder text = new StringBuilder();
-		for(final ReportSection section : document.sections())
+		for(final ReportSection section : document.withFootnotesListed().sections())
 			if(section instanceof ReportSection.Paragraph(String paragraph))
 				text.append(paragraph).append('\n');
 		return text.toString();
 	}
 
+
+	private static ReportSection.Footnotes footnotesOf(final ReportDocument document){
+		return (ReportSection.Footnotes)document.sections().stream()
+			.filter(ReportSection.Footnotes.class::isInstance)
+			.findFirst()
+			.orElseThrow();
+	}
 
 	@Test
 	void theReferencesAreNumbersAndTheNotesAreAtTheEnd(){
@@ -87,7 +94,8 @@ class ReportFootnotesTest{
 		//(the lines of the definitions are not in the text)
 		Assertions.assertFalse(text.contains("[^a]"), text);
 		//(the notes: after the report, each with the link back)
-		final List<ReportSection> sections = document.sections();
+		Assertions.assertEquals(List.of("the first", "the second that goes on"), footnotesOf(document).notes());
+		final List<ReportSection> sections = document.withFootnotesListed().sections();
 		Assertions.assertEquals(new ReportSection.Heading(1, "Footnotes"), sections.get(sections.size() - 5));
 		Assertions.assertEquals(new ReportSection.Anchor("FN1"), sections.get(sections.size() - 4));
 		Assertions.assertEquals(new ReportSection.Paragraph("^[1](@FR1@)^ the first"), sections.get(sections.size() - 3));
@@ -124,7 +132,7 @@ class ReportFootnotesTest{
 
 		Assertions.assertTrue(texts(document).contains("Text[^nothing] here."), texts(document));
 		Assertions.assertTrue(document.sections().stream()
-			.noneMatch(section -> section instanceof ReportSection.Heading(int level, String heading) && "Footnotes".equals(heading)));
+			.noneMatch(section -> section instanceof ReportSection.Footnotes));
 	}
 
 	@Test
@@ -161,7 +169,7 @@ class ReportFootnotesTest{
 			Set.of(), entries), ReportProgressListener.NOOP);
 
 		final long sections = book.sections().stream()
-			.filter(section -> section instanceof ReportSection.Heading(int level, String heading) && "Footnotes".equals(heading))
+			.filter(section -> section instanceof ReportSection.Footnotes)
 			.count();
 		Assertions.assertEquals(1, sections);
 		//(the two chapters have their own number: the same note is two notes)

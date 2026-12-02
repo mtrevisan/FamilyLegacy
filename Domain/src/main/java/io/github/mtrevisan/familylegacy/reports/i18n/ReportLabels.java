@@ -308,6 +308,10 @@ public final class ReportLabels{
 		return narrativeFormatter.relocation(name, place, date);
 	}
 
+	public String narrativeTogetherWith(final String name, final String companions){
+		return narrativeFormatter.togetherWith(name, companions);
+	}
+
 	public String narrativeMove(final String name, final String place, final String from, final String to){
 		return narrativeFormatter.move(name, place, from, to);
 	}

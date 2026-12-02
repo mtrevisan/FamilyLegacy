@@ -108,6 +108,7 @@ public final class SearchBox extends JPanel{
 
 		addOption(SearchMode.WHOLE_WORD, I18N.t("search.mode.whole_word"), I18N.t("search.mode.whole_word.tooltip"));
 		addOption(SearchMode.FUZZY, I18N.t("search.mode.fuzzy"), I18N.t("search.mode.fuzzy.tooltip"));
+		addOption(SearchMode.ALL_TERMS, I18N.t("search.mode.all_terms"), I18N.t("search.mode.all_terms.tooltip"));
 		if(withNotes){
 			addOption(SearchMode.NOTES_AND_CITATIONS, I18N.t("search.mode.notes_and_citations"),
 				I18N.t("search.mode.notes_and_citations.tooltip"));

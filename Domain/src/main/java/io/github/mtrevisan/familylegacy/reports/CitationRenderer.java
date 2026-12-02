@@ -44,6 +44,8 @@ import io.github.mtrevisan.reports.ReportSection;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.Strings;
 
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -529,7 +531,7 @@ public final class CitationRenderer{
 	/** @return	Whether the address is the path of a file of this computer that is there (an address of a site, or one that is not a path, is not). */
 	private static boolean isLocalFile(final String uri){
 		try{
-			return java.nio.file.Files.isRegularFile(java.nio.file.Path.of(uri));
+			return Files.isRegularFile(Path.of(uri));
 		}
 		catch(final IllegalArgumentException e){
 			return false;

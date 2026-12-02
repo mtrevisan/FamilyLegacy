@@ -132,6 +132,26 @@ public class IndividualFilterPanel extends JPanel implements RecordFilterPanel{
 		return filters;
 	}
 
+	private static void select(final JComboBox<String> combo, final String value){
+		if(value == null)
+			combo.setSelectedIndex(0);
+		else
+			combo.setSelectedItem(value);
+	}
+
+	@Override
+	public void setFilters(final Map<String, String> filters){
+		select(sexCombo, filters.get(IndividualSearchStrategy.KEY_SEX));
+		select(eventTypeCombo, filters.get(EventReader.TAG_TYPE));
+		dateFromField.setText(filters.getOrDefault(IndividualSearchStrategy.KEY_DATE_FROM, ""));
+		if(filters.get(IndividualSearchStrategy.KEY_CALENDAR_FROM) != null)
+			calendarFromCombo.setSelectedItem(filters.get(IndividualSearchStrategy.KEY_CALENDAR_FROM));
+		dateToField.setText(filters.getOrDefault(IndividualSearchStrategy.KEY_DATE_TO, ""));
+		if(filters.get(IndividualSearchStrategy.KEY_CALENDAR_TO) != null)
+			calendarToCombo.setSelectedItem(filters.get(IndividualSearchStrategy.KEY_CALENDAR_TO));
+		placeField.setText(filters.getOrDefault(EventReader.TAG_PLACE, ""));
+	}
+
 	/** Selects the sex and does not let the user change it. */
 	public void lockSex(final String sex){
 		sexCombo.setSelectedItem(sex);

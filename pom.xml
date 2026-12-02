@@ -5,7 +5,7 @@
 
 	<groupId>io.github.mtrevisan</groupId>
 	<artifactId>FamilyLegacy</artifactId>
-	<version>1.0.0</version>
+	<version>0.1.0</version>
 
 	<packaging>pom</packaging>
 
@@ -36,6 +36,8 @@
 		<module>Updater</module>
 		<module>ImporterGedcom</module>
 		<module>ImporterGramps</module>
+		<module>ExporterGedcom</module>
+		<module>ExporterGramps</module>
 		<module>FaceDetector</module>
 		<module>Core</module>
 		<module>Ephemeris</module>
@@ -154,6 +156,8 @@
 
 		<!-- Reports -->
 		<!-- PDF support -->
+		<!-- https://mvnrepository.com/artifact/org.scilab.forge/jlatexmath -->
+		<scilab.jlatexmath.version>1.0.7</scilab.jlatexmath.version>
 		<!-- https://mvnrepository.com/artifact/com.github.librepdf/openpdf -->
 		<librepdf.openpdf.version>3.0.6</librepdf.openpdf.version>
 		<!-- DOCX support -->
@@ -504,6 +508,12 @@
 <!--		</dependency>-->
 
 			<!-- Reports -->
+			<!-- Typeset math (LaTeX) as an image -->
+			<dependency>
+				<groupId>org.scilab.forge</groupId>
+				<artifactId>jlatexmath</artifactId>
+				<version>${scilab.jlatexmath.version}</version>
+			</dependency>
 			<!-- PDF support -->
 			<dependency>
 				<groupId>com.github.librepdf</groupId>

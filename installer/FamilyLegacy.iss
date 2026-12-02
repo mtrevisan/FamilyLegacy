@@ -1,10 +1,10 @@
 ; Inno Setup script of the Windows installer. It is not meant to be run by hand: the Maven profile windows-inno
 ; (module Ephemeris) builds the application image with jpackage and then calls ISCC with these defines:
-;   /DAppVersion=1.0.0  /DAppGuid=<upgrade uuid>  /DSourceDir=<jpackage app-image>  /DIconFile=<.ico>  /DOutputDir=<folder>
+;   /DAppVersion=0.1.0  /DAppGuid=<upgrade uuid>  /DSourceDir=<jpackage app-image>  /DIconFile=<.ico>  /DOutputDir=<folder>
 ; To compile it by hand, pass the same defines.
 
 #ifndef AppVersion
-  #define AppVersion "1.0.0"
+  #define AppVersion "0.1.0"
 #endif
 #ifndef AppGuid
   #define AppGuid "5d3f2c1e-8a47-4b6e-9c1d-2f7a9e0b6c41"

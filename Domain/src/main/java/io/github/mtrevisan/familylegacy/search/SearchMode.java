@@ -66,6 +66,12 @@ public enum SearchMode{
 	 * Also look into the text of the stories of the record (the notes of kind story, see {@link AttachedTextExtractor#extractStories}), apart
 	 * from the other notes: with this alone only the stories are searched, with {@link #NOTES_AND_CITATIONS} too, all of them.
 	 */
-	STORIES
+	STORIES,
+
+	/**
+	 * Every term of the query must be found (AND), instead of at least one (OR, the records that match more terms ranking first). The
+	 * negated terms ({@code -term}) exclude a record in either case. It does not change how a token is admitted or scored.
+	 */
+	ALL_TERMS
 
 }

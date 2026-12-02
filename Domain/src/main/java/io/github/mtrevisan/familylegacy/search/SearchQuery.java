@@ -42,8 +42,12 @@ import java.util.Locale;
  *   <li>a <b>wildcard</b> word: {@code gall*}, {@code b?rtolo}, where {@code *} stands for any run of characters (even none) and
  *       {@code ?} for exactly one character; it must match a whole word of the text.</li>
  * </ul>
- * A backslash makes the next character literal: {@code \"} is a double quote, {@code \*} an asterisk, {@code \?} a question mark
- * and {@code \\} a backslash, both inside and outside a phrase (inside a phrase, {@code *} and {@code ?} are literal anyway, escaped or not).
+ * A term (of any kind) that starts with a minus, {@code -gall}, {@code -"Bortolo Gallinaro"}, is <b>negated</b>: the records where it is
+ * found are left out. A minus anywhere else ("Rossi-Bianchi") or alone is a plain character. Whether the other terms are all required
+ * or only one is the choice of {@link SearchMode#ALL_TERMS}.
+ * <p>
+ * A backslash makes the next character literal: {@code \"} is a double quote, {@code \*} an asterisk, {@code \?} a question mark,
+ * {@code \-} a minus (outside a phrase) and {@code \\} a backslash, both inside and outside a phrase (inside a phrase, {@code *} and {@code ?} are literal anyway, escaped or not).
  * A backslash before anything else is a plain backslash. A quote that is never closed ends with the text, so that the query is
  * meaningful while it is being typed. A word that contains a character that is neither a letter nor a digit (an escaped quote,
  * an apostrophe) can never equal a word of the text, so it is looked for like a phrase.
@@ -62,6 +66,8 @@ public final class SearchQuery{
 
 	/** In a wildcard pattern, stands for {@code *}: a character that no text can contain, so that a literal {@code *} is not mistaken. */
 	static final char ANY_RUN = '';
+	/** At the start of a term, a minus excludes the records where the term is found. */
+	static final char NOT = '-';
 	/** In a wildcard pattern, stands for {@code ?}. */
 	static final char ANY_ONE = '';
 
@@ -71,17 +77,24 @@ public final class SearchQuery{
 	 *
 	 * @param kind	What kind of term it is.
 	 * @param text	The text to look for, in lower case. For a wildcard, the pattern, with the wildcards replaced by markers.
+	 * @param negated	Whether the term was typed with a leading minus: the records where it is found are left out.
 	 */
-	public record Term(Kind kind, String text){
+	public record Term(Kind kind, String text, boolean negated){
+
+		public Term(final Kind kind, final String text){
+			this(kind, text, false);
+		}
+
 
 		/** @return	The term as the user would type it, to show it back. */
 		public String display(){
-			return switch(kind){
+			final String shown = switch(kind){
 				case WORD -> text;
 				case PHRASE -> '"' + text + '"';
 				case WILDCARD -> text.replace(ANY_RUN, '*')
 					.replace(ANY_ONE, '?');
 			};
+			return (negated? NOT + shown: shown);
 		}
 
 	}
@@ -105,6 +118,15 @@ public final class SearchQuery{
 		return terms.isEmpty();
 	}
 
+	/** @return	How many terms are to be found (those that are not negated). */
+	public int positiveCount(){
+		int count = 0;
+		for(final Term term : terms)
+			if(!term.negated())
+				count ++;
+		return count;
+	}
+
 
 	/**
 	 * Parses the text typed by the user.
@@ -120,6 +142,7 @@ public final class SearchQuery{
 		final StringBuilder current = new StringBuilder();
 		boolean wildcard = false;
 		boolean inPhrase = false;
+		boolean negated = false;
 		final int length = query.length();
 		for(int i = 0; i < length; i ++){
 			final char c = query.charAt(i);
@@ -127,22 +150,31 @@ public final class SearchQuery{
 				if(c == '\\' && i + 1 < length && isEscapable(query.charAt(i + 1)))
 					current.append(query.charAt(++ i));
 				else if(c == '"'){
-					addTerm(terms, current, Kind.PHRASE);
+					addTerm(terms, current, Kind.PHRASE, negated);
+					negated = false;
 					inPhrase = false;
 				}
 				else
 					current.append(c);
 			}
 			else if(Character.isWhitespace(c)){
-				addTerm(terms, current, (wildcard? Kind.WILDCARD: Kind.WORD));
+				addTerm(terms, current, (wildcard? Kind.WILDCARD: Kind.WORD), negated);
+				negated = false;
 				wildcard = false;
 			}
 			else if(c == '"'){
-				addTerm(terms, current, (wildcard? Kind.WILDCARD: Kind.WORD));
+				//the minus before the quote (-"a b") belongs to the phrase; a pending word keeps its own
+				if(!current.isEmpty()){
+					addTerm(terms, current, (wildcard? Kind.WILDCARD: Kind.WORD), negated);
+					negated = false;
+				}
 				wildcard = false;
 				inPhrase = true;
 			}
-			else if(c == '\\' && i + 1 < length && isEscapable(query.charAt(i + 1)))
+			else if(c == NOT && current.isEmpty() && !negated && i + 1 < length && !Character.isWhitespace(query.charAt(i + 1)))
+				//a minus that starts a term negates it; elsewhere ("Rossi-Bianchi", a lone minus) it is a plain character
+				negated = true;
+			else if(c == '\\' && i + 1 < length && (isEscapable(query.charAt(i + 1)) || query.charAt(i + 1) == NOT))
 				current.append(query.charAt(++ i));
 			else if(c == '*'){
 				current.append(ANY_RUN);
@@ -155,7 +187,7 @@ public final class SearchQuery{
 			else
 				current.append(c);
 		}
-		addTerm(terms, current, (inPhrase? Kind.PHRASE: (wildcard? Kind.WILDCARD: Kind.WORD)));
+		addTerm(terms, current, (inPhrase? Kind.PHRASE: (wildcard? Kind.WILDCARD: Kind.WORD)), negated);
 		return new SearchQuery(terms);
 	}
 
@@ -164,16 +196,16 @@ public final class SearchQuery{
 	}
 
 	/** Adds the term collected so far, if any, and starts a new one. */
-	private static void addTerm(final List<Term> terms, final StringBuilder current, final Kind kind){
+	private static void addTerm(final List<Term> terms, final StringBuilder current, final Kind kind, final boolean negated){
 		if(current.isEmpty())
 			return;
 
 		final String text = current.toString().toLowerCase(Locale.ROOT);
 		current.setLength(0);
 		if(kind == Kind.WORD && !isWord(text))
-			terms.add(new Term(Kind.PHRASE, text));
+			terms.add(new Term(Kind.PHRASE, text, negated));
 		else
-			terms.add(new Term(kind, text));
+			terms.add(new Term(kind, text, negated));
 	}
 
 	private static boolean isWord(final String text){

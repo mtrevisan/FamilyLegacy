@@ -217,6 +217,13 @@ final class ApplicationMenuBar{
 		saveAs.addActionListener(e -> fileController.saveAs());
 		menu.add(saveAs);
 
+		//enabled when the document has a file on the disk, checked each time the menu is opened
+		final List<ToolItemBinding> folderBindings = new ArrayList<>();
+		final JMenuItem showInFolder = toolItem(FileToolRegistry.showInFolderTool(), 0);
+		menu.add(showInFolder);
+		folderBindings.add(new ToolItemBinding(showInFolder, FileToolRegistry.showInFolderTool()));
+		bindDynamicEnablement(menu, folderBindings);
+
 		menu.add(new JSeparator());
 
 		//the backup needs a model: enabled or not each time the menu is opened
@@ -946,6 +953,7 @@ final class ApplicationMenuBar{
 		final JMenuItem item = new JMenuItem(tool.getName(), mnemonic);
 		item.addActionListener(e -> tool.run(frame.createToolContext()));
 		item.setEnabled(tool.isEnabled(frame.createToolContext()));
+		item.setToolTipText(tool.getTooltip());
 		return item;
 	}
 

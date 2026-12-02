@@ -31,6 +31,7 @@ import io.github.mtrevisan.familylegacy.io.model.FLEFModel;
 import io.github.mtrevisan.familylegacy.ui.components.projections.actions.ToolContext;
 import io.github.mtrevisan.familylegacy.ui.components.projections.actions.ToolOperation;
 import io.github.mtrevisan.familylegacy.ui.helpers.MessageDialogs;
+import io.github.mtrevisan.familylegacy.ui.helpers.PluginAvailability;
 import io.github.mtrevisan.familylegacy.ui.helpers.ProgressDialog;
 import io.github.mtrevisan.familylegacy.ui.tools.maintenance.DetectDuplicatesTool;
 import org.apache.commons.lang3.StringUtils;
@@ -81,7 +82,12 @@ public final class ImportFileTool implements ToolOperation{
 
 	@Override
 	public String getName(){
-		return I18N.t(importers.isEmpty()? "import.format.none": "menu.file.import");
+		return I18N.t("menu.file.import");
+	}
+
+	@Override
+	public String getTooltip(){
+		return (importers.isEmpty()? PluginAvailability.missingTooltip(I18N.t("import.plugins.feature")): null);
 	}
 
 	@Override

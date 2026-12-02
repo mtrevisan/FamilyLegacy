@@ -29,6 +29,8 @@ import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 
 import javax.swing.KeyStroke;
+import java.awt.Toolkit;
+import java.awt.event.KeyEvent;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -83,8 +85,8 @@ class ShortcutRegistryTest{
 
 	@Test
 	void relocateIsNotTheCutOfTheClipboard(){
-		Assertions.assertNotEquals(KeyStroke.getKeyStroke(java.awt.event.KeyEvent.VK_X,
-			java.awt.Toolkit.getDefaultToolkit().getMenuShortcutKeyMaskEx()), ShortcutRegistry.EDIT_RELOCATE_INDIVIDUAL.keyStroke());
+		Assertions.assertNotEquals(KeyStroke.getKeyStroke(KeyEvent.VK_X,
+			Toolkit.getDefaultToolkit().getMenuShortcutKeyMaskEx()), ShortcutRegistry.EDIT_RELOCATE_INDIVIDUAL.keyStroke());
 		Assertions.assertEquals(ShortcutRegistry.EDIT_RELOCATE_INDIVIDUAL.keyStroke(), ShortcutRegistry.EDIT_RELOCATE_GROUP.keyStroke());
 	}
 

@@ -45,6 +45,15 @@ The differences that cost nothing (different parents, children or spouses, birth
 
 **What you can do here.** A double-click on a row, like **Merge...**, opens the [review of the merge](#reviewing-the-whole-record) of the pair, which is also the way to compare the two records side by side (nothing is written until you confirm it, and **ESC** closes it). **Compare facts...** shows what each individual *has*, one under the other: the names, the sex, when and where each was born, baptised, died and buried, the parents, spouses and children (compared by name, not by identifier: two records of one person can have parents that are two records too), the occupations, the residences, the other attributes and the sources that cite them. A fact that two or more individuals say differently is amber (a different date, a different father), one that only some have is grey (a place on one side only); a fact no one has is not shown, and a check box hides the ones that are the same. Select more than one row (Ctrl or Shift and click) to compare the individuals of all of them at once, up to six; with one row it is the two of the pair. Comparing the facts changes nothing.
 
+**Example: clean up after importing a GEDCOM.**
+
+1. Make a copy with **File > Backup...**.
+2. **Tools > Detect Duplicates...**. Leave the threshold at 55 and read the first rows: a score of 150 with *Name*, *Parents* and *Birth year* matched is almost certainly one person.
+3. Select the row and press **Compare facts...** to see the two side by side: amber lines are facts they say differently.
+4. If it is one person, press **Merge...**, check the review (choose the value to keep for each field that differs) and confirm.
+5. If two people only look alike (a father and a son with the same name), press **Different Records...** and write why (*father and son, born 1820 and 1848*): the pair is not proposed again.
+6. When the list has only weak candidates, raise the threshold to 80 to see the strongest ones first.
+
 To act on a candidate, select **one** row (the two buttons are disabled with none or several selected) and press:
 
 - **Merge...** opens at once the [review of the whole record](#reviewing-the-whole-record) of the pair, without the window that asks for two records (the pair is already chosen). The one with fewer data is proposed as the source (to be deleted) and the other as the target (to be kept). When the review is confirmed, you are asked once more and the merge is written; **ESC** closes the review and brings you back to the list.

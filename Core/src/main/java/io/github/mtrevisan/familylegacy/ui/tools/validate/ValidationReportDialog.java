@@ -58,6 +58,7 @@ import javax.swing.JTextArea;
 import javax.swing.KeyStroke;
 import javax.swing.ListSelectionModel;
 import javax.swing.SortOrder;
+import javax.swing.SwingUtilities;
 import javax.swing.SwingWorker;
 import javax.swing.table.AbstractTableModel;
 import javax.swing.table.DefaultTableCellRenderer;
@@ -224,20 +225,34 @@ public final class ValidationReportDialog extends JDialog{
 		table.getSelectionModel()
 			.addListSelectionListener(e -> onSelectionChanged());
 		table.addMouseListener(new MouseAdapter(){
+			//a click on the line of a group opens or closes it: on press, not on click, so that it works at the first click (a click
+			//that moves a pixel, or that activates the window, is not reported as a click) and not only after the line is selected
 			@Override
-			public void mouseClicked(final MouseEvent e){
+			public void mousePressed(final MouseEvent e){
+				if(!SwingUtilities.isLeftMouseButton(e) || e.getClickCount() != 1)
+					return;
+
 				final int viewRow = table.rowAtPoint(e.getPoint());
 				if(viewRow < 0)
 					return;
 
 				final int row = table.convertRowIndexToModel(viewRow);
+				if(tableModel.isHeader(row))
+					toggleGroupKeepingSelection(row);
+			}
 
-				//a click on the line of a group opens or closes it, a double click on a problem opens its record
-				if(tableModel.isHeader(row)){
-					if(e.getClickCount() == 1)
-						toggleGroup(row);
-				}
-				else if(e.getClickCount() == 2)
+			//a double click on a problem opens its record
+			@Override
+			public void mouseClicked(final MouseEvent e){
+				if(e.getClickCount() != 2)
+					return;
+
+				final int viewRow = table.rowAtPoint(e.getPoint());
+				if(viewRow < 0)
+					return;
+
+				final int row = table.convertRowIndexToModel(viewRow);
+				if(!tableModel.isHeader(row))
 					openRecord(row);
 			}
 		});

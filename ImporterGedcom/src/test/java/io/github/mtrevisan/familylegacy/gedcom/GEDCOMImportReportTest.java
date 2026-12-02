@@ -530,6 +530,40 @@ class GEDCOMImportReportTest{
 	}
 
 	@Test
+	void roleOfTheCitedEventIsIgnoredInAnEventOfAStandardType() throws IOException{
+		final Result result = convertModel("""
+			0 @S1@ SOUR
+			1 TITL Register
+			0 @I1@ INDI
+			1 NAME Anna /Rossi/
+			1 EVEN
+			2 TYPE Moved
+			2 SOUR @S1@
+			3 EVEN CHR
+			4 ROLE WITN
+			""");
+
+		Assertions.assertEquals(EventParticipationReader.ENUM_ROLE_PRINCIPAL, participationRole(result.model(), EventReader.ENUM_TYPE_RELOCATION));
+	}
+
+	@Test
+	void roleOfTheCitedEventIsKeptInAnActBetweenMoreParties() throws IOException{
+		final Result result = convertModel("""
+			0 @S1@ SOUR
+			1 TITL Register
+			0 @I1@ INDI
+			1 NAME Anna /Rossi/
+			1 EVEN
+			2 TYPE Deed
+			2 SOUR @S1@
+			3 EVEN CHR
+			4 ROLE GRANTOR
+			""");
+
+		Assertions.assertEquals(EventParticipationReader.ENUM_ROLE_GRANTOR, participationRole(result.model(), EventReader.ENUM_TYPE_DEED));
+	}
+
+	@Test
 	void roleOfTheCitedEventOfTheOwnEventsIsAnErrorAndTheIndividualIsThePrincipal() throws IOException{
 		final Result result = convertModel("""
 			0 @S1@ SOUR

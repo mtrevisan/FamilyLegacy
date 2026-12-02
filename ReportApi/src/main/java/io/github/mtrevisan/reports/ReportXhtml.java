@@ -124,6 +124,11 @@ public final class ReportXhtml{
 			case ReportSection.Table table -> writeTable(sb, table, linkTarget);
 			case ReportSection.Image image -> writeImage(sb, image, imageHref);
 			case ReportSection.HorizontalRule ignored -> sb.append("<hr/>\n");
+			//(no foot of a page: the notes are listed where they are)
+			case ReportSection.Footnotes footnotes -> {
+				for(final ReportSection listed : footnotes.listed())
+					writeSection(sb, listed, linkTarget, imageHref, writtenAnchors, headingIds);
+			}
 			case ReportSection.PageBreak ignored -> {
 				//a book and a website have no pages
 			}
@@ -175,15 +180,17 @@ public final class ReportXhtml{
 		final String caption = (section.caption() == null? "": section.caption());
 		final String href = imageHref.apply(section.file());
 		if(href == null){
-			//an image that cannot be read or is not of a format of the output: its caption stays
+			//an image that cannot be read or is not of a format of the output: its caption stays (a formula, its source)
 			if(!caption.isBlank())
 				sb.append("<p>").append(ReportMarkup.escape(caption)).append("</p>\n");
+			else if(!section.formula().isBlank())
+				sb.append("<p>").append(ReportMarkup.escape(section.formula())).append("</p>\n");
 			return;
 		}
 
-		//without a caption the name of the file is the alternative text
-		final String alt = (!caption.isBlank() || section.file() == null || section.file().getFileName() == null? caption:
-			section.file().getFileName().toString());
+		//without a caption the source of the formula, or the name of the file, is the alternative text
+		final String alt = (!caption.isBlank()? caption: (!section.formula().isBlank()? section.formula():
+			(section.file() == null || section.file().getFileName() == null? caption: section.file().getFileName().toString())));
 		final String style = section.alignment().style();
 		sb.append("<figure").append(style != null? " style=\"" + style + '"': "").append("><img src=\"").append(ReportMarkup.escape(href)).append("\" alt=\"").append(ReportMarkup.escape(alt))
 			.append("\"/>");

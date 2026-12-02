@@ -158,6 +158,17 @@ public final class PdfReportRenderer implements ReportRenderer{
 	private static final String CREATOR = "Family Legacy";
 	private static final String BULLET = "•";
 	private static final String HEADING_PREFIX = "h";
+	/** The tag of the reference of a footnote, followed by its number: the page where it lands is noted, to put the note at the foot of it. */
+	private static final String NOTE_TAG = "fn:";
+	private static final float NOTE_SIZE = 9;
+	private static final float NOTE_LEADING_FACTOR = 1.3f;
+	private static final float NOTE_SPACE_AFTER = 1.5f;
+	/** The space between the text and the notes at the foot of a page (the rule that separates them is in it). */
+	private static final float NOTES_GAP = 10;
+	/** The part of the height of the text that the notes of a page can take: what does not fit is written at the end of the report. */
+	private static final float NOTES_MAX_FRACTION = 0.4f;
+	/** The most the layout is repeated to find the pages of the notes and of the table of contents (each of them can move the other). */
+	private static final int MAX_PASSES = 6;
 
 
 	@Override
@@ -218,8 +229,10 @@ public final class PdfReportRenderer implements ReportRenderer{
 		//the table of contents has the page of each heading, that is known only after the layout: the first one finds them (the entries
 		//have a placeholder as wide as a number), the second one writes them; a third one is needed only if the numbers moved something
 		final boolean contents = (contentsHeadings(doc).size() >= TOC_MIN_HEADINGS);
+		//the notes have the same need: the page of their references is known after a layout, and the notes take room at the foot of it
+		final boolean observing = (contents || !footnotesOf(doc).isEmpty());
 		Map<Integer, Integer> pages = Map.of();
-		if(contents)
+		if(observing)
 			pages = new Layout(doc, fonts, pages, pageLayout).write(OutputStream.nullOutputStream());
 
 		for(int pass = 0; ; pass ++){
@@ -229,11 +242,28 @@ public final class PdfReportRenderer implements ReportRenderer{
 				// Close while `os` is still open: OpenPDF must flush its
 				// buffered bytes before the channel is closed by try-with-resources.
 			}
-			if(!contents || observed.equals(pages) || pass > 0)
+			if(!observing || observed.equals(pages) || pass >= MAX_PASSES)
 				return;
 
 			pages = observed;
 		}
+	}
+
+	/** @return	The texts of the footnotes of the document (the first one is number 1); empty if it has none. */
+	private static java.util.List<String> footnotesOf(final ReportDocument doc){
+		for(final ReportSection section : doc.sections())
+			if(section instanceof ReportSection.Footnotes footnotes)
+				return footnotes.notes();
+		return java.util.List.of();
+	}
+
+	/** @return	The number of the footnote a link points to ({@code FN3}), {@code 0} if it is not one. */
+	private static int footnoteNumberOf(final String link){
+		final String prefix = ReportSection.Footnotes.NOTE_PREFIX;
+		if(link == null || link.length() == prefix.length() || !link.startsWith(prefix) || !StringUtils.isNumeric(link.substring(prefix.length())))
+			return 0;
+
+		return Integer.parseInt(link.substring(prefix.length()));
 	}
 
 	/** @return	The indices of the sections that are headings of the table of contents (the first levels, that have a text). */
@@ -270,7 +300,11 @@ public final class PdfReportRenderer implements ReportRenderer{
 					t.rows().forEach(row -> row.forEach(cell -> sb.append(cell).append(' ')));
 					sb.append('\n');
 				}
-				case ReportSection.Image i -> sb.append(i.caption()).append('\n');
+				case ReportSection.Image i -> sb.append(i.caption().isBlank()? i.formula(): i.caption()).append('\n');
+					case ReportSection.Footnotes f -> {
+						sb.append(f.heading()).append('\n');
+						f.notes().forEach(note -> sb.append(note).append('\n'));
+					}
 				default -> {}
 			}
 		return sb.toString();
@@ -310,6 +344,16 @@ public final class PdfReportRenderer implements ReportRenderer{
 		/** The records whose anchor was already written (a destination cannot be defined twice). */
 		private final Set<String> writtenAnchors = new HashSet<>();
 		private final PdfOutline[] outlines = new PdfOutline[HEADING_SIZES.length + 1];
+		/** The texts of the footnotes (the first one is number 1). */
+		private final java.util.List<String> notes;
+		/** The height of each note, by number (it does not change from a page to the other). */
+		private final Map<Integer, Float> noteHeights = new HashMap<>();
+		/** Where the layout of this pass puts what it observes: the page of each heading and, with a negative number, of each footnote. */
+		private Map<Integer, Integer> observed = new HashMap<>();
+		/** Whether the text that is written is the one of a footnote (its references are not noted). */
+		private boolean inNote;
+		private float noteWidth;
+		private float notesMaxHeight;
 
 		private Document pdf;
 		private PdfWriter writer;
@@ -321,6 +365,7 @@ public final class PdfReportRenderer implements ReportRenderer{
 			this.fonts = fonts;
 			this.pages = pages;
 			rtl = doc.isRightToLeft();
+			notes = footnotesOf(doc);
 
 			for(final ReportSection section : doc.sections())
 				if(section instanceof ReportSection.Heading h)
@@ -335,17 +380,30 @@ public final class PdfReportRenderer implements ReportRenderer{
 		 * @return	The page of each heading of the table of contents (by the index of its section).
 		 */
 		Map<Integer, Integer> write(final OutputStream os) throws IOException{
-			final Map<Integer, Integer> observed = new HashMap<>();
+			observed = new HashMap<>();
 			final float marginSide = (layout.marginMm() > 0? layout.marginMm() / 25.4f * 72: PAGE_MARGIN_SIDE);
 			final float marginVertical = (layout.marginMm() > 0? layout.marginMm() / 25.4f * 72: PAGE_MARGIN_VERTICAL);
 			final Rectangle pageSize = new Rectangle(layout.paper().widthPoints(), layout.paper().heightPoints());
+			noteWidth = pageSize.getWidth() - 2 * marginSide;
+			notesMaxHeight = (pageSize.getHeight() - 2 * marginVertical) * NOTES_MAX_FRACTION;
 			try(final Document document = new Document(pageSize, marginSide, marginSide, marginVertical, marginVertical)){
 				pdf = document;
 				writer = PdfWriter.getInstance(document, os);
 				fonts.attach(writer);
 				if(rtl)
 					writer.setRunDirection(PdfWriter.RUN_DIRECTION_RTL);
-				writer.setPageEvent(new PageDecorations(fonts, (layout.pageHeadings()? doc.title(): null), layout.footnote(), rtl, observed));
+				writer.setPageEvent(new PageDecorations(fonts, (layout.pageHeadings()? doc.title(): null), layout.footnote(), rtl, observed,
+					marginVertical, (notes.isEmpty()? null: new FootOfPage(){
+						@Override
+						public float reserve(final int page){
+							return reserveFor(page);
+						}
+
+						@Override
+						public void draw(final PdfContentByte cb, final int page, final float left, final float right, final float bottom){
+							drawNotes(cb, page, left, right, bottom);
+						}
+					})));
 				//the language of the text (screen readers, hyphenation of the viewers) and the properties of the document
 				writer.getExtraCatalog()
 					.put(PdfName.LANG, new PdfString(doc.language()));
@@ -354,6 +412,8 @@ public final class PdfReportRenderer implements ReportRenderer{
 				document.addCreator(CREATOR);
 				if(doc.subtitle() != null && !doc.subtitle().isBlank())
 					document.addSubject(doc.subtitle());
+				//(the notes of the first page take room at its foot: the margin of the next pages is set when each page starts)
+				document.setMargins(marginSide, marginSide, marginVertical, marginVertical + reserveFor(1));
 				document.open();
 
 				writeTitle();
@@ -363,6 +423,7 @@ public final class PdfReportRenderer implements ReportRenderer{
 				writeContents();
 				for(int i = 0; i < doc.sections().size(); i ++)
 					writeSection(i, doc.sections().get(i));
+				writeUnplacedNotes();
 			}
 			catch(final DocumentException e){
 				throw new IOException(e);
@@ -466,7 +527,159 @@ public final class PdfReportRenderer implements ReportRenderer{
 				case ReportSection.PageBreak ignored -> pdf.newPage();
 				case ReportSection.Image img -> writeImage(img);
 				case ReportSection.Anchor anchor -> writeAnchor(anchor);
+				//(the notes are at the foot of the pages that reference them)
+				case ReportSection.Footnotes ignored -> {
+					//nothing is written here
+				}
 			}
+		}
+
+		/* ==================================================================
+		 *                          Footnotes
+		 * ================================================================== */
+
+		/** @return	The note of a number as a paragraph of the foot of a page: its number, then its text. */
+		private Paragraph notePhrase(final int number){
+			final boolean wasInNote = inNote;
+			inNote = true;
+			try{
+				final Phrase phrase = new Phrase();
+				phrase.add(fonts.phrase(number + StringUtils.SPACE, NOTE_SIZE, true, false, false, MUTED_COLOR));
+				phrase.add(inline(notes.get(number - 1), NOTE_SIZE, false, false, null));
+				final Paragraph paragraph = paragraph(phrase, NOTE_SIZE * NOTE_LEADING_FACTOR);
+				paragraph.setSpacingAfter(NOTE_SPACE_AFTER);
+				if(rtl)
+					paragraph.setAlignment(Element.ALIGN_RIGHT);
+				return paragraph;
+			}
+			finally{
+				inNote = wasInNote;
+			}
+		}
+
+		private float noteHeight(final int number){
+			final Float known = noteHeights.get(number);
+			if(known != null)
+				return known;
+
+			try{
+				//(the layout is simulated in a column that is tall enough: the height is what it used)
+				final float tall = 100000;
+				final ColumnText column = new ColumnText(null);
+				column.setSimpleColumn(0, 0, noteWidth, tall);
+				column.addElement(notePhrase(number));
+				column.go(true);
+				final float height = tall - column.getYLine() + 1;
+				noteHeights.put(number, height);
+				return height;
+			}
+			catch(final DocumentException e){
+				throw new IllegalStateException(e);
+			}
+		}
+
+		/**
+		 * @param page	A page.
+		 * @param pagesOfNotes	The page of each note (by the negative of its number).
+		 * @return	The notes that go at the foot of the page, in order: the ones that fit in the part of the page the notes can take.
+		 */
+		private java.util.List<Integer> notesOf(final int page, final Map<Integer, Integer> pagesOfNotes){
+			final java.util.List<Integer> numbers = new ArrayList<>();
+			float used = 0;
+			for(int number = 1; number <= notes.size(); number ++){
+				if(!Integer.valueOf(page).equals(pagesOfNotes.get(-number)))
+					continue;
+
+				final float height = noteHeight(number);
+				if(used + height + NOTES_GAP <= notesMaxHeight){
+					used += height;
+					numbers.add(number);
+				}
+			}
+			return numbers;
+		}
+
+		/** @return	The room the notes of a page take at its foot, as the previous layout put them (none if there is no previous one). */
+		private float reserveFor(final int page){
+			final java.util.List<Integer> numbers = notesOf(page, pages);
+			if(numbers.isEmpty())
+				return 0;
+
+			float height = NOTES_GAP;
+			for(final int number : numbers)
+				height += noteHeight(number);
+			return height;
+		}
+
+		/** Writes the notes of a page above the margin of its foot, under a short rule: the ones the previous layout found on it (the pages of the references of this one are known only after the end of the page, so it is the room they took that is kept). */
+		private void drawNotes(final PdfContentByte cb, final int page, final float left, final float right, final float bottom){
+			final java.util.List<Integer> numbers = notesOf(page, pages);
+			if(numbers.isEmpty())
+				return;
+
+			float height = 0;
+			for(final int number : numbers)
+				height += noteHeight(number);
+
+			final float top = bottom + height;
+			cb.saveState();
+			cb.setColorStroke(RULE_COLOR);
+			cb.setLineWidth(0.5f);
+			final float rule = top + NOTES_GAP / 2;
+			if(rtl){
+				cb.moveTo(right, rule);
+				cb.lineTo(right - (right - left) / 3, rule);
+			}
+			else{
+				cb.moveTo(left, rule);
+				cb.lineTo(left + (right - left) / 3, rule);
+			}
+			cb.stroke();
+			cb.restoreState();
+
+			try{
+				final ColumnText column = new ColumnText(cb);
+				column.setSimpleColumn(left, bottom - 1, right, top + 1);
+				if(rtl)
+					column.setRunDirection(PdfWriter.RUN_DIRECTION_RTL);
+				for(final int number : numbers)
+					column.addElement(notePhrase(number));
+				column.go();
+			}
+			catch(final DocumentException e){
+				throw new IllegalStateException(e);
+			}
+		}
+
+		/** The notes that had no place at the foot of a page in the previous layout (their reference was in a place where its page is not seen, or the page has too many): at the end. (The pages of this layout are known only when the document is closed.) */
+		private void writeUnplacedNotes() throws DocumentException{
+			if(notes.isEmpty())
+				return;
+
+			final Set<Integer> pagesWithNotes = new HashSet<>();
+			for(final Map.Entry<Integer, Integer> entry : pages.entrySet())
+				if(entry.getKey() < 0)
+					pagesWithNotes.add(entry.getValue());
+			final Set<Integer> placed = new HashSet<>();
+			for(final int page : pagesWithNotes)
+				placed.addAll(notesOf(page, pages));
+
+			boolean heading = false;
+			for(int number = 1; number <= notes.size(); number ++)
+				if(!placed.contains(number)){
+					if(!heading){
+						writeParagraph(new ReportSection.Paragraph("**" + footnotesHeading() + "**"));
+						heading = true;
+					}
+					writeParagraph(new ReportSection.Paragraph("^" + number + "^ " + notes.get(number - 1)));
+				}
+		}
+
+		private String footnotesHeading(){
+			for(final ReportSection section : doc.sections())
+				if(section instanceof ReportSection.Footnotes footnotes)
+					return footnotes.heading();
+			return StringUtils.EMPTY;
 		}
 
 		/** The destination of the links to a place of a text: a line of one point, with nothing written, where the link lands (a second one with the same name is ignored). */
@@ -827,9 +1040,13 @@ public final class PdfReportRenderer implements ReportRenderer{
 				final Phrase part = fonts.phrase(span.text(), partSize, bold || span.bold(),
 					italic || span.italic(), span.code(), color);
 				final boolean linked = (span.link() != null && anchors.contains(span.link()));
+				final int note = (span.superscript() && !inNote? footnoteNumberOf(span.link()): 0);
 				for(final Chunk chunk : chunks(part)){
 					if(linked)
 						chunk.setLocalGoto(span.link());
+					//(the page where the reference of a note lands is noted: the note goes at its foot)
+					if(note >= 1 && note <= notes.size())
+						chunk.setGenericTag(NOTE_TAG + note);
 					if(span.url() != null){
 						chunk.setAnchor(span.url());
 						chunk.setUnderline(0.5f, -1.5f);
@@ -847,6 +1064,18 @@ public final class PdfReportRenderer implements ReportRenderer{
 			}
 			return phrase;
 		}
+
+	}
+
+
+	/** The notes at the foot of the pages. */
+	private interface FootOfPage{
+
+		/** @return	The room the notes of a page take, that is added to the margin of its foot. */
+		float reserve(int page);
+
+		/** Writes the notes of a page above the margin of its foot. */
+		void draw(PdfContentByte cb, int page, float left, float right, float bottom);
 
 	}
 
@@ -871,21 +1100,37 @@ public final class PdfReportRenderer implements ReportRenderer{
 		private final String footnote;
 		private final boolean rtl;
 		private final Map<Integer, Integer> pages;
+		/** The foot of the margin, under which the number of the page is (the notes are above it, in the room that is added to the margin). */
+		private final float marginVertical;
+		/** The notes at the foot of the pages; {@code null} if the report has none. */
+		private final FootOfPage foot;
 
 
 		PageDecorations(final PdfFonts fonts, final String title, final String footnote, final boolean rtl,
-				final Map<Integer, Integer> pages){
+				final Map<Integer, Integer> pages, final float marginVertical, final FootOfPage foot){
 			this.fonts = fonts;
 			this.title = title;
 			this.footnote = footnote;
 			this.rtl = rtl;
 			this.pages = pages;
+			this.marginVertical = marginVertical;
+			this.foot = foot;
 		}
 
 
 		@Override
+		public void onStartPage(final PdfWriter writer, final Document document){
+			//the margin of the next page leaves the room for its notes (known from the previous layout)
+			if(foot != null)
+				document.setMargins(document.leftMargin(), document.rightMargin(), document.topMargin(),
+					marginVertical + foot.reserve(writer.getPageNumber() + 1));
+		}
+
+		@Override
 		public void onGenericTag(final PdfWriter writer, final Document document, final Rectangle rect, final String text){
-			if(text.startsWith(HEADING_PREFIX))
+			if(text.startsWith(NOTE_TAG))
+				pages.putIfAbsent(-Integer.parseInt(text.substring(NOTE_TAG.length())), writer.getPageNumber());
+			else if(text.startsWith(HEADING_PREFIX))
 				pages.putIfAbsent(Integer.parseInt(text.substring(HEADING_PREFIX.length())), writer.getPageNumber());
 		}
 
@@ -893,6 +1138,8 @@ public final class PdfReportRenderer implements ReportRenderer{
 		public void onEndPage(final PdfWriter writer, final Document document){
 			final PdfContentByte cb = writer.getDirectContent();
 
+			if(foot != null)
+				foot.draw(cb, writer.getPageNumber(), document.left(), document.right(), marginVertical);
 			if(writer.getPageNumber() > 1 && title != null && !title.isBlank()){
 				//a long title is cut: it must not run out of the page
 				final String header = fonts.truncate(title, HEADER_SIZE, document.right() - document.left());
@@ -908,11 +1155,11 @@ public final class PdfReportRenderer implements ReportRenderer{
 			if(footnote != null && !footnote.isBlank()){
 				final String text = fonts.truncate(footnote, HEADER_SIZE, document.right() - document.left());
 				ColumnText.showTextAligned(cb, Element.ALIGN_CENTER, fonts.phrase(text, HEADER_SIZE, false, true, false, DECORATION_COLOR),
-					center, document.bottom() - DECORATION_DISTANCE - FOOTER_SIZE - 2, 0);
+					center, marginVertical - DECORATION_DISTANCE - FOOTER_SIZE - 2, 0);
 			}
 			ColumnText.showTextAligned(cb, Element.ALIGN_CENTER,
 				fonts.phrase(String.valueOf(writer.getPageNumber()), FOOTER_SIZE, false, false, false, DECORATION_COLOR),
-				center, document.bottom() - DECORATION_DISTANCE, 0);
+				center, marginVertical - DECORATION_DISTANCE, 0);
 		}
 
 	}

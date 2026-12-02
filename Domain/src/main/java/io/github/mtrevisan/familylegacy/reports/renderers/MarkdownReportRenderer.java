@@ -94,7 +94,8 @@ public final class MarkdownReportRenderer implements ReportRenderer{
 
 
 	@Override
-	public void render(final ReportDocument doc, final Path target) throws IOException{
+	public void render(final ReportDocument document, final Path target) throws IOException{
+		final ReportDocument doc = document.withFootnotesListed();
 		try(BufferedWriter w = Files.newBufferedWriter(target, StandardCharsets.UTF_8)){
 			writeDocument(w, doc, target.getParent());
 		}
@@ -358,6 +359,18 @@ public final class MarkdownReportRenderer implements ReportRenderer{
 
 	private static void writeImage(final BufferedWriter w, final ReportSection.Image img,
 		final Path baseDir) throws IOException{
+		//(a formula stays the source, as the Markdown of the story had it)
+		if(!img.formula().isBlank()){
+			w.write("$$");
+			w.newLine();
+			w.write(img.formula());
+			w.newLine();
+			w.write("$$");
+			w.newLine();
+			w.newLine();
+			return;
+		}
+
 		final Path file = img.file();
 		String href = file.toString().replace('\\', '/');
 

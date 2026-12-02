@@ -41,6 +41,7 @@ import org.apache.poi.xwpf.usermodel.VerticalAlign;
 import org.apache.poi.xwpf.usermodel.XWPFAbstractNum;
 import org.apache.poi.xwpf.usermodel.XWPFDocument;
 import org.apache.poi.xwpf.usermodel.XWPFFooter;
+import org.apache.poi.xwpf.usermodel.XWPFFootnote;
 import org.apache.poi.xwpf.usermodel.XWPFNumbering;
 import org.apache.poi.xwpf.usermodel.XWPFParagraph;
 import org.apache.poi.xwpf.usermodel.XWPFRun;
@@ -77,7 +78,6 @@ import java.io.IOException;
 import java.math.BigInteger;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
@@ -257,6 +257,12 @@ public final class DocxReportRenderer implements ReportRenderer{
 		private BigInteger bulletNumId;
 		/** A page break asked and not yet applied: the next paragraph starts a new page (no empty paragraph is needed). */
 		private boolean pendingPageBreak;
+		/** The texts of the footnotes of the document (the first one is number 1): each one is written as a note of the page of its first reference. */
+		private List<String> notes = List.of();
+		/** The notes that have a real footnote in the file. */
+		private final Set<Integer> placedNotes = new HashSet<>();
+		/** Whether the text that is written is the one of a footnote (it holds no footnote). */
+		private boolean inNote;
 
 
 		private Builder(final XWPFDocument d, final boolean rightToLeft, final ReportLayout layout){
@@ -287,7 +293,60 @@ public final class DocxReportRenderer implements ReportRenderer{
 			writeTableOfContents(doc);
 
 			for(final ReportSection s : doc.sections())
+				if(s instanceof ReportSection.Footnotes footnotes)
+					notes = footnotes.notes();
+			for(final ReportSection s : doc.sections())
 				writeSection(s);
+			writeUnplacedNotes(doc);
+		}
+
+		/** The notes whose reference is where a Word footnote cannot be (it was not found in the text): listed at the end, so none is lost. */
+		private void writeUnplacedNotes(final ReportDocument doc){
+			final ReportSection.Footnotes footnotes = doc.sections().stream()
+				.filter(ReportSection.Footnotes.class::isInstance)
+				.map(ReportSection.Footnotes.class::cast)
+				.findFirst()
+				.orElse(null);
+			if(footnotes == null || placedNotes.size() == notes.size())
+				return;
+
+			writeHeading(new ReportSection.Heading(1, footnotes.heading()));
+			for(int i = 0; i < notes.size(); i ++)
+				if(!placedNotes.contains(i + 1))
+					writeParagraph(new ReportSection.Paragraph("^" + (i + 1) + "^ " + notes.get(i)));
+		}
+
+		/** @return	The number of the footnote a link points to ({@code FN3}), {@code 0} if it is not one. */
+		private static int footnoteNumberOf(final String link){
+			final String prefix = ReportSection.Footnotes.NOTE_PREFIX;
+			if(link == null || !link.startsWith(prefix) || !StringUtils.isNumeric(link.substring(prefix.length())) || link.length() == prefix.length())
+				return 0;
+
+			return Integer.parseInt(link.substring(prefix.length()));
+		}
+
+		/** Writes the reference of a note in the paragraph, and the note as a footnote of Word (the page of the reference carries it at its foot). */
+		private void writeFootnote(final XWPFParagraph p, final int number){
+			final XWPFFootnote footnote = d.createFootnote();
+			final XWPFRun reference = p.createRun();
+			reference.setSubscript(VerticalAlign.SUPERSCRIPT);
+			reference.getCTR()
+				.addNewFootnoteReference()
+				.setId(footnote.getId());
+
+			final XWPFParagraph note = footnote.createParagraph();
+			//(the first run of the note is its number, written by Word)
+			note.getRuns()
+				.getFirst()
+				.setSubscript(VerticalAlign.SUPERSCRIPT);
+			run(note, StringUtils.SPACE, CAPTION_SIZE, false, false, null, false);
+			inNote = true;
+			try{
+				writeInlineMarkdown(note, notes.get(number - 1), CAPTION_SIZE, false, false, null);
+			}
+			finally{
+				inNote = false;
+			}
 		}
 
 		private void setPageSize(){
@@ -588,6 +647,10 @@ public final class DocxReportRenderer implements ReportRenderer{
 				case ReportSection.HorizontalRule ignored -> writeHorizontalRule();
 				case ReportSection.PageBreak ignored -> pendingPageBreak = true;
 				case ReportSection.Image img -> writeImage(img);
+				//(the notes are at the foot of the pages that reference them)
+				case ReportSection.Footnotes ignored -> {
+					//nothing is written
+				}
 				//(the Word file has no internal links: there is nothing that points to a place of the text)
 				case ReportSection.Anchor ignored -> {
 					//nothing is written
@@ -990,6 +1053,15 @@ public final class DocxReportRenderer implements ReportRenderer{
 					p.createRun()
 						.addBreak();
 					continue;
+				}
+
+				if(span.superscript() && !inNote){
+					final int number = footnoteNumberOf(span.link());
+					//(a note referenced again is only its number: the first reference carries the note)
+					if(number >= 1 && number <= notes.size() && placedNotes.add(number)){
+						writeFootnote(p, number);
+						continue;
+					}
 				}
 
 				final int size = (span.code()? baseSize - 1: (span.superscript() || span.subscript()? Math.max(6, baseSize - 2): baseSize));

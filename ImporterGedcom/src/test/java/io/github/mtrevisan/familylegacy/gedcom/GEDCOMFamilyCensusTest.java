@@ -81,21 +81,21 @@ class GEDCOMFamilyCensusTest{
 	void aSpouseWhoDiedBeforeTheCensusIsNotInIt() throws IOException{
 		final List<String> participants = censusParticipants(convert(family("12 MAR 1875", "3 APR 1881")));
 
-		Assertions.assertEquals(List.of("G1", "I2"), participants);
+		Assertions.assertEquals(List.of("I2"), participants);
 	}
 
 	@Test
 	void aSpouseWhoDiedAfterTheCensusIsInIt() throws IOException{
 		final List<String> participants = censusParticipants(convert(family("12 MAR 1885", "3 APR 1881")));
 
-		Assertions.assertEquals(List.of("G1", "I1", "I2"), participants);
+		Assertions.assertEquals(List.of("I1", "I2"), participants);
 	}
 
 	@Test
 	void aSpouseWhoMayHaveDiedAfterTheCensusIsInIt() throws IOException{
 		//the same year, an approximate death, a death known only to be after a date
 		for(final String death : List.of("1881", "ABT 1880", "AFT 1870"))
-			Assertions.assertEquals(List.of("G1", "I1", "I2"), censusParticipants(convert(family(death, "3 APR 1881"))), death);
+			Assertions.assertEquals(List.of("I1", "I2"), censusParticipants(convert(family(death, "3 APR 1881"))), death);
 	}
 
 	@Test
@@ -104,14 +104,14 @@ class GEDCOMFamilyCensusTest{
 			+ "0 @I2@ INDI\n1 NAME Anna /Bianchi/\n1 SEX F\n"
 			+ "0 @F1@ FAM\n1 HUSB @I1@\n1 WIFE @I2@\n1 CENS\n2 DATE 1881\n"));
 
-		Assertions.assertEquals(List.of("G1", "I2"), participants);
+		Assertions.assertEquals(List.of("I2"), participants);
 	}
 
 	@Test
 	void aDeathWrittenInAnotherLanguageIsADeathBeforeTheCensus() throws IOException{
 		final List<String> participants = censusParticipants(convert(family("12 marzo 1875", "3 APR 1881")));
 
-		Assertions.assertEquals(List.of("G1", "I2"), participants);
+		Assertions.assertEquals(List.of("I2"), participants);
 	}
 
 	@Test
@@ -120,7 +120,7 @@ class GEDCOMFamilyCensusTest{
 			+ "0 @I2@ INDI\n1 NAME Anna /Bianchi/\n1 SEX F\n"
 			+ "0 @F1@ FAM\n1 HUSB @I1@\n1 WIFE @I2@\n1 MARR\n2 DATE 1880\n");
 
-		Assertions.assertEquals(3, model.getRecordsByType(EventParticipationReader.TYPE).stream()
+		Assertions.assertEquals(2, model.getRecordsByType(EventParticipationReader.TYPE).stream()
 			.filter(participation -> !FLEFRecordHelper.findChildren(participation, EventParticipationReader.TAG_EVENT).isEmpty())
 			.filter(participation -> {
 				final FLEFRecord event = model.getRecordById(FLEFRecordHelper.getChildValue(participation, EventParticipationReader.TAG_EVENT));

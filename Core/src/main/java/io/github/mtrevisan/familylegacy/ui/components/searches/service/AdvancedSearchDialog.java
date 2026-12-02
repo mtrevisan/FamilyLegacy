@@ -122,7 +122,7 @@ public final class AdvancedSearchDialog extends JDialog{
 	 * @param show	Shows an individual in the views (called with the one the user chose, after the dialog is closed).
 	 */
 	public AdvancedSearchDialog(final Window owner, final FLEFModel model, final String documentPath, final Consumer<FLEFRecord> show){
-		this(owner, model, new SavedSearchStore(documentPath), show);
+		this(owner, model, SavedSearchStore.forDocument(documentPath), show);
 	}
 
 	AdvancedSearchDialog(final Window owner, final FLEFModel model, final SavedSearchStore store, final Consumer<FLEFRecord> show){

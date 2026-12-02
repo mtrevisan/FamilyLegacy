@@ -38,9 +38,9 @@ import java.util.Map;
 /**
  * The footnotes of the notes and of the stories of a report: {@code text[^label]} in a text and, in the same text, {@code [^label]: the note} (a
  * line, with the lines indented under it that go on). A reference becomes the number of its note, raised ({@code ^[1](@FN1@)^}: a link to the note),
- * and the notes are listed, numbered in the order of the references, in a section {@code Footnotes} at the end of the report (or of the book): each
- * is {@code ^[1](@FR1@)^ the note}, with the number that is a link back to the place of the reference. A report has no foot of a page, and the
- * formats are not all paged: the notes are at its end.
+ * and the notes are kept, numbered in the order of the references, in a {@link ReportSection.Footnotes} at the end of the report (or of the book).
+ * The formats that have pages (PDF, Word) write each note at the foot of the page of its reference; the others list them there, each as
+ * {@code ^[1](@FR1@)^ the note}, with the number that is a link back to the place of the reference.
  */
 final class ReportFootnotes{
 
@@ -149,12 +149,12 @@ final class ReportFootnotes{
 
 	/** @return	The anchor of the note of a number (the place where the note is): {@code FN3}. */
 	static String anchorOf(final int number){
-		return "FN" + number;
+		return ReportSection.Footnotes.NOTE_PREFIX + number;
 	}
 
 	/** @return	The anchor of the place of a text where the note of a number is referenced: {@code FR3}. */
 	static String referenceAnchorOf(final int number){
-		return "FR" + number;
+		return ReportSection.Footnotes.REFERENCE_PREFIX + number;
 	}
 
 	/**
@@ -173,19 +173,12 @@ final class ReportFootnotes{
 		return new ReportDocument(document.title(), document.subtitle(), sections, document.language(), document.contentsTitle());
 	}
 
-	/** @return	The heading and the notes (each preceded by its anchor), none if there are no notes. */
+	/** @return	The section of the footnotes (written at the foot of the page by the formats that have pages, listed by the others), none if there are no notes. */
 	static List<ReportSection> sectionsOf(final Scope scope, final ReportLabels labels){
 		if(scope.notes().isEmpty())
 			return List.of();
 
-		final List<ReportSection> sections = new ArrayList<>(scope.notes().size() * 2 + 1);
-		sections.add(new ReportSection.Heading(1, labels.sections().footnotes()));
-		for(int i = 0; i < scope.notes().size(); i ++){
-			final int number = i + 1;
-			sections.add(new ReportSection.Anchor(anchorOf(number)));
-			sections.add(new ReportSection.Paragraph("^[" + number + "](@" + referenceAnchorOf(number) + "@)^ " + scope.notes().get(i)));
-		}
-		return sections;
+		return List.of(new ReportSection.Footnotes(labels.sections().footnotes(), List.copyOf(scope.notes())));
 	}
 
 }

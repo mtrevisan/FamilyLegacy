@@ -38,6 +38,45 @@ The import never merges into the open document. After the conversion you choose 
 
 **The import replaces the open document**, whose changes are written first, as with New and Open. What is kept, converted and dropped for each structure is in [Importing from GEDCOM and Gramps](import.md).
 
+## Exporting to GEDCOM and Gramps
+
+**File > Export** has one entry for **FLEF** and one for each other format: **GEDCOM 5.5.1**, **GEDCOM 7.0** and **Gramps XML**. **FLEF is the only lossless format**: it is what the program works with, and everything is kept. GEDCOM and Gramps are **best-effort**: they have no place for part of what FLEF holds, so the export is a copy for another program, never a replacement of the file. Keep the FLEF file as your master copy.
+
+Each of the other formats is an add-on, like the importers. If one is not installed its entry is greyed out, and the tooltip of the entry tells that the plugin for that format is missing.
+
+The export opens a window that asks:
+
+- **What to export**: the **whole tree**; **only the records with a tag** (choose the tag; people, families and everything they refer to come along); **only the individuals of a saved search** (a search saved in [Advanced search](searching.md): its members are computed when you export, so the export follows the data, and what they are linked to comes along; greyed out if there is no saved search); or **the selected person and the relatives** (the ancestors, the siblings, the descendants, and the partners of the person and of the descendants, with the events, places, sources and media they use).
+- **Privacy of the living people**: the policy that hides restricted and confidential data (the current policy of the views is proposed). The records and data it hides are not written.
+- **Include the media**: whether the media records (with the address of the file, never the file itself) are written.
+- **Sources**: *not exported*, *sources and citations*, or *sources, citations and extracts* (the transcribed text of the extracts is written in the citations).
+
+Then you choose the file; the `.ged` or `.gramps` extension is added if missing, and you are asked before an existing file is overwritten. The open document is never changed.
+
+**Example: send the Rossi branch to a cousin who uses another program, without the living people.**
+
+1. In [Advanced search](searching.md#advanced-search-ctrlshiftf) make a search *Name* `rossi`, and **Save...** it as *Rossi*.
+2. **File > Export > GEDCOM 5.5.1**. In **What to export** choose **Only the individuals of the saved search** and pick *Rossi* in the list.
+3. Set **Privacy of the living people** to *Hide Restricted and Confidential* (the possibly living people are not written), leave **Include the media** off if the cousin does not need the pictures, and **Sources** on *sources and citations*.
+4. Choose the file (`rossi.ged`). A summary says what was written and what the format could not hold.
+
+If the tree grows and more Rossi are added, export again: the group is computed at the moment of the export.
+
+**At the end a summary shows what was kept**, one line for each kind of record, for example *Individuals: 100%*, *Sources: 95%*, *Research Questions: unsupported (12 not written)*, and the categories that you chose not to export (*not exported (as chosen)*). Below it come the warnings that explain the loss: what the privacy policy left out, contradicting citations (the formats have no way to say that a source disagrees), variants and cultural norms of names, crops and captions of the media (a crop is written to Gramps only when the image file can be read, because Gramps keeps it in percent), identity hypotheses (Gramps cannot say them), dates in a calendar the format does not have (written as a phrase or in a note), step relationships, relationships that are not family ones, and groups that are not families. **Nothing is dropped silently**: what has no equivalent is either listed there or written in a note.
+
+How the main structures are converted:
+
+- **Families.** FLEF stores relationships between pairs of people; the export builds the families from them (parents of a child, couples, marriage events). A child's birth, adoptive or foster relationship is written as the pedigree of the child in the family.
+- **Events and attributes.** The events with an equivalent are written with their own tag, the others as a custom event. Attributes with an equivalent (occupation, residence, education...) are written as such; in Gramps the ones that Gramps keeps as events become events with a description. Other attributes are written as facts or attributes with their type.
+- **Dates.** Exact, approximate, calculated, estimated, before, after, between and from-to dates are all kept, with the Gregorian, Julian, Hebrew and French Republican calendars (in Gramps also the Islamic, Persian and Swedish ones) and the dual year. A date of a calendar the format does not have is written as a phrase.
+- **Places.** The hierarchy is written as a comma-separated name in GEDCOM and as places with their parents in Gramps, with the coordinates.
+- **Sources, citations, repositories, media.** Titles, authors, publishers, repositories with their call numbers, the locator of a citation (the page) and the notes are kept. The confidence of a citation is written in Gramps (primary and direct evidence is *high*), and has no equivalent in GEDCOM.
+- **Research** (questions, activities, tasks, conclusions, hypotheses) and the **historical and cultural context** are not exported: they are listed as *unsupported*.
+
+## Finding the file on the disk
+
+**File > Show in Folder** opens the folder that holds the file of the open document, with the file selected where the system allows it. Next to it you find the `.meta` folder (tags, bookmarks, ignored findings), the backups you saved there and, if you keep them there, the media. It is disabled for a new document that has not been written to a file yet.
+
 ## Backup and restore
 
 - **Backup...** saves a copy of the document, with a progress window, as Save does. The name is pre-filled with the file name and the date and time, so successive backups do not overwrite each other. A backup does not change the open document, and it is written as it is, without validation: if the document has errors they are kept, which makes a backup useful to recover from a bad edit. Two formats:

@@ -30,6 +30,7 @@ import io.github.mtrevisan.familylegacy.ui.components.searches.strategies.Conclu
 import io.github.mtrevisan.familylegacy.ui.components.searches.strategies.CulturalNormFilterPanel;
 import io.github.mtrevisan.familylegacy.ui.components.searches.strategies.EventFilterPanel;
 import io.github.mtrevisan.familylegacy.ui.components.searches.strategies.EventParticipationFilterPanel;
+import io.github.mtrevisan.familylegacy.ui.components.searches.strategies.ExtractFilterPanel;
 import io.github.mtrevisan.familylegacy.ui.components.searches.strategies.GroupFilterPanel;
 import io.github.mtrevisan.familylegacy.ui.components.searches.strategies.HistoricEventFilterPanel;
 import io.github.mtrevisan.familylegacy.ui.components.searches.strategies.IdentityHypothesisFilterPanel;
@@ -47,6 +48,7 @@ import io.github.mtrevisan.familylegacy.ui.handlers.ConclusionHandler;
 import io.github.mtrevisan.familylegacy.ui.handlers.CulturalNormHandler;
 import io.github.mtrevisan.familylegacy.ui.handlers.EventHandler;
 import io.github.mtrevisan.familylegacy.ui.handlers.EventParticipationHandler;
+import io.github.mtrevisan.familylegacy.ui.handlers.ExtractHandler;
 import io.github.mtrevisan.familylegacy.ui.handlers.GroupHandler;
 import io.github.mtrevisan.familylegacy.ui.handlers.HistoricEventHandler;
 import io.github.mtrevisan.familylegacy.ui.handlers.IdentityHypothesisHandler;
@@ -81,6 +83,7 @@ public class FilterPanelFactory{
 		REGISTRY.put(MediaHandler.class, MediaFilterPanel::new);
 		REGISTRY.put(EventHandler.class, EventFilterPanel::new);
 		REGISTRY.put(EventParticipationHandler.class, EventParticipationFilterPanel::new);
+		REGISTRY.put(ExtractHandler.class, ExtractFilterPanel::new);
 		REGISTRY.put(GroupHandler.class, GroupFilterPanel::new);
 		REGISTRY.put(HistoricEventHandler.class, HistoricEventFilterPanel::new);
 		REGISTRY.put(IdentityHypothesisHandler.class, IdentityHypothesisFilterPanel::new);

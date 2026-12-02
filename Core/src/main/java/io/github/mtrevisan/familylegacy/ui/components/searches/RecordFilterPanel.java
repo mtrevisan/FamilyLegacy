@@ -39,4 +39,9 @@ public interface RecordFilterPanel{
 	 */
 	Map<String, String> getFilters();
 
+	/**
+	 * Restores the input controls from filters read by {@link #getFilters()}; a panel that cannot do it ignores them.
+	 */
+	default void setFilters(final Map<String, String> filters){}
+
 }

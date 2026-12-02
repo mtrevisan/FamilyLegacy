@@ -46,6 +46,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 
 
@@ -283,7 +284,7 @@ public final class LifeFactUpdater{
 	 */
 	public static boolean isOccupationEditable(final FLEFRecord attribute){
 		for(final FLEFRecord child : attribute.getChildren())
-			if(child.getTag() != null && OCCUPATION_DETAILS.contains(child.getTag().toLowerCase(java.util.Locale.ROOT)))
+			if(child.getTag() != null && OCCUPATION_DETAILS.contains(child.getTag().toLowerCase(Locale.ROOT)))
 				return false;
 		return true;
 	}

@@ -85,6 +85,7 @@ import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
+import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -459,7 +460,7 @@ public final class BookBuilderDialog extends JDialog{
 		if(directory != null && Files.isDirectory(Path.of(directory)))
 			chooser.setCurrentDirectory(Path.of(directory).toFile());
 		if(save)
-			chooser.setSelectedFile(new java.io.File(chooser.getCurrentDirectory(), suggestedBaseName() + "." + BOOK_EXTENSION));
+			chooser.setSelectedFile(new File(chooser.getCurrentDirectory(), suggestedBaseName() + "." + BOOK_EXTENSION));
 
 		final int result = (save? chooser.showSaveDialog(this): chooser.showOpenDialog(this));
 		if(result != JFileChooser.APPROVE_OPTION || chooser.getSelectedFile() == null)

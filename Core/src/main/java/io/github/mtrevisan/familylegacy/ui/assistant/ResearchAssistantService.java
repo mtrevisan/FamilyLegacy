@@ -62,6 +62,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.EnumSet;
 import java.util.HashSet;
+import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -387,6 +388,20 @@ public final class ResearchAssistantService{
 
 	}
 
+	/**
+	 * The Conclusion Assistant and the Research Planner both report an identity hypothesis that no conclusion evaluates: the one of the
+	 * planner says more (usefulness, reasons, draft of the question), so when both are there the other is left out.
+	 */
+	static void dropDuplicatedIdentityHypotheses(final List<Diagnostic> findings){
+		final Set<Set<String>> planned = new HashSet<>();
+		for(final Diagnostic finding : findings)
+			if("planner.identity".equals(finding.kind()))
+				planned.add(new HashSet<>(finding.recordIds()));
+		if(!planned.isEmpty())
+			findings.removeIf(finding -> "conclusion.unresolved_identity".equals(finding.kind())
+				&& planned.contains(new HashSet<>(finding.recordIds())));
+	}
+
 	private List<Diagnostic> compute(final AssistantContext context, final List<Registered> providers, final DoubleConsumer progress){
 		final List<Diagnostic> result = new ArrayList<>();
 		final Map<String, Long> spent = new LinkedHashMap<>();
@@ -419,6 +434,7 @@ public final class ResearchAssistantService{
 			progress.accept((double)done / count);
 		}
 		recordDurations(spent);
+		dropDuplicatedIdentityHypotheses(result);
 		//the most serious first; among the same severity, the ones of the same category and kind together; among the same kind, the ones that matter
 		//more (e.g. the more likely duplicates), then by title
 		result.sort(Comparator.comparing(Diagnostic::severity).thenComparing(Diagnostic::category).thenComparing(Diagnostic::kind)
@@ -743,7 +759,7 @@ public final class ResearchAssistantService{
 			return List.of();
 
 		final List<MenuCommands.Entry> sorted = new ArrayList<>();
-		final Map<MenuCommands.Entry, Integer> scores = new java.util.IdentityHashMap<>();
+		final Map<MenuCommands.Entry, Integer> scores = new IdentityHashMap<>();
 		for(final MenuCommands.Entry entry : commands){
 			int score = best(wordScore(query, modes, entry.title()), wordScore(query, modes, entry.path()), FuzzyMatcher.NO_MATCH,
 				wordScore(query, modes, entry.fullPath()));
@@ -770,7 +786,7 @@ public final class ResearchAssistantService{
 			return List.of();
 
 		final List<HelpTopics.Entry> found = new ArrayList<>();
-		final Map<HelpTopics.Entry, Integer> scores = new java.util.IdentityHashMap<>();
+		final Map<HelpTopics.Entry, Integer> scores = new IdentityHashMap<>();
 		for(final HelpTopics.Entry entry : entries){
 			final String page = entry.page();
 			final String all = entry.title() + StringUtils.SPACE + page;

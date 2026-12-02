@@ -60,7 +60,8 @@ public final class TextReportRenderer implements ReportRenderer{
 	private static final int MAX_NESTING = 8;
 	private static final Pattern LONE_ASTERISK = Pattern.compile("(?<!\\*)\\*(?!\\*)");
 	@Override
-	public void render(final ReportDocument doc, final Path target) throws IOException{
+	public void render(final ReportDocument document, final Path target) throws IOException{
+		final ReportDocument doc = document.withFootnotesListed();
 		try(BufferedWriter w = Files.newBufferedWriter(target, StandardCharsets.UTF_8)){
 			w.write(stripInline(doc.title()));
 			w.newLine();
@@ -111,9 +112,13 @@ public final class TextReportRenderer implements ReportRenderer{
 			}
 		}
 		else if(s instanceof ReportSection.Image img){
-			w.write("[image: ");
-			w.write(img.file().toString());
-			w.write("]");
+			if(!img.formula().isBlank())
+				w.write(img.formula());
+			else{
+				w.write("[image: ");
+				w.write(img.file().toString());
+				w.write("]");
+			}
 			w.newLine();
 		}
 		else if(s instanceof ReportSection.HorizontalRule){

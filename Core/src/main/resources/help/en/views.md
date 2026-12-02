@@ -33,6 +33,7 @@ The **Family Tree** is a classic pedigree: one box per individual, couples side 
 
 - A solid thin line joins a birth connection; a **dashed line** joins an adoptive or other non-birth connection.
 - The small square between the two partners is the **union**. Hover it to see every marriage the two share (civil, religious, ...), each with its date and place, earliest first. Its border is **solid** when at least one marriage is recorded and **dashed** when none is.
+- The ancestors of a person are the parents **by birth**; the others (adoptive, foster, step, ...) are not drawn, so that a person adopted more than once does not make the tree grow. A person with other parents has a small indicator beside the box: **1/3** means that the first of three sets of parents (the one by birth) is shown (partners who took the person in together are one set), **2/3** the second. Hover it to list them all; click it to show the next set (a dashed line joins the person to non-birth parents) and, after the last one, to go back to the birth parents. The choice is not saved in the file.
 - `Ctrl+L` switches the layout between vertical and horizontal.
 - `Ctrl+K` opens the kinship dialog between the root and a second person (see [Kinship and consanguinity](kinship.md)).
 - The number of ancestor levels is fixed; no control changes it.

@@ -320,7 +320,10 @@ public final class IndividualLifeStorySection implements SectionBuilder{
 
 		final List<String> principals = new ArrayList<>();
 		for(final EventIndex.Participant participant : ctx.index.participantsOf(evt))
-			if(IndividualReader.TYPE.equalsIgnoreCase(participant.kind())
+			if(GroupReader.TYPE.equalsIgnoreCase(participant.kind())
+					&& EventParticipationReader.ENUM_ROLE_PRINCIPAL.equalsIgnoreCase(participant.role()))
+				principals.add(ReportFormatters.escape(GroupReader.displayName(participant.record())));
+			else if(IndividualReader.TYPE.equalsIgnoreCase(participant.kind())
 					&& EventParticipationReader.ENUM_ROLE_PRINCIPAL.equalsIgnoreCase(participant.role())
 					&& !Objects.equals(participant.record().getId(), ctx.root.getId()))
 				principals.add(ReportFormatters.escape(ctx.displayText(participant.record())));

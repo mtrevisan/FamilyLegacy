@@ -78,8 +78,8 @@ import java.util.regex.Pattern;
  * Handles:
  * <ul>
  *   <li>Group name → name</li>
- *   <li>Family events (MARR, DIV, ENGA, CENS, EVEN, etc.) → EventRecord + EventParticipationRecord (the family, and the
- *   spouses with their age)</li>
+ *   <li>Family events (MARR, DIV, ENGA, CENS, EVEN, etc.) → EventRecord + EventParticipationRecord (the spouses only, with their age; the family is
+ *   not a participant)</li>
  *   <li>Family attributes (RESI, and FACT of GEDCOM 7) → GroupAttributeRecord</li>
  *   <li>Individuals associated with a family event (ASSO with ROLE, GEDCOM 7) → EventParticipationRecord</li>
  *   <li>Associates of the family (ASSO, GEDCOM 7) → RelationshipRecord ({@code associate})</li>
@@ -103,6 +103,8 @@ public class FamilyConverter{
 	private final Map<String, GEDCOMNode> childFamilyLinks;
 	private final PlaceCache placeCache;
 	private final AgeBirthConverter ageBirthConverter;
+	private final CensusResidences censusResidences;
+	private Set<String> individualsWithResidence;
 
 	private final List<FamilyLink> familyLinks = new ArrayList<>();
 	private static final Pattern YEAR_PATTERN = Pattern.compile("\\d{4}");
@@ -135,6 +137,7 @@ public class FamilyConverter{
 		this.childFamilyLinks = childFamilyLinks;
 		this.placeCache = placeCache;
 		this.ageBirthConverter = ageBirthConverter;
+		censusResidences = new CensusResidences(model);
 	}
 
 	/**
@@ -305,23 +308,25 @@ public class FamilyConverter{
 					final FLEFRecord event = GEDCOMRecordBuilder.createEvent(model, child, noteRawMap, placeCache);
 					//the person the role of a citation refers to is not known
 					GEDCOMRecordBuilder.reportCitedRoles(child);
-					// The event is about the family and about each spouse
-					GEDCOMRecordBuilder.attachEventParticipation(event.getId(), AgentReader.TAG_GROUP, group.getId(), EventParticipationReader.ENUM_ROLE_PRINCIPAL, null, child,
-						model);
+					//the participants are the spouses only: the family is what the marriage creates, not a party of it
 					//a census of the family lists only the spouses still alive: one who died before it is not in it
 					final long[] censusDays = (GEDCOMMapper.TAG_CENSUS.equals(child.getTag())
 						? GEDCOMDateConverter.dayRange(GEDCOMHelper.findFirstValue(child, GEDCOMMapper.TAG_DATE))
 						: null);
+					final List<String> spouses = new ArrayList<>(2);
 					if(individualMap.containsKey(link.husbandId) && !diedBefore(link.husbandId, censusDays)){
+						spouses.add(link.husbandId);
 						final String age = GEDCOMHelper.findFirstValue(GEDCOMHelper.findFirstChild(child, GEDCOMMapper.TAG_HUSBAND), GEDCOMMapper.TAG_AGE);
 						ageBirthConverter.track(link.husbandId, event, GEDCOMRecordBuilder.attachEventParticipation(event.getId(),
 							AgentReader.TAG_INDIVIDUAL, link.husbandId, EventParticipationReader.ENUM_ROLE_PRINCIPAL, age, child, model), age, child);
 					}
 					if(individualMap.containsKey(link.wifeId) && !diedBefore(link.wifeId, censusDays)){
+						spouses.add(link.wifeId);
 						final String age = GEDCOMHelper.findFirstValue(GEDCOMHelper.findFirstChild(child, GEDCOMMapper.TAG_WIFE), GEDCOMMapper.TAG_AGE);
 						ageBirthConverter.track(link.wifeId, event, GEDCOMRecordBuilder.attachEventParticipation(event.getId(),
 							AgentReader.TAG_INDIVIDUAL, link.wifeId, EventParticipationReader.ENUM_ROLE_PRINCIPAL, age, child, model), age, child);
 					}
+					deriveCensusResidences(spouses, event, child);
 					GEDCOMRecordBuilder.attachEventAssociates(event.getId(), child, model, noteRawMap, recordsById);
 				}
 				else if("RESI".equals(child.getTag()))
@@ -336,6 +341,22 @@ public class FamilyConverter{
 		}
 	}
 
+
+	/**
+	 * A census of the family tells where each spouse in it lived: the spouse that has no residence at all gets one, as if the census
+	 * were the spouse's own (see {@link CensusResidences}).
+	 */
+	private void deriveCensusResidences(final List<String> spouses, final FLEFRecord event, final GEDCOMNode node){
+		if(!GEDCOMMapper.TAG_CENSUS.equals(node.getTag()))
+			return;
+
+		//the individuals with a residence in the file itself, before any of these is derived
+		if(individualsWithResidence == null)
+			individualsWithResidence = censusResidences.individualsWithResidence();
+		for(final String spouse : spouses)
+			if(!individualsWithResidence.contains(spouse))
+				censusResidences.derive(spouse, event, node);
+	}
 
 	/**
 	 * Derives the step relationships: a child of a spouse, from another family, is a step child of the other spouse (the file says
@@ -514,8 +535,12 @@ public class FamilyConverter{
 		final String marriageType = GEDCOMHelper.findFirstValue(marriageNode, GEDCOMMapper.TAG_TYPE);
 		//without a MARR.TYPE, what the file says explicitly (a note, the title of the source the spouses both cite) tells the kind
 		final boolean typed = ("civil".equalsIgnoreCase(marriageType) || "religious".equalsIgnoreCase(marriageType));
+		//the exporters write the kind of the union apart from the marriage, which it would give a description (or a kind to its source)
+		final String written = GEDCOMHelper.findFirstValue(link.famNode, GEDCOMMapper.TAG_CUSTOM_UNION_KIND);
+		final boolean fromWriter = (!typed && ("civil".equalsIgnoreCase(written) || "religious".equalsIgnoreCase(written)));
 		final String kind = (typed? marriageType.toLowerCase(Locale.ROOT)
-			: MarriageTypeInference.infer(link.famNode, recordsById.get(link.husbandId), recordsById.get(link.wifeId), recordsById));
+			: (fromWriter? written.toLowerCase(Locale.ROOT)
+			: MarriageTypeInference.infer(link.famNode, recordsById.get(link.husbandId), recordsById.get(link.wifeId), recordsById)));
 		GEDCOMNode endNode = GEDCOMHelper.findFirstChild(link.famNode, "DIV");
 		if(endNode == null)
 			endNode = GEDCOMHelper.findFirstChild(link.famNode, "ANUL");

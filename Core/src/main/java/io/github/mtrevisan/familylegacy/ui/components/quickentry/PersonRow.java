@@ -40,6 +40,7 @@ import javax.swing.JPanel;
 import javax.swing.JTextField;
 import javax.swing.UIManager;
 import java.awt.Component;
+import java.awt.Container;
 import java.awt.Window;
 import java.util.ArrayList;
 import java.util.List;
@@ -174,7 +175,7 @@ public final class PersonRow{
 		final boolean visible = namePreview.isVisible();
 		namePreview.setVisible(!name.isEmpty());
 		if(visible == name.isEmpty()){
-			final java.awt.Container grid = namePreview.getParent();
+			final Container grid = namePreview.getParent();
 			if(grid != null){
 				grid.revalidate();
 				grid.repaint();

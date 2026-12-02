@@ -27,6 +27,9 @@ package io.github.mtrevisan.familylegacy.io.model.readers;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecord;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecordHelper;
 
+import java.util.ArrayList;
+import java.util.List;
+
 
 /**
  * Handler for EVENT records.
@@ -183,7 +186,7 @@ public final class EventReader{
 
 	/** @return	All the types, the common ones first (in the order of {@link #COMMON_TYPES}), then the others in their own order. */
 	public static String[] typesCommonFirst(){
-		final java.util.List<String> types = new java.util.ArrayList<>(java.util.List.of(COMMON_TYPES));
+		final List<String> types = new ArrayList<>(List.of(COMMON_TYPES));
 		for(final String type : TYPES)
 			if(!types.contains(type))
 				types.add(type);

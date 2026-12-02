@@ -61,12 +61,15 @@ import javax.swing.JList;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JTextField;
+import javax.swing.SwingUtilities;
 import javax.swing.UIManager;
 import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
 import java.awt.Color;
 import java.awt.Component;
+import java.awt.Container;
 import java.awt.Window;
+import java.lang.reflect.InvocationTargetException;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -333,9 +336,9 @@ public final class LifeFactRow{
 		}
 
 		try{
-			javax.swing.SwingUtilities.invokeAndWait(action);
+			SwingUtilities.invokeAndWait(action);
 		}
-		catch(final java.lang.reflect.InvocationTargetException ite){
+		catch(final InvocationTargetException ite){
 			throw new IllegalStateException(ite.getCause());
 		}
 		catch(final InterruptedException ie){
@@ -613,7 +616,7 @@ public final class LifeFactRow{
 
 	/** Lays out the grid again: a line appeared or disappeared. */
 	private void relayout(){
-		final java.awt.Container grid = datePreview.getParent();
+		final Container grid = datePreview.getParent();
 		if(grid != null){
 			grid.revalidate();
 			grid.repaint();

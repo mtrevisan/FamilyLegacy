@@ -49,7 +49,9 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.Predicate;
 
 
@@ -65,6 +67,22 @@ public class GenealogyRepository{
 	 * pairing parents that belong to the same couple.
 	 */
 	public record ParentLink(FLEFRecord parent, String relationshipType){}
+
+	/**
+	 * The parents of an individual that go together: the ones by birth, or the ones that adopted (took in, ...) the individual at the
+	 * same time, with the same kind of link (a couple of partners is one set).
+	 */
+	public record ParentSet(List<FLEFRecord> parents, String relationshipType){
+
+		public boolean biological(){
+			return RelationshipReader.isTypeBiologicalChild(relationshipType);
+		}
+
+	}
+
+	/** The set of parents shown in the tree for an individual that has more than one (presentation only: it is not stored anywhere). */
+	private final Map<String, Integer> parentSetChoice = new HashMap<>();
+	private final List<Runnable> parentSetListeners = new CopyOnWriteArrayList<>();
 
 	private final FLEFModel model;
 	private final String[] relationshipAllowedTypes;
@@ -337,6 +355,90 @@ public class GenealogyRepository{
 		sorted.sort(Comparator.comparingInt(parent -> (RelationshipReader.ENUM_TYPE_BIOLOGICAL_CHILD.equals(getParentLinkType(individualId,
 			parent.getId()))? 0: 1)));
 		return sorted;
+	}
+
+	/**
+	 * The sets of parents of an individual: the one by birth first (if any), then one for each adoption (partners with the same kind of
+	 * link are one set, the others are a set each).
+	 */
+	public List<ParentSet> getParentSets(final String individualId){
+		final List<ParentLink> links = getParentLinks(individualId);
+		if(links.isEmpty())
+			return Collections.emptyList();
+
+		final List<FLEFRecord> biological = new ArrayList<>(2);
+		String biologicalType = null;
+		final List<List<ParentLink>> others = new ArrayList<>();
+		for(final ParentLink link : links){
+			if(RelationshipReader.isTypeBiologicalChild(link.relationshipType())){
+				biological.add(link.parent());
+				if(biologicalType == null || RelationshipReader.ENUM_TYPE_BIOLOGICAL_CHILD.equals(link.relationshipType()))
+					biologicalType = link.relationshipType();
+				continue;
+			}
+
+			final List<String> partnerIds = getPartnerIds(link.parent().getId());
+			List<ParentLink> group = null;
+			for(final List<ParentLink> candidate : others)
+				if(Objects.equals(candidate.getFirst().relationshipType(), link.relationshipType())
+						&& candidate.stream().anyMatch(other -> partnerIds.contains(other.parent().getId()))){
+					group = candidate;
+					break;
+				}
+			if(group == null){
+				group = new ArrayList<>(2);
+				others.add(group);
+			}
+			group.add(link);
+		}
+
+		final List<ParentSet> sets = new ArrayList<>(others.size() + 1);
+		if(!biological.isEmpty())
+			sets.add(new ParentSet(List.copyOf(biological), biologicalType));
+		for(final List<ParentLink> group : others){
+			final List<FLEFRecord> parents = new ArrayList<>(group.stream().map(ParentLink::parent).toList());
+			//a step-parent comes with the partner who is a parent of the individual too (the father who married again): the couple the
+			//individual lived with is shown together, the partner is also in the set by birth
+			final Set<String> inSet = new HashSet<>();
+			for(final FLEFRecord parent : parents)
+				inSet.add(parent.getId());
+			for(final ParentLink link : group)
+				for(final String partnerId : getPartnerIds(link.parent().getId()))
+					for(final ParentLink other : links)
+						if(other.parent().getId().equals(partnerId) && inSet.add(partnerId))
+							parents.add(other.parent());
+			sets.add(new ParentSet(List.copyOf(parents), group.getFirst().relationshipType()));
+		}
+		return sets;
+	}
+
+	/** @return	The position, among {@link #getParentSets(String)}, of the set shown in the tree (the first one unless the user chose another). */
+	public int getParentSetIndex(final String individualId){
+		final Integer index = parentSetChoice.get(individualId);
+		final int count = getParentSets(individualId).size();
+		return (index != null && index < count? index: 0);
+	}
+
+	/** @return	The parents shown in the tree for the individual, {@code null} if it has none. */
+	public ParentSet getSelectedParentSet(final String individualId){
+		final List<ParentSet> sets = getParentSets(individualId);
+		return (sets.isEmpty()? null: sets.get(getParentSetIndex(individualId)));
+	}
+
+	/** Shows in the tree the next set of parents of the individual (the first one after the last) and tells the listeners. */
+	public void cycleParentSet(final String individualId){
+		final int count = getParentSets(individualId).size();
+		if(count < 2)
+			return;
+
+		parentSetChoice.put(individualId, (getParentSetIndex(individualId) + 1) % count);
+		for(final Runnable listener : parentSetListeners)
+			listener.run();
+	}
+
+	/** Registers who is told when the set of parents shown for an individual changes. */
+	public void addParentSetListener(final Runnable listener){
+		parentSetListeners.add(listener);
 	}
 
 	/**

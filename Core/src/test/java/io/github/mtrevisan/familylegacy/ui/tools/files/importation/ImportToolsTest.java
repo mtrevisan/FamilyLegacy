@@ -56,7 +56,8 @@ class ImportToolsTest{
 		final ToolOperation tool = new ImportFileTool(List.of());
 
 		Assertions.assertFalse(tool.isEnabled(null));
-		Assertions.assertTrue(tool.getName().contains("no importer installed"), tool.getName());
+		Assertions.assertEquals("Import…", tool.getName());
+		Assertions.assertNotNull(tool.getTooltip());
 	}
 
 	@Test

@@ -425,6 +425,59 @@ public final class PlaceCoordinateResolver{
 		return false;
 	}
 
+	/**
+	 * Forgets the searches that ended without any result ("not found"), so that the next geocoding looks for them again.
+	 * <p>
+	 * Only the places that are still unlocated (or located by the hierarchy only) are involved; what was found is kept.
+	 * Must not be called while a geocoding is running.
+	 *
+	 * @return	The number of forgotten searches.
+	 */
+	public int forgetFailures(){
+		int forgotten = 0;
+		final List<FLEFRecord> places = PrivacyService.visible(model, model.getRecordsByType(PlaceReader.TYPE));
+		for(final FLEFRecord place : places){
+			final Resolved known = cache.get(place.getId());
+			if(known != null && known.source() != Source.HIERARCHY)
+				continue;
+
+			for(final String candidate : generateProgressiveCandidates(fullAddresses(place)))
+				if(NOT_FOUND.equals(diskCache.getProperty(candidate))){
+					diskCache.remove(candidate);
+
+					forgotten ++;
+				}
+		}
+		if(forgotten > 0)
+			saveDiskCache();
+
+		return forgotten;
+	}
+
+	/**
+	 * Forgets every result of the geocoding (found or not), so that the next geocoding looks for all the places again.
+	 * The coordinates written in the places themselves are kept.
+	 * <p>
+	 * Must not be called while a geocoding is running.
+	 */
+	public void forgetAll(){
+		final List<FLEFRecord> places = PrivacyService.visible(model, model.getRecordsByType(PlaceReader.TYPE));
+		for(final FLEFRecord place : places){
+			final Resolved known = cache.get(place.getId());
+			if(known != null && known.source() == Source.DIRECT)
+				continue;
+
+			for(final String candidate : generateProgressiveCandidates(fullAddresses(place)))
+				diskCache.remove(candidate);
+			if(known != null)
+				//a geocoded place goes back to the position inherited from its container, if any
+				cache.remove(place.getId());
+		}
+		saveDiskCache();
+
+		buildHierarchyCache();
+	}
+
 	/** What the caches say about a place: a coordinate (resolved) or nothing (still to be searched). */
 	private record Lookup(Resolved resolved){}
 

@@ -95,6 +95,19 @@ public class GroupFilterPanel extends JPanel implements RecordFilterPanel{
 		return filters;
 	}
 
+	private static void select(final JComboBox<String> combo, final String value){
+		if(value == null)
+			combo.setSelectedIndex(0);
+		else
+			combo.setSelectedItem(value);
+	}
+
+	@Override
+	public void setFilters(final Map<String, String> filters){
+		nameField.setText(filters.getOrDefault(GroupReader.TAG_NAME, ""));
+		select(typeCombo, filters.get(GroupReader.TAG_TYPE));
+	}
+
 	public String getGroupName(){
 		return nameField.getText()
 			.trim();

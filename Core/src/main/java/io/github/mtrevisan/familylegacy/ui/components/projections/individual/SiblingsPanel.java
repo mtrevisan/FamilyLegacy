@@ -65,6 +65,8 @@ import java.util.List;
 public class SiblingsPanel extends JPanel{
 
 	private static final int SIBLING_SEPARATION = 14;
+	/** The distance of each of the two lines of a child that is biological of one parent only from the middle (as in the line to the parents). */
+	private static final int PARALLEL_OFFSET = 2;
 
 
 	private final FLEFRecord father;
@@ -142,16 +144,15 @@ public class SiblingsPanel extends JPanel{
 
 					// Draw vertical stem entering each child box
 					for(int i = 0, length = enterPoints.length; i < length; i ++){
-						final boolean biological = isBiologicalChild(i);
-						if(!biological)
-							g2.setStroke(ConnectionStrokes.CONNECTION_STROKE_ADOPTED);
-
 						final Point point = enterPoints[i];
-						g2.drawLine(point.x, 1,
-							point.x, point.y + 2);
-
-						if(!biological)
-							g2.setStroke(ConnectionStrokes.CONNECTION_STROKE);
+						final boolean[] nonBiological = nonBiologicalParents(i);
+						if(nonBiological != null){
+							//biological child of one parent and not of the other: one line for each, the father on the left
+							drawStem(g2, point.x - PARALLEL_OFFSET, 1, point.x - PARALLEL_OFFSET, point.y + 2, nonBiological[0]);
+							drawStem(g2, point.x + PARALLEL_OFFSET, 1, point.x + PARALLEL_OFFSET, point.y + 2, nonBiological[1]);
+						}
+						else
+							drawStem(g2, point.x, 1, point.x, point.y + 2, !isBiologicalChild(i));
 					}
 				}
 				else{
@@ -165,27 +166,57 @@ public class SiblingsPanel extends JPanel{
 
 					// Horizontal line connecting each child to the vertical bar
 					for(int i = 0, length = enterPoints.length; i < length; i ++){
-						final boolean biological = isBiologicalChild(i);
-						if(!biological)
-							g2.setStroke(ConnectionStrokes.CONNECTION_STROKE_ADOPTED);
-
 						final Component comp = ((Container)getComponent(i))
 							.getComponent(0);
 
 						final Point point = enterPoints[i];
 						Point p = new Point(comp.getWidth(), (comp.getHeight() + TreeIcons.ARROW_HEIGHT - 1) / 2);
 						p = SwingUtilities.convertPoint(comp, p, this);
-						g2.drawLine(point.x, point.y,
-							p.x, point.y);
-
-						if(!biological)
-							g2.setStroke(ConnectionStrokes.CONNECTION_STROKE);
+						final boolean[] nonBiological = nonBiologicalParents(i);
+						if(nonBiological != null){
+							drawStem(g2, point.x, point.y - PARALLEL_OFFSET, p.x, point.y - PARALLEL_OFFSET, nonBiological[0]);
+							drawStem(g2, point.x, point.y + PARALLEL_OFFSET, p.x, point.y + PARALLEL_OFFSET, nonBiological[1]);
+						}
+						else
+							drawStem(g2, point.x, point.y, p.x, point.y, !isBiologicalChild(i));
 					}
 				}
 			}
 
 			g2.dispose();
 		}
+	}
+
+	private static void drawStem(final Graphics2D g2, final int x1, final int y1, final int x2, final int y2, final boolean dashed){
+		if(dashed)
+			g2.setStroke(ConnectionStrokes.CONNECTION_STROKE_ADOPTED);
+		g2.drawLine(x1, y1, x2, y2);
+		if(dashed)
+			g2.setStroke(ConnectionStrokes.CONNECTION_STROKE);
+	}
+
+	/**
+	 * @return	Whether the child at position {@code idx} is not a biological child of the father and of the mother ({@code [father, mother]}),
+	 * 	when the two differ (a biological child of one, adopted by the other): then each parent has a line of its own. {@code null} when
+	 * 	there is one line only (the same kind of link to both, or a parent missing or not known).
+	 */
+	private boolean[] nonBiologicalParents(final int idx){
+		if(data == null || father == null || mother == null)
+			return null;
+
+		final List<IndividualSummary> siblings = data.getSiblings();
+		if(idx >= siblings.size())
+			return null;
+
+		final String childId = siblings.get(idx).getId();
+		final String fatherType = data.getRelationshipType(childId, father.getId());
+		final String motherType = data.getRelationshipType(childId, mother.getId());
+		if(fatherType == null || motherType == null)
+			return null;
+
+		final boolean fatherNonBiological = !RelationshipReader.isTypeBiologicalChild(fatherType);
+		final boolean motherNonBiological = !RelationshipReader.isTypeBiologicalChild(motherType);
+		return (fatherNonBiological != motherNonBiological? new boolean[]{fatherNonBiological, motherNonBiological}: null);
 	}
 
 	/**

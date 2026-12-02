@@ -41,7 +41,6 @@ import io.github.mtrevisan.familylegacy.io.model.readers.IndividualAttributeRead
 import io.github.mtrevisan.familylegacy.io.model.readers.IndividualReader;
 import io.github.mtrevisan.familylegacy.io.model.readers.NameReader;
 import io.github.mtrevisan.familylegacy.io.model.readers.NoteReader;
-import io.github.mtrevisan.familylegacy.io.model.readers.PlaceCitationReader;
 import io.github.mtrevisan.familylegacy.io.model.readers.RelationshipReader;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecord;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecordHelper;
@@ -114,6 +113,7 @@ public class IndividualConverter {
 	private final Map<String, GEDCOMNode> childFamilyLinks;
 	private final PlaceCache placeCache;
 	private final AgeBirthConverter ageBirthConverter;
+	private final CensusResidences censusResidences;
 
 
 	/**
@@ -135,6 +135,7 @@ public class IndividualConverter {
 		this.childFamilyLinks = childFamilyLinks;
 		this.placeCache = placeCache;
 		this.ageBirthConverter = ageBirthConverter;
+		censusResidences = new CensusResidences(model);
 	}
 
 	/** The key of a child-to-family link. */
@@ -291,7 +292,10 @@ public class IndividualConverter {
 		//the death or the burial of the individual the individual is the principal, whatever the citation says: a role that does not
 		//agree with it is an error of the file, reported and not kept
 		final String citedRole = GEDCOMRecordBuilder.citedEventRole(node);
-		final boolean ownEvent = GEDCOMMapper.PRINCIPAL_ONLY_EVENT_TAGS.contains(tag);
+		//an event of a standard type (a relocation, a residence, a census...) of the individual is about the individual too: only an event
+		//of a custom type (a baptism of a relative), or an act between more parties (a deed, a will...), may have the individual in another role
+		final boolean ownEvent = GEDCOMMapper.PRINCIPAL_ONLY_EVENT_TAGS.contains(tag)
+			|| GEDCOMMapper.isSingleSubjectEventType(FLEFRecordHelper.getChildValue(event, EventReader.TAG_TYPE));
 		final String participationId = GEDCOMRecordBuilder.attachEventParticipation(event.getId(), AgentReader.TAG_INDIVIDUAL, id,
 			(citedRole != null && !ownEvent? citedRole: EventParticipationReader.ENUM_ROLE_PRINCIPAL), age, node, model);
 		if(citedRole != null && ownEvent)
@@ -394,40 +398,12 @@ public class IndividualConverter {
 	}
 
 	/**
-	 * Makes a residence of each census of an individual that has no residence at all: a census lists the people where they lived,
-	 * so the place of the census, at the date of the census, is a residence of the individual.
-	 * <p>
-	 * It is done only for a census of the individual itself (not a witness), with both a place and a date; the residence has the
-	 * same date, place and sources of the census, and a note that links to it. Two censuses with the same date and place give one
-	 * residence. Nothing else is inferred (no continuity between two censuses).
+	 * Makes a residence of each census of an individual that has no residence at all (see {@link CensusResidences}); only a census of
+	 * the individual itself (not a witness) counts.
 	 */
 	private void deriveResidences(final String individualId, final List<CensusEvent> censuses){
-		final Set<String> done = new HashSet<>();
-		for(final CensusEvent census : censuses){
-			final String date = GEDCOMHelper.findFirstValue(census.node(), GEDCOMMapper.TAG_DATE);
-			final FLEFRecord place = FLEFRecordHelper.findChild(census.event(), EventReader.TAG_PLACE);
-			if(StringUtils.isBlank(date) || place == null
-					|| !done.add(date + "|" + FLEFRecordHelper.getChildValue(place, PlaceCitationReader.TAG_PLACE)))
-				continue;
-
-			final FLEFRecord residence = FLEFRecord.createMainRecord(IDGenerator.nextId(IndividualAttributeReader.ID_PREFIX),
-					IndividualAttributeReader.TYPE)
-				.addChild(FLEFRecord.createChildWithTagAndValue(IndividualAttributeReader.TAG_INDIVIDUAL, individualId))
-				.addChild(FLEFRecord.createChildWithTagAndValue(IndividualAttributeReader.TAG_TYPE,
-					IndividualAttributeReader.ENUM_TYPE_RESIDENCE));
-			GEDCOMRecordBuilder.attachValidity(residence, date);
-			final FLEFRecord placeCopy = FLEFRecord.createEmpty();
-			place.deepCopyTo(placeCopy);
-			residence.addChild(placeCopy);
-			for(final FLEFRecord citation : FLEFRecordHelper.findChildren(census.event(), IndividualAttributeReader.TAG_SOURCE)){
-				final FLEFRecord copy = FLEFRecord.createEmpty();
-				citation.deepCopyTo(copy);
-				residence.addChild(copy);
-			}
-			residence.addChild(NoteBuilder.createLinkNote(GedcomTexts.t("title.census"), GedcomTexts.tf("text.census_derived", census.event().getId(), GEDCOMMapper.FLEF_LINK_PREFIX), census.node()));
-			residence.addChild(AuditBuilder.build(census.node()));
-			model.addRecord(residence);
-		}
+		for(final CensusEvent census : censuses)
+			censusResidences.derive(individualId, census.event(), census.node());
 	}
 
 	/**

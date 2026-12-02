@@ -182,6 +182,12 @@ public class IndividualTreeGraphPanel extends JPanel implements TreeChangeListen
 		this.genealogyRepository = genealogyRepository;
 
 		treeService = new TreeService(genealogyRepository, model);
+		//the sets of parents of a person (adoptions) are shown one after the other from the box of the person
+		genealogyRepository.addParentSetListener(() -> {
+			//the couple remembered from the navigation would win over the set of parents just chosen for the root
+			preferredParentsMap.remove(currentRootIndividualId);
+			refreshTree();
+		});
 		treeMutator = new TreeMutator(treeService, this, model);
 		final IndividualDialogProvider dialogProvider = new IndividualDialogProvider(model);
 		final RelationshipOperationCoordinator operationCoordinator = new RelationshipOperationCoordinator(model,
@@ -484,7 +490,12 @@ public class IndividualTreeGraphPanel extends JPanel implements TreeChangeListen
 		}
 
 		final String preferredPartnerId = partnerSelectionMap.get(currentRootIndividualId);
-		final ParentCouple preferredParents = preferredParentsMap.get(currentRootIndividualId);
+		ParentCouple preferredParents = preferredParentsMap.get(currentRootIndividualId);
+		//the remembered couple is no longer valid if the parents of the individual were changed meanwhile
+		if(preferredParents != null && !isChildOf(currentRootIndividualId, preferredParents.fatherId(), preferredParents.motherId())){
+			preferredParentsMap.remove(currentRootIndividualId);
+			preferredParents = null;
+		}
 		final TreeNode rootIndividualNode = treeService.buildTree(
 			currentRootIndividualId,
 			preferredPartnerId,
@@ -556,7 +567,7 @@ public class IndividualTreeGraphPanel extends JPanel implements TreeChangeListen
 		if(!centeringKey.equals(centeredKey)){
 			centeredKey = centeringKey;
 			centerNow();
-			ViewportCentering.centerWhenReady(treeScroll, () -> treeCanvas, true, false);
+			ViewportCentering.centerWhenReady(treeScroll, () -> treeCanvas, treeLayout == TreeLayout.VERTICAL, treeLayout == TreeLayout.HORIZONTAL);
 		}
 
 		SwingUtilities.invokeLater(() -> {
@@ -569,7 +580,7 @@ public class IndividualTreeGraphPanel extends JPanel implements TreeChangeListen
 	/** Centers before the first paint of the rebuilt tree, so it does not show at the old position and then jump. */
 	private void centerNow(){
 		treeScroll.validate();
-		ViewportCentering.centerOn(treeScroll, treeCanvas, true, false);
+		ViewportCentering.centerOn(treeScroll, treeCanvas, treeLayout == TreeLayout.VERTICAL, treeLayout == TreeLayout.HORIZONTAL);
 	}
 
 	private void buildLayout(){
@@ -640,7 +651,7 @@ public class IndividualTreeGraphPanel extends JPanel implements TreeChangeListen
 
 		//the other layout is another tree to the eye: it starts centered too
 		centerNow();
-		ViewportCentering.centerWhenReady(treeScroll, () -> treeCanvas, true, false);
+		ViewportCentering.centerWhenReady(treeScroll, () -> treeCanvas, treeLayout == TreeLayout.VERTICAL, treeLayout == TreeLayout.HORIZONTAL);
 
 		SwingUtilities.invokeLater(() -> {
 			cachedTreePath = layoutEngine.buildTreePath(treeLayout, rootNode, nodeToPanelMap, childrenPanel, treeCanvas);
@@ -664,6 +675,8 @@ public class IndividualTreeGraphPanel extends JPanel implements TreeChangeListen
 			return;
 
 		partnerSelectionMap.put(anchorId, newPartner.getId());
+		//the other partner has other children: the tree changes width, and the couple in focus must stay centered in the window
+		centeredKey = null;
 
 		if(layoutEngine instanceof GraphLayoutEngine)
 //			refreshLayoutOnly();

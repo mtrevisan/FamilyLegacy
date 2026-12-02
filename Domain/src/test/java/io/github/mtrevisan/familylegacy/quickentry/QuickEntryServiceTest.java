@@ -40,6 +40,7 @@ import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import java.util.ArrayList;
 import java.util.List;
 
 
@@ -253,7 +254,7 @@ class QuickEntryServiceTest{
 		Assertions.assertNotNull(FLEFRecordHelper.findChild(event, EventReader.TAG_DATE));
 		Assertions.assertEquals(1, model.getRecordsByType(PlaceReader.TYPE).size());
 		Assertions.assertNotNull(model.getRecordById(placeIdOf(event)));
-		final List<String> partners = new java.util.ArrayList<>();
+		final List<String> partners = new ArrayList<>();
 		for(final FLEFRecord participation : model.getRecordsByType(EventParticipationReader.TYPE)){
 			partners.add(FLEFRecordHelper.getChildValue(participation,
 				FLEFRecordHelper.composePath(EventParticipationReader.TAG_PARTICIPANT, EventParticipationReader.TAG_PARTICIPANT_INDIVIDUAL)));
