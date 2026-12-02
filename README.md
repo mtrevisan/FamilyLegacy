@@ -21,6 +21,9 @@ Every major feature should reinforce those capabilities.
 
 ### HIGH
 
+- una nota di un birth, death, o marriage che contiene una data e un'ora, o un'ora (anche "1774-02-24T00:10 (06:00 italiche)", o "ore 20:00+00:49"), fanno riferimento al'ora di birth/death/marriage
+- se un attributo ha un source, la confidence si può dedurre automaticamente? (high)
+
 ### MEDIUM
 
 ### LOW
