@@ -26,6 +26,7 @@ package io.github.mtrevisan.familylegacy.ui.components.projections.temporal;
 
 import io.github.mtrevisan.familylegacy.i18n.I18N;
 import io.github.mtrevisan.familylegacy.temporal.TemporalContextBand;
+import io.github.mtrevisan.familylegacy.ui.helpers.ThemedColor;
 
 import java.awt.BasicStroke;
 import java.awt.Color;
@@ -44,16 +45,16 @@ import java.util.List;
 public final class TemporalContextRenderer{
 
 	/** Fill color for historic event bands. */
-	public static final Color COLOR_BAND_HISTORIC = new Color(210, 180, 140, 45);
+	public static final Color COLOR_BAND_HISTORIC = ThemedColor.of(210, 180, 140, 45);
 
 	/** Fill color for cultural norm bands. */
-	public static final Color COLOR_BAND_CULTURAL = new Color(170, 190, 220, 45);
+	public static final Color COLOR_BAND_CULTURAL = ThemedColor.of(170, 190, 220, 45);
 
 	/** Border color shared by all bands. */
-	public static final Color COLOR_BAND_BORDER = new Color(150, 140, 120, 90);
+	public static final Color COLOR_BAND_BORDER = ThemedColor.of(150, 140, 120, 90);
 
 	/** Color of the label of a band. */
-	public static final Color COLOR_BAND_LABEL = new Color(110, 100, 80);
+	public static final Color COLOR_BAND_LABEL = ThemedColor.of(110, 100, 80);
 
 	private static final int LABEL_MIN_WIDTH = 24;
 	private static final int LABEL_LINES = 3;

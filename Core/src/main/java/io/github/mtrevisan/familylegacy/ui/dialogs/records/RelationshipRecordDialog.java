@@ -58,6 +58,7 @@ import javax.swing.BorderFactory;
 import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
+import javax.swing.UIManager;
 import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
 import java.awt.Window;
@@ -267,7 +268,8 @@ public class RelationshipRecordDialog extends BaseRecordDialog{
 		final FLEFRecord target = targetField.getEntity();
 		final String[] validTypes = RelationshipReader.getValidTypes(subject, target);
 		subjectTypeCombo.updateItems(List.of(validTypes));
-		subjectTypeCombo.setEnabled(validTypes.length > 0);
+		//the type is shown only once subject and target are chosen (it depends on them)
+		GUIHelper.setComponentVisible(subjectTypeCombo, validTypes.length > 0);
 
 		updateSentence();
 	}
@@ -305,6 +307,7 @@ public class RelationshipRecordDialog extends BaseRecordDialog{
 		GUIHelper.addLabeledComponent(propertiesPanel, GUIHelper.requiredLabel("dialog.relationship.target"), targetField);
 
 		// the relationship as a sentence
+		sentenceLabel.setForeground(UIManager.getColor("Label.disabledForeground"));
 		GUIHelper.addComponent(propertiesPanel, sentenceLabel);
 
 		// validity range:

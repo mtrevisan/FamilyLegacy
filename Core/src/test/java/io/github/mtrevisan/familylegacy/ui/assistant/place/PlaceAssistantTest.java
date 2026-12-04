@@ -25,6 +25,7 @@
 package io.github.mtrevisan.familylegacy.ui.assistant.place;
 
 import io.github.mtrevisan.familylegacy.assistant.Diagnostic;
+import io.github.mtrevisan.familylegacy.assistant.DiagnosticAction;
 import io.github.mtrevisan.familylegacy.assistant.DiagnosticProvider;
 import io.github.mtrevisan.familylegacy.assistant.place.PlaceData;
 import io.github.mtrevisan.familylegacy.assistant.place.PlaceDataLoader;
@@ -32,10 +33,12 @@ import io.github.mtrevisan.familylegacy.importer.gedcom.GEDCOMNode;
 import io.github.mtrevisan.familylegacy.importer.gedcom.GEDCOMParser;
 import io.github.mtrevisan.familylegacy.importer.gedcom.converters.GEDCOMToFLEFConverter;
 import io.github.mtrevisan.familylegacy.io.model.FLEFModel;
+import io.github.mtrevisan.familylegacy.io.model.readers.IdentityHypothesisReader;
 import io.github.mtrevisan.familylegacy.io.model.readers.NameReader;
 import io.github.mtrevisan.familylegacy.io.model.readers.PlaceReader;
 import io.github.mtrevisan.familylegacy.io.model.readers.PlaceRelationshipReader;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecord;
+import io.github.mtrevisan.familylegacy.ui.assistant.DiagnosticActions;
 import io.github.mtrevisan.familylegacy.ui.assistant.SwingAssistantContext;
 import io.github.mtrevisan.familylegacy.ui.dialogs.records.PlaceRelationshipRecordDialog;
 import org.junit.jupiter.api.Assertions;
@@ -117,10 +120,10 @@ class PlaceAssistantTest{
 		//the proposal is to compare, and nothing is merged
 		Assertions.assertNotNull(duplicate.action());
 		Assertions.assertEquals(List.of("Create Identity Hypothesis Draft…", "Compare Side by Side…", "Record as Different Records…",
-			"Open the Records…"), io.github.mtrevisan.familylegacy.ui.assistant.DiagnosticActions.of(duplicate).stream()
-			.map(io.github.mtrevisan.familylegacy.assistant.DiagnosticAction::title).toList());
+			"Open the Records…"), DiagnosticActions.of(duplicate).stream()
+			.map(DiagnosticAction::title).toList());
 		Assertions.assertEquals(2, model.getRecordsByType(PlaceReader.TYPE).stream()
-			.filter(r -> "Veneto".equals(io.github.mtrevisan.familylegacy.io.model.readers.PlaceReader.extractPrimaryName(r))).count());
+			.filter(r -> "Veneto".equals(PlaceReader.extractPrimaryName(r))).count());
 	}
 
 	@Test
@@ -132,9 +135,9 @@ class PlaceAssistantTest{
 			.addChild(FLEFRecord.createChildWithTagAndValue(PlaceReader.TAG_TYPE, PlaceReader.ENUM_TYPE_REGION)));
 		final Diagnostic duplicate = diagnose(model).stream().filter(d -> d.key().startsWith("place.possible_duplicate|")).findFirst().orElseThrow();
 
-		final FLEFRecord hypothesis = FLEFRecord.createMainRecord("IH1", io.github.mtrevisan.familylegacy.io.model.readers.IdentityHypothesisReader.TYPE);
+		final FLEFRecord hypothesis = FLEFRecord.createMainRecord("IH1", IdentityHypothesisReader.TYPE);
 		for(final String id : duplicate.recordIds())
-			hypothesis.addChild(FLEFRecord.createChildWithTag(io.github.mtrevisan.familylegacy.io.model.readers.IdentityHypothesisReader.TAG_IDENTITY)
+			hypothesis.addChild(FLEFRecord.createChildWithTag(IdentityHypothesisReader.TAG_IDENTITY)
 				.addChild(FLEFRecord.createChildWithTagAndValue(PlaceReader.TYPE, id)));
 		model.addRecord(hypothesis);
 

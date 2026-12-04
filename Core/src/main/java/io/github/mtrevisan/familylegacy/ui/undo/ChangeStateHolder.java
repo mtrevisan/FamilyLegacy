@@ -22,33 +22,16 @@
  * FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
  * OTHER DEALINGS IN THE SOFTWARE.
  */
-package io.github.mtrevisan.familylegacy.ui.helpers;
-
-import io.github.mtrevisan.familylegacy.i18n.I18N;
+package io.github.mtrevisan.familylegacy.ui.undo;
 
 
-/** The words of a time axis (the months, the centuries) in the language of the user. */
-public final class TimeLabels{
+/**
+ * A component whose content is not in the standard Swing components it is made of (the tags of a record, an image and its crop): it tells
+ * what it holds, so that the editor that shows it can tell whether the user changed it.
+ */
+public interface ChangeStateHolder{
 
-	private TimeLabels(){}
-
-
-	/** @param month	The month, from 1 (January) to 12 (December).
-	 * @return	Its short name ("Jan"). */
-	public static String monthShort(final int month){
-		return I18N.t("text.month.short." + month);
-	}
-
-	/** @param century	The century (21 is the 21st).
-	 * @return	"21st century". */
-	public static String century(final int century){
-		return I18N.tf("text.century", century);
-	}
-
-	/** @param century	The century (21 is the 21st).
-	 * @return	"21st c.". */
-	public static String centuryShort(final int century){
-		return I18N.tf("text.century.short", century);
-	}
+	/** @return	What the component holds now (compared with {@code equals}). */
+	Object changeState();
 
 }

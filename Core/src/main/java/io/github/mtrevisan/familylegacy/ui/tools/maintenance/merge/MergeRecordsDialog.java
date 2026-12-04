@@ -34,6 +34,8 @@ import io.github.mtrevisan.familylegacy.ui.components.projections.actions.ToolDi
 import io.github.mtrevisan.familylegacy.ui.handlers.GroupHandler;
 import io.github.mtrevisan.familylegacy.ui.handlers.IndividualHandler;
 import io.github.mtrevisan.familylegacy.ui.handlers.RecordTypeHandler;
+import io.github.mtrevisan.familylegacy.ui.helpers.GUIHelper;
+import io.github.mtrevisan.familylegacy.ui.helpers.ThemedColor;
 import net.miginfocom.swing.MigLayout;
 
 import javax.swing.BorderFactory;
@@ -44,7 +46,6 @@ import javax.swing.JPanel;
 import javax.swing.SwingUtilities;
 import javax.swing.UIManager;
 import java.awt.BorderLayout;
-import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.io.IOException;
@@ -184,15 +185,15 @@ public final class MergeRecordsDialog extends JDialog{
 
 		// Source row: label + EntityField. The field's own popup menu (Set…, Edit…, Clear) is the only way to change the selection,
 		// so no extra "Choose…" button is needed.
-		form.add(new JLabel(I18N.l("dialog.merge.source")));
+		form.add(GUIHelper.labelFor(I18N.l("dialog.merge.source"), sourceField));
 		form.add(sourceField, "growx");
 
 		// Target row.
-		form.add(new JLabel(I18N.l("dialog.merge.target")));
+		form.add(GUIHelper.labelFor(I18N.l("dialog.merge.target"), targetField));
 		form.add(targetField, "growx");
 
 		final JLabel hint = new JLabel(I18N.t("dialog.merge.hint"));
-		hint.setForeground(new Color(0x757575));
+		hint.setForeground(ThemedColor.of(0x757575));
 		form.add(hint, "span 2,growx");
 
 		return form;
@@ -225,8 +226,13 @@ public final class MergeRecordsDialog extends JDialog{
 		final FLEFRecord source = sourceField.getEntity();
 		final FLEFRecord target = targetField.getEntity();
 
-		differentButton.setEnabled(RecordMergeWorkflow.canRecordAsDifferent(context.model(), source, target));
-		mergeButton.setEnabled(RecordMergeWorkflow.canMerge(source, target));
+		final boolean canReject = RecordMergeWorkflow.canRecordAsDifferent(context.model(), source, target);
+		final boolean canMerge = RecordMergeWorkflow.canMerge(source, target);
+		//a disabled button says what is missing, instead of staying mute
+		differentButton.setEnabled(canReject);
+		differentButton.setToolTipText(I18N.t(canReject? "tooltip.merge_different": "tooltip.merge_disabled"));
+		mergeButton.setEnabled(canMerge);
+		mergeButton.setToolTipText(I18N.t(canMerge? "tooltip.merge_review": "tooltip.merge_disabled"));
 	}
 
 

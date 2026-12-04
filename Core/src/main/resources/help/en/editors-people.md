@@ -68,7 +68,7 @@ Open it with **Group > Edit Group...**; **Group > Add Group...** creates one.
 - **Name**: the list of the names of the group. Each opens the [name editor](#name).
 - **Type**: editable. One of: family, household, neighborhood, fraternity, club, literary society, association, organization, tribe.
 
-The **Relationships** tab shows *Group Memberships* (who belongs to the group) and *Seen from the other side*. The **Attributes** tab lists the *Group Attributes*. Nothing is checked on OK.
+The **Relationships** tab shows *Group Memberships* (who belongs to the group) and *Seen from the other side*. The **Attributes** tab lists the *Group Attributes*. On OK the editor refuses a group without a name.
 
 ## Group attribute
 

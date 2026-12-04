@@ -40,6 +40,7 @@ import io.github.mtrevisan.familylegacy.ui.api.RecordDialog;
 import io.github.mtrevisan.familylegacy.ui.bindings.BoundTextField;
 import io.github.mtrevisan.familylegacy.ui.components.ImageCarouselPanel;
 import io.github.mtrevisan.familylegacy.ui.components.TagsPanel;
+import io.github.mtrevisan.familylegacy.ui.components.lists.AbstractListPanel;
 import io.github.mtrevisan.familylegacy.ui.components.lists.EntityListPanel;
 import io.github.mtrevisan.familylegacy.ui.components.media.MediaViewerDialog;
 import io.github.mtrevisan.familylegacy.ui.features.ContextualSuggestions;
@@ -59,6 +60,8 @@ import io.github.mtrevisan.familylegacy.ui.handlers.SourceHandler;
 import io.github.mtrevisan.familylegacy.ui.helpers.GUIHelper;
 import io.github.mtrevisan.familylegacy.ui.helpers.MessageDialogs;
 import io.github.mtrevisan.familylegacy.ui.helpers.ShortcutRegistry;
+import io.github.mtrevisan.familylegacy.ui.helpers.WindowSizing;
+import io.github.mtrevisan.familylegacy.ui.undo.ChangedMarkIcon;
 import io.github.mtrevisan.familylegacy.ui.undo.ComboBoxUndoSelectionListener;
 import io.github.mtrevisan.familylegacy.ui.undo.EditableComboAdapter;
 import io.github.mtrevisan.familylegacy.ui.undo.UndoController;
@@ -67,6 +70,7 @@ import org.apache.commons.lang3.StringUtils;
 
 import javax.swing.AbstractAction;
 import javax.swing.ActionMap;
+import javax.swing.Icon;
 import javax.swing.InputMap;
 import javax.swing.JComboBox;
 import javax.swing.JComponent;
@@ -76,6 +80,8 @@ import javax.swing.JList;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JTabbedPane;
+import javax.swing.SwingUtilities;
+import javax.swing.Timer;
 import javax.swing.event.ListSelectionListener;
 import javax.swing.text.JTextComponent;
 import javax.swing.undo.AbstractUndoableEdit;
@@ -85,11 +91,15 @@ import java.awt.BorderLayout;
 import java.awt.Component;
 import java.awt.Container;
 import java.awt.EventQueue;
+import java.awt.Font;
 import java.awt.Window;
 import java.awt.event.ActionEvent;
+import java.awt.event.ComponentAdapter;
+import java.awt.event.ComponentEvent;
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
@@ -144,6 +154,9 @@ public abstract class BaseRecordDialog extends JDialog implements RecordDialog{
 	private final List<Runnable> nestedUndo = new ArrayList<>();
 
 	private final UndoController undoController = new UndoController();
+	private TabChangeTracker tabChanges;
+	/** Looks at the tabs now and then: any component can be changed, in ways that tell nothing to the editor. */
+	private Timer changedTabsTimer;
 
 	protected BoundTextField parentEntity;
 
@@ -193,6 +206,11 @@ public abstract class BaseRecordDialog extends JDialog implements RecordDialog{
 
 		// Clear any edits generated during loadData() before binding listeners
 		undoController.discardAllEdits();
+		tabChanges = new TabChangeTracker(tabbedPane);
+		tabChanges.capture();
+		undoController.setChangeListener(this::refreshChangedTabs);
+		changedTabsTimer = new Timer(250, e -> refreshChangedTabs());
+		changedTabsTimer.start();
 		registerUndoSupportRecursively(getContentPane());
 
 		setupKeyboardShortcuts();
@@ -203,6 +221,19 @@ public abstract class BaseRecordDialog extends JDialog implements RecordDialog{
 		repaint();
 
 		setLocationRelativeTo(parent);
+
+		//what the callers fill in before showing the editor (a draft, the participants of a relationship) is not a change of the user:
+		//the changes are counted from the moment the editor is shown
+		addComponentListener(new ComponentAdapter(){
+			@Override
+			public void componentShown(final ComponentEvent e){
+				SwingUtilities.invokeLater(() -> {
+					undoController.discardAllEdits();
+					tabChanges.capture();
+					refreshChangedTabs();
+				});
+			}
+		});
 
 		installSuggestions();
 	}
@@ -228,6 +259,8 @@ public abstract class BaseRecordDialog extends JDialog implements RecordDialog{
 		suggestionStrip.show(suggestions);
 		//the editor grows by what the strip needs, instead of the strip taking room from the fields
 		setSize(getWidth(), getHeight() + suggestionStrip.getPreferredSize().height);
+		//...but never beyond the screen
+		WindowSizing.fit(this);
 		validate();
 	}
 
@@ -344,7 +377,7 @@ public abstract class BaseRecordDialog extends JDialog implements RecordDialog{
 		textComponent.getDocument()
 			.addUndoableEditListener(e -> {
 				if(textComponent.isEditable() && textComponent.hasFocus())
-					undoController.addEdit(e.getEdit());
+					undoController.addEdit(e.getEdit(), textComponent);
 			});
 
 		// Remove component-level shortcuts so they route through the dialog's RootPane
@@ -383,6 +416,8 @@ public abstract class BaseRecordDialog extends JDialog implements RecordDialog{
 			return;
 
 		for(final Component component : container.getComponents()){
+			if(component instanceof AbstractListPanel<?> listPanel)
+				listPanel.registerUndo(undoController);
 			if(component instanceof JComboBox<?> comboBox)
 				registerUndoSupport(comboBox);
 			else if(component instanceof JTextComponent textComponent)
@@ -402,6 +437,15 @@ public abstract class BaseRecordDialog extends JDialog implements RecordDialog{
 	 */
 	@Override
 	public void addNestedEdit(final FLEFRecord target, final FLEFRecord before, final FLEFRecord after, final Runnable refresh){
+		//a nested editor closed with OK and nothing changed is not a change: the record is left as it was (the editor rewrites the audit and
+		//the order of the children), and the tab does not get the red dot
+		if(RecordChangeSummary.describe(before, after).isEmpty()){
+			target.clear();
+			before.deepCopyTo(target);
+			return;
+		}
+
+		//the nested editors are opened from the tab that is shown
 		undoController.addEdit(new AbstractUndoableEdit(){
 			@Override
 			public void undo() throws CannotUndoException{
@@ -423,7 +467,22 @@ public abstract class BaseRecordDialog extends JDialog implements RecordDialog{
 
 				refresh.run();
 			}
-		});
+		}, tabbedPane.getSelectedComponent());
+	}
+
+	/** Marks with a red dot the tabs where something was changed (and no longer the ones whose changes were undone). */
+	private void refreshChangedTabs(){
+		//what the components of the tab hold, and what the nested editors changed in place (that is not in the components)
+		final Set<Component> changed = new HashSet<>(tabChanges.changedTabs());
+		for(final Component source : undoController.changedSources())
+			if(source.getParent() == tabbedPane)
+				changed.add(source);
+
+		for(int i = 0, count = tabbedPane.getTabCount(); i < count; i ++){
+			final Icon icon = (changed.contains(tabbedPane.getComponentAt(i))? ChangedMarkIcon.INSTANCE: null);
+			if(tabbedPane.getIconAt(i) != icon)
+				tabbedPane.setIconAt(i, icon);
+		}
 	}
 
 	public void performUndo(){
@@ -764,9 +823,10 @@ public abstract class BaseRecordDialog extends JDialog implements RecordDialog{
 	 */
 	protected void finalizeLayout(final JTabbedPane tabbedPane){
 		if(tabbedPane.getTabCount() > 0){
-			setLayout(new MigLayout("ins " + DIALOG_MARGIN + ",fillx,top"));
+			//the room that the user gives to the editor goes to the tabs, not to the empty space under them
+			setLayout(new MigLayout("ins " + DIALOG_MARGIN + ",fill", "", "[grow,fill]"));
 
-			add(tabbedPane, "growx");
+			add(tabbedPane, "grow");
 
 			suggestionStrip = new SuggestionStrip();
 			add(suggestionStrip, "newline,growx,hidemode 3");
@@ -774,7 +834,7 @@ public abstract class BaseRecordDialog extends JDialog implements RecordDialog{
 
 		final JPanel buttonPanel = GUIHelper.createButtonPanel(this,
 			this::save,
-			this::dispose);
+			this::cancel);
 		addNestedHint(buttonPanel);
 		add(buttonPanel, BorderLayout.SOUTH);
 
@@ -812,7 +872,8 @@ public abstract class BaseRecordDialog extends JDialog implements RecordDialog{
 
 		final String text = I18N.t(key);
 		final JLabel hint = new JLabel(text);
-		hint.setEnabled(false);
+		//legible (an enabled label, not a greyed one): it is information, not an unavailable control
+		hint.setFont(hint.getFont().deriveFont(Font.ITALIC));
 		//the OK button is the only component of the panel: the hint goes before it
 		final JComponent ok = (JComponent)buttonPanel.getComponent(0);
 		ok.setToolTipText(text);
@@ -893,7 +954,7 @@ public abstract class BaseRecordDialog extends JDialog implements RecordDialog{
 	 * Called by the Save button.
 	 */
 	public final void save(){
-		if(validData()){
+		if(validData() && (components == null || components.validPanels())){
 			//a new record has no previous version to compare with: its creation is already recorded by the audit
 			final FLEFRecord previous = (!isNew && handler.isTopLevelEntity()? copyOf(record): null);
 
@@ -937,11 +998,25 @@ public abstract class BaseRecordDialog extends JDialog implements RecordDialog{
 	}
 
 	/**
+	 * ESC, the window X: the same as cancelling. If something was changed (every edit, also the ones of the nested editors, is in the undo
+	 * history) the user is asked before it is thrown away.
+	 */
+	protected void cancel(){
+		if(isShowing() && undoController.canUndo() && !MessageDialogs.confirmDiscard(this))
+			return;
+
+		dispose();
+	}
+
+	/**
 	 * Closes the dialog; if it was not saved, the changes that the nested dialogs (saved by themselves) made in place to the record, and
 	 * the records that they created or edited in the model, are discarded.
 	 */
 	@Override
 	public void dispose(){
+		if(changedTabsTimer != null)
+			changedTabsTimer.stop();
+
 		if(!isSaved && originalState != null){
 			record.clear();
 			originalState.deepCopyTo(record);

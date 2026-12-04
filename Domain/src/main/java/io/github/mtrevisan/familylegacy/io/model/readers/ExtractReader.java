@@ -117,6 +117,21 @@ public final class ExtractReader{
 		return FLEFRecordHelper.getChildValue(extract, TAG_TYPE);
 	}
 
+	/**
+	 * @param type	The type of an extract (see {@link #TAG_TYPE}), or {@code null}.
+	 * @return	Whether the text of an extract of this type is Markdown: it is for a summary, a translation and a normalized text; it is plain
+	 * 	text, exactly as it appears in the source, for a verbatim one and for one with no type (the marks of Markdown - {@code *}, {@code _},
+	 * 	{@code [}, {@code #}, the line breaks - would change a transcription).
+	 */
+	public static boolean isMarkdown(final String type){
+		return (ENUM_TYPE_SUMMARIZED.equalsIgnoreCase(type) || ENUM_TYPE_TRANSLATED.equalsIgnoreCase(type) || ENUM_TYPE_NORMALIZED.equalsIgnoreCase(type));
+	}
+
+	/** @return	Whether the text of the extract is Markdown (see {@link #isMarkdown(String)}). */
+	public static boolean isMarkdown(final FLEFRecord extract){
+		return isMarkdown(extractType(extract));
+	}
+
 	public static String extractLocale(final FLEFRecord extract){
 		return FLEFRecordHelper.getChildValue(extract, TAG_LOCALE);
 	}

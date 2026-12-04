@@ -26,6 +26,7 @@ package io.github.mtrevisan.familylegacy.ui.helpers;
 
 import io.github.mtrevisan.familylegacy.consanguinity.ConsanguinityCalculator;
 import io.github.mtrevisan.familylegacy.consanguinity.ConsanguinityReport;
+import io.github.mtrevisan.familylegacy.io.model.FLEFModel;
 import io.github.mtrevisan.familylegacy.ui.tools.consanguinity.ConsanguinityReportDialog;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Assumptions;
@@ -156,7 +157,7 @@ class DialogPlacementTest{
 				0.0625, 0.125, List.of(new ConsanguinityCalculator.CommonAncestor("A" + i, 2, 2))));
 		final ConsanguinityReport report = new ConsanguinityReport(unions, List.of(), 1. / 256., 1. / 64.);
 		final AtomicReference<ConsanguinityReportDialog> created = new AtomicReference<>();
-		SwingUtilities.invokeAndWait(() -> created.set(new ConsanguinityReportDialog(null, new io.github.mtrevisan.familylegacy.io.model.FLEFModel(), report, id -> id)));
+		SwingUtilities.invokeAndWait(() -> created.set(new ConsanguinityReportDialog(null, new FLEFModel(), report, id -> id)));
 
 		final Rectangle[] result = open(created.get());
 

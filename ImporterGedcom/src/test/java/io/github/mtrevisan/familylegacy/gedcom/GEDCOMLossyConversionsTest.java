@@ -621,6 +621,19 @@ class GEDCOMLossyConversionsTest{
 	}
 
 	@Test
+	void primaryInformationOfAnAgeIsSecondaryForTheCalculatedBirth() throws IOException{
+		final FLEFModel model = convert(CENSUS_WITH_AGE.formatted("25y") + "3 QUAY 3\n");
+
+		final FLEFRecord censusCitation = FLEFRecordHelper.findChild(eventOfType(model, "census"), EventReader.TAG_SOURCE);
+		Assertions.assertEquals(EvidenceQualifiersReader.INFORMATION_TYPE_PRIMARY, FLEFRecordHelper.getChildValue(censusCitation,
+			EVIDENCE_INFORMATION_TYPE));
+		final FLEFRecord birthCitation = FLEFRecordHelper.findChild(eventOfType(model, EventReader.ENUM_TYPE_BIRTH), EventReader.TAG_SOURCE);
+		Assertions.assertEquals(EvidenceQualifiersReader.INFORMATION_TYPE_SECONDARY, FLEFRecordHelper.getChildValue(birthCitation,
+			EVIDENCE_INFORMATION_TYPE));
+		Assertions.assertEquals(EvidenceQualifiersReader.ENUM_EVIDENCE_TYPE_INDIRECT, FLEFRecordHelper.getChildValue(birthCitation, EVIDENCE_TYPE));
+	}
+
+	@Test
 	void lessThanAgeIsALowerBound() throws IOException{
 		final FLEFModel model = convert(CENSUS_WITH_AGE.formatted("< 8y"));
 

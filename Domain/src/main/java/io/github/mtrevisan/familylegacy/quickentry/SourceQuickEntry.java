@@ -112,11 +112,7 @@ public final class SourceQuickEntry{
 			source.addChild(AuditStamp.now());
 
 			//the records are in the model together, only now
-			final List<String> ids = new ArrayList<>(records.size());
-			for(final FLEFRecord record : records){
-				model.addRecord(record);
-				ids.add(record.getId());
-			}
+			List<String> ids = QuickEntryService.commit(model, records);
 			return new Created(source.getId(), ids);
 		}
 		catch(final RuntimeException re){

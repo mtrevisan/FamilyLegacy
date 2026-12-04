@@ -34,6 +34,7 @@ import io.github.mtrevisan.familylegacy.research.ResearchSummary;
 import io.github.mtrevisan.familylegacy.search.SearchCriteria;
 import io.github.mtrevisan.familylegacy.search.SearchMode;
 import io.github.mtrevisan.familylegacy.search.SearchStrategy;
+import io.github.mtrevisan.familylegacy.util.DateTimes;
 import org.apache.commons.lang3.StringUtils;
 
 import java.util.Set;
@@ -113,7 +114,7 @@ public class ResearchTaskSearchStrategy implements SearchStrategy{
 
 		final String due = ResearchHelper.firstTextValue(record, ResearchTaskReader.TAG_DUE_DATE);
 		if(StringUtils.isNotEmpty(due))
-			details.add(I18N.tf("text.research.due", due));
+			details.add(I18N.tf("text.research.due", DateTimes.dayText(due)));
 		final String question = ResearchSummary.questionOf(record, model);
 		return baseDisplayText + details + (question != null? " \u2013 " + I18N.l("text.research.question") + StringUtils.SPACE + question: StringUtils.EMPTY);
 	}

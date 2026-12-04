@@ -34,7 +34,6 @@ import net.miginfocom.swing.MigLayout;
 
 import javax.swing.BorderFactory;
 import javax.swing.JComboBox;
-import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JTextField;
 import javax.swing.event.DocumentListener;
@@ -69,11 +68,11 @@ public class ExtractFilterPanel extends JPanel implements RecordFilterPanel{
 		setLayout(new MigLayout("wrap 2,gap 5", "[][grow,fill]", "[]"));
 		setBorder(BorderFactory.createTitledBorder(I18N.tf("dialog.search_filter.title", I18N.t("dialog.component.extracts"))));
 
-		add(new JLabel(I18N.l("dialog.extract.source")));
+		add(GUIHelper.labelFor(I18N.l("dialog.extract.source"), sourceField));
 		add(sourceField, "growx");
-		add(new JLabel(I18N.l("dialog.extract.type")));
+		add(GUIHelper.labelFor(I18N.l("dialog.extract.type"), typeCombo));
 		add(typeCombo, "growx");
-		add(new JLabel(I18N.l("dialog.extract.locale")));
+		add(GUIHelper.labelFor(I18N.l("dialog.extract.locale"), localeField));
 		add(localeField, "growx");
 	}
 

@@ -25,11 +25,13 @@
 package io.github.mtrevisan.familylegacy.ui.shell;
 
 import io.github.mtrevisan.familylegacy.i18n.I18N;
+import io.github.mtrevisan.familylegacy.io.FLEFParser;
 import io.github.mtrevisan.familylegacy.io.model.FLEFModel;
 import io.github.mtrevisan.familylegacy.ui.components.projections.bookmarks.Bookmark;
 import io.github.mtrevisan.familylegacy.ui.components.projections.bookmarks.BookmarkMenu;
 import io.github.mtrevisan.familylegacy.ui.components.projections.bookmarks.BookmarkStore;
 import io.github.mtrevisan.familylegacy.ui.components.projections.individualtree.TreeType;
+import io.github.mtrevisan.familylegacy.ui.tools.files.RecentFilesManager;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Assumptions;
@@ -223,7 +225,7 @@ class BookmarksEndToEndTest{
 	void aDocumentWithNoFileCannotHaveBookmarks() throws Exception{
 		Assumptions.assumeFalse(GraphicsEnvironment.isHeadless(), "The window needs a display");
 		//a document with people in it, that is on no file (the user did not choose one)
-		final FamilyLegacyFrame frame = frame(null, new io.github.mtrevisan.familylegacy.io.FLEFParser().parse(FLEF));
+		final FamilyLegacyFrame frame = frame(null, new FLEFParser().parse(FLEF));
 		try{
 			loadRoot(frame, "I2");
 			Assertions.assertNull(frame.fileController().currentFile());
@@ -243,8 +245,7 @@ class BookmarksEndToEndTest{
 	private static final class RecentNormal{
 
 		static boolean same(final File a, final File b){
-			return (b != null && io.github.mtrevisan.familylegacy.ui.tools.files.RecentFilesManager.normalized(a)
-				.equals(io.github.mtrevisan.familylegacy.ui.tools.files.RecentFilesManager.normalized(b)));
+			return (b != null && RecentFilesManager.normalized(a).equals(RecentFilesManager.normalized(b)));
 		}
 
 	}

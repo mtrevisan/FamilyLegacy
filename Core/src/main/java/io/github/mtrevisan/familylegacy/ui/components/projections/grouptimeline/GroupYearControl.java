@@ -25,9 +25,9 @@
 package io.github.mtrevisan.familylegacy.ui.components.projections.grouptimeline;
 
 import io.github.mtrevisan.familylegacy.i18n.I18N;
+import io.github.mtrevisan.familylegacy.ui.helpers.GUIHelper;
 
 import javax.swing.JCheckBox;
-import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JSpinner;
 import javax.swing.SpinnerNumberModel;
@@ -57,7 +57,7 @@ public final class GroupYearControl extends JPanel{
 		yearSpinner.setEnabled(false);
 
 		add(anyYear);
-		add(new JLabel(I18N.t("label.group_year.year")));
+		add(GUIHelper.labelFor(I18N.l("label.group_year.year"), yearSpinner));
 		add(yearSpinner);
 
 		anyYear.addActionListener(e -> {

@@ -38,6 +38,7 @@ import io.github.mtrevisan.familylegacy.io.model.readers.SourceCitationReader;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecord;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecordHelper;
 import io.github.mtrevisan.familylegacy.quality.DuplicateFinderService;
+import io.github.mtrevisan.familylegacy.sources.SourceHelper;
 import io.github.mtrevisan.familylegacy.ui.dialogs.records.IdentityHypothesisRecordDialog;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Assumptions;
@@ -94,7 +95,7 @@ class IdentityDraftContentTest{
 		final IdentityDraft draft = finding(model).draft();
 
 		Assertions.assertEquals(1, draft.sharedSourceIds().size());
-		Assertions.assertEquals("Parish register", io.github.mtrevisan.familylegacy.sources.SourceHelper
+		Assertions.assertEquals("Parish register", SourceHelper
 			.sourceTitle(model.getRecordById(draft.sharedSourceIds().getFirst())));
 		Assertions.assertTrue(draft.similarities().stream().anyMatch(line -> line.startsWith("Name: ") && line.endsWith("(+40)")),
 			draft.similarities().toString());

@@ -31,10 +31,14 @@ import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecordHelper;
 import io.github.mtrevisan.familylegacy.ui.bindings.BindingManager;
 import io.github.mtrevisan.familylegacy.ui.bindings.BoundComboBox;
 import io.github.mtrevisan.familylegacy.ui.bindings.BoundTextField;
+import io.github.mtrevisan.familylegacy.ui.helpers.DatePicker;
 import io.github.mtrevisan.familylegacy.ui.helpers.GUIHelper;
 import org.apache.commons.lang3.StringUtils;
 
 import javax.swing.JPanel;
+import javax.swing.JTabbedPane;
+import javax.swing.SwingUtilities;
+import java.awt.Component;
 
 
 /**
@@ -66,7 +70,7 @@ public class PrivacyPanel extends JPanel{
 	 * Constructs a new RestrictionPanel.
 	 */
 	public PrivacyPanel(final String path){
-		levelCombo = new BoundComboBox<>(FLEFRecordHelper.composePath(path, PrivacyReader.TAG_LEVEL), PrivacyReader.LEVELS);
+		levelCombo = new BoundComboBox<>(FLEFRecordHelper.composePath(path, PrivacyReader.TAG_LEVEL), GUIHelper.fillCombo(PrivacyReader.LEVELS, null));
 		levelCombo.setI18NPrefix("enum.privacy.level");
 		reasonCombo = new BoundComboBox<>(FLEFRecordHelper.composePath(path, PrivacyReader.TAG_REASON), GUIHelper.fillCombo(PrivacyReader.REASONS, null));
 		reasonCombo.setI18NPrefix("enum.privacy.reason");
@@ -94,7 +98,7 @@ public class PrivacyPanel extends JPanel{
 		GUIHelper.addLabeledComponent(this, I18N.l("dialog.privacy.reason"), reasonCombo);
 
 		// expires
-		GUIHelper.addLabeledComponent(this, I18N.l("dialog.privacy.expires"), expiresField);
+		GUIHelper.addLabeledComponent(this, I18N.l("dialog.privacy.expires"), DatePicker.withDateTimePicker(expiresField));
 	}
 
 
@@ -135,10 +139,25 @@ public class PrivacyPanel extends JPanel{
 	}
 
 	/**
-	 * Validates the required fields and the format of the EXPIRES date.
+	 * Validates the format of the EXPIRES date: empty, or a date and time with the offset from UTC (the protocol type {@code DateTime}).
 	 */
 	public boolean validateData(){
-		return true;
+		if(DatePicker.isDateTime(expiresField.getText()))
+			return true;
+
+		//the field may be on a tab that is not the one shown
+		final JTabbedPane tabs = (JTabbedPane)SwingUtilities.getAncestorOfClass(JTabbedPane.class, this);
+		if(tabs != null){
+			Component tab = this;
+			while(tab != null && tab.getParent() != tabs)
+				tab = tab.getParent();
+			if(tab != null)
+				tabs.setSelectedComponent(tab);
+		}
+		GUIHelper.showValidationErrorAndFocus(this, I18N.tf("validation.date_time", I18N.t("dialog.privacy.expires")), null, null,
+			expiresField);
+
+		return false;
 	}
 
 

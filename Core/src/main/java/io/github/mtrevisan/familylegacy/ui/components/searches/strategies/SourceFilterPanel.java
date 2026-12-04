@@ -34,7 +34,6 @@ import net.miginfocom.swing.MigLayout;
 
 import javax.swing.BorderFactory;
 import javax.swing.JComboBox;
-import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JTextField;
 import javax.swing.event.DocumentListener;
@@ -71,17 +70,17 @@ public class SourceFilterPanel extends JPanel implements RecordFilterPanel{
 		setLayout(new MigLayout("wrap 2,gap 5", "[][grow,fill]", "[]"));
 		setBorder(BorderFactory.createTitledBorder(I18N.tf("dialog.search_filter.title", I18N.t("dialog.component.sources"))));
 
-		add(new JLabel(I18N.l("dialog.source.title")));
+		add(GUIHelper.labelFor(I18N.l("dialog.source.title"), titleField));
 		add(titleField, "growx");
-		add(new JLabel(I18N.l("dialog.source.author")));
+		add(GUIHelper.labelFor(I18N.l("dialog.source.author"), authorField));
 		add(authorField, "growx");
-		add(new JLabel(I18N.l("dialog.source.publisher")));
+		add(GUIHelper.labelFor(I18N.l("dialog.source.publisher"), publisherField));
 		add(publisherField, "growx");
-		add(new JLabel(I18N.l("dialog.source.kind")));
+		add(GUIHelper.labelFor(I18N.l("dialog.source.kind"), kindCombo));
 		add(kindCombo, "growx");
-		add(new JLabel(I18N.l("dialog.source.media_type")));
+		add(GUIHelper.labelFor(I18N.l("dialog.source.media_type"), mediaTypeCombo));
 		add(mediaTypeCombo, "growx");
-		add(new JLabel(I18N.l("dialog.place")));
+		add(GUIHelper.labelFor(I18N.l("dialog.place"), placeField));
 		add(placeField, "growx");
 	}
 

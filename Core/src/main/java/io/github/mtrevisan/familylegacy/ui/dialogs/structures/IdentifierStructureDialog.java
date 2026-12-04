@@ -34,6 +34,7 @@ import io.github.mtrevisan.familylegacy.ui.dialogs.BaseRecordDialog;
 import io.github.mtrevisan.familylegacy.ui.dialogs.RecordDialogBuilder;
 import io.github.mtrevisan.familylegacy.ui.handlers.IdentifierHandler;
 import io.github.mtrevisan.familylegacy.ui.helpers.GUIHelper;
+import io.github.mtrevisan.familylegacy.ui.helpers.ThemedColor;
 import org.apache.commons.lang3.StringUtils;
 
 import javax.swing.JLabel;
@@ -98,7 +99,7 @@ public class IdentifierStructureDialog extends BaseRecordDialog{
 		valueField.setToolTipText(I18N.t("tooltip.identifier.value"));
 		warningLabel = new JLabel(StringUtils.SPACE);
 		final Color warningColor = UIManager.getColor("Component.warning.focusedBorderColor");
-		warningLabel.setForeground(warningColor != null? warningColor: new Color(0xB26A00));
+		warningLabel.setForeground(warningColor != null? warningColor: ThemedColor.of(0xB26A00));
 
 		components = new RecordDialogBuilder(this, model, this.record)
 			.build();

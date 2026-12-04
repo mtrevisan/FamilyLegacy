@@ -50,7 +50,7 @@ Two cautions:
 - **Unlink Relationships...** opens a dialog that lists the relationships of the selected individual or group and removes the ones you choose, without deleting the people.
 - **Set as Root** makes the selected individual the root of the current view.
 
-Every change can be undone with `Ctrl+Z`; **Edit > Recent Changes...** lists what changed.
+A tab where you changed something is marked with a red dot (●) in its title; the dot goes away if you undo the change. Every change can be undone with `Ctrl+Z`; **Edit > Recent Changes...** lists what changed.
 
 ## Groups
 

@@ -177,13 +177,7 @@ public record NormalizedDate(
 	 * @return a positive number of days
 	 */
 	public long precisionSpanInDays(){
-		return switch(precision){
-			case DAY -> 1l;
-			case MONTH -> 31l;
-			case YEAR -> 366l;
-			case DECADE -> 3653l;
-			case CENTURY -> 36525l;
-		};
+		return precision.spanInDays();
 	}
 
 

@@ -40,10 +40,10 @@ public class DraftEnrichmentTest{
 
 	@Test
 	void dueDateDependsOnPriority(){
-		Assertions.assertEquals("2026-12-07", DraftEnrichment.dueDate("high", TODAY));
-		Assertions.assertEquals("2026-12-23", DraftEnrichment.dueDate("normal", TODAY));
-		Assertions.assertEquals("2027-02-21", DraftEnrichment.dueDate("low", TODAY));
-		Assertions.assertEquals("2026-12-23", DraftEnrichment.dueDate(null, TODAY));
+		Assertions.assertTrue(DraftEnrichment.dueDate("high", TODAY).startsWith("2026-12-07T23:59:59"));
+		Assertions.assertTrue(DraftEnrichment.dueDate("normal", TODAY).startsWith("2026-12-23T23:59:59"));
+		Assertions.assertTrue(DraftEnrichment.dueDate("low", TODAY).startsWith("2027-02-21T23:59:59"));
+		Assertions.assertTrue(DraftEnrichment.dueDate(null, TODAY).startsWith("2026-12-23T23:59:59"));
 	}
 
 	@Test
@@ -55,7 +55,7 @@ public class DraftEnrichmentTest{
 		Assertions.assertTrue(enriched.text().startsWith("Find a source."));
 		Assertions.assertTrue(enriched.text().contains("Archivio di Stato"));
 		Assertions.assertTrue(enriched.text().contains("Registro [S1]"));
-		Assertions.assertEquals("2026-12-07", enriched.dueDate());
+		Assertions.assertTrue(enriched.dueDate().startsWith("2026-12-07T23:59:59"));
 		Assertions.assertNull(enriched.followUp());
 		Assertions.assertEquals(List.of("I1"), enriched.records());
 	}

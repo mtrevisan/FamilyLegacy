@@ -310,12 +310,11 @@ public class MediaPartListPanel extends AbstractListPanel<FLEFRecord>{
 	}
 
 	private void askCaption(final FLEFRecord documentPart){
-		final Object answer = JOptionPane.showInputDialog(parent, I18N.t("dialog.media_citation.caption"),
-			I18N.t("dialog.media_citation.title"), JOptionPane.QUESTION_MESSAGE, null, null,
-			FLEFRecordHelper.getChildValue(documentPart, MediaCitationReader.TAG_CAPTION));
+		final String answer = MessageDialogs.input(parent, I18N.t("dialog.media_citation.caption"),
+			I18N.t("dialog.media_citation.title"), FLEFRecordHelper.getChildValue(documentPart, MediaCitationReader.TAG_CAPTION));
 		//(cancel keeps the caption as it is, an empty text removes it)
 		if(answer != null)
-			updateDocumentPart(documentPart, MediaCitationReader.TAG_CAPTION, answer.toString());
+			updateDocumentPart(documentPart, MediaCitationReader.TAG_CAPTION, answer);
 	}
 
 	private void updateDocumentPart(final FLEFRecord documentPart, final String tag, final String value){

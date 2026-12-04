@@ -36,6 +36,7 @@ import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import java.awt.event.FocusAdapter;
 import java.awt.event.FocusEvent;
+import java.util.Objects;
 
 
 public class EditableComboAdapter extends FocusAdapter implements ActionListener, DocumentListener{
@@ -68,9 +69,10 @@ public class EditableComboAdapter extends FocusAdapter implements ActionListener
 
 
 	private Object getCurrentValue(){
-		final String text = textComp.getText();
-		if(text != null && !text.isEmpty())
-			return text;
+		//the editor knows the value of what it shows (the code of a label)
+		final Object edited = comboBox.getEditor().getItem();
+		if(edited != null && !edited.toString().isEmpty())
+			return edited;
 
 		return comboBox.getSelectedItem();
 	}
@@ -123,15 +125,18 @@ public class EditableComboAdapter extends FocusAdapter implements ActionListener
 
 		final Object currentValue = getCurrentValue();
 
-		if(baseValue != null && !baseValue.equals(currentValue)){
+		//a value chosen in a combo that had none is a change too
+		if(!Objects.equals(blankToNull(baseValue), blankToNull(currentValue))){
 			final Object oldVal = baseValue;
 			final Object newVal = currentValue;
 
-			undoController.addEdit(new EditableComboEdit(this, oldVal, newVal));
+			undoController.addEdit(new EditableComboEdit(this, oldVal, newVal), comboBox);
 			baseValue = currentValue;
 		}
-		else if(baseValue == null && currentValue != null)
-			baseValue = currentValue;
+	}
+
+	private static Object blankToNull(final Object value){
+		return (value != null && value.toString().isEmpty()? null: value);
 	}
 
 	public void applyValue(final Object value){
@@ -147,7 +152,7 @@ public class EditableComboAdapter extends FocusAdapter implements ActionListener
 				.setItem(value);
 			comboBox.setSelectedItem(value);
 
-			if(!textComp.getText().equals(textRepresentation))
+			if(!Objects.equals(comboBox.getEditor().getItem(), value) && !textComp.getText().equals(textRepresentation))
 				textComp.setText(textRepresentation);
 		}
 		finally{

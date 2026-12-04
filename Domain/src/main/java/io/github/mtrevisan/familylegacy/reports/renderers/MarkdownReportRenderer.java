@@ -195,9 +195,9 @@ public final class MarkdownReportRenderer implements ReportRenderer{
 			writeHorizontalRule(w);
 		else if(s instanceof ReportSection.PageBreak)
 			writePageBreak(w);
-		else if(s instanceof ReportSection.Anchor anchor && !anchor.id().isEmpty()){
+		else if(s instanceof ReportSection.Anchor(String id) && !id.isEmpty()){
 			//(an anchor is inline HTML, as the ones before the headings: the section that follows goes on right under it)
-			w.write("<a id=\"" + anchor.id() + "\"></a>");
+			w.write("<a id=\"" + id + "\"></a>");
 			w.newLine();
 		}
 	}

@@ -36,6 +36,7 @@ import io.github.mtrevisan.familylegacy.ui.handlers.RecordTypeHandler;
 import io.github.mtrevisan.familylegacy.ui.helpers.GUIHelper;
 import io.github.mtrevisan.familylegacy.ui.helpers.SymbolIcon;
 import io.github.mtrevisan.familylegacy.ui.helpers.SymbolIcon.Symbol;
+import io.github.mtrevisan.familylegacy.ui.helpers.ThemeColors;
 import org.apache.commons.lang3.StringUtils;
 
 import javax.swing.AbstractAction;
@@ -55,7 +56,6 @@ import javax.swing.SwingUtilities;
 import javax.swing.UIManager;
 import javax.swing.text.BadLocationException;
 import java.awt.BorderLayout;
-import java.awt.Color;
 import java.awt.Cursor;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
@@ -98,19 +98,12 @@ import java.util.regex.Pattern;
  */
 public class RecordDiffDialog extends JDialog{
 
-	private static final String PLACEHOLDER_NULL = "<null>";
 	private static final String OPEN_PARENTHESIS = "(";
 	private static final String CLOSE_PARENTHESIS = ")";
 
-	private static final Color COLOR_SELECTION = new Color(197, 220, 255);
-	private static final Color COLOR_SELECTED_TEXT = Color.BLACK;
-	/** The frame of the difference the window is on. */
-	private static final Color COLOR_CURRENT = new Color(0x1565C0);
 
 	/** What an identifier of a record looks like: letters and a number (I12, IH3, S1). Only the ones that are records of the model are links. */
 	private static final Pattern IDENTIFIER = Pattern.compile("\\b[A-Za-z]{1,4}\\d+\\b");
-	/** The color of the underline of a link. */
-	private static final Color COLOR_LINK = new Color(0x0645AD);
 
 	private final DiffTextArea leftArea;
 	private final DiffTextArea rightArea;
@@ -224,7 +217,7 @@ public class RecordDiffDialog extends JDialog{
 		add(top, BorderLayout.NORTH);
 		add(centerPanel, BorderLayout.CENTER);
 		//how many differences there are, and which one the window is on, at the left as in every window with a table
-		summary.setForeground(DiffPainters.COLOR_MUTED);
+		summary.setForeground(DiffPainters.muted());
 		add(GUIHelper.createStatusFooter(summary, accept.toArray(new JButton[0])), BorderLayout.SOUTH);
 
 		installKeys();
@@ -246,10 +239,10 @@ public class RecordDiffDialog extends JDialog{
 	private JPanel getHeaderPanel(final FLEFRecord before, final FLEFRecord after){
 		final String leftLabel = (before != null
 			? before.getTag() + StringUtils.SPACE + OPEN_PARENTHESIS + before.getId() + CLOSE_PARENTHESIS
-			: PLACEHOLDER_NULL);
+			: I18N.t("dialog.record_diff.absent"));
 		final String rightLabel = (after != null
 			? after.getTag() + StringUtils.SPACE + OPEN_PARENTHESIS + after.getId() + CLOSE_PARENTHESIS
-			: PLACEHOLDER_NULL);
+			: I18N.t("dialog.record_diff.absent"));
 
 		final JLabel leftHeader = new JLabel(leftLabel, SwingConstants.CENTER);
 		final JLabel rightHeader = new JLabel(rightLabel, SwingConstants.CENTER);
@@ -299,18 +292,20 @@ public class RecordDiffDialog extends JDialog{
 		nextButton.setToolTipText(I18N.t("dialog.record_diff.nav.next.tooltip"));
 		nextButton.addActionListener(e -> goToNext());
 		toolbar.add(nextButton);
-		toolbar.add(createChip(I18N.t("dialog.record_diff.legend.left"), DiffPainters.COLOR_FROM_SOURCE));
-		toolbar.add(createChip(I18N.t("dialog.record_diff.legend.right"), DiffPainters.COLOR_FROM_TARGET));
-		toolbar.add(createChip(I18N.t("dialog.record_diff.legend.different"), DiffPainters.COLOR_CONFLICT));
-		toolbar.add(createChip(I18N.t("dialog.record_diff.legend.reference"), DiffPainters.COLOR_REFERENCE));
+		toolbar.add(createChip(I18N.t("dialog.record_diff.legend.left"), DiffKind.FROM_SOURCE));
+		toolbar.add(createChip(I18N.t("dialog.record_diff.legend.right"), DiffKind.FROM_TARGET));
+		toolbar.add(createChip(I18N.t("dialog.record_diff.legend.different"), DiffKind.CONFLICT));
+		toolbar.add(createChip(I18N.t("dialog.record_diff.legend.reference"), DiffKind.REFERENCE));
 		return toolbar;
 	}
 
-	private static JLabel createChip(final String text, final Color color){
-		final JLabel chip = new JLabel(text);
+	/** A legend entry: the colour of the kind of line and its sign (the sign is written on the lines too, a colour alone is not enough). */
+	private static JLabel createChip(final String text, final DiffKind kind){
+		final String marker = DiffPainters.markerOf(kind);
+		final JLabel chip = new JLabel(marker.isEmpty()? text: marker + StringUtils.SPACE + text);
 		chip.setOpaque(true);
-		chip.setBackground(color);
-		chip.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createLineBorder(new Color(0xD0D0D0)),
+		chip.setBackground(DiffPainters.colorOf(kind));
+		chip.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createLineBorder(ThemeColors.border()),
 			BorderFactory.createEmptyBorder(1, 6, 1, 6)));
 		return chip;
 	}
@@ -565,15 +560,15 @@ public class RecordDiffDialog extends JDialog{
 	private DiffTextArea createTextArea(){
 		final DiffTextArea area = new DiffTextArea();
 		area.setEditable(false);
-		area.setFont(new Font("Monospaced", Font.PLAIN, 12));
+		area.setFont(ThemeColors.monospaced());
 		area.setTabSize(4);
 
 		// The default look-and-feel typically renders selected text in
 		// white, assuming a dark selection background. That clashes with
 		// our pastel diff highlights, so we force a dark, fixed
 		// selected-text color and a light selection color.
-		area.setSelectionColor(COLOR_SELECTION);
-		area.setSelectedTextColor(COLOR_SELECTED_TEXT);
+		area.setSelectionColor(ThemeColors.selection());
+		area.setSelectedTextColor(ThemeColors.text());
 
 		return area;
 	}
@@ -652,7 +647,7 @@ public class RecordDiffDialog extends JDialog{
 
 			final Graphics2D g2 = (Graphics2D)g.create();
 			try{
-				g2.setColor(COLOR_LINK);
+				g2.setColor(ThemeColors.link());
 				for(final int[] link : links){
 					final Rectangle2D start = modelToView2D(link[0]);
 					final Rectangle2D end = modelToView2D(link[1]);
@@ -682,7 +677,7 @@ public class RecordDiffDialog extends JDialog{
 				if(first == null || last == null)
 					return;
 
-				g2.setColor(COLOR_CURRENT);
+				g2.setColor(ThemeColors.link());
 				g2.drawRect(0, (int)first.getY(), getWidth() - 1, (int)(last.getMaxY() - first.getY()) - 1);
 				g2.drawRect(1, (int)first.getY() + 1, getWidth() - 3, (int)(last.getMaxY() - first.getY()) - 3);
 			}

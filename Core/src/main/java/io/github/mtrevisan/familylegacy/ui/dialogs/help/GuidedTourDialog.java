@@ -26,6 +26,7 @@ package io.github.mtrevisan.familylegacy.ui.dialogs.help;
 
 import io.github.mtrevisan.familylegacy.i18n.I18N;
 import io.github.mtrevisan.familylegacy.ui.helpers.GUIHelper;
+import io.github.mtrevisan.familylegacy.ui.helpers.ThemedColor;
 
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
@@ -64,7 +65,7 @@ public final class GuidedTourDialog extends JDialog{
 
 	/** The gap between the outlined part and the tour window, and from the borders of the screen. */
 	private static final int GAP = 10;
-	private static final Color HIGHLIGHT = new Color(0xF5, 0x9E, 0x0B);
+	private static final Color HIGHLIGHT = ThemedColor.of(0xF5, 0x9E, 0x0B);
 
 
 	/**

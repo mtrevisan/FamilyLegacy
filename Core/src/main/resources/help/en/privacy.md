@@ -10,7 +10,7 @@ Every record can have a **Privacy** tab (see [The record editors](editors.md#pri
 
 - **Level**: *public*, *restricted* or *confidential*. Any other value counts as public.
 - **Reason**: *living person*, *privacy law*, *copyright*, *repository license* or *sensitive information*. It is editable, so you can write your own. The reason is informative only: it never changes what is hidden.
-- **Expires**: the date from which the restriction no longer applies. Only the forms `2030-05-31`, `2030-05` and `2030` are understood; a partial date counts as its **last** day. The restriction holds up to and including that day. Any other text (such as `31/05/2030` or `2030-5`) is not understood, and then the restriction **never expires**.
+- **Expires**: the date from which the restriction no longer applies. Pick the day with the calendar button (the Gregorian calendar): the field then holds a date and time with the offset from UTC, as the file format requires, for example `2030-05-31T23:59:59+02:00` (the end of that day, in the time zone of your computer). You can edit the time and the offset by hand; a text that is not a date and time with the offset is refused on OK. The restriction holds up to and including the day written. Files written before keep working: a date alone (`2030-05-31`), a month (`2030-05`) or a year (`2030`) still counts, as its last day.
 
 ## The privacy that a record really has
 

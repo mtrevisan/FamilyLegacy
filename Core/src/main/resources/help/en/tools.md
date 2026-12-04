@@ -70,6 +70,7 @@ It lists the couples whose partners are related and the people who are the child
 - **Individual > Kinship Calculator...**: [Kinship and consanguinity](kinship.md).
 - **Group > Group Timeline...**, **Group > Group Network...** and **Individual > Memberships Over Time...**: [Group timeline, group network and memberships over time](group-views.md).
 - **Place > Jurisdiction Timeline...**: how a place changed jurisdiction in time, in the same page.
+- **Place > Place History...**: a place seen from the place itself: chronology, residents and the jurisdictions that contained it in each era.
 - **Event > Historical Timeline...**: [Historical timeline and lifespan comparison](historical-timeline.md).
 - **Event > FAN Network...**: the people around an individual as a graph, and why two individuals are connected: [FAN network](events-and-dates.md#fan-network).
 - **File > Backup...** and **Restore from Backup...**: see [Files](files.md#backup-and-restore).

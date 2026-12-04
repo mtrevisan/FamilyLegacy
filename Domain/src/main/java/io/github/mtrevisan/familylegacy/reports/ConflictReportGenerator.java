@@ -307,7 +307,7 @@ public final class ConflictReportGenerator{
 				continue;
 
 			final String questionTitle = ResearchQuestionReader.extractTitle(question);
-			out.add(ReportFormatters.escape((questionTitle != null && !questionTitle.isBlank()? questionTitle.strip(): id) + " [" + id + "]"));
+			out.add((questionTitle != null && !questionTitle.isBlank()? questionTitle.strip(): id) + " [" + id + "]");
 		}
 		return out;
 	}

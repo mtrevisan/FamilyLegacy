@@ -152,12 +152,12 @@ public final class DuplicateFinderDialog extends JDialog{
 		gbc.anchor = GridBagConstraints.WEST;
 
 		gbc.gridx = 0; gbc.gridy = 0;
-		toolbar.add(new JLabel(I18N.l("label.threshold")), gbc);
+		toolbar.add(GUIHelper.labelFor(I18N.l("label.threshold"), thresholdSpinner), gbc);
 		gbc.gridx = 1;
 		toolbar.add(thresholdSpinner, gbc);
 
 		gbc.gridx = 2;
-		toolbar.add(new JLabel(I18N.l("label.max_results")), gbc);
+		toolbar.add(GUIHelper.labelFor(I18N.l("label.max_results"), maxResultsSpinner), gbc);
 		gbc.gridx = 3;
 		toolbar.add(maxResultsSpinner, gbc);
 
@@ -180,7 +180,7 @@ public final class DuplicateFinderDialog extends JDialog{
 
 		gbc.gridx = 0; gbc.gridy = 1; gbc.gridwidth = 6;
 		gbc.fill = GridBagConstraints.HORIZONTAL; gbc.weightx = 1;
-		toolbar.add(new JLabel(I18N.l("label.duplicates_filter")), gbc);
+		toolbar.add(GUIHelper.labelFor(I18N.l("label.duplicates_filter"), searchBox), gbc);
 		gbc.gridy = 2;
 		toolbar.add(searchBox, gbc);
 		searchBox.onChange(this::applyFilter);

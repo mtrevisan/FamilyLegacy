@@ -59,6 +59,22 @@ What the privacy policy hides is neither counted nor listed. The report section 
 
 The rows can be opened (double-click) to fix the problem on the spot; the lists are made again afterwards. The tables open in the order described above, and a column can be sorted by clicking its heading (click again to reverse the order, a third time to go back to the original one). The command is available whenever a file is open: in a file with no source at all, every assertion is uncited.
 
+## Pedigree completeness
+
+**Source > Pedigree Completeness...** (from the *Standard* level of features) is a map of the ancestry of one individual: how much of it is known and how well it is proven, to decide what to research next. It starts from the selected individual (else the root of the tree on view); to change it, right-click the *Individual* field and choose *Set...*. *Generations* says how many generations of ancestors are shown (from 1, the parents, to 8; 5 at first).
+
+The matrix has a row for each generation (the individual at the top, then the parents, the grandparents...) and a cell for each position of the *Ahnentafel*, the same numbering as the ancestor reports: the individual is 1, the father of the person at position *n* is *2n*, the mother *2n + 1*. The father's side is on the left and the mother's on the right, and each cell is as wide as the positions of the last generation that stand under it, so the parents are always above their parents. The father and the mother are told apart by the sex of the parents, as in the reports. Each cell shows its position, the person and a sign, and has one of these levels (the colour and the sign say the same thing):
+
+- **++ Well proven**: a citation that supports a fact of the person (the person itself, one of their events, attributes or relationships) has at least two of the three qualities of the evidence qualifiers: original source, primary information, direct evidence (a *weight* of at least 3, see [Why do we believe this?](#why-do-we-believe-this-evidence-trace));
+- **+ Cited**: a source supports a fact of the person, but the evidence is not assessed, or has only one of those qualities;
+- **? Not cited**: the person is in the file, but nothing cites a source for them;
+- **! In conflict**: a fact of the person is contradicted by a citation, or competes with another one (two births, for example) and no conclusion settles which is right. This wins over the grade of the citations;
+- **- Missing** (dashed): the person is not in the file, but their child is. This is what to look for. Where a person is missing, their own parents are not drawn: nothing can be expected beyond.
+
+A person who is an ancestor in more than one way (pedigree collapse) fills every position they hold; the later cells are **hatched** and say which position the person was first found at (*= #4*). The left of each row says how many positions of the generation are known. Hover a cell for the person, the position, the level and the weight of the best citation.
+
+Below the matrix is the list of **what to look for**: the missing parents, the people with no citation and the ones in conflict, the nearest generation first; a column can be sorted by clicking its heading. Clicking a cell selects its row, and the other way round. **Double-click** a cell or a row to open the person (for a missing parent, the child, to add the parent or to fix the link); the matrix and the list are read again afterwards. What the privacy policy hides is left out. Nothing here changes the file by itself.
+
 ## Where a fact comes from (provenance)
 
 **Source > Provenance...** shows the chain from an assertion to its evidence, one row for each citation: the *source* (with the repository that holds it), the *locator*, the *stance* (a citation that **contradicts** the assertion is in red), the *extract*, and the *evidence* qualifiers written out (for example *original, primary, direct*). The evidence column is empty when the citation has not been assessed.

@@ -296,6 +296,15 @@ public class MediaRecordDialog extends BaseRecordDialog{
 
 			return false;
 		}
+		//the mapping is for the visual media (image, document, video), not for the audio
+		if(mappingCombo.isValued() && MediaReader.ENUM_KIND_AUDIO.equalsIgnoreCase(kindCombo.getText())){
+			showMapping(true);
+			GUIHelper.showValidationErrorAndFocus(this,
+				I18N.t("validation.media.mapping_kind"),
+				tabbedPane, propertiesPanel, mappingCombo);
+
+			return false;
+		}
 
 		return true;
 	}

@@ -29,6 +29,7 @@ import io.github.mtrevisan.familylegacy.io.model.FLEFModel;
 import io.github.mtrevisan.familylegacy.ui.helpers.GUIHelper;
 import io.github.mtrevisan.familylegacy.ui.helpers.ProjectInfo;
 import io.github.mtrevisan.familylegacy.ui.helpers.ReportText;
+import io.github.mtrevisan.familylegacy.ui.helpers.ThemeColors;
 import org.apache.commons.lang3.StringUtils;
 
 import javax.swing.JButton;
@@ -39,7 +40,6 @@ import javax.swing.JTextArea;
 import java.awt.BorderLayout;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
-import java.awt.Font;
 import java.awt.Toolkit;
 import java.awt.Window;
 import java.awt.datatransfer.StringSelection;
@@ -90,7 +90,7 @@ public final class DiagnosticsDialog extends JDialog{
 
 		final JTextArea area = new JTextArea(report);
 		area.setEditable(false);
-		area.setFont(new Font(Font.MONOSPACED, Font.PLAIN, 12));
+		area.setFont(ThemeColors.monospaced());
 		area.setCaretPosition(0);
 
 		final JScrollPane scroll = new JScrollPane(area);
@@ -188,11 +188,11 @@ public final class DiagnosticsDialog extends JDialog{
 
 	private static String formatBytes(final long bytes){
 		if(bytes < 1024l * 1024l)
-			return String.format(Locale.ROOT, "%.1f KB", bytes / 1024.);
+			return String.format(Locale.ROOT, "%.1f ", bytes / 1024.) + I18N.t("text.diagnostics.unit.kb");
 		final long mb = bytes / (1024L * 1024L);
 		if(mb >= 1024L)
-			return String.format(Locale.ROOT, "%.2f GB", mb / 1024.);
-		return mb + " MB";
+			return String.format(Locale.ROOT, "%.2f ", mb / 1024.) + I18N.t("text.diagnostics.unit.gb");
+		return mb + StringUtils.SPACE + I18N.t("text.diagnostics.unit.mb");
 	}
 
 	private static String formatDuration(final long millis){

@@ -39,6 +39,7 @@ import io.github.mtrevisan.familylegacy.io.model.FLEFModel;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecord;
 
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -83,6 +84,27 @@ public class GEDCOMToFLEFConverter {
 
 	/** The converters keep their state in statics (identifiers, deduplication, report): one conversion at a time. */
 	private static final Object CONVERSION_LOCK = new Object();
+
+
+	/** @return	The pages (PAGE, lower case) of the citations of each source, by the id of the source. */
+	private static Map<String, Set<String>> collectCitedPages(final List<GEDCOMNode> nodes){
+		final Map<String, Set<String>> pages = new HashMap<>(0);
+		collectCitedPages(nodes, pages);
+		return pages;
+	}
+
+	private static void collectCitedPages(final List<GEDCOMNode> nodes, final Map<String, Set<String>> pages){
+		for(final GEDCOMNode node : nodes){
+			if(GEDCOMMapper.TAG_SOURCE.equals(node.getTag())){
+				final String sourceId = GEDCOMHelper.pointer(node.getValue());
+				final String page = GEDCOMHelper.findFirstValue(node, "PAGE");
+				if(sourceId != null && page != null)
+					pages.computeIfAbsent(sourceId, k -> new HashSet<>(1))
+						.add(page.trim().toLowerCase());
+			}
+			collectCitedPages(node.getChildren(), pages);
+		}
+	}
 
 
 	private final FLEFModel model = new FLEFModel();
@@ -179,6 +201,7 @@ public class GEDCOMToFLEFConverter {
 		MultimediaConverter multimediaConverter = new MultimediaConverter(model, multimediaMap, noteRawMap);
 		RepositoryConverter repositoryConverter = new RepositoryConverter(model, repositoryMap, noteRawMap, placeCache);
 		SourceConverter sourceConverter = new SourceConverter(model, noteRawMap, sourceMap, placeCache);
+		sourceConverter.setCitedPages(collectCitedPages(roots));
 		final AgeBirthConverter ageBirthConverter = new AgeBirthConverter(model);
 		IndividualConverter individualConverter = new IndividualConverter(model, individualMap, noteRawMap, recordsById,
 			childFamilyLinks, placeCache, ageBirthConverter);

@@ -31,6 +31,7 @@ import io.github.mtrevisan.familylegacy.quickentry.RecordRef;
 import io.github.mtrevisan.familylegacy.quickentry.RepositoryLookup;
 import io.github.mtrevisan.familylegacy.ui.components.searches.service.RecordSelectionDialog;
 import io.github.mtrevisan.familylegacy.ui.handlers.RepositoryHandler;
+import io.github.mtrevisan.familylegacy.ui.helpers.DialogChangeGuard;
 import io.github.mtrevisan.familylegacy.ui.helpers.GUIHelper;
 import io.github.mtrevisan.familylegacy.ui.helpers.HintTextField;
 import io.github.mtrevisan.familylegacy.ui.helpers.MessageDialogs;
@@ -39,7 +40,6 @@ import net.miginfocom.swing.MigLayout;
 import org.apache.commons.lang3.StringUtils;
 
 import javax.swing.JDialog;
-import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JTextField;
 import java.awt.Window;
@@ -80,8 +80,7 @@ public final class QuickCitationDialog extends JDialog{
 	private Result result;
 
 	private LifeFactRow.Asker asker = (parent, message, title, options) -> {
-		final Object choice = JOptionPane.showInputDialog(parent, message, title, JOptionPane.QUESTION_MESSAGE, null, options.toArray(),
-			options.getFirst());
+		final Object choice = MessageDialogs.choose(parent, message, title, options.toArray(), options.getFirst());
 		return (choice instanceof String picked? options.indexOf(picked): -1);
 	};
 	private LifeFactRow.Reporter reporter = (parent, message) -> MessageDialogs.show(parent, message, I18N.t("validation.title"),
@@ -115,13 +114,13 @@ public final class QuickCitationDialog extends JDialog{
 		PickMenu.install(repositoryField, this::pickRepository, null);
 
 		setLayout(new MigLayout("ins 10,hidemode 3,fillx,gapy 5", "[right]rel[grow,fill]rel[]"));
-		add(new JLabel(GUIHelper.requiredLabel("dialog.quick_citation.source_title")));
+		add(GUIHelper.labelFor(GUIHelper.requiredLabel("dialog.quick_citation.source_title"), titleField));
 		add(titleField, "span 2,growx,wrap");
-		add(new JLabel(I18N.l("dialog.quick_citation.locator")));
+		add(GUIHelper.labelFor(I18N.l("dialog.quick_citation.locator"), locatorField));
 		add(locatorField, "span 2,growx,wrap");
-		add(new JLabel(I18N.l("dialog.quick_citation.repository")));
+		add(GUIHelper.labelFor(I18N.l("dialog.quick_citation.repository"), repositoryField));
 		add(repositoryField, "span 2,growx,wrap");
-		add(GUIHelper.createButtonPanel(this, this::onOk, this::dispose), "span 3,growx");
+		add(GUIHelper.createButtonPanel(this, this::onOk, DialogChangeGuard.guard(this, this::dispose)), "span 3,growx");
 
 		pack();
 		setLocationRelativeTo(owner);

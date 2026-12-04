@@ -185,8 +185,11 @@ public final class PlaceChainDialog extends JDialog{
 			addLevel(i, levels.get(i));
 		updateSummary();
 
-		okButton.setEnabled(!levels.isEmpty());
-		moreButton.setEnabled(!levels.isEmpty());
+		final String why = (levels.isEmpty()? I18N.t("dialog.place_chain.disabled"): null);
+		okButton.setEnabled(why == null);
+		okButton.setToolTipText(why);
+		moreButton.setEnabled(why == null);
+		moreButton.setToolTipText(why);
 		preview.revalidate();
 		preview.repaint();
 		pack();

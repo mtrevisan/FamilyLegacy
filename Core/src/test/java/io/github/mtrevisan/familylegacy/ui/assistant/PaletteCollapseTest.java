@@ -28,6 +28,7 @@ import io.github.mtrevisan.familylegacy.assistant.AssistantCategory;
 import io.github.mtrevisan.familylegacy.assistant.AssistantContext;
 import io.github.mtrevisan.familylegacy.assistant.Diagnostic;
 import io.github.mtrevisan.familylegacy.io.model.FLEFModel;
+import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecord;
 import org.apache.commons.lang3.StringUtils;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Assumptions;
@@ -186,7 +187,7 @@ class PaletteCollapseTest{
 	void theRecordsOfTheDetailThatCanBeOpenedAreLinks() throws Exception{
 		onEventDispatchThread(() -> {
 			final FLEFModel model = new FLEFModel();
-			model.addRecord(io.github.mtrevisan.familylegacy.io.model.record.FLEFRecord.createMainRecord("I1", "individual"));
+			model.addRecord(FLEFRecord.createMainRecord("I1", "individual"));
 			final Diagnostic finding = new Diagnostic(Diagnostic.Severity.WARNING, AssistantCategory.PLACES, "Title", "Explanation",
 				List.of("I1", "X9"), null, "place.x|I1,X9|");
 			final ResearchAssistantPalette palette = new ResearchAssistantPalette(new ResearchAssistantService(),

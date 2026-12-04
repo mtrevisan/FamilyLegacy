@@ -129,7 +129,7 @@ public final class FanNetworkDialog extends JDialog{
 
 	private JPanel createTop(){
 		final JPanel top = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 4));
-		top.add(new JLabel(I18N.l("dialog.fan_network.individual")));
+		top.add(GUIHelper.labelFor(I18N.l("dialog.fan_network.individual"), centreField));
 		centreField.setEditable(false);
 		centreField.setToolTipText(I18N.t("tooltip.pick.individual"));
 		//the individual is picked with the right button of the mouse (or a double-click), as every reference
@@ -142,7 +142,7 @@ public final class FanNetworkDialog extends JDialog{
 		}, null);
 		top.add(centreField);
 
-		top.add(new JLabel(I18N.l("dialog.fan_network.people")));
+		top.add(GUIHelper.labelFor(I18N.l("dialog.fan_network.people"), peopleSpinner));
 		peopleSpinner.setToolTipText(I18N.t("dialog.fan_network.people.tooltip"));
 		peopleSpinner.addChangeListener(e -> reload());
 		top.add(peopleSpinner);
@@ -151,7 +151,7 @@ public final class FanNetworkDialog extends JDialog{
 
 	private JPanel createAnswer(){
 		final JPanel who = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 4));
-		who.add(new JLabel(I18N.l("dialog.fan_network.first")));
+		who.add(GUIHelper.labelFor(I18N.l("dialog.fan_network.first"), firstField));
 		firstField.setEditable(false);
 		firstField.setToolTipText(I18N.t("tooltip.pick.individual"));
 		PickMenu.install(firstField, () -> {
@@ -162,7 +162,7 @@ public final class FanNetworkDialog extends JDialog{
 			}
 		}, null);
 		who.add(firstField);
-		who.add(new JLabel(I18N.l("dialog.fan_network.second")));
+		who.add(GUIHelper.labelFor(I18N.l("dialog.fan_network.second"), secondField));
 		secondField.setEditable(false);
 		secondField.setToolTipText(I18N.t("tooltip.pick.individual"));
 		PickMenu.install(secondField, () -> {

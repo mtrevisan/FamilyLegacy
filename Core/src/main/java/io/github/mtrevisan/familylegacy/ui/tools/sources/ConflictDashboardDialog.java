@@ -39,8 +39,10 @@ import io.github.mtrevisan.familylegacy.ui.components.projections.actions.Sortab
 import io.github.mtrevisan.familylegacy.ui.components.projections.actions.ToolDialogs;
 import io.github.mtrevisan.familylegacy.ui.components.projections.actions.provenance.EvidenceTraceDialog;
 import io.github.mtrevisan.familylegacy.ui.dialogs.records.ConclusionRecordDialog;
+import io.github.mtrevisan.familylegacy.ui.helpers.GUIHelper;
 import io.github.mtrevisan.familylegacy.ui.helpers.MessageDialogs;
 import io.github.mtrevisan.familylegacy.ui.helpers.ProgressDialog;
+import io.github.mtrevisan.familylegacy.ui.helpers.ThemeColors;
 import org.apache.commons.lang3.StringUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -160,11 +162,11 @@ public final class ConflictDashboardDialog extends JDialog{
 		close.addActionListener(e -> dispose());
 
 		final JPanel filters = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 2));
-		filters.add(new JLabel(I18N.t("label.conflict_filter")));
+		filters.add(GUIHelper.labelFor(I18N.l("label.conflict_filter"), statusFilter));
 		filters.add(statusFilter);
-		filters.add(new JLabel(I18N.t("label.conflict_confidence")));
+		filters.add(GUIHelper.labelFor(I18N.l("label.conflict_confidence"), confidenceFilter));
 		filters.add(confidenceFilter);
-		filters.add(new JLabel(I18N.t("label.conflict_record_type")));
+		filters.add(GUIHelper.labelFor(I18N.l("label.conflict_record_type"), typeFilter));
 		filters.add(typeFilter);
 
 		verdict.setBorder(BorderFactory.createEmptyBorder(6, 8, 2, 8));
@@ -215,6 +217,9 @@ public final class ConflictDashboardDialog extends JDialog{
 			@Override
 			protected void done(){
 				progress.close();
+				//the user abandoned the operation (ESC): its result is thrown away
+				if(isCancelled())
+					return;
 				try{
 					whenReady.accept(get());
 				}
@@ -229,6 +234,7 @@ public final class ConflictDashboardDialog extends JDialog{
 				}
 			}
 		};
+		progress.onCancel(() -> worker.cancel(true));
 		worker.execute();
 		//modal: it blocks the caller until done() disposes the dialog
 		progress.setVisible(true);
@@ -295,11 +301,11 @@ public final class ConflictDashboardDialog extends JDialog{
 		final int unresolved = dashboard.unresolved();
 		if(total == 0){
 			verdict.setText(I18N.t("text.conflict_dashboard.none"));
-			verdict.setForeground(ToolDialogs.OK_COLOR);
+			verdict.setForeground(ThemeColors.ok());
 		}
 		else{
 			verdict.setText(I18N.tf("text.conflict_dashboard.summary", total, unresolved, total - unresolved, categoryCounts()));
-			verdict.setForeground(unresolved == 0? ToolDialogs.OK_COLOR: ToolDialogs.WARN_COLOR);
+			verdict.setForeground(unresolved == 0? ThemeColors.ok(): ThemeColors.warning());
 		}
 		showSelected();
 	}

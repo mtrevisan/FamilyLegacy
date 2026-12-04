@@ -27,6 +27,7 @@ package io.github.mtrevisan.familylegacy.ui.components.lists;
 import io.github.mtrevisan.familylegacy.i18n.I18N;
 import io.github.mtrevisan.familylegacy.io.model.FLEFModel;
 import io.github.mtrevisan.familylegacy.io.model.readers.ConclusionReader;
+import io.github.mtrevisan.familylegacy.io.model.readers.SourceReader;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecord;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecordHelper;
 import io.github.mtrevisan.familylegacy.preferences.UxLevel;
@@ -46,6 +47,7 @@ import io.github.mtrevisan.familylegacy.ui.handlers.PersonalNameHandler;
 import io.github.mtrevisan.familylegacy.ui.handlers.RecordTypeHandler;
 import io.github.mtrevisan.familylegacy.ui.handlers.SourceCitationHandler;
 import io.github.mtrevisan.familylegacy.ui.helpers.MessageDialogs;
+import io.github.mtrevisan.familylegacy.ui.helpers.ThemedColor;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.Strings;
 
@@ -133,6 +135,8 @@ public class EntityListPanel extends AbstractListPanel<FLEFRecord>{
 	private boolean isReference;
 	/** True if the reverse lookup was made by the handlers ({@link #loadReference}), not by the actor tags. */
 	private boolean referenceByHandler;
+	/** The tag whose value is the id of the parent record, when the list shows the records that have it ({@link #loadReferencesByValue}). */
+	private String referenceValueTag;
 
 	/** Which items of a structure list the panel shows and saves ({@code null} for all of them). */
 	private Predicate<FLEFRecord> itemFilter;
@@ -605,6 +609,10 @@ public class EntityListPanel extends AbstractListPanel<FLEFRecord>{
 
 	private void reloadFromParent(){
 		// Use the stored parent record info to reload
+		if(referenceValueTag != null){
+			loadReferencesByValue(parentRecord.getId(), referenceValueTag);
+			return;
+		}
 		if(referenceByHandler)
 			//(the list was loaded by looking for the records that refer to the parent: do it again the same way)
 			loadReference(parentRecord.getId());
@@ -804,6 +812,30 @@ public class EntityListPanel extends AbstractListPanel<FLEFRecord>{
 	}
 
 	/**
+	 * Loads the records of the handlers whose child {@code tag} has the id of the given record as value (the extracts of a source).
+	 */
+	public void loadReferencesByValue(final String recordId, final String tag){
+		clear();
+
+		if(recordId == null)
+			return;
+
+		parentRecord = model.getRecordById(recordId);
+		if(parentRecord == null && parentEntity != null && recordId.equals(parentEntity.getId()))
+			parentRecord = parentEntity;
+		isReference = true;
+		referenceByHandler = false;
+		referenceValueTag = tag;
+
+		final List<FLEFRecord> references = new ArrayList<>();
+		for(final Class<? extends RecordTypeHandler<?>> handler : handlerTypes)
+			for(final FLEFRecord reference : model.getRecordsByType(HandlerRegistry.getHandlerType(handler)))
+				if(recordId.equals(FLEFRecordHelper.getChildValue(reference, tag)))
+					references.add(reference);
+		setItems(references);
+	}
+
+	/**
 	 * Variant of loadCitationsWithType that uses extractStructures on the reference.
 	 */
 	public void loadCitationsWithType2(final String recordId, final String... actorTags){
@@ -995,6 +1027,9 @@ public class EntityListPanel extends AbstractListPanel<FLEFRecord>{
 				dialog.link(LinkRole.PARTICIPANT, parentRecord);
 			else if(actorType == ActorType.EVENT)
 				dialog.link(LinkRole.EVENT, parentRecord);
+			//the extracts of a source are of that source
+			if(Strings.CI.equals(SourceReader.TYPE, parentRecord.getTag()))
+				dialog.link(LinkRole.SOURCE, parentRecord);
 			dialog.link(LinkRole.OWNER, parentRecord);
 			dialog.link(LinkRole.IDENTITY, parentRecord);
 			dialog.link(LinkRole.RESOLVED_TARGET, parentRecord);
@@ -1064,14 +1099,14 @@ public class EntityListPanel extends AbstractListPanel<FLEFRecord>{
 			g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
 
 			if(active){
-				g2.setColor(new Color(0, 120, 215)); // Blue for active
+				g2.setColor(ThemedColor.of(0, 120, 215)); // Blue for active
 				g2.fillOval(x, y, size, size);
-				g2.setColor(Color.WHITE);
+				g2.setColor(ThemedColor.of(Color.WHITE));
 			}
 			else{
-				g2.setColor(new Color(220, 220, 220)); // Light gray for inactive
+				g2.setColor(ThemedColor.of(220, 220, 220)); // Light gray for inactive
 				g2.fillOval(x, y, size, size);
-				g2.setColor(new Color(150, 150, 150));
+				g2.setColor(ThemedColor.of(150, 150, 150));
 			}
 
 			g2.setFont(new Font("SansSerif", Font.BOLD, 10));

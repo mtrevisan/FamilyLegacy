@@ -101,8 +101,8 @@ class RecordMergerTest{
 	@Test
 	void theSurvivorOfAMergeHasTheTagsOfBothRecords(){
 		final FLEFModel model = new FLEFParser().parse(TWO_NAMES);
-		model.tags().set("I1", java.util.List.of("Brick Wall", "To Verify"));
-		model.tags().set("I2", java.util.List.of("to verify", "DNA Candidate"));
+		model.tags().set("I1", List.of("Brick Wall", "To Verify"));
+		model.tags().set("I2", List.of("to verify", "DNA Candidate"));
 		final RecordMerger merger = new RecordMerger(model, grammar);
 
 		merger.apply(merger.plan("I2", "I1"));

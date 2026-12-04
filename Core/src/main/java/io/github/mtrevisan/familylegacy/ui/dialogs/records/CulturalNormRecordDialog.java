@@ -52,7 +52,6 @@ import javax.swing.border.TitledBorder;
 import java.awt.Window;
 import java.io.IOException;
 
-
 /**
  * Dialog for editing a {@code CULTURAL_NORM_RECORD} according to FLEF 0.2.0.
  * <p>
@@ -98,7 +97,6 @@ public class CulturalNormRecordDialog extends BaseRecordDialog{
 	private final DateField validToField;
 	private final BoundComboBox<String> confidenceCombo;
 
-
 	public static CulturalNormRecordDialog createNew(final Window parent, final FLEFModel model){
 		return createNew(parent, model, CulturalNormRecordDialog::new);
 	}
@@ -107,7 +105,6 @@ public class CulturalNormRecordDialog extends BaseRecordDialog{
 			final FLEFRecord record){
 		return createEdit(parent, model, record, CulturalNormRecordDialog::new);
 	}
-
 
 	private CulturalNormRecordDialog(final Window parent, final FLEFModel model, final FLEFRecord record){
 		super(parent, model, record, CulturalNormHandler.getInstance());
@@ -138,13 +135,11 @@ public class CulturalNormRecordDialog extends BaseRecordDialog{
 		components.bind(typeCombo);
 		components.bind(confidenceCombo);
 
-
 		// Set up the image carousel selection listener on the source list
 		setupSourceListSelection();
 
 		finalizeDialog(parent);
 	}
-
 
 	@Override
 	protected JPanel createPropertiesPanel(){
@@ -236,7 +231,6 @@ public class CulturalNormRecordDialog extends BaseRecordDialog{
 		return components.getPanel(PanelKey.AUDIT);
 	}
 
-
 	@Override
 	protected void loadData(){
 		components.load(record);
@@ -245,7 +239,6 @@ public class CulturalNormRecordDialog extends BaseRecordDialog{
 		placeEvidencePanel.load(record);
 		validFromField.load(record);
 		validToField.load(record);
-
 
 		// Initially, update carousel based on the first selected source (if any)
 		updateCarouselFromSelectedSource();
@@ -260,7 +253,6 @@ public class CulturalNormRecordDialog extends BaseRecordDialog{
 		validFromField.save(record);
 		validToField.save(record);
 	}
-
 
 	static void main(final String[] args) throws IOException{
 		GUIHelper.launch(CulturalNormRecordDialog::createEdit, "/tests/test.flef", "CN1");

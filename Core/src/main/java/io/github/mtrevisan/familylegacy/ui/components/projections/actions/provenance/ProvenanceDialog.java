@@ -34,6 +34,7 @@ import io.github.mtrevisan.familylegacy.ui.components.projections.actions.RowTab
 import io.github.mtrevisan.familylegacy.ui.components.projections.actions.SortableTable;
 import io.github.mtrevisan.familylegacy.ui.components.projections.actions.ToolDialogs;
 import io.github.mtrevisan.familylegacy.ui.handlers.IndividualHandler;
+import io.github.mtrevisan.familylegacy.ui.helpers.ThemeColors;
 import org.apache.commons.lang3.StringUtils;
 
 import javax.swing.JButton;
@@ -97,7 +98,7 @@ public final class ProvenanceDialog extends JDialog{
 
 
 	private ProvenanceDialog(final Window owner, final FLEFModel model, final String targetId, final boolean forSource){
-		super(owner, titleOf(model, targetId, forSource), ModalityType.APPLICATION_MODAL);
+		super(owner, titleOf(model, targetId, forSource), ModalityType.MODELESS);
 
 		ToolDialogs.installEscapeToClose(this);
 
@@ -254,7 +255,7 @@ public final class ProvenanceDialog extends JDialog{
 				final boolean hasFocus, final int row, final int column){
 			final Component component = super.getTableCellRendererComponent(table, value, isSelected, hasFocus, row, column);
 			final boolean contradicting = SourceCitationReader.STANCE_CONTRADICTS.equals(value);
-			component.setForeground(contradicting && !isSelected? ToolDialogs.ERROR_COLOR: (isSelected? table.getSelectionForeground(): table.getForeground()));
+			component.setForeground(contradicting && !isSelected? ThemeColors.error(): (isSelected? table.getSelectionForeground(): table.getForeground()));
 			return component;
 		}
 

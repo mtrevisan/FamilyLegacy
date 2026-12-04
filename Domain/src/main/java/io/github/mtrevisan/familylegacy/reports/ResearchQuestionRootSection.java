@@ -178,9 +178,7 @@ public final class ResearchQuestionRootSection implements SectionBuilder{
 
 			final String narrative = FLEFRecordHelper.getChildValue(c, ConclusionReader.TAG_NARRATIVE);
 			if(narrative != null)
-				out.add(new ReportSection.Paragraph(
-					"**" + ctx.labels.sections().researchNarrative() + ":** "
-						+ ReportFormatters.escape(narrative)));
+				out.addAll(ctx.citations().markdownBlocks(narrative, 3, ctx.labels.sections().researchNarrative()));
 
 			if(ctx.config.sources())
 				out.addAll(ctx.citations().citations(c));

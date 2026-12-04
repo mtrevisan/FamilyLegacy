@@ -457,13 +457,45 @@ public final class CitationRenderer{
 	 * ({@code flef:Id}) become the internal links of the report ({@code @Id@}).
 	 */
 	private String noteBody(final FLEFRecord note){
-		String body = ReportFormatters.noteBody(note);
+		final String mime = FLEFRecordHelper.getChildValue(note, NoteReader.TAG_MIME);
+		return linkedText(ReportFormatters.noteBody(note), (mime != null && mime.contains("markdown")));
+	}
+
+	/**
+	 * The text of a field written in Markdown (the narrative of a conclusion, the text of an extract that is not a transcription) as the report
+	 * writes it: as {@link #noteBody(FLEFRecord)} does for a Markdown note, and as the blocks of a text (paragraphs, headings, lists, quotes).
+	 *
+	 * @param text	The text, in Markdown.
+	 * @param level	The level of the headings of the text: the headings that it has are under it.
+	 * @param label	What opens the first paragraph (in bold, followed by a colon), or {@code null} for nothing.
+	 * @return	The blocks of the text (empty if it is).
+	 */
+	public List<ReportSection> markdownBlocks(final String text, final int level, final String label){
+		final List<ReportSection> blocks = new ArrayList<>(StoryBlocks.parse(linkedText(text, true), true, level, true));
+		if(label != null && !blocks.isEmpty() && blocks.getFirst() instanceof ReportSection.Paragraph first)
+			blocks.set(0, new ReportSection.Paragraph("**" + label + ":** " + first.text()));
+		else if(label != null)
+			blocks.addFirst(new ReportSection.Paragraph("**" + label + ":**"));
+		return withCitationAnchors(blocks);
+	}
+
+	/**
+	 * @param text	The text of an extract in Markdown.
+	 * @return	The text in one line, as it is written in a citation: the marks of Markdown are the ones of the renderers, the paragraphs are
+	 * 	joined.
+	 */
+	String markdownInline(final String text){
+		final String body = linkedText(text, true);
+		return StringUtils.normalizeSpace(body);
+	}
+
+	private String linkedText(final String text, final boolean markdown){
+		String body = text;
 		if(body == null || body.isEmpty())
 			return StringUtils.EMPTY;
 
 		//(what a Markdown text has that is written as the renderers read it: the links of a reference, a few HTML tags, the emoji, no comments)
-		final String mime = FLEFRecordHelper.getChildValue(note, NoteReader.TAG_MIME);
-		if(mime != null && mime.contains("markdown"))
+		if(markdown)
 			body = MarkdownExtras.expand(body);
 
 		final boolean hideConfidential = (ctx.config.privacyPolicy() != PrivacyPolicy.SHOW_ALL);
@@ -477,7 +509,7 @@ public final class CitationRenderer{
 			else{
 				final FLEFRecord target = ctx.model.getRecordById(id);
 				//(a link to the record of a source is a citation: the bibliography of the report lists the source)
-				final int number = (target != null && ctx.isVisible(target) && SourceReader.TYPE.equalsIgnoreCase(target.getTag())
+				final int number = (ctx.isVisible(target) && SourceReader.TYPE.equalsIgnoreCase(target.getTag())
 					? CitedSources.cite(id): 0);
 				//(the citation of a source has the number of its entry in the bibliography after it, or the author and the year, as a link to the entry)
 				if(target != null && !ctx.isVisible(target))
@@ -621,7 +653,7 @@ public final class CitationRenderer{
 			if(extractText != null){
 				plainDetail.append(extractText);
 				detail.append(" — *").append(ctx.labels.sections().extractText()).append(":* \"")
-					.append(ReportFormatters.escape(extractText)).append('"');
+					.append(ExtractReader.isMarkdown(textExtract)? markdownInline(extractText): ReportFormatters.escape(extractText)).append('"');
 
 				final String extractType = ExtractReader.extractType(textExtract);
 				final String extractLocale = ExtractReader.extractLocale(textExtract);

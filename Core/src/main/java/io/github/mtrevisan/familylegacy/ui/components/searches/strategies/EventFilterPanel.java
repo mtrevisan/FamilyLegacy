@@ -30,12 +30,12 @@ import io.github.mtrevisan.familylegacy.io.model.readers.date.DateReader;
 import io.github.mtrevisan.familylegacy.search.SearchCriteria;
 import io.github.mtrevisan.familylegacy.ui.bindings.ComboBoxSearch;
 import io.github.mtrevisan.familylegacy.ui.components.searches.RecordFilterPanel;
+import io.github.mtrevisan.familylegacy.ui.helpers.DateFieldMessage;
 import io.github.mtrevisan.familylegacy.ui.helpers.GUIHelper;
 import net.miginfocom.swing.MigLayout;
 
 import javax.swing.BorderFactory;
 import javax.swing.JComboBox;
-import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JTextField;
 import javax.swing.ListCellRenderer;
@@ -74,21 +74,22 @@ public class EventFilterPanel extends JPanel implements RecordFilterPanel{
 		setLayout(new MigLayout("wrap 2,gap 5", "[][grow,fill]", "[]"));
 		setBorder(BorderFactory.createTitledBorder(I18N.tf("dialog.search_filter.title", I18N.t("dialog.component.events"))));
 
-		add(new JLabel(I18N.l("dialog.event.type")));
+		add(GUIHelper.labelFor(I18N.l("dialog.event.type"), typeCombo));
 		add(typeCombo, "growx");
-		add(new JLabel(I18N.l("dialog.event.description")));
+		add(GUIHelper.labelFor(I18N.l("dialog.event.description"), descriptionField));
 		add(descriptionField, "growx");
-		add(new JLabel(I18N.l("dialog.event.date")));
+		add(GUIHelper.labelFor(I18N.l("dialog.event.date"), dateField));
 		add(dateField, "growx");
-		add(new JLabel(I18N.l("dialog.date.calendar")));
+		add(new DateFieldMessage(dateField, () -> (String)calendarCombo.getSelectedItem(), true).followCalendar(calendarCombo), "span 2,growx,hidemode 3");
+		add(GUIHelper.labelFor(I18N.l("dialog.date.calendar"), calendarCombo));
 		//the items stay the calendar codes, the labels are localized
 		final ListCellRenderer<? super String> base = calendarCombo.getRenderer();
 		calendarCombo.setRenderer((list, value, index, selected, focus) -> base.getListCellRendererComponent(list,
 			value == null? null: I18N.t("enum.date.calendar." + value, value), index, selected, focus));
 		add(calendarCombo, "growx");
-		add(new JLabel(I18N.l("dialog.place")));
+		add(GUIHelper.labelFor(I18N.l("dialog.place"), placeField));
 		add(placeField, "growx");
-		add(new JLabel(I18N.l("dialog.event.cause.reason")));
+		add(GUIHelper.labelFor(I18N.l("dialog.event.cause.reason"), causeReasonField));
 		add(causeReasonField, "growx");
 	}
 
@@ -102,6 +103,8 @@ public class EventFilterPanel extends JPanel implements RecordFilterPanel{
 			.addDocumentListener(docListener);
 		dateField.getDocument()
 			.addDocumentListener(docListener);
+		//the calendar has a meaning only for a date that is written
+		DateFieldMessage.enableCalendarWithDate(calendarCombo, () -> !dateField.getText().isBlank(), dateField);
 		placeField.getDocument()
 			.addDocumentListener(docListener);
 		causeReasonField.getDocument()

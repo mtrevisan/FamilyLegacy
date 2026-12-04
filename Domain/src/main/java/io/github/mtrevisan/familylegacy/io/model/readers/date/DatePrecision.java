@@ -39,26 +39,34 @@ package io.github.mtrevisan.familylegacy.io.model.readers.date;
 public enum DatePrecision{
 
 	/** Exact day. */
-	DAY(0),
+	DAY(0, 1L),
 
 	/** Month only, day unknown. */
-	MONTH(1),
+	MONTH(1, 31L),
 
 	/** Year only, month and day unknown. */
-	YEAR(2),
+	YEAR(2, 366L),
 
 	/** A whole decade, identified by its starting year. */
-	DECADE(3),
+	DECADE(3, 3653L),
 
 	/** A whole century, identified by its ordinal. */
-	CENTURY(4);
+	CENTURY(4, 36525L);
 
 
 	private final int granularity;
+	private final long spanInDays;
 
 
-	DatePrecision(final int granularity){
+	DatePrecision(final int granularity, final long spanInDays){
 		this.granularity = granularity;
+		this.spanInDays = spanInDays;
+	}
+
+
+	/** @return	The approximate number of JDN days a date of this precision covers (to treat a reduced precision point as an interval). */
+	public long spanInDays(){
+		return spanInDays;
 	}
 
 

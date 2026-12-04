@@ -26,6 +26,7 @@ package io.github.mtrevisan.familylegacy.ui.tools.events;
 
 import io.github.mtrevisan.familylegacy.i18n.I18N;
 import io.github.mtrevisan.familylegacy.social.FanGraph;
+import io.github.mtrevisan.familylegacy.ui.helpers.ThemeColors;
 import org.apache.commons.lang3.StringUtils;
 
 import javax.swing.JPanel;
@@ -60,12 +61,10 @@ final class FanGraphPanel extends JPanel{
 	private static final int MIN_RADIUS = 7;
 	private static final int MAX_RADIUS = 17;
 	private static final int SUBJECT_RADIUS = 20;
-	private static final Color BACKGROUND = Color.WHITE;
 	private static final Color SUBJECT_COLOR = new Color(176, 112, 40);
 	private static final Color PERSON_COLOR = new Color(70, 120, 170);
 	private static final Color KIN_COLOR = new Color(165, 160, 150);
 	private static final Color SUBJECT_EDGE = new Color(120, 120, 120);
-	private static final Color OTHER_EDGE = new Color(190, 205, 225);
 	private static final Color SELECTION_COLOR = new Color(210, 60, 50);
 	private static final Font LABEL_FONT = new Font(Font.SANS_SERIF, Font.PLAIN, 11);
 
@@ -77,8 +76,14 @@ final class FanGraphPanel extends JPanel{
 	private Consumer<String> onCentre = id -> {};
 
 
+	/** The background follows the theme, also when it is changed while the window is open. */
+	@Override
+	public void updateUI(){
+		super.updateUI();
+		setBackground(ThemeColors.field());
+	}
+
 	FanGraphPanel(){
-		setBackground(BACKGROUND);
 		setOpaque(true);
 		setToolTipText(StringUtils.EMPTY);
 		addMouseListener(new MouseAdapter(){
@@ -172,7 +177,7 @@ final class FanGraphPanel extends JPanel{
 	}
 
 	private void paintEmpty(final Graphics2D g2){
-		g2.setColor(Color.GRAY);
+		g2.setColor(ThemeColors.muted());
 		final String text = I18N.t("text.fan.graph.empty");
 		final FontMetrics metrics = g2.getFontMetrics();
 		g2.drawString(text, (getWidth() - metrics.stringWidth(text)) / 2, getHeight() / 2);
@@ -188,7 +193,7 @@ final class FanGraphPanel extends JPanel{
 				if(subjectEdge != subjectEdges || from == null || to == null)
 					continue;
 
-				g2.setColor(subjectEdge? SUBJECT_EDGE: OTHER_EDGE);
+				g2.setColor(subjectEdge? SUBJECT_EDGE: (ThemeColors.isDark()? new Color(80, 95, 115): new Color(190, 205, 225)));
 				g2.setStroke(new BasicStroke(Math.min(1f + (edge.sharedEvents() - 1) * (subjectEdge? 0.8f: 0.4f), subjectEdge? 6f: 3f)));
 				g2.drawLine((int)from.getX(), (int)from.getY(), (int)to.getX(), (int)to.getY());
 			}
@@ -211,12 +216,15 @@ final class FanGraphPanel extends JPanel{
 			final int y = (int)position.getY();
 			g2.setColor(colorOf(node));
 			g2.fillOval(x - radius, y - radius, 2 * radius, 2 * radius);
-			g2.setStroke(new BasicStroke(node.personId().equals(selectedId)? 3f: 1f));
-			g2.setColor(node.personId().equals(selectedId)? SELECTION_COLOR: Color.DARK_GRAY);
+			//the kind of node is also in the outline, not only in the fill: the subject has a heavy one, the relatives a dashed one
+			final boolean subject = node.personId().equals(graph.subjectId());
+			final float width = (node.personId().equals(selectedId) || subject? 3f: 1f);
+			g2.setStroke(node.kin() && !subject? new BasicStroke(width, BasicStroke.CAP_BUTT, BasicStroke.JOIN_MITER, 10.f, new float[]{3.f, 3.f}, 0.f): new BasicStroke(width));
+			g2.setColor(node.personId().equals(selectedId)? SELECTION_COLOR: ThemeColors.text());
 			g2.drawOval(x - radius, y - radius, 2 * radius, 2 * radius);
 
 			final String label = labelOf(node);
-			g2.setColor(node.kin()? KIN_COLOR.darker(): Color.BLACK);
+			g2.setColor(node.kin()? ThemeColors.muted(): ThemeColors.text());
 			g2.drawString(label, x - metrics.stringWidth(label) / 2, y + radius + metrics.getAscent() + 1);
 		}
 	}
@@ -233,7 +241,7 @@ final class FanGraphPanel extends JPanel{
 		final int inner = Math.min(around, INNER_RING_SIZE);
 		final int outer = around - inner;
 		//(room for the labels above and below, and at the sides)
-		final double maxRadius = Math.max(40., Math.min(centerX - 70., centerY - 34.));
+		final double maxRadius = Math.clamp(centerX - 70., 40., centerY - 34.);
 		final double innerRadius = (outer > 0? maxRadius * 0.55: maxRadius * 0.8);
 		for(int i = 0; i < inner; i ++)
 			positions.put(nodes.get(i + 1).personId(), onCircle(centerX, centerY, innerRadius, i, inner, 0.));

@@ -22,11 +22,11 @@
  * FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
  * OTHER DEALINGS IN THE SOFTWARE.
  */
-package io.github.mtrevisan.familylegacy.ui.components.dates;
+package io.github.mtrevisan.familylegacy.ui.helpers;
 
 import io.github.mtrevisan.familylegacy.i18n.I18N;
-import io.github.mtrevisan.familylegacy.ui.helpers.SymbolIcon;
 import io.github.mtrevisan.familylegacy.ui.helpers.SymbolIcon.Symbol;
+import io.github.mtrevisan.familylegacy.util.DateTimes;
 import org.apache.commons.lang3.StringUtils;
 
 import javax.swing.BorderFactory;
@@ -52,6 +52,7 @@ import java.time.format.DateTimeParseException;
 import java.time.format.TextStyle;
 import java.time.temporal.WeekFields;
 import java.util.Locale;
+import java.util.function.Function;
 
 
 /**
@@ -77,13 +78,43 @@ public final class DatePicker{
 	 * @return	The field with the button that opens the calendar at its right.
 	 */
 	public static JComponent withPicker(final JTextField field){
+		return withPicker(field, LocalDate::toString);
+	}
+
+	/**
+	 * Like {@link #withPicker(JTextField)}, for a field that holds a protocol {@code DateTime} (date, time and offset from UTC, e.g.
+	 * {@code 2030-05-31T23:59:59+02:00}): the day chosen is written as the end of that day, in the time zone of the system. The calendar opens on
+	 * the day the field starts with.
+	 *
+	 * @param field	The text field.
+	 * @return	The field with the button that opens the calendar at its right.
+	 */
+	public static JComponent withDateTimePicker(final JTextField field){
+		return withPicker(field, DatePicker::endOfDay);
+	}
+
+	/** @return	The last second of the day, with the offset from UTC that the system time zone has then (ISO 8601). */
+	public static String endOfDay(final LocalDate day){
+		return DateTimes.endOfDay(day);
+	}
+
+	/**
+	 * @param text	A text.
+	 * @return	Whether it is blank or a date and time with the offset from UTC (ISO 8601, e.g. {@code 2030-12-31T23:59:59+01:00} or
+	 * 	{@code 2030-12-31T23:59:59Z}).
+	 */
+	public static boolean isDateTime(final String text){
+		return DateTimes.isDateTime(text);
+	}
+
+	private static JComponent withPicker(final JTextField field, final Function<LocalDate, String> format){
 		final JButton button = new JButton(SymbolIcon.of(Symbol.CALENDAR));
 		button.setMargin(new Insets(1, 4, 1, 4));
 		button.setFocusable(false);
-		button.setToolTipText(I18N.t("dialog.date_picker.tooltip"));
+		GUIHelper.named(button, I18N.t("dialog.date_picker.tooltip"));
 		button.addActionListener(e -> {
 			final JPopupMenu popup = new JPopupMenu();
-			popup.add(new Calendar(field, popup, dateOf(field.getText())));
+			popup.add(new Calendar(field, popup, dateOf(field.getText()), format));
 			popup.show(field, 0, field.getHeight());
 		});
 
@@ -114,18 +145,21 @@ public final class DatePicker{
 		private final JTextField field;
 		private final JPopupMenu popup;
 		private final LocalDate selected;
+		private final Function<LocalDate, String> format;
 		private final JComboBox<String> months = new JComboBox<>();
 		private final JSpinner year;
 		private final JPanel days = new JPanel(new GridLayout(0, 7, 2, 2));
 		private boolean updating;
 
 
-		private Calendar(final JTextField field, final JPopupMenu popup, final LocalDate selected){
+		private Calendar(final JTextField field, final JPopupMenu popup, final LocalDate selected,
+				final Function<LocalDate, String> format){
 			super(new BorderLayout(4, 4));
 
 			this.field = field;
 			this.popup = popup;
 			this.selected = selected;
+			this.format = format;
 
 			final LocalDate shown = (selected != null? selected: LocalDate.now());
 			for(final Month month : Month.values())
@@ -138,9 +172,11 @@ public final class DatePicker{
 			year.addChangeListener(e -> rebuild());
 
 			final JButton previous = new JButton(SymbolIcon.of(Symbol.PLAY_LEFT));
+			GUIHelper.named(previous, I18N.t("dialog.date_picker.previous_month"));
 			previous.setFocusable(false);
 			previous.addActionListener(e -> move(-1));
 			final JButton next = new JButton(SymbolIcon.of(Symbol.PLAY_RIGHT));
+			GUIHelper.named(next, I18N.t("dialog.date_picker.next_month"));
 			next.setFocusable(false);
 			next.addActionListener(e -> move(1));
 
@@ -221,7 +257,7 @@ public final class DatePicker{
 		}
 
 		private void choose(final LocalDate date){
-			field.setText(date.toString());
+			field.setText(format.apply(date));
 			popup.setVisible(false);
 			field.requestFocusInWindow();
 		}

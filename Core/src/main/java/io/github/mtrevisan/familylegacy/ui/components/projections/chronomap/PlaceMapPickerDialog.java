@@ -203,7 +203,7 @@ public final class PlaceMapPickerDialog extends JDialog{
 		});
 		historicalMaps.update();
 
-		okButton.setEnabled(chosen != null);
+		updateOkButton();
 		okButton.addActionListener(e -> {
 			confirmed = chosen;
 			dispose();
@@ -241,11 +241,17 @@ public final class PlaceMapPickerDialog extends JDialog{
 	}
 
 
+	/** OK needs a place; until one is chosen the button says why it does nothing. */
+	private void updateOkButton(){
+		okButton.setEnabled(chosen != null);
+		okButton.setToolTipText(chosen != null? null: I18N.t("dialog.map_picker.ok.disabled"));
+	}
+
 	private void choose(final GeoPosition position){
 		chosen = position;
 		pin.position = position;
 		positionLabel.setText(I18N.tf("dialog.map_picker.position", format(position.getLatitude()), format(position.getLongitude())));
-		okButton.setEnabled(true);
+		updateOkButton();
 
 		mapViewer.repaint();
 	}

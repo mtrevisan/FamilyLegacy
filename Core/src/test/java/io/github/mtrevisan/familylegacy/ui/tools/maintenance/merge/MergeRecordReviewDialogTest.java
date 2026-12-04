@@ -37,6 +37,7 @@ import org.junit.jupiter.api.Test;
 import javax.swing.JTextArea;
 import javax.swing.SwingUtilities;
 import javax.swing.Timer;
+import javax.swing.text.BadLocationException;
 import java.awt.Component;
 import java.awt.Container;
 import java.awt.Dialog;
@@ -465,7 +466,7 @@ class MergeRecordReviewDialogTest{
 					result.getDocument().insertString(at, "va", null);
 					result.setCaretPosition(at + 2);
 				}
-				catch(final javax.swing.text.BadLocationException e){
+				catch(final BadLocationException e){
 					throw new RuntimeException(e);
 				}
 			});

@@ -26,6 +26,7 @@ package io.github.mtrevisan.familylegacy.io.model;
 
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecord;
 import org.apache.commons.lang3.StringUtils;
+import org.apache.commons.lang3.Strings;
 
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
@@ -90,7 +91,7 @@ public final class RecordAddress{
 			? StringUtils.strip(stripped.substring(open + 2, stripped.length() - 1))
 			: stripped);
 
-		final String id = (StringUtils.startsWithIgnoreCase(candidate, PREFIX)
+		final String id = (Strings.CI.startsWith(candidate, PREFIX)
 			? StringUtils.strip(candidate.substring(PREFIX.length()))
 			: candidate);
 		return (BARE_ID.matcher(id).matches() && !CONFIDENTIAL.equalsIgnoreCase(id)? id: null);

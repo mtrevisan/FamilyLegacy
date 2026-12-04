@@ -27,7 +27,6 @@ package io.github.mtrevisan.familylegacy.ui.components.projections.relationshipg
 import io.github.mtrevisan.familylegacy.i18n.I18N;
 import io.github.mtrevisan.familylegacy.io.FLEFParser;
 import io.github.mtrevisan.familylegacy.io.model.FLEFModel;
-import io.github.mtrevisan.familylegacy.io.model.readers.date.JulianDay;
 import io.github.mtrevisan.familylegacy.io.model.readers.date.NormalizedDate;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecord;
 import io.github.mtrevisan.familylegacy.privacy.PrivacyService;
@@ -38,7 +37,8 @@ import io.github.mtrevisan.familylegacy.ui.components.lists.PrivacyBadge;
 import io.github.mtrevisan.familylegacy.ui.components.projections.temporal.TemporalAxis;
 import io.github.mtrevisan.familylegacy.ui.handlers.EventHandler;
 import io.github.mtrevisan.familylegacy.ui.helpers.GUIHelper;
-import io.github.mtrevisan.familylegacy.ui.helpers.TimeLabels;
+import io.github.mtrevisan.familylegacy.ui.helpers.ThemedColor;
+import io.github.mtrevisan.familylegacy.temporal.TimeLabels;
 import org.apache.commons.lang3.StringUtils;
 
 import javax.swing.JFrame;
@@ -124,14 +124,14 @@ public class GlobalEventTimelinePanel extends JPanel{
 	private static final Font HEADER_FONT = new Font("Tahoma", Font.PLAIN, 12);
 	private static final Font AXIS_FONT = new Font("Tahoma", Font.PLAIN, 11);
 
-	private static final Color BACKGROUND = new Color(250, 249, 245);
-	private static final Color HEADER_BG = new Color(244, 240, 232);
-	private static final Color HEADER_BORDER = new Color(214, 208, 196);
-	private static final Color AXIS_BG = new Color(248, 246, 240);
-	private static final Color AXIS_LINE = new Color(140, 130, 110);
-	private static final Color GRID = new Color(225, 220, 210);
-	private static final Color LABEL = new Color(50, 40, 30);
-	private static final Color SELECTED = new Color(220, 100, 60);
+	private static final Color BACKGROUND = ThemedColor.of(250, 249, 245);
+	private static final Color HEADER_BG = ThemedColor.of(244, 240, 232);
+	private static final Color HEADER_BORDER = ThemedColor.of(214, 208, 196);
+	private static final Color AXIS_BG = ThemedColor.of(248, 246, 240);
+	private static final Color AXIS_LINE = ThemedColor.of(140, 130, 110);
+	private static final Color GRID = ThemedColor.of(225, 220, 210);
+	private static final Color LABEL = ThemedColor.of(50, 40, 30);
+	private static final Color SELECTED = ThemedColor.of(220, 100, 60);
 
 
 	private final FLEFModel model;
@@ -699,7 +699,7 @@ public class GlobalEventTimelinePanel extends JPanel{
 
 				g2.setColor(base);
 				g2.fillOval(x - r, y - r, 2 * r, 2 * r);
-				g2.setColor(Color.WHITE);
+				g2.setColor(ThemedColor.of(Color.WHITE));
 				g2.drawOval(x - r, y - r, 2 * r, 2 * r);
 				//a ring signals a restricted or confidential event
 				PrivacyBadge.paintRing(g2, PrivacyService.resolver(model)
@@ -715,24 +715,14 @@ public class GlobalEventTimelinePanel extends JPanel{
 
 	private static Color typeColor(final String type){
 		if(type == null)
-			return new Color(120, 120, 120);
+			return ThemedColor.of(120, 120, 120);
 
 		final int h = Math.abs(typeKey(type).hashCode());
 		return Color.getHSBColor((h % 360) / 360f, 0.55f, 0.85f);
 	}
 
 	private static String formatDate(final NormalizedDate date){
-		if(date == null)
-			return "?";
-
-		final int[] ymd = JulianDay.toGregorian(date.jdn());
-		return switch(date.precision()){
-			case DAY -> ymd[2] + StringUtils.SPACE + TimeLabels.monthShort(ymd[1]) + StringUtils.SPACE + ymd[0];
-			case MONTH -> TimeLabels.monthShort(ymd[1]) + StringUtils.SPACE + ymd[0];
-			case YEAR -> Integer.toString(ymd[0]);
-			case DECADE -> (ymd[0] / 10 * 10) + "s";
-			case CENTURY -> TimeLabels.century(ymd[0] / 100 + 1);
-		};
+		return TimeLabels.date(date);
 	}
 
 	private static String escape(final String s){

@@ -85,7 +85,7 @@ class ValidationReportDialogTest{
 
 	private static void click(final JTable table, final int row){
 		final Rectangle cell = table.getCellRect(row, 1, true);
-		table.dispatchEvent(new MouseEvent(table, MouseEvent.MOUSE_CLICKED, System.currentTimeMillis(), 0,
+		table.dispatchEvent(new MouseEvent(table, MouseEvent.MOUSE_PRESSED, System.currentTimeMillis(), 0,
 			cell.x + 5, cell.y + cell.height / 2, 1, false, MouseEvent.BUTTON1));
 	}
 

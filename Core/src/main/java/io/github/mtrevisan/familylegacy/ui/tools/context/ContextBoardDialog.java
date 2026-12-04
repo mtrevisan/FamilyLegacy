@@ -120,7 +120,7 @@ public final class ContextBoardDialog extends JDialog{
 		final JPanel toolbar = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 6));
 		toolbar.setBorder(BorderFactory.createEmptyBorder(2, 4, 2, 4));
 
-		toolbar.add(new JLabel(I18N.l("label.filter")));
+		toolbar.add(GUIHelper.labelFor(I18N.l("label.filter"), searchBox));
 		toolbar.add(searchBox);
 		searchBox.onChange(this::reload);
 

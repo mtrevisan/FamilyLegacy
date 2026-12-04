@@ -34,6 +34,7 @@ import io.github.mtrevisan.familylegacy.reports.index.ReportFormatters;
 import io.github.mtrevisan.reports.ReportDocument;
 import io.github.mtrevisan.reports.ReportSection;
 import org.apache.commons.lang3.StringUtils;
+import org.apache.commons.lang3.Strings;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -394,7 +395,7 @@ final class CitedBibliography{
 
 		final String text = ReportFormatters.escape(value.strip());
 		final String sentence = (italic? "*" + text + "*": text);
-		parts.add(StringUtils.endsWithAny(text, ".", "!", "?")? sentence: sentence + ".");
+		parts.add(Strings.CS.endsWithAny(text, ".", "!", "?")? sentence: sentence + ".");
 	}
 
 }

@@ -25,6 +25,7 @@
 package io.github.mtrevisan.familylegacy.dossier;
 
 import io.github.mtrevisan.familylegacy.io.model.FLEFModel;
+import io.github.mtrevisan.familylegacy.io.model.readers.EventReader;
 import io.github.mtrevisan.familylegacy.io.model.readers.GroupReader;
 import io.github.mtrevisan.familylegacy.io.model.readers.IndividualReader;
 import io.github.mtrevisan.familylegacy.io.model.readers.NoteReader;
@@ -130,7 +131,7 @@ class StoryMentionsTest{
 	@Test
 	void aStoryOfAnEventOpensTheStoriesOfTheEventAndOneOfAnAttributeItsNotes(){
 		final FLEFModel model = model();
-		model.addRecord(FLEFRecord.createMainRecord("E1", io.github.mtrevisan.familylegacy.io.model.readers.EventReader.TYPE)
+		model.addRecord(FLEFRecord.createMainRecord("E1", EventReader.TYPE)
 			.addChild(note("The wedding day", "It was [Anna](flef:I1)'s wedding.", NoteReader.ENUM_KIND_STORY)));
 
 		final List<DossierEntry> mentions = new IndividualDossierService(model).build("I1").entriesOf(DossierSectionType.MENTIONS);

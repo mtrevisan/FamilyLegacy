@@ -394,7 +394,7 @@ public final class MarkdownFormatter{
 		Edit replace(final String[] newLines, final int start, final int end){
 			final String replacement = String.join("\n", newLines);
 			if(start == end){
-				final int caret = Math.max(from, Math.min(start + replacement.length() - (to - from), from + replacement.length()));
+				final int caret = Math.clamp(start + replacement.length() - (to - from), from, from + replacement.length());
 				return new Edit(from, to, replacement, caret, caret);
 			}
 			return new Edit(from, to, replacement, from, from + replacement.length());

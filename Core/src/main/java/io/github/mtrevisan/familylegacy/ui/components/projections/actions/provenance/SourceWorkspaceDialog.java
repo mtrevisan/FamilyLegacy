@@ -150,7 +150,7 @@ public final class SourceWorkspaceDialog extends JDialog{
 		final JPanel sources = new JPanel(new BorderLayout(4, 4));
 		final JPanel groupBy = new JPanel(new BorderLayout(6, 0));
 		groupBy.setBorder(BorderFactory.createEmptyBorder(6, 6, 0, 6));
-		groupBy.add(new JLabel(I18N.t("text.source_workspace.group_by")), BorderLayout.WEST);
+		groupBy.add(GUIHelper.labelFor(I18N.l("text.source_workspace.group_by"), grouping), BorderLayout.WEST);
 		groupBy.add(grouping, BorderLayout.CENTER);
 		sources.add(groupBy, BorderLayout.NORTH);
 		sources.add(new JScrollPane(tree), BorderLayout.CENTER);

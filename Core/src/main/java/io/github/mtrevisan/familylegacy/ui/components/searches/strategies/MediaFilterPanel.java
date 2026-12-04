@@ -34,7 +34,6 @@ import net.miginfocom.swing.MigLayout;
 
 import javax.swing.BorderFactory;
 import javax.swing.JComboBox;
-import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JTextField;
 import javax.swing.event.DocumentListener;
@@ -68,11 +67,11 @@ public class MediaFilterPanel extends JPanel implements RecordFilterPanel{
 		setLayout(new MigLayout("wrap 2,gap 5", "[][grow,fill]", "[]"));
 		setBorder(BorderFactory.createTitledBorder(I18N.tf("dialog.search_filter.title", I18N.t("dialog.component.media"))));
 
-		add(new JLabel(I18N.l("dialog.media.description")));
+		add(GUIHelper.labelFor(I18N.l("dialog.media.description"), descriptionField));
 		add(descriptionField, "growx");
-		add(new JLabel(I18N.l("dialog.media.mapping")));
+		add(GUIHelper.labelFor(I18N.l("dialog.media.mapping"), mappingCombo));
 		add(mappingCombo, "growx");
-		add(new JLabel(I18N.l("dialog.media.uri")));
+		add(GUIHelper.labelFor(I18N.l("dialog.media.uri"), uriField));
 		add(uriField, "growx");
 	}
 

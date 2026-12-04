@@ -44,8 +44,10 @@ import io.github.mtrevisan.familylegacy.ui.helpers.MessageDialogs;
 import net.miginfocom.swing.MigLayout;
 import org.apache.commons.lang3.StringUtils;
 
+import javax.swing.AbstractButton;
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
+import javax.swing.JComboBox;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
 import javax.swing.JOptionPane;
@@ -56,9 +58,13 @@ import javax.swing.SwingUtilities;
 import javax.swing.UIManager;
 import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
+import javax.swing.text.JTextComponent;
 import java.awt.BorderLayout;
 import java.awt.Color;
+import java.awt.Component;
+import java.awt.Container;
 import java.awt.Window;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Supplier;
 
@@ -86,7 +92,12 @@ public class DateStructurePanel extends JPanel implements HistoricalDateAssistan
 
 	private final FLEFModel model;
 	private Supplier<String> placeSupplier = () -> null;
+	/** The title of a tab that holds some data: the title followed by a red dot. */
+	private static final String TAB_TITLE_MARKED = "<html>%s <font color=\"#e53935\">●</font></html>";
+
 	private final JTabbedPane tabbedPane = new JTabbedPane();
+	/** The titles of the tabs, without the marker. */
+	private String[] tabTitles = new String[0];
 
 	private final BindingManager bindingManager = new BindingManager();
 
@@ -137,24 +148,13 @@ public class DateStructurePanel extends JPanel implements HistoricalDateAssistan
 		GUIHelper.addTab(tabbedPane, I18N.t("dialog.date.point"), "date_point", pointPanel);
 		GUIHelper.addTab(tabbedPane, I18N.t("dialog.date.bounded"), "date_bounded", boundedDateValuePanel);
 		GUIHelper.addTab(tabbedPane, I18N.t("dialog.date.spanning"), "date_spanning", spanningDateValuePanel);
+		tabTitles = new String[]{I18N.t("dialog.date.point"), I18N.t("dialog.date.bounded"), I18N.t("dialog.date.spanning")};
 
-		// When switching tabs, clear the other panels
-		tabbedPane.addChangeListener(e -> {
-			switch(tabbedPane.getSelectedIndex()){
-				case 0 -> {
-					boundedDateValuePanel.clear();
-					spanningDateValuePanel.clear();
-				}
-				case 1 -> {
-					pointDateValuePanel.clear();
-					spanningDateValuePanel.clear();
-				}
-				case 2 -> {
-					pointDateValuePanel.clear();
-					boundedDateValuePanel.clear();
-				}
-			}
-		});
+		// switching tabs does not touch the other tabs: what the user typed there is not lost, and only the selected tab is
+		// saved (see save(), hasData() and validateData()); the tabs that hold data but will not be saved are marked
+		tabbedPane.addChangeListener(e -> updateTabMarkers());
+		for(final Component tab : new Component[]{pointDateValuePanel, boundedDateValuePanel, spanningDateValuePanel})
+			listenToChanges(tab, this::updateTabMarkers);
 		// quick entry: the date typed in the short notation fills the tabs
 		final JLabel quickEntryLabel = new JLabel(I18N.l("dialog.date.quick_entry"));
 		quickEntryLabel.setLabelFor(quickEntryField);
@@ -240,6 +240,8 @@ public class DateStructurePanel extends JPanel implements HistoricalDateAssistan
 
 		// source
 		sourcePanel.load(record);
+
+		updateTabMarkers();
 	}
 
 	/**
@@ -319,6 +321,7 @@ public class DateStructurePanel extends JPanel implements HistoricalDateAssistan
 			originalTextField.setText(text.strip());
 
 		quickEntryField.setText(StringUtils.EMPTY);
+		updateTabMarkers();
 		return true;
 	}
 
@@ -370,6 +373,65 @@ public class DateStructurePanel extends JPanel implements HistoricalDateAssistan
 		boundedDateValuePanel.clear();
 		spanningDateValuePanel.clear();
 		sourcePanel.clear();
+
+		updateTabMarkers();
+	}
+
+	/** @return	Whether the tab at the given index holds some data. */
+	private boolean hasDataAt(final int index){
+		return switch(index){
+			case 0 -> pointDateValuePanel.hasData();
+			case 1 -> boundedDateValuePanel.hasData();
+			case 2 -> spanningDateValuePanel.hasData();
+			default -> false;
+		};
+	}
+
+	/** @return	The titles of the tabs that are not selected and hold some data (they would be discarded on save). */
+	private List<String> unsavedTabTitles(){
+		final List<String> titles = new ArrayList<>(2);
+		for(int i = 0; i < tabbedPane.getTabCount(); i ++)
+			if(i != tabbedPane.getSelectedIndex() && hasDataAt(i))
+				titles.add(tabTitles[i]);
+		return titles;
+	}
+
+	/** Marks with a red dot the tabs that hold some data (the selected one too, as soon as something is entered). */
+	private void updateTabMarkers(){
+		for(int i = 0; i < tabbedPane.getTabCount() && i < tabTitles.length; i ++){
+			final String title = (hasDataAt(i)? TAB_TITLE_MARKED.formatted(tabTitles[i]): tabTitles[i]);
+			if(!title.equals(tabbedPane.getTitleAt(i)))
+				tabbedPane.setTitleAt(i, title);
+		}
+	}
+
+	/** Calls {@code onChange} each time the user edits a field inside the component. */
+	private static void listenToChanges(final Component component, final Runnable onChange){
+		if(component instanceof JTextComponent text)
+			text.getDocument().addDocumentListener(new DocumentListener(){
+				@Override
+				public void insertUpdate(final DocumentEvent e){
+					onChange.run();
+				}
+
+				@Override
+				public void removeUpdate(final DocumentEvent e){
+					onChange.run();
+				}
+
+				@Override
+				public void changedUpdate(final DocumentEvent e){
+					onChange.run();
+				}
+			});
+		else if(component instanceof JComboBox<?> combo)
+			combo.addItemListener(e -> onChange.run());
+		else if(component instanceof AbstractButton button)
+			button.addItemListener(e -> onChange.run());
+
+		if(component instanceof Container container)
+			for(final Component child : container.getComponents())
+				listenToChanges(child, onChange);
 	}
 
 	public boolean hasData(){
@@ -385,6 +447,16 @@ public class DateStructurePanel extends JPanel implements HistoricalDateAssistan
 		//what is typed in the quick entry and not yet applied is not lost
 		if(!applyQuickEntry())
 			return false;
+
+		//what is in the tabs that are not selected is not saved: the user is told
+		final List<String> unsaved = unsavedTabTitles();
+		if(!unsaved.isEmpty()){
+			final String message = String.format(I18N.t("dialog.date.discard_tabs_confirm"), String.join(", ", unsaved),
+				tabTitles[tabbedPane.getSelectedIndex()]);
+			if(MessageDialogs.confirm(this, message, I18N.t("dialog.date.discard_tabs_title"), JOptionPane.YES_NO_OPTION)
+					!= JOptionPane.YES_OPTION)
+				return false;
+		}
 
 		return switch(tabbedPane.getSelectedIndex()){
 			case 0 -> pointDateValuePanel.validateData();

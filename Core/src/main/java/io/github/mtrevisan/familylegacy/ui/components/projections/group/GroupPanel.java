@@ -33,6 +33,7 @@ import io.github.mtrevisan.familylegacy.ui.components.projections.common.BoxPane
 import io.github.mtrevisan.familylegacy.ui.components.projections.individual.EntityMouseListeners;
 import io.github.mtrevisan.familylegacy.ui.components.projections.individual.EntityPopupMenuFactory;
 import io.github.mtrevisan.familylegacy.ui.helpers.PopupMouseAdapter;
+import io.github.mtrevisan.familylegacy.ui.helpers.ThemedColor;
 import net.miginfocom.swing.MigLayout;
 import org.apache.commons.lang3.StringUtils;
 
@@ -82,13 +83,13 @@ import java.util.Objects;
 public class GroupPanel extends JPanel{
 
 	// Colors
-	private static final Color BACKGROUND_COLOR_NO_ENTITY = Color.WHITE;
-	private static final Color BACKGROUND_COLOR_FADE_TO = Color.WHITE;
-	private static final Color BACKGROUND_COLOR = new Color(225, 230, 240);
-	private static final Color BORDER_COLOR = new Color(150, 160, 180);
-	private static final Color BORDER_COLOR_SELECTED = new Color(220, 100, 60);
-	private static final Color TYPE_COLOR = new Color(100, 100, 110);
-	private static final Color IMAGE_LABEL_BORDER_COLOR = Color.WHITE;
+	private static final Color BACKGROUND_COLOR_NO_ENTITY = ThemedColor.of(Color.WHITE);
+	private static final Color BACKGROUND_COLOR_FADE_TO = ThemedColor.of(Color.WHITE);
+	private static final Color BACKGROUND_COLOR = ThemedColor.of(225, 230, 240);
+	private static final Color BORDER_COLOR = ThemedColor.of(150, 160, 180);
+	private static final Color BORDER_COLOR_SELECTED = ThemedColor.of(220, 100, 60);
+	private static final Color TYPE_COLOR = ThemedColor.of(100, 100, 110);
+	private static final Color IMAGE_LABEL_BORDER_COLOR = ThemedColor.of(Color.WHITE);
 
 	private static final float BORDER_THICKNESS_NORMAL = 1.f;
 	private static final float BORDER_THICKNESS_HOVERED = 1.8f;

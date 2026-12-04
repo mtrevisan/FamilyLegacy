@@ -30,6 +30,7 @@ import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecordHelper;
 import io.github.mtrevisan.familylegacy.ui.bindings.BindingsHelper;
 import io.github.mtrevisan.familylegacy.ui.bindings.BoundTextArea;
 import io.github.mtrevisan.familylegacy.ui.helpers.GUIHelper;
+import io.github.mtrevisan.familylegacy.ui.helpers.MessageDialogs;
 import org.apache.commons.lang3.StringUtils;
 
 import javax.swing.JDialog;
@@ -112,6 +113,7 @@ public class TextListPanel extends AbstractListPanel<FLEFRecord>{
 		final BoundTextArea textArea = new BoundTextArea(tag, 6, 50);
 		if(item != null)
 			textArea.setText(item.getValue());
+		final String initialText = textArea.getText();
 		GUIHelper.addComponent(dialog, textArea);
 
 		final FLEFRecord[] result = {item};
@@ -133,7 +135,13 @@ public class TextListPanel extends AbstractListPanel<FLEFRecord>{
 
 				dialog.dispose();
 			},
-			dialog::dispose);
+			() -> {
+				//ESC and the window X are the same as cancelling: what was typed is not thrown away without asking
+				if(!textArea.getText().equals(initialText) && !MessageDialogs.confirmDiscard(dialog))
+					return;
+
+				dialog.dispose();
+			});
 		dialog.add(buttonPanel, BorderLayout.SOUTH);
 
 		dialog.pack();

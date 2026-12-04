@@ -26,6 +26,7 @@ package io.github.mtrevisan.familylegacy.ui.components;
 
 import io.github.mtrevisan.familylegacy.i18n.I18N;
 import io.github.mtrevisan.familylegacy.ui.helpers.GUIHelper;
+import io.github.mtrevisan.familylegacy.ui.helpers.ThemeColors;
 import org.apache.commons.lang3.StringUtils;
 
 import javax.swing.JButton;
@@ -36,14 +37,13 @@ import javax.swing.JScrollPane;
 import java.awt.BorderLayout;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
-import java.awt.Font;
 import java.awt.Toolkit;
 import java.awt.Window;
 import java.awt.datatransfer.StringSelection;
 
 
 /**
- * Modal dialog that displays the output of a {@link io.github.mtrevisan.familylegacy.ui.components.projections.actions.ToolOperation}.
+ * Dialog (not modal: it only shows) that displays the output of a {@link io.github.mtrevisan.familylegacy.ui.components.projections.actions.ToolOperation}.
  * <p>
  * Two content modes are supported:
  * <ul>
@@ -58,13 +58,13 @@ import java.awt.datatransfer.StringSelection;
 public final class ReportDialog extends JDialog{
 
 	private ReportDialog(final Window owner, final String title, final String content, final boolean isHtml){
-		super(owner, title, ModalityType.APPLICATION_MODAL);
+		super(owner, title, ModalityType.MODELESS);
 
 		final JEditorPane editor = new JEditorPane();
 		editor.setContentType(isHtml? "text/html": "text/plain");
 		editor.setEditable(false);
 		if(!isHtml)
-			editor.setFont(new Font(Font.MONOSPACED, Font.PLAIN, 12));
+			editor.setFont(ThemeColors.monospaced());
 		editor.setText(content);
 		// Reset the caret to the top: setText moves it to the end, which
 		// would make the dialog open showing the last line of the report.
@@ -125,24 +125,26 @@ public final class ReportDialog extends JDialog{
 			<html>
 			<head>
 			<style>
-			  body { font-family: SansSerif; font-size: 12px; margin: 14px; }
+			  body { font-family: SansSerif; font-size: 12px; margin: 14px; color: %s; background-color: %s; }
 			  h1 { font-size: 17px; margin: 0 0 10px 0; }
 			  h2 { font-size: 14px; margin: 16px 0 6px 0; }
 			  p, li { margin: 4px 0; }
-			  code { font-family: Monospaced; background: #f0f0f0; padding: 1px 3px; }
+			  code { font-family: Monospaced; background: %s; padding: 1px 3px; }
 			  table { border-collapse: collapse; margin: 6px 0; }
 			  th, td { text-align: left; padding: 3px 10px 3px 0; }
-			  .ok { color: #1a7f1a; }
-			  .warn { color: #b06a00; }
-			  .err { color: #b00020; }
-			  .hint { color: #555; font-style: italic; }
+			  .ok { color: %s; }
+			  .warn { color: %s; }
+			  .err { color: %s; }
+			  .hint { color: %s; font-style: italic; }
 			</style>
 			</head>
 			<body>
 			%s
 			</body>
 			</html>
-			""".formatted(bodyHtml);
+			""".formatted(ThemeColors.hex(ThemeColors.text()), ThemeColors.hex(ThemeColors.field()), ThemeColors.hex(ThemeColors.panel()),
+			ThemeColors.hex(ThemeColors.ok()), ThemeColors.hex(ThemeColors.warning()), ThemeColors.hex(ThemeColors.error()),
+			ThemeColors.hex(ThemeColors.muted()), bodyHtml);
 	}
 
 }

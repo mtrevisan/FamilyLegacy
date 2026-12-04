@@ -45,6 +45,7 @@ import io.github.mtrevisan.familylegacy.ui.helpers.GUIHelper;
 import io.github.mtrevisan.familylegacy.ui.helpers.MessageDialogs;
 import io.github.mtrevisan.familylegacy.ui.helpers.SymbolIcon;
 import io.github.mtrevisan.familylegacy.ui.helpers.SymbolIcon.Symbol;
+import io.github.mtrevisan.familylegacy.ui.helpers.ThemeColors;
 import net.miginfocom.swing.MigLayout;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.text.StringEscapeUtils;
@@ -140,19 +141,35 @@ import static io.github.mtrevisan.familylegacy.ui.components.comparison.RecordAl
  */
 public final class MergeRecordReviewDialog extends JDialog{
 
-	private static final Font MONO = new Font(Font.MONOSPACED, Font.PLAIN, 11);
+	/** The fixed-width font of the texts (as large as the font of the labels, less one). */
+	private static Font mono(){
+		return ThemeColors.monospaced().deriveFont(ThemeColors.monospaced().getSize2D() - 1.f);
+	}
 
-	private static final Color COLOR_FROM_SOURCE = DiffPainters.COLOR_FROM_SOURCE;
-	private static final Color COLOR_FROM_TARGET = DiffPainters.COLOR_FROM_TARGET;
-	private static final Color COLOR_CONFLICT = DiffPainters.COLOR_CONFLICT;
-	/** A different record where the other side has another one: stronger than a different text. */
-	private static final Color COLOR_REFERENCE = DiffPainters.COLOR_REFERENCE;
-	private static final Color COLOR_EDITED = DiffPainters.COLOR_EDITED;
-	private static final Color COLOR_ABSENT = DiffPainters.COLOR_ABSENT;
-	private static final Color COLOR_BORDER = new Color(0xD0D0D0);
-	private static final Color COLOR_CURRENT = new Color(0x1565C0);
-	private static final Color COLOR_MUTED = DiffPainters.COLOR_MUTED;
-	private static final Color COLOR_SAME_HEADER = new Color(0xEEEEEE);
+	private static Color colorFromSource(){
+		return DiffPainters.fromSource();
+	}
+
+	private static Color colorFromTarget(){
+		return DiffPainters.fromTarget();
+	}
+
+	private static Color colorConflict(){
+		return DiffPainters.conflict();
+	}
+
+	private static Color colorReference(){
+		return DiffPainters.reference();
+	}
+
+	private static Color colorEdited(){
+		return DiffPainters.edited();
+	}
+
+	private static Color colorAbsent(){
+		return DiffPainters.absent();
+	}
+
 
 	private static final int BUTTON_COLUMN_WIDTH = 22;
 	private static final int OVERVIEW_WIDTH = 14;
@@ -166,8 +183,6 @@ public final class MergeRecordReviewDialog extends JDialog{
 	private static final int INDENT_SIZE = 2;
 	/** How long after the last change the result is checked, in milliseconds. */
 	private static final int VALIDITY_DELAY = 600;
-	private static final Color COLOR_VALID = new Color(0x2E7D32);
-	private static final Color COLOR_INVALID = new Color(0xC62828);
 
 	private static final String COLUMNS = "[grow,fill,sg col][" + (LEFT_GUTTER_COLUMNS * BUTTON_COLUMN_WIDTH)
 		+ "!][grow,fill,sg col][" + (RIGHT_GUTTER_COLUMNS * BUTTON_COLUMN_WIDTH) + "!][grow,fill,sg col]";
@@ -523,9 +538,9 @@ public final class MergeRecordReviewDialog extends JDialog{
 			header.setFont(header.getFont().deriveFont(Font.BOLD));
 			header.setOpaque(true);
 			header.setBorder(BorderFactory.createEmptyBorder(2, 4, 2, 4));
-			header.setBackground(status == Status.SAME? COLOR_SAME_HEADER: new Color(0xE3E8F0));
+			header.setBackground(status == Status.SAME? ThemeColors.panel(): ThemeColors.header());
 			if(status == Status.SAME)
-				header.setForeground(COLOR_MUTED);
+				header.setForeground(DiffPainters.muted());
 		}
 
 		/** What the result of the field starts as, the sections one after the other. */
@@ -615,8 +630,8 @@ public final class MergeRecordReviewDialog extends JDialog{
 					}
 				});
 			//the colour is of the line, not of the section: only the side that has nothing is coloured as a whole
-			sourceArea.setBackground(source != null? Color.WHITE: COLOR_ABSENT);
-			targetArea.setBackground(target != null? Color.WHITE: COLOR_ABSENT);
+			sourceArea.setBackground(source != null? ThemeColors.field(): colorAbsent());
+			targetArea.setBackground(target != null? ThemeColors.field(): colorAbsent());
 			initialLines = linesOf(initialText);
 			initialLogical = logical(initialText);
 
@@ -705,6 +720,11 @@ public final class MergeRecordReviewDialog extends JDialog{
 			resolved = true;
 			paintResult();
 			onStateChanged();
+		}
+
+		/** @return	Whether the user decided this section or changed its result. */
+		boolean touched(){
+			return (resolved || !resultArea.getText().equals(initialShown));
 		}
 
 		/** Goes back to what the result was when the window opened, and the conflict is to be decided again. */
@@ -882,7 +902,7 @@ public final class MergeRecordReviewDialog extends JDialog{
 
 		void setCurrent(final boolean current){
 			final var border = BorderFactory.createCompoundBorder(
-				BorderFactory.createLineBorder(current? COLOR_CURRENT: COLOR_BORDER, current? 2: 1),
+				BorderFactory.createLineBorder(current? ThemeColors.link(): ThemeColors.border(), current? 2: 1),
 				BorderFactory.createEmptyBorder(current? 3: 4, current? 5: 6, current? 3: 4, current? 5: 6));
 			sourceArea.setBorder(border);
 			resultArea.setBorder(border);
@@ -959,7 +979,22 @@ public final class MergeRecordReviewDialog extends JDialog{
 		this.model = model;
 		grammar = MergeGrammar.instance();
 
+		//ESC and the window X are the same as cancelling: what was decided or edited is not thrown away without asking
 		ToolDialogs.installEscapeToClose(this);
+		getRootPane().getActionMap()
+			.put("closeDialog", new AbstractAction(){
+				@Override
+				public void actionPerformed(final ActionEvent e){
+					requestClose();
+				}
+			});
+		setDefaultCloseOperation(DO_NOTHING_ON_CLOSE);
+		addWindowListener(new WindowAdapter(){
+			@Override
+			public void windowClosing(final WindowEvent e){
+				requestClose();
+			}
+		});
 
 		for(final MergeField field : plan.fields()){
 			final FieldRow row = new FieldRow(field, statusOf(field));
@@ -1202,7 +1237,7 @@ public final class MergeRecordReviewDialog extends JDialog{
 		final JPanel top = new JPanel(new MigLayout("ins 8 8 0 8,fillx,wrap 1", "[grow,fill]"));
 
 		final JLabel hint = new JLabel(I18N.t("dialog.merge.review.hint"));
-		hint.setForeground(COLOR_MUTED);
+		hint.setForeground(DiffPainters.muted());
 		top.add(hint);
 
 		final JPanel tools = new JPanel(new MigLayout("ins 0,fillx", "[]6[]12[]6[]push[]12[]"));
@@ -1238,19 +1273,21 @@ public final class MergeRecordReviewDialog extends JDialog{
 
 	private static JPanel createLegend(){
 		final JPanel legend = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 0));
-		legend.add(createChip(I18N.t("dialog.merge.review.legend.source"), COLOR_FROM_SOURCE));
-		legend.add(createChip(I18N.t("dialog.merge.review.legend.target"), COLOR_FROM_TARGET));
-		legend.add(createChip(I18N.t("dialog.merge.review.legend.conflict"), COLOR_CONFLICT));
-		legend.add(createChip(I18N.t("dialog.merge.review.legend.reference"), COLOR_REFERENCE));
-		legend.add(createChip(I18N.t("dialog.merge.review.legend.edited"), COLOR_EDITED));
+		legend.add(createChip(I18N.t("dialog.merge.review.legend.source"), DiffKind.FROM_SOURCE));
+		legend.add(createChip(I18N.t("dialog.merge.review.legend.target"), DiffKind.FROM_TARGET));
+		legend.add(createChip(I18N.t("dialog.merge.review.legend.conflict"), DiffKind.CONFLICT));
+		legend.add(createChip(I18N.t("dialog.merge.review.legend.reference"), DiffKind.REFERENCE));
+		legend.add(createChip(I18N.t("dialog.merge.review.legend.edited"), DiffKind.EDITED));
 		return legend;
 	}
 
-	private static JLabel createChip(final String text, final Color color){
-		final JLabel chip = new JLabel(text);
+	/** A legend entry: the colour of the kind of line and its sign (written on the lines too: a colour alone is not enough). */
+	private static JLabel createChip(final String text, final DiffKind kind){
+		final String marker = DiffPainters.markerOf(kind);
+		final JLabel chip = new JLabel(marker.isEmpty()? text: marker + StringUtils.SPACE + text);
 		chip.setOpaque(true);
-		chip.setBackground(color);
-		chip.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createLineBorder(COLOR_BORDER),
+		chip.setBackground(DiffPainters.colorOf(kind));
+		chip.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createLineBorder(ThemeColors.border()),
 			BorderFactory.createEmptyBorder(1, 6, 1, 6)));
 		return chip;
 	}
@@ -1259,7 +1296,7 @@ public final class MergeRecordReviewDialog extends JDialog{
 		final JPanel bottom = new JPanel(new BorderLayout());
 		bottom.setBorder(BorderFactory.createEmptyBorder(4, 8, 8, 8));
 
-		summary.setForeground(COLOR_MUTED);
+		summary.setForeground(DiffPainters.muted());
 		bottom.add(summary, BorderLayout.CENTER);
 
 		final JPanel buttons = new JPanel(new FlowLayout(FlowLayout.RIGHT, 12, 0));
@@ -1375,12 +1412,12 @@ public final class MergeRecordReviewDialog extends JDialog{
 		checkedTexts = texts;
 		final int generation = ++ validityGeneration;
 		if(texts.isEmpty()){
-			say(null, StringUtils.SPACE, COLOR_MUTED, null);
+			say(null, StringUtils.SPACE, DiffPainters.muted(), null);
 			return;
 		}
 
 		if(validity.getText().isBlank())
-			say(null, I18N.t("dialog.merge.review.validity.checking"), COLOR_MUTED, null);
+			say(null, I18N.t("dialog.merge.review.validity.checking"), DiffPainters.muted(), null);
 		new SwingWorker<List<String>, Void>(){
 			@Override
 			protected List<String> doInBackground(){
@@ -1396,19 +1433,27 @@ public final class MergeRecordReviewDialog extends JDialog{
 				try{
 					final List<String> problems = get();
 					if(problems.isEmpty())
-						say(Symbol.CHECK, I18N.t("dialog.merge.review.validity.ok"), COLOR_VALID, null);
+						say(Symbol.CHECK, I18N.t("dialog.merge.review.validity.ok"), ThemeColors.ok(), null);
 					else
-						say(Symbol.CROSS, I18N.tf("dialog.merge.review.validity.problems", problems.size()), COLOR_INVALID,
+						say(Symbol.CROSS, I18N.tf("dialog.merge.review.validity.problems", problems.size()), ThemeColors.error(),
 							"<html>" + problems.stream()
 								.limit(MAX_ERRORS_SHOWN)
 								.map(StringEscapeUtils::escapeHtml4)
 								.collect(Collectors.joining("<br>")) + "</html>");
 				}
 				catch(final Exception ignored){
-					say(null, StringUtils.SPACE, COLOR_MUTED, null);
+					say(null, StringUtils.SPACE, DiffPainters.muted(), null);
 				}
 			}
 		}.execute();
+	}
+
+	/** Closes the dialog as cancelling: if the user decided or edited something, asks before discarding it. */
+	private void requestClose(){
+		if(!confirmed && sections.stream().anyMatch(Section::touched) && !MessageDialogs.confirmDiscard(this))
+			return;
+
+		dispose();
 	}
 
 	@Override
@@ -1593,7 +1638,7 @@ public final class MergeRecordReviewDialog extends JDialog{
 
 		Overview(){
 			setPreferredSize(new Dimension(OVERVIEW_WIDTH, 0));
-			setBorder(BorderFactory.createMatteBorder(0, 1, 0, 0, COLOR_BORDER));
+			setBorder(BorderFactory.createMatteBorder(0, 1, 0, 0, ThemeColors.border()));
 			addMouseListener(new MouseAdapter(){
 				@Override
 				public void mouseClicked(final MouseEvent e){
@@ -1645,14 +1690,14 @@ public final class MergeRecordReviewDialog extends JDialog{
 				final int y = yOf(section);
 				final int height = Math.max(3, (int)((long)bounds.height * getHeight() / total));
 				g.setColor(switch(section.kind){
-					case FROM_SOURCE -> COLOR_FROM_SOURCE.darker();
-					case FROM_TARGET -> COLOR_FROM_TARGET.darker();
-					case CONFLICT -> (section.resolved? COLOR_EDITED.darker(): COLOR_CONFLICT.darker());
-					default -> COLOR_EDITED.darker();
+					case FROM_SOURCE -> colorFromSource().darker();
+					case FROM_TARGET -> colorFromTarget().darker();
+					case CONFLICT -> (section.resolved? colorEdited().darker(): colorConflict().darker());
+					default -> colorEdited().darker();
 				});
 				g.fillRect(2, y, getWidth() - 4, height);
 				if(section == current){
-					g.setColor(COLOR_CURRENT);
+					g.setColor(ThemeColors.link());
 					g.drawRect(1, y - 1, getWidth() - 3, height + 1);
 				}
 			}
@@ -1805,8 +1850,8 @@ public final class MergeRecordReviewDialog extends JDialog{
 		area.setEditable(editable);
 		area.setLineWrap(false);
 		area.setOpaque(true);
-		area.setFont(MONO);
-		area.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createLineBorder(COLOR_BORDER),
+		area.setFont(mono());
+		area.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createLineBorder(ThemeColors.border()),
 			BorderFactory.createEmptyBorder(4, 6, 4, 6)));
 		area.setColumns(24);
 		area.setRows(MIN_ROWS);
@@ -1817,7 +1862,7 @@ public final class MergeRecordReviewDialog extends JDialog{
 
 	private static JButton createButton(final Symbol symbol, final String tooltip){
 		final JButton button = new JButton(SymbolIcon.of(symbol));
-		button.setToolTipText(tooltip);
+		GUIHelper.named(button, tooltip);
 		button.setMargin(new Insets(0, 2, 0, 2));
 		button.setFocusable(false);
 		button.setPreferredSize(new Dimension(BUTTON_COLUMN_WIDTH, 20));

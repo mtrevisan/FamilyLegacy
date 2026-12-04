@@ -24,6 +24,7 @@
  */
 package io.github.mtrevisan.familylegacy.ui.components.projections.chronomap;
 
+import io.github.mtrevisan.familylegacy.i18n.I18N;
 import org.jxmapviewer.viewer.DefaultTileFactory;
 import org.jxmapviewer.viewer.Tile;
 
@@ -36,6 +37,8 @@ import java.awt.Dimension;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.Point;
+import java.awt.RadialGradientPaint;
+import java.awt.Rectangle;
 import java.awt.RenderingHints;
 import java.awt.Shape;
 import java.awt.event.MouseAdapter;
@@ -45,6 +48,7 @@ import java.awt.geom.AffineTransform;
 import java.awt.geom.Ellipse2D;
 import java.awt.geom.Path2D;
 import java.awt.image.BufferedImage;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Set;
@@ -72,9 +76,26 @@ public final class Pseudo3DGlobePanel extends JPanel{
 	private static final int TILE_SIZE = 256;
 	private static final int SUBDIVISIONS = 8;
 	private static final int MAX_OSM_ZOOM = 7;
+	/** How many zoom levels up a tile that is not loaded yet looks for a stand-in. */
+	private static final int MAX_FALLBACK_LEVELS = 3;
 
-	private static final Color BACKGROUND = new Color(5, 10, 25);
-	private static final Color LIMB_COLOR = new Color(30, 60, 100, 200);
+	/** Warm dark brown at the edges of the panel, in tune with the beige of the rest of the application. */
+	private static final Color BACKGROUND = new Color(20, 16, 12);
+	/** Slightly lighter warm brown at the centre of the panel (vignette). */
+	private static final Color BACKGROUND_CENTER = new Color(27, 22, 17);
+	/** Faint, desaturated glow just outside the globe, fading to transparent (atmosphere): a hint, not a lamp. */
+	private static final Color HALO_COLOR = new Color(150, 130, 105, 38);
+	private static final Color HALO_TRANSPARENT = new Color(150, 130, 105, 0);
+	/** Extent of the halo, as a multiple of the globe radius. */
+	private static final double HALO_EXTENT = 1.10;
+	/** Colour of the sea of the OpenStreetMap tiles, to fill where there are no tiles (polar caps). */
+	private static final Color OCEAN_COLOR = new Color(170, 211, 223);
+	/** Colour of the land of the OpenStreetMap tiles (Antarctica). */
+	private static final Color LAND_COLOR = new Color(242, 239, 233);
+	/** A little above the last parallel of the tiles (±85.0511°), so that the tiles cover the seam. */
+	private static final double SOUTH_CAP_LATITUDE = -84.8;
+	private static final int SOUTH_CAP_STEPS = 180;
+	private static final Color LIMB_COLOR = new Color(200, 185, 160, 90);
 	private static final Color MARKER_BORDER = new Color(20, 20, 20);
 	private static final Color MARKER_LABEL = Color.WHITE;
 	private static final Color MARKER_LABEL_SHADOW = new Color(0, 0, 0, 200);
@@ -94,9 +115,16 @@ public final class Pseudo3DGlobePanel extends JPanel{
 
 	/**
 	 * A marker rendered on the globe. Coordinates are in decimal
-	 * degrees. The label may be {@code null} or empty.
+	 * degrees. The label (short, drawn next to the marker) may be {@code null} or empty; the tooltip is the full text, with the
+	 * identifier.
 	 */
-	public record GlobeMarker(double latitude, double longitude, Color color, String label){}
+	public record GlobeMarker(double latitude, double longitude, Color color, String label, String tooltip){}
+
+	/** A bubble drawn by the last paint: where it is on the screen, where it stands on the globe, and how many people it holds. */
+	private record GlobeBubble(int x, int y, int radius, double latitude, double longitude, int count){}
+
+	/** A single marker drawn by the last paint, for the tooltip. */
+	private record DrawnMarker(int x, int y, String tooltip){}
 
 
 	private final DefaultTileFactory tileFactory;
@@ -113,6 +141,8 @@ public final class Pseudo3DGlobePanel extends JPanel{
 	private double dragStartLon;
 
 	private List<GlobeMarker> markers = List.of();
+	private List<GlobeBubble> lastBubbles = List.of();
+	private List<DrawnMarker> lastMarkers = List.of();
 
 	/** Tiles already subscribed for "loaded" events, to avoid duplicates. */
 	private final Set<Tile> listenedTiles = Collections.synchronizedSet(Collections.newSetFromMap(new WeakHashMap<>()));
@@ -186,17 +216,28 @@ public final class Pseudo3DGlobePanel extends JPanel{
 		final double cx = w / 2.;
 		final double cy = h / 2.;
 
-		// 1. Panel background.
+		// 1. Panel background: warm vignette, lighter at the centre.
 		g2.setColor(BACKGROUND);
 		g2.fillRect(0, 0, w, h);
+		final float vignetteRadius = (float)Math.max(1., Math.hypot(cx, cy));
+		g2.setPaint(new RadialGradientPaint((float)cx, (float)cy, vignetteRadius, new float[]{0.f, 1.f},
+			new Color[]{BACKGROUND_CENTER, BACKGROUND}));
+		g2.fillRect(0, 0, w, h);
+
+		// 1b. Atmosphere halo around the globe. The part under the globe is covered by the ocean disk and the tiles.
+		final float haloRadius = (float)(radiusPx * HALO_EXTENT);
+		final float haloInner = (float)(1. / HALO_EXTENT);
+		g2.setPaint(new RadialGradientPaint((float)cx, (float)cy, haloRadius, new float[]{0.f, haloInner, 1.f},
+			new Color[]{HALO_COLOR, HALO_COLOR, HALO_TRANSPARENT}));
+		g2.fill(new Ellipse2D.Double(cx - haloRadius, cy - haloRadius, 2. * haloRadius, 2. * haloRadius));
 
 		// 2. Ocean disk. The Web Mercator tile pyramid stops at ±85.0511°,
 		//    so the polar caps have no tiles. Filling the visible hemisphere
 		//    with the ocean color before drawing the tiles makes the poles
 		//    appear as a flat "no data" area instead of showing the dark
-		//    panel background through the gaps.
-//		g2.setColor(OCEAN_COLOR);
-//		g2.fill(new Ellipse2D.Double(cx - radiusPx, cy - radiusPx, 2 * radiusPx, 2 * radiusPx));
+		//    panel background through the gaps (the black ellipse at the pole).
+		g2.setColor(OCEAN_COLOR);
+		g2.fill(new Ellipse2D.Double(cx - radiusPx, cy - radiusPx, 2 * radiusPx, 2 * radiusPx));
 
 		// 3. Pre-compute the rotation constants once per frame.
 		final int osmZoom = computeZoomForRadius(radiusPx);
@@ -204,6 +245,9 @@ public final class Pseudo3DGlobePanel extends JPanel{
 		final double phic = Math.toRadians(centerLatDeg);
 		final double cosL = Math.cos(lonc), sinL = Math.sin(lonc);
 		final double cosP = Math.cos(phic), sinP = Math.sin(phic);
+
+		// 3b. The south polar cap is Antarctica, white like the land of the tiles; the north one stays ocean.
+		fillSouthPolarCap(g2, cosL, sinL, cosP, sinP, cx, cy);
 
 		// 4. Only iterate over the tiles that can possibly intersect the
 		//    visible portion of the globe. At high zoom levels this reduces
@@ -228,6 +272,40 @@ public final class Pseudo3DGlobePanel extends JPanel{
 	}
 
 
+	/**
+	 * Fills with the land colour the part of the south polar cap (below the last parallel covered by the tiles) that is on the
+	 * visible side. The parallel is projected point by point; the points on the far side are put on the limb, so that the visible
+	 * part of the cap is closed by the edge of the disk.
+	 */
+	private void fillSouthPolarCap(final Graphics2D g2, final double cosL, final double sinL, final double cosP, final double sinP,
+			final double cx, final double cy){
+		final Path2D cap = new Path2D.Double();
+		int visible = 0;
+		for(int i = 0; i < SOUTH_CAP_STEPS; i ++){
+			final double lon = -180. + 360. * i / SOUTH_CAP_STEPS;
+			double[] p = projectToScreen(SOUTH_CAP_LATITUDE, lon, cosL, sinL, cosP, sinP, cx, cy, radiusPx);
+			if(p != null)
+				visible ++;
+			else
+				p = projectToLimb(SOUTH_CAP_LATITUDE, lon, cosL, sinL, cosP, sinP, cx, cy, radiusPx);
+			if(p == null)
+				continue;
+
+			if(i == 0)
+				cap.moveTo(p[0], p[1]);
+			else
+				cap.lineTo(p[0], p[1]);
+		}
+		//a parallel wholly behind the globe would be flattened onto the whole limb: nothing of the cap is seen
+		if(visible == 0)
+			return;
+
+		cap.closePath();
+		g2.setColor(LAND_COLOR);
+		g2.fill(cap);
+	}
+
+
 	/* ======================================================================
 	 *                          Tile drawing
 	 * ====================================================================== */
@@ -240,7 +318,12 @@ public final class Pseudo3DGlobePanel extends JPanel{
 		if(tile == null)
 			return;
 
-		if(!tile.isLoaded()){
+		BufferedImage img = null;
+		//how many levels above the tile the image comes from: 0 when the tile itself is loaded
+		int shift = 0;
+		if(tile.isLoaded())
+			img = tile.getImage();
+		else{
 			if(listenedTiles.add(tile))
 				tile.addPropertyChangeListener("loaded", evt -> {
 					listenedTiles.remove(tile);
@@ -248,12 +331,23 @@ public final class Pseudo3DGlobePanel extends JPanel{
 					if(Boolean.TRUE.equals(evt.getNewValue()))
 						SwingUtilities.invokeLater(this::repaint);
 				});
-			return;
-		}
 
-		final BufferedImage img = tile.getImage();
+			//while the tile is on its way, the blurred part of a tile of a lower zoom already loaded stands in its place, so the
+			//globe is never seen with holes that fill one at a time
+			for(int a = 1; a <= MAX_FALLBACK_LEVELS && a <= osmZoom; a ++){
+				final Tile ancestor = tileFactory.getTile(tx >> a, ty >> a, jxZoom + a);
+				if(ancestor != null && ancestor.isLoaded() && ancestor.getImage() != null){
+					img = ancestor.getImage();
+					shift = a;
+					break;
+				}
+			}
+		}
 		if(img == null)
 			return;
+		final int shiftMask = (1 << shift) - 1;
+		final int offsetX = (tx & shiftMask) * TILE_SIZE;
+		final int offsetY = (ty & shiftMask) * TILE_SIZE;
 
 		final int sub = TILE_SIZE / SUBDIVISIONS;
 		final double pxBase = tx * (double)TILE_SIZE;
@@ -299,7 +393,8 @@ public final class Pseudo3DGlobePanel extends JPanel{
 				if(tlF == null || trF == null || brF == null || blF == null)
 					continue;
 
-				drawTexturedQuad(g2, img, sx0, sy0, sx1, sy1, tlF, trF, brF, blF);
+				drawTexturedQuad(g2, img, sx0, sy0, sx1, sy1, (offsetX + (int)sx0) >> shift, (offsetY + (int)sy0) >> shift,
+					(offsetX + (int)sx1) >> shift, (offsetY + (int)sy1) >> shift, tlF, trF, brF, blF);
 			}
 	}
 
@@ -320,6 +415,7 @@ public final class Pseudo3DGlobePanel extends JPanel{
 	 */
 	private static void drawTexturedQuad(final Graphics2D g2, final BufferedImage img,
 		final double sx0, final double sy0, final double sx1, final double sy1,
+		final int srcX0, final int srcY0, final int srcX1, final int srcY1,
 		final double[] tl, final double[] tr, final double[] br, final double[] bl){
 		final double dw = sx1 - sx0;
 		final double dh = sy1 - sy0;
@@ -358,7 +454,7 @@ public final class Pseudo3DGlobePanel extends JPanel{
 			g2.transform(at);
 			g2.drawImage(img,
 				(int)sx0, (int)sy0, (int)sx1, (int)sy1,
-				(int)sx0, (int)sy0, (int)sx1, (int)sy1,
+				srcX0, srcY0, srcX1, srcY1,
 				null);
 		}
 		finally{
@@ -418,33 +514,103 @@ public final class Pseudo3DGlobePanel extends JPanel{
 
 	private void drawMarkers(final Graphics2D g2, final double cosL, final double sinL,
 		final double cosP, final double sinP, final double cx, final double cy){
+		//only the near hemisphere
+		final List<GlobeMarker> shown = new ArrayList<>(markers.size());
+		final List<double[]> positions = new ArrayList<>(markers.size());
 		for(final GlobeMarker m : markers){
-			final double[] screen = projectToScreen(m.latitude(), m.longitude(),
-				cosL, sinL, cosP, sinP, cx, cy, radiusPx);
-			if(screen == null)
-				continue;
-
-			final double x = screen[0];
-			final double y = screen[1];
-
-			g2.setColor(m.color());
-			g2.fill(new Ellipse2D.Double(x - MARKER_RADIUS, y - MARKER_RADIUS,
-				MARKER_RADIUS * 2, MARKER_RADIUS * 2));
-			g2.setColor(MARKER_BORDER);
-			g2.draw(new Ellipse2D.Double(x - MARKER_RADIUS, y - MARKER_RADIUS,
-				MARKER_RADIUS * 2, MARKER_RADIUS * 2));
-
-			final String label = m.label();
-			if(label != null && !label.isEmpty()){
-				g2.setFont(g2.getFont().deriveFont(11f));
-				final int tx = (int)x + MARKER_RADIUS + 3;
-				final int ty = (int)y + 4;
-				g2.setColor(MARKER_LABEL_SHADOW);
-				g2.drawString(label, tx + 1, ty + 1);
-				g2.setColor(MARKER_LABEL);
-				g2.drawString(label, tx, ty);
+			final double[] screen = projectToScreen(m.latitude(), m.longitude(), cosL, sinL, cosP, sinP, cx, cy, radiusPx);
+			if(screen != null){
+				shown.add(m);
+				positions.add(screen);
 			}
 		}
+
+		//the cells are laid on the sphere (in degrees, so many degrees as a cell is wide at the centre of the view), not on the window:
+		//rotating the globe must not move a marker from a cell to the next one
+		final int n = shown.size();
+		final int[] xs = new int[n];
+		final int[] ys = new int[n];
+		final double pxPerDeg = radiusPx / 90.;
+		for(int i = 0; i < n; i ++){
+			final GlobeMarker m = shown.get(i);
+			ys[i] = (int)Math.floor(m.latitude() * pxPerDeg);
+			final int band = Math.floorDiv(ys[i], ChronomapOverlayPainter.CLUSTER_CELL_PX);
+			final double bandLat = (band + 0.5) * ChronomapOverlayPainter.CLUSTER_CELL_PX / pxPerDeg;
+			xs[i] = (int)Math.floor(m.longitude() * pxPerDeg * Math.max(Math.cos(Math.toRadians(bandLat)), 0.05));
+		}
+
+		final List<GlobeBubble> bubbles = new ArrayList<>();
+		final List<DrawnMarker> singles = new ArrayList<>();
+		final List<ChronomapOverlayPainter.LabelRequest> labels = new ArrayList<>();
+		for(final List<Integer> group : ChronomapOverlayPainter.cluster(xs, ys, ChronomapOverlayPainter.CLUSTER_CELL_PX)){
+			if(group.size() == 1){
+				final int i = group.get(0);
+				final GlobeMarker m = shown.get(i);
+				final double[] p = positions.get(i);
+				final double x = p[0];
+				final double y = p[1];
+				g2.setColor(m.color());
+				g2.fill(new Ellipse2D.Double(x - MARKER_RADIUS, y - MARKER_RADIUS, MARKER_RADIUS * 2, MARKER_RADIUS * 2));
+				g2.setColor(MARKER_BORDER);
+				g2.draw(new Ellipse2D.Double(x - MARKER_RADIUS, y - MARKER_RADIUS, MARKER_RADIUS * 2, MARKER_RADIUS * 2));
+
+				singles.add(new DrawnMarker((int)x, (int)y, m.tooltip()));
+				labels.add(new ChronomapOverlayPainter.LabelRequest((int)x, (int)y, MARKER_RADIUS, m.label(), false));
+				continue;
+			}
+
+			double sumX = 0., sumY = 0., sumLat = 0., sumLon = 0.;
+			final List<String> ids = new ArrayList<>(group.size());
+			for(final int i : group){
+				sumX += positions.get(i)[0];
+				sumY += positions.get(i)[1];
+				sumLat += shown.get(i).latitude();
+				sumLon += shown.get(i).longitude();
+				ids.add(shown.get(i).tooltip());
+			}
+			final int size = group.size();
+			final ChronomapOverlayPainter.ClusterHit hit = new ChronomapOverlayPainter.ClusterHit((int)(sumX / size),
+				(int)(sumY / size), ChronomapOverlayPainter.bubbleRadius(size), ids);
+			bubbles.add(new GlobeBubble(hit.x(), hit.y(), hit.radius(), sumLat / size, sumLon / size, size));
+			ChronomapOverlayPainter.drawBubble(g2, hit);
+		}
+		lastBubbles = bubbles;
+		lastMarkers = singles;
+
+		final List<Rectangle> occupied = new ArrayList<>(bubbles.size());
+		for(final GlobeBubble b : bubbles)
+			occupied.add(new Rectangle(b.x - b.radius, b.y - b.radius, b.radius * 2, b.radius * 2));
+		ChronomapOverlayPainter.placeLabels(g2, labels, occupied, getWidth(), getHeight(), MARKER_LABEL, MARKER_LABEL_SHADOW);
+	}
+
+	/** @return	The tooltip of the bubble or of the marker at the point, or {@code null} when there is none. */
+	private String tooltipAt(final int x, final int y){
+		for(final GlobeBubble b : lastBubbles)
+			if(Math.hypot(b.x - x, b.y - y) <= b.radius)
+				return I18N.t("text.chronomap.bubble.tooltip").replace("{0}", Integer.toString(b.count));
+
+		DrawnMarker best = null;
+		double bestDistance = MARKER_RADIUS + 3;
+		for(final DrawnMarker m : lastMarkers){
+			final double d = Math.hypot(m.x - x, m.y - y);
+			if(d < bestDistance){
+				bestDistance = d;
+				best = m;
+			}
+		}
+		return (best != null? best.tooltip: null);
+	}
+
+	/** Brings a bubble to the centre and closer, so that its people are told apart. */
+	private void openBubbleAt(final int x, final int y){
+		for(final GlobeBubble b : lastBubbles)
+			if(Math.hypot(b.x - x, b.y - y) <= b.radius){
+				centerLatDeg = clamp(b.latitude, -89.99, 89.99);
+				centerLonDeg = normalizeLon(b.longitude);
+				radiusPx = clamp(radiusPx * 2., minRadiusPx, maxRadiusPx);
+				repaint();
+				return;
+			}
 	}
 
 
@@ -663,6 +829,17 @@ public final class Pseudo3DGlobePanel extends JPanel{
 				dragStartLat = centerLatDeg;
 				dragStartLon = centerLonDeg;
 				setCursor(Cursor.getPredefinedCursor(Cursor.MOVE_CURSOR));
+			}
+
+			@Override
+			public void mouseClicked(final MouseEvent e){
+				if(SwingUtilities.isLeftMouseButton(e) && e.getClickCount() == 1)
+					openBubbleAt(e.getX(), e.getY());
+			}
+
+			@Override
+			public void mouseMoved(final MouseEvent e){
+				setToolTipText(tooltipAt(e.getX(), e.getY()));
 			}
 
 			@Override

@@ -31,6 +31,7 @@ import io.github.mtrevisan.familylegacy.ui.helpers.GUIHelper;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.text.WordUtils;
 
+import javax.swing.ComboBoxEditor;
 import javax.swing.ComboBoxModel;
 import javax.swing.DefaultComboBoxModel;
 import javax.swing.DefaultListCellRenderer;
@@ -43,6 +44,7 @@ import javax.swing.text.Document;
 import javax.swing.text.JTextComponent;
 import javax.swing.undo.UndoableEditSupport;
 import java.awt.Component;
+import java.awt.event.ActionListener;
 import java.util.List;
 import java.util.Objects;
 
@@ -105,6 +107,9 @@ public class BoundComboBox<E> extends JComboBox<E> implements PathBound, Compose
 			super.setSelectedItem(readOnlyItem);
 
 		if(!readOnly){
+			//the editor (of an editable combo) shows the label of the value, as the list does
+			setEditor(new LocalizedEditor(getEditor()));
+
 			//with many items, typing narrows the list down
 			searchModel = ComboBoxSearch.install(this, item -> (item instanceof String str? localize(str): String.valueOf(item)));
 
@@ -306,7 +311,58 @@ public class BoundComboBox<E> extends JComboBox<E> implements PathBound, Compose
 	@Override
 	public String getText(){
 		final Object selectedItem = getSelectedItem();
-		return (selectedItem != null? selectedItem.toString(): null);
+		return (selectedItem != null? codeOf(selectedItem.toString()): null);
+	}
+
+	/** @return	The code whose label is the text (the text itself if there is no such code). */
+	private String codeOf(final String text){
+		if(i18nPrefix != null && !text.isEmpty())
+			for(int i = 0, count = getItemCount(); i < count; i ++)
+				if(getItemAt(i) instanceof String code && !code.isEmpty() && text.equals(localize(code)))
+					return code;
+		return text;
+	}
+
+	/** Shows the label of the value in the editor of the combo and gives back the code of the label. */
+	private final class LocalizedEditor implements ComboBoxEditor{
+		private final ComboBoxEditor delegate;
+
+
+		private LocalizedEditor(final ComboBoxEditor delegate){
+			this.delegate = delegate;
+		}
+
+
+		@Override
+		public Component getEditorComponent(){
+			return delegate.getEditorComponent();
+		}
+
+		@Override
+		public void setItem(final Object anObject){
+			delegate.setItem(i18nPrefix != null && anObject instanceof String str && !str.isEmpty()? localize(str): anObject);
+		}
+
+		@Override
+		public Object getItem(){
+			final Object item = delegate.getItem();
+			return (item instanceof String str? codeOf(str): item);
+		}
+
+		@Override
+		public void selectAll(){
+			delegate.selectAll();
+		}
+
+		@Override
+		public void addActionListener(final ActionListener l){
+			delegate.addActionListener(l);
+		}
+
+		@Override
+		public void removeActionListener(final ActionListener l){
+			delegate.removeActionListener(l);
+		}
 	}
 
 	/**

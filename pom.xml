@@ -117,6 +117,9 @@
 		<!-- UI / Layout -->
 		<!-- https://mvnrepository.com/artifact/com.miglayout/miglayout-swing -->
 		<miglayout-swing.version>11.5.2</miglayout-swing.version>
+		<!-- Light and dark look and feel -->
+		<!-- https://mvnrepository.com/artifact/com.formdev/flatlaf -->
+		<flatlaf.version>3.8</flatlaf.version>
 		<!-- SwingX -->
 		<!-- https://mvnrepository.com/artifact/org.swinglabs.swingx/swingx-core -->
 		<swinglabs.swingx.version>1.6.5-1</swinglabs.swingx.version>
@@ -159,7 +162,7 @@
 		<!-- https://mvnrepository.com/artifact/org.scilab.forge/jlatexmath -->
 		<scilab.jlatexmath.version>1.0.7</scilab.jlatexmath.version>
 		<!-- https://mvnrepository.com/artifact/com.github.librepdf/openpdf -->
-		<librepdf.openpdf.version>3.0.6</librepdf.openpdf.version>
+		<librepdf.openpdf.version>3.0.7</librepdf.openpdf.version>
 		<!-- DOCX support -->
 		<!-- https://mvnrepository.com/artifact/org.apache.poi/poi-ooxml -->
 		<apache.poi-ooxml.version>6.0.0</apache.poi-ooxml.version>
@@ -373,6 +376,11 @@
 				<groupId>com.miglayout</groupId>
 				<artifactId>miglayout-swing</artifactId>
 				<version>${miglayout-swing.version}</version>
+			</dependency>
+			<dependency>
+				<groupId>com.formdev</groupId>
+				<artifactId>flatlaf</artifactId>
+				<version>${flatlaf.version}</version>
 			</dependency>
 			<dependency>
 				<groupId>org.swinglabs.swingx</groupId>

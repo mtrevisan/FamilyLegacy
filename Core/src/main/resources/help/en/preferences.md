@@ -8,6 +8,10 @@ None of these preferences is stored in the genealogy: they change how the data i
 
 **Settings > Appearance > Language** lists the languages the application has been translated into. Choosing one is saved at once, and the application restarts, because some labels are only set when a window is created. Before it closes, what the document has still to write is written; when it starts again it **opens the file that was open**. If that cannot be done (the file cannot be written and you do not want to go on) the language is left as it was.
 
+## Theme
+
+**Settings > Appearance > Theme** chooses between the **Light** look (the one of your operating system), the **Dark** look, and **System**, which is light or dark as the operating system is set at the moment you choose it and each time the application starts. The choice is saved and applied by restarting the application: as with the language, what is not yet written to the file is written first, the application restarts by itself and opens the same file again. Meaning is never given by colour alone: a difference, an undone line, a valid or an invalid value also carry a sign or a word, so they can be told apart in either theme.
+
 ## Font
 
 **Settings > Appearance > Font...** opens a dialog to choose the font of the whole interface.
@@ -54,7 +58,7 @@ The dossier shows the proof-status dot of a conclusion and the evidence badge of
 
 In the report options, **Historic Context and Research** is offered from the *Standard* level, and **Cultural Norms**, **Historic Events** and **Evidence Qualifiers** from the *Advanced* one.
 
-**Provenance** and **Evidence Trace** (in the Source menu and the right-click menu of an individual), **Citation Analysis**, **Documentation Coverage** and **Conflict Dashboard** (Source menu) and **Manage Event Types** (Event menu) are also from the *Standard* level.
+**Provenance** and **Evidence Trace** (in the Source menu and the right-click menu of an individual), **Citation Analysis**, **Documentation Coverage**, **Pedigree Completeness** and **Conflict Dashboard** (Source menu) and **Manage Event Types** (Event menu) are also from the *Standard* level.
 
 Whatever the menus and tabs do not show is still one search away: open the [Research Assistant](assistant.md) (Ctrl+Shift+A) and type its name, for example *Conclusions*; it lists the tools of every level.
 

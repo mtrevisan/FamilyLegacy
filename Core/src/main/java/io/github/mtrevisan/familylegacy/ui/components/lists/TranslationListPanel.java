@@ -36,6 +36,7 @@ import io.github.mtrevisan.familylegacy.ui.components.fields.FlefLinkAssistant;
 import io.github.mtrevisan.familylegacy.ui.components.fields.NoteCitationSources;
 import io.github.mtrevisan.familylegacy.ui.components.markdown.MarkdownEditorPanel;
 import io.github.mtrevisan.familylegacy.ui.helpers.GUIHelper;
+import io.github.mtrevisan.familylegacy.ui.helpers.MessageDialogs;
 import io.github.mtrevisan.familylegacy.util.LocaleHelper;
 import org.apache.commons.lang3.StringUtils;
 
@@ -46,6 +47,7 @@ import java.awt.Dialog;
 import java.awt.Window;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 
 
 /**
@@ -132,6 +134,8 @@ public class TranslationListPanel extends AbstractListPanel<FLEFRecord>{
 		if(record != null && StringUtils.isNotEmpty(locale))
 			localeCombo.setSelectedItem(locale);
 		GUIHelper.addLabeledComponent(dialog, I18N.l("dialog.note.locale"), localeCombo);
+		final String initialText = textArea.getText();
+		final Object initialLocale = localeCombo.getSelectedItem();
 
 
 		final FLEFRecord[] result = {record};
@@ -154,7 +158,14 @@ public class TranslationListPanel extends AbstractListPanel<FLEFRecord>{
 
 				dialog.dispose();
 			},
-			dialog::dispose);
+			() -> {
+				//ESC and the window X are the same as cancelling: what was typed is not thrown away without asking
+				if((!textArea.getText().equals(initialText) || !Objects.equals(localeCombo.getSelectedItem(), initialLocale))
+						&& !MessageDialogs.confirmDiscard(dialog))
+					return;
+
+				dialog.dispose();
+			});
 		dialog.add(buttonPanel, BorderLayout.SOUTH);
 
 		dialog.pack();
@@ -167,7 +178,7 @@ public class TranslationListPanel extends AbstractListPanel<FLEFRecord>{
 	private boolean validTranslationData(final BoundTextArea valueArea){
 		if(StringUtils.isEmpty(valueArea.getText().trim())){
 			GUIHelper.showValidationErrorAndFocus(this,
-				I18N.tf("validation.required", I18N.t("dialog.note.translations")),
+				I18N.tf("validation.required", I18N.t("dialog.note.text")),
 				null, null, valueArea);
 
 			return false;

@@ -41,9 +41,11 @@ import io.github.mtrevisan.familylegacy.ui.handlers.IndividualHandler;
 import io.github.mtrevisan.familylegacy.ui.handlers.PlaceHandler;
 import io.github.mtrevisan.familylegacy.ui.handlers.RelationshipHandler;
 import io.github.mtrevisan.familylegacy.ui.handlers.SourceHandler;
+import io.github.mtrevisan.familylegacy.ui.helpers.GUIHelper;
 import io.github.mtrevisan.familylegacy.ui.helpers.HintTextField;
 import io.github.mtrevisan.familylegacy.ui.helpers.MessageDialogs;
 import io.github.mtrevisan.familylegacy.ui.helpers.PickMenu;
+import io.github.mtrevisan.familylegacy.ui.helpers.ThemedColor;
 import org.apache.commons.lang3.StringUtils;
 
 import javax.swing.BorderFactory;
@@ -123,11 +125,11 @@ public final class AddCitationDialog extends JDialog{
 
 		// Target row.
 		gbc.gridx = 0; gbc.gridy = 0; gbc.weightx = 0;
-		form.add(new JLabel(I18N.l("label.target_record")), gbc);
+		form.add(GUIHelper.labelFor(GUIHelper.requiredLabel("label.target_record"), targetField), gbc);
 		gbc.gridx = 1; gbc.weightx = 1;
 		targetField.setEditable(false);
 		targetField.setToolTipText(I18N.t("tooltip.pick.record"));
-		//the record is picked with the right button of the mouse (or a double-click), as every reference
+		//the record is picked with the right button of the mouse (or a double click), as every reference
 		PickMenu.install(targetField, this::chooseTarget, null);
 		gbc.gridwidth = 2;
 		form.add(targetField, gbc);
@@ -135,7 +137,7 @@ public final class AddCitationDialog extends JDialog{
 
 		// Source row.
 		gbc.gridx = 0; gbc.gridy = 1; gbc.weightx = 0;
-		form.add(new JLabel(I18N.l("label.source")), gbc);
+		form.add(GUIHelper.labelFor(GUIHelper.requiredLabel("label.source"), sourceField), gbc);
 		gbc.gridx = 1; gbc.weightx = 1;
 		sourceField.setEditable(false);
 		sourceField.setToolTipText(I18N.t("tooltip.pick.source"));
@@ -146,7 +148,7 @@ public final class AddCitationDialog extends JDialog{
 
 		// Locator row.
 		gbc.gridx = 0; gbc.gridy = 2; gbc.weightx = 0;
-		form.add(new JLabel(I18N.l("label.locator")), gbc);
+		form.add(GUIHelper.labelFor(I18N.l("label.locator"), locatorField), gbc);
 		gbc.gridx = 1; gbc.gridwidth = 2; gbc.weightx = 1;
 		form.add(locatorField, gbc);
 		gbc.gridwidth = 1;
@@ -160,7 +162,7 @@ public final class AddCitationDialog extends JDialog{
 		});
 		// Stance row.
 		gbc.gridx = 0; gbc.gridy = 3; gbc.weightx = 0;
-		form.add(new JLabel(I18N.l("label.stance")), gbc);
+		form.add(GUIHelper.labelFor(GUIHelper.requiredLabel("label.stance"), stanceCombo), gbc);
 		gbc.gridx = 1; gbc.gridwidth = 2;
 		form.add(stanceCombo, gbc);
 		gbc.gridwidth = 1;
@@ -169,7 +171,7 @@ public final class AddCitationDialog extends JDialog{
 		gbc.gridx = 0; gbc.gridy = 4; gbc.gridwidth = 3;
 		gbc.insets = new Insets(12, 4, 4, 4);
 		final JLabel hint = new JLabel("<html><i>" + I18N.t("dialog.add_citation.hint") + "</i></html>");
-		hint.setForeground(Color.GRAY);
+		hint.setForeground(ThemedColor.of(Color.GRAY));
 		form.add(hint, gbc);
 
 		return form;

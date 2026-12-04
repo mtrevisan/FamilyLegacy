@@ -120,7 +120,7 @@ public abstract class AbstractDualActionEnhancer{
 
 	/**
 	 * The Shift listener (updates cursor if mouse is inside) is global: it is registered only while the component is
-	 * displayable, otherwise it would keep the component (and its window) reachable for ever.
+	 * displayable, otherwise it would keep the component (and its window) reachable forever.
 	 */
 	private void updateShiftDispatcher(){
 		final KeyboardFocusManager manager = KeyboardFocusManager.getCurrentKeyboardFocusManager();

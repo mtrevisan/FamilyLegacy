@@ -49,6 +49,7 @@ import io.github.mtrevisan.familylegacy.ui.handlers.PlaceHandler;
 import io.github.mtrevisan.familylegacy.ui.handlers.RecordTypeHandler;
 import io.github.mtrevisan.familylegacy.ui.handlers.ResearchQuestionHandler;
 import io.github.mtrevisan.familylegacy.ui.handlers.SourceHandler;
+import io.github.mtrevisan.familylegacy.ui.helpers.DialogChangeGuard;
 import io.github.mtrevisan.familylegacy.ui.helpers.GUIHelper;
 import io.github.mtrevisan.familylegacy.ui.helpers.MessageDialogs;
 import io.github.mtrevisan.familylegacy.ui.tools.reports.ProgressDialog;
@@ -68,7 +69,6 @@ import javax.swing.JCheckBox;
 import javax.swing.JComboBox;
 import javax.swing.JDialog;
 import javax.swing.JFileChooser;
-import javax.swing.JLabel;
 import javax.swing.JList;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
@@ -212,11 +212,11 @@ public final class BookBuilderDialog extends JDialog{
 		coverPage.setToolTipText(I18N.t("tooltip.book.cover_page"));
 		titlePage.setToolTipText(I18N.t("tooltip.book.title_page"));
 
-		panel.add(new JLabel(I18N.l("label.book.title")));
+		panel.add(GUIHelper.labelFor(I18N.l("label.book.title"), title));
 		panel.add(title);
-		panel.add(new JLabel(I18N.l("label.book.subtitle")));
+		panel.add(GUIHelper.labelFor(I18N.l("label.book.subtitle"), subtitle));
 		panel.add(subtitle);
-		panel.add(new JLabel(I18N.l("label.book.language")));
+		panel.add(GUIHelper.labelFor(I18N.l("label.book.language"), language));
 		panel.add(language);
 		panel.add(coverPage, "span 2");
 		panel.add(titlePage, "span 2");
@@ -277,9 +277,9 @@ public final class BookBuilderDialog extends JDialog{
 		prefaceText.setLineWrap(true);
 		prefaceText.setWrapStyleWord(true);
 
-		panel.add(new JLabel(I18N.l("label.book.preface_title")));
+		panel.add(GUIHelper.labelFor(I18N.l("label.book.preface_title"), prefaceTitle));
 		panel.add(prefaceTitle);
-		panel.add(new JLabel(I18N.l("label.book.preface_text")), "top");
+		panel.add(GUIHelper.labelFor(I18N.l("label.book.preface_text"), prefaceText), "top");
 		panel.add(new JScrollPane(prefaceText));
 		return panel;
 	}
@@ -309,16 +309,15 @@ public final class BookBuilderDialog extends JDialog{
 
 	/** @return	The kinds of record a report of the type can be about; empty for a report of the whole file. */
 	private static Class<? extends RecordTypeHandler<?>>[] subjectKinds(final ReportType type){
-		return switch(type){
-			case ANCESTOR, DESCENDANT, INDIVIDUAL, RELATIONSHIP, FAMILY_GROUP_SHEET, END_OF_LINE, PEDIGREE_COLLAPSE, KINSHIP, FAN ->
-				new Class[]{IndividualHandler.class};
+		return switch(type.subject()){
+			case INDIVIDUAL -> new Class[]{IndividualHandler.class};
 			case GROUP -> new Class[]{GroupHandler.class};
 			case PLACE -> new Class[]{PlaceHandler.class};
 			case SOURCE -> new Class[]{SourceHandler.class};
-			case RESEARCH_QUESTION, GPS_PROOF -> new Class[]{ResearchQuestionHandler.class};
+			case RESEARCH_QUESTION -> new Class[]{ResearchQuestionHandler.class};
 			//about any record
-			case BIBLIOGRAPHY, RESEARCH_PROGRESS -> new Class[]{IndividualHandler.class, GroupHandler.class, SourceHandler.class};
-			default -> new Class[0];
+			case ANY_RECORD -> new Class[]{IndividualHandler.class, GroupHandler.class, SourceHandler.class};
+			case WHOLE_FILE -> new Class[0];
 		};
 	}
 
@@ -334,7 +333,7 @@ public final class BookBuilderDialog extends JDialog{
 			}
 		});
 		final JPanel message = new JPanel(new MigLayout("ins 0,wrap 1,fillx", "[grow,fill]"));
-		message.add(new JLabel(I18N.l("label.book.report_type")));
+		message.add(GUIHelper.labelFor(I18N.l("label.book.report_type"), types));
 		message.add(types);
 		if(MessageDialogs.confirm(this, message, I18N.t("dialog.book.add.title"), JOptionPane.OK_CANCEL_OPTION,
 				JOptionPane.QUESTION_MESSAGE) != JOptionPane.OK_OPTION)
@@ -383,7 +382,7 @@ public final class BookBuilderDialog extends JDialog{
 			final ReportConfig config = panel.toConfig((ReportLanguage)language.getSelectedItem());
 			items.set(index, new Item(new BookEntry(entry.type(), entry.subjectId(), config), item.subject()));
 			dialog.dispose();
-		}, dialog::dispose);
+		}, DialogChangeGuard.guard(dialog, dialog::dispose));
 		dialog.setLayout(new BorderLayout());
 		dialog.add(scroll, BorderLayout.CENTER);
 		dialog.add(buttons, BorderLayout.SOUTH);
@@ -484,7 +483,7 @@ public final class BookBuilderDialog extends JDialog{
 			preferences.setDirectory(file.getParent().toString());
 		}
 		catch(final IOException e){
-			MessageDialogs.show(this, I18N.l("dialog.book.save.error") + StringUtils.LF + e.getMessage(), I18N.t("error.title"),
+			MessageDialogs.show(this, I18N.t("dialog.book.save.error") + StringUtils.LF + e.getMessage(), I18N.t("error.title"),
 				JOptionPane.ERROR_MESSAGE);
 		}
 	}
@@ -499,7 +498,7 @@ public final class BookBuilderDialog extends JDialog{
 			preferences.setDirectory(file.getParent().toString());
 		}
 		catch(final IOException e){
-			MessageDialogs.show(this, I18N.l("dialog.book.load.error") + StringUtils.LF + e.getMessage(), I18N.t("error.title"),
+			MessageDialogs.show(this, I18N.t("dialog.book.load.error") + StringUtils.LF + e.getMessage(), I18N.t("error.title"),
 				JOptionPane.ERROR_MESSAGE);
 		}
 	}

@@ -34,6 +34,7 @@ import io.github.mtrevisan.familylegacy.ui.components.projections.actions.Sortab
 import io.github.mtrevisan.familylegacy.ui.components.projections.actions.ToolDialogs;
 import io.github.mtrevisan.familylegacy.ui.helpers.MessageDialogs;
 import io.github.mtrevisan.familylegacy.ui.helpers.ProgressDialog;
+import io.github.mtrevisan.familylegacy.ui.helpers.ThemeColors;
 import org.apache.commons.lang3.StringUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -124,6 +125,9 @@ public final class EvidenceTraceDialog extends JDialog{
 			@Override
 			protected void done(){
 				progress.close();
+				//the user abandoned the operation (ESC): its result is thrown away
+				if(isCancelled())
+					return;
 				try{
 					new EvidenceTraceDialog(owner, model, recordId, get())
 						.setVisible(true);
@@ -139,6 +143,7 @@ public final class EvidenceTraceDialog extends JDialog{
 				}
 			}
 		};
+		progress.onCancel(() -> worker.cancel(true));
 		worker.execute();
 		//modal: it blocks the caller until done() disposes the dialog
 		progress.setVisible(true);
@@ -403,7 +408,7 @@ public final class EvidenceTraceDialog extends JDialog{
 				final boolean hasFocus, final int row, final int column){
 			final Component component = super.getTableCellRendererComponent(table, value, isSelected, hasFocus, row, column);
 			final boolean contradicting = SourceCitationReader.STANCE_CONTRADICTS.equals(value);
-			component.setForeground(contradicting && !isSelected? ToolDialogs.ERROR_COLOR
+			component.setForeground(contradicting && !isSelected? ThemeColors.error()
 				: (isSelected? table.getSelectionForeground(): table.getForeground()));
 			return component;
 		}

@@ -36,6 +36,8 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.concurrent.CancellationException;
+import java.util.stream.Stream;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 
@@ -166,6 +168,47 @@ class ProjectArchiveTest{
 		Assertions.assertTrue(ProjectArchive.isArchive(Path.of("a", "backup.ZIP")));
 		Assertions.assertFalse(ProjectArchive.isArchive(Path.of("a", "tree.flef")));
 		Assertions.assertFalse(ProjectArchive.isArchive(null));
+	}
+
+
+	@Test
+	void anArchiveWrittenAndAbandonedLeavesNothing() throws IOException{
+		final Path photo = directory.resolve("photo.jpg");
+		Files.write(photo, new byte[]{1, 2, 3, 4});
+		final Path zip = directory.resolve("backup.zip");
+
+		Assertions.assertThrows(CancellationException.class, () -> ProjectArchive.write(zip, model(photo), project().toString(), true,
+			(percent, text) -> {
+				throw new CancellationException();
+			}));
+
+		Assertions.assertFalse(Files.exists(zip));
+		Assertions.assertFalse(Files.exists(directory.resolve("backup.zip.tmp")));
+	}
+
+	@Test
+	void anExtractionAbandonedRemovesWhatWasExtracted() throws IOException{
+		final Path photo = directory.resolve("photo.jpg");
+		Files.write(photo, new byte[]{1, 2, 3, 4});
+		final Path zip = directory.resolve("backup.zip");
+		ProjectArchive.write(zip, model(photo), project().toString(), true, null);
+
+		//abandoned after the first files: the folder that did not exist is gone, the empty one is empty again
+		final Path missing = directory.resolve("restored");
+		final Path empty = Files.createDirectories(directory.resolve("empty"));
+		for(final Path folder : List.of(missing, empty)){
+			final int[] calls = {0};
+			Assertions.assertThrows(CancellationException.class, () -> ProjectArchive.extract(zip, folder, (percent, text) -> {
+				if(++ calls[0] > 2)
+					throw new CancellationException();
+			}));
+		}
+
+		Assertions.assertFalse(Files.exists(missing));
+		Assertions.assertTrue(Files.isDirectory(empty));
+		try(final Stream<Path> content = Files.list(empty)){
+			Assertions.assertTrue(content.findAny().isEmpty());
+		}
 	}
 
 }

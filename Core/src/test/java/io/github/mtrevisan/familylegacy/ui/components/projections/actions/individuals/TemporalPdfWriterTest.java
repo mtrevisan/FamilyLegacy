@@ -31,6 +31,9 @@ import io.github.mtrevisan.familylegacy.temporal.TemporalDrawing;
 import io.github.mtrevisan.familylegacy.temporal.TemporalProjectionModel;
 import org.apache.pdfbox.Loader;
 import org.apache.pdfbox.pdmodel.PDDocument;
+import org.apache.pdfbox.pdmodel.font.PDFont;
+import org.apache.pdfbox.pdmodel.font.PDType1Font;
+import org.apache.pdfbox.pdmodel.font.Standard14Fonts;
 import org.apache.pdfbox.text.PDFTextStripper;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
@@ -103,8 +106,7 @@ class TemporalPdfWriterTest{
 
 	@Test
 	void whatTheFontCannotWriteBecomesAQuestionMark() throws IOException{
-		final org.apache.pdfbox.pdmodel.font.PDFont font = new org.apache.pdfbox.pdmodel.font.PDType1Font(
-			org.apache.pdfbox.pdmodel.font.Standard14Fonts.FontName.HELVETICA);
+		final PDFont font = new PDType1Font(Standard14Fonts.FontName.HELVETICA);
 
 		Assertions.assertEquals("Café – 日", TemporalPdfWriter.encodable("Café – 日", font).replace("?", "日"));
 		Assertions.assertEquals("a?b", TemporalPdfWriter.encodable("a日b", font));

@@ -25,6 +25,7 @@
 package io.github.mtrevisan.familylegacy.ui.components.projections.temporal;
 
 import io.github.mtrevisan.familylegacy.i18n.I18N;
+import io.github.mtrevisan.familylegacy.ui.helpers.GUIHelper;
 import net.miginfocom.swing.MigLayout;
 
 import javax.swing.JButton;
@@ -73,6 +74,8 @@ public final class TemporalProjectionToolbar extends JPanel{
 
 		final JPanel content = new JPanel(new MigLayout("ins 6,gapx 6", "[]", "[]"));
 		content.add(new JLabel(I18N.l("label.zoom")));
+		GUIHelper.named(zoomOutBtn, I18N.t("tooltip.zoom_out"));
+		GUIHelper.named(zoomInBtn, I18N.t("tooltip.zoom_in"));
 		content.add(zoomOutBtn);
 		content.add(zoomInBtn);
 		content.add(fitBtn);

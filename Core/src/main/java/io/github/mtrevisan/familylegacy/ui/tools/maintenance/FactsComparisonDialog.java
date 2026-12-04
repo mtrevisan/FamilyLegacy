@@ -28,6 +28,7 @@ import io.github.mtrevisan.familylegacy.comparison.IndividualFacts;
 import io.github.mtrevisan.familylegacy.i18n.I18N;
 import io.github.mtrevisan.familylegacy.ui.components.projections.actions.SortableTable;
 import io.github.mtrevisan.familylegacy.ui.components.projections.actions.ToolDialogs;
+import io.github.mtrevisan.familylegacy.ui.helpers.ThemeColors;
 import org.apache.commons.lang3.StringUtils;
 
 import javax.swing.BorderFactory;
@@ -60,10 +61,10 @@ import java.util.List;
  */
 public final class FactsComparisonDialog extends JDialog{
 
-	/** The facts that differ. */
-	static final Color COLOR_DIFFERENT = new Color(255, 236, 179);
-	/** The facts that only some individuals have. */
-	static final Color COLOR_MISSING = new Color(232, 232, 232);
+	/** Written in the cells of the facts that differ, and in the empty cells of the ones that only some individuals have. */
+	private static final String SIGN_DIFFERENT = "≠";
+	private static final String SIGN_MISSING = "–";
+
 	private static final int LABEL_COLUMN_WIDTH = 150;
 	private static final int MINIMUM_COLUMN_WIDTH = 140;
 
@@ -241,15 +242,21 @@ public final class FactsComparisonDialog extends JDialog{
 		@Override
 		public Component getTableCellRendererComponent(final JTable table, final Object value, final boolean selected, final boolean focus,
 				final int row, final int column){
-			setText(value != null? value.toString(): StringUtils.EMPTY);
+			final IndividualFacts.State state = ((FactsTableModel)table.getModel()).stateOf(table.convertRowIndexToModel(row));
+			String text = (value != null? value.toString(): StringUtils.EMPTY);
+			//a sign besides the colour: the facts that differ and the ones that only some individuals have
+			if(column > 0 && state == IndividualFacts.State.DIFFERENT)
+				text = SIGN_DIFFERENT + StringUtils.SPACE + text;
+			else if(column > 0 && state == IndividualFacts.State.MISSING && text.isEmpty())
+				text = SIGN_MISSING;
+			setText(text);
 			setFont(column == 0? table.getFont().deriveFont(Font.BOLD): table.getFont());
 
-			final IndividualFacts.State state = ((FactsTableModel)table.getModel()).stateOf(table.convertRowIndexToModel(row));
 			Color background = table.getBackground();
 			if(column > 0 && state == IndividualFacts.State.DIFFERENT)
-				background = COLOR_DIFFERENT;
+				background = ThemeColors.different();
 			else if(column > 0 && state == IndividualFacts.State.MISSING)
-				background = COLOR_MISSING;
+				background = ThemeColors.missing();
 			setBackground(selected? table.getSelectionBackground(): background);
 			setForeground(selected? table.getSelectionForeground(): table.getForeground());
 			return this;

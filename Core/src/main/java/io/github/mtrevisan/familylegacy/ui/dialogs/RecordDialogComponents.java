@@ -27,6 +27,7 @@ package io.github.mtrevisan.familylegacy.ui.dialogs;
 import io.github.mtrevisan.familylegacy.io.model.FLEFModel;
 import io.github.mtrevisan.familylegacy.io.model.readers.ConclusionReader;
 import io.github.mtrevisan.familylegacy.io.model.readers.ContextImpactReader;
+import io.github.mtrevisan.familylegacy.io.model.readers.ExtractReader;
 import io.github.mtrevisan.familylegacy.io.model.readers.EventParticipationReader;
 import io.github.mtrevisan.familylegacy.io.model.readers.IdentityHypothesisReader;
 import io.github.mtrevisan.familylegacy.io.model.readers.PlaceRelationshipReader;
@@ -159,6 +160,7 @@ public final class RecordDialogComponents{
 		loadReferenceIfPresent(PanelKey.SOURCE, elp -> elp.withConclusions().load(record));
 		loadReferenceIfPresent(PanelKey.SOURCE_FOR_CAUSE, elp -> elp.withConclusions().load(record));
 		loadReferenceIfPresent(PanelKey.SOURCE_FOR_LOCATION, elp -> elp.withConclusions().load(record));
+		loadReferenceIfPresent(PanelKey.EXTRACT_ON_SOURCE, elp -> elp.withParentEntity(record).loadReferencesByValue(record.getId(), ExtractReader.TAG_SOURCE));
 		loadReferenceIfPresent(PanelKey.SOURCE_ON_REPOSITORY, elp -> elp.withConclusions().withParentEntity(record).loadCitationsWithType2(record.getId(), SourceReader.TAG_REPOSITORY));
 		loadReferenceIfPresent(PanelKey.SOURCE_ON_DOCUMENT, elp -> elp.withConclusions().withParentEntity(record).loadCitationsWithType3(record.getId(), SourceReader.TAG_MEDIA));
 
@@ -198,6 +200,17 @@ public final class RecordDialogComponents{
 		for(final JPanel panel : panels.values())
 			if(panel instanceof EntityListPanel elp && elp.adopt(note))
 				return;
+	}
+
+	/**
+	 * @return	Whether the panels that check what they hold (the privacy one) are valid; the first invalid one tells the user.
+	 */
+	public boolean validPanels(){
+		for(final JPanel panel : panels.values())
+			if(panel instanceof PrivacyPanel pp && !pp.validateData())
+				return false;
+
+		return true;
 	}
 
 	/**

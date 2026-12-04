@@ -12,7 +12,9 @@ The editor has three tabs, which say *what kind of statement* the date is:
 | **Bounded** | You do not know the date, but you know it fell within an interval. | **Not Before** and **Not After** (at least one is required). |
 | **Spanning** | The fact itself lasts for a while (a residence, a marriage that lasted from...to). | **From** and **To** (at least one is required). |
 
-Switching tab clears what you entered in the other tabs.
+Switching tab does not erase what you entered in the other tabs, so you can try a different kind of statement and come back. Only the tab that is selected when you press **Ok** is saved. A tab that holds some data is marked with a red dot (●) in its title, as soon as you enter something in it. If you press **Ok** while a tab that is not selected has a dot, the editor asks you to confirm before discarding its data.
+
+The **Approximate** box shows the details of the approximation (**Basis**, **Cultural Norms** and **Margin**) only when it is ticked; the editor grows to make room for them and shrinks again when you untick it. A date that is already approximate opens with the details shown.
 
 Each date (the *Point* date, or each of *Not Before*, *Not After*, *From*, *To*) is described by the same controls:
 
@@ -21,7 +23,7 @@ Each date (the *Point* date, or each of *Not Before*, *Not After*, *From*, *To*)
   - *Decade* takes the first year of the decade: `1490` for the 1490s.
   - *Century* takes the ordinal: `15` for the 15th century. The optional **Part** narrows it: early, mid, late, first half, second half, or the first to the fourth quarter.
 - **Calendar**: the calendar the date is written in. It is required, and it decides how the Full Date text is read. The default is Gregorian. See [Calendars](#calendars).
-- **Approximate**: tick it when the date is not exact. Then **Basis** is required (*stated*, *calculated*, *conventional* or *unspecified*) and **Margin** is optional (an ISO 8601 duration, for example `P2Y` for plus or minus two years). With the basis *conventional* you must also name the **cultural norm** the convention comes from.
+- **Approximate**: tick it when the date is not exact. Then **Basis** (*stated*, *calculated*, *conventional* or *unspecified*) and **Margin** (an ISO 8601 duration, for example `P2Y` for plus or minus two years) are both optional. The **cultural norms** appear only with the basis *conventional*, and then at least one is required: it is the convention the date comes from.
 
 Below the tabs:
 
@@ -179,9 +181,9 @@ For the calendars other than the Gregorian family, the examples above and in the
 
 ## What the application tells you
 
-There is no live preview while you type. The checks happen when you press **OK**:
+While you type a *Full Date*, the line under the box warns you in red when the calendar does not recognize the date (for example *"31 JA 1633" is not a date of the gregorian calendar.*), and tells you in grey when the date can be read in several ways. The warning follows the calendar too: change the calendar and it is checked again. The same line appears under every date field of the application: the date editor (also *Not Before*, *Not After*, *From* and *To*), the quick entry of individuals and unions, and the date boxes of the search filters. It does not stop you: the checks that can stop the saving happen when you press **OK**:
 
-- A required value is missing: *Full Date is required*, *Calendar is required*, *At least one of Not Before or Not After is required*, *Basis is required*.
+- A required value is missing: *Full Date is required*, *Calendar is required*, *At least one of Not Before or Not After is required*, *Basis is required*. The limits of a *Bounded* or *Spanning* date must be in order (*Not Before* not later than *Not After*, *From* not later than *To*): otherwise *... must not be later than ...* (dates that cannot be converted to days, such as decades and centuries, are not compared).
 - The date can be read in several ways: the **Ambiguous Date** dialog above.
 - The calendar's parser does not understand the date: the dialog **Unrecognized Date** shows the parser's message (for example *Month must be between 1 and 12: 13*, or *There is no year 0 before Christ*) and asks **Save it anyway?** If you answer yes, the text is stored as typed, but the date cannot be used by the timelines and by the Research Assistant.
 

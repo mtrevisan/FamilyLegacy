@@ -38,12 +38,12 @@ import io.github.mtrevisan.familylegacy.ui.helpers.ProjectInfo;
 import io.github.mtrevisan.familylegacy.util.SoftwareInfo;
 
 import javax.swing.JPanel;
-import javax.swing.JTabbedPane;
 import java.awt.BorderLayout;
 import java.awt.Window;
 import java.io.IOException;
-import java.time.LocalDate;
-import java.time.ZoneOffset;
+import java.time.Instant;
+import java.time.format.DateTimeFormatter;
+import java.time.temporal.ChronoUnit;
 
 
 /**
@@ -138,14 +138,13 @@ public class HeaderDialog extends BaseRecordDialog{
 	protected void initComponents(){
 		setLayout(GUIHelper.createLabelFieldLayout(10, "[grow]"));
 
-		final JTabbedPane tabbedPane = new JTabbedPane();
 		addTabIfNotNull(tabbedPane, TAB_NAME_PROPERTIES, createPropertiesPanel());
 		addTabIfNotNull(tabbedPane, TAB_NAME_SUBMITTER, createSubmitterPanel());
 		GUIHelper.addComponent(this, tabbedPane);
 
 		final JPanel buttonPanel = GUIHelper.createButtonPanel(this,
 			this::save,
-			this::dispose);
+			this::cancel);
 		add(buttonPanel, BorderLayout.SOUTH);
 	}
 
@@ -183,13 +182,17 @@ public class HeaderDialog extends BaseRecordDialog{
 	protected void loadData(){
 		components.load(record);
 
+		//the date is written by the application when the file is saved: it is shown (read-only) only if the file already has one
+		GUIHelper.setComponentVisible(dateField, !dateField.isEmpty());
+		dateField.setEnabled(false);
+
 		submitterContactListPanel.load(record);
 	}
 
 	@Override
 	protected void saveData(){
 		if(dateField.isEmpty())
-			dateField.setText(LocalDate.now(ZoneOffset.UTC).toString());
+			dateField.setText(DateTimeFormatter.ISO_INSTANT.format(Instant.now().truncatedTo(ChronoUnit.SECONDS)));
 
 		components.save(record);
 

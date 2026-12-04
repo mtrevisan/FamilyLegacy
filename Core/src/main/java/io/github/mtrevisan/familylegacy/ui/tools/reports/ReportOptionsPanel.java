@@ -52,6 +52,7 @@ import io.github.mtrevisan.familylegacy.reports.i18n.ReportLanguage;
 import io.github.mtrevisan.familylegacy.reports.index.CollateralScope;
 import io.github.mtrevisan.familylegacy.ui.bindings.ComboBoxSearch;
 import io.github.mtrevisan.familylegacy.ui.features.FeatureVisibilityService;
+import io.github.mtrevisan.familylegacy.ui.helpers.GUIHelper;
 import io.github.mtrevisan.reports.ImageAlignment;
 import net.miginfocom.swing.MigLayout;
 
@@ -70,8 +71,10 @@ import java.awt.Dimension;
 import java.awt.GridLayout;
 import java.awt.LayoutManager;
 import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.function.Function;
 
 
@@ -107,6 +110,8 @@ public final class ReportOptionsPanel extends JPanel{
 	private final FeatureVisibilityService features;
 	/** The options that the report always applies: they are on, whatever the configuration the panel was seeded with. */
 	private final List<JCheckBox> alwaysOn = new ArrayList<>();
+	/** The widget that holds each option: the one place that ties them, to show a configuration and to read it back. */
+	private final Map<ReportOption, JComponent> bindings = new EnumMap<>(ReportOption.class);
 
 
 	/* ======================================================================
@@ -320,82 +325,8 @@ public final class ReportOptionsPanel extends JPanel{
 		privacyPolicy.setSelectedItem(initial.privacyPolicy());
 		livingPrivacy.setSelectedItem(initial.livingPrivacy());
 		livingPrivacy.setEnabled(initial.privacyPolicy() != PrivacyPolicy.SHOW_ALL);
-		showPrivacyDetails.setSelected(initial.showPrivacyDetails());
-		audit.setSelected(initial.audit());
-		header.setSelected(initial.header());
 
-		introduction.setSelected(initial.introduction());
-		paternal.setSelected(initial.paternalAncestry());
-		maternal.setSelected(initial.maternalAncestry());
-		descendants.setSelected(initial.descendants());
-		directRel.setSelected(initial.directRelations());
-		indirectRel.setSelected(initial.indirectRelations());
-		collaterals.setSelectedItem(initial.collateralScope());
-		selectGenerations(initial.generations());
-		selectInt(firstGeneration, initial.firstGeneration());
-		generationOrder.setSelectedItem(initial.generationOrder());
-		personOrder.setSelectedItem(initial.personOrder());
-
-		notes.setSelected(initial.notes());
-		sources.setSelected(initial.sources());
-		media.setSelected(initial.media());
-		evidence.setSelected(initial.evidence());
-		contextResearch.setSelected(initial.contextAndResearch());
-		culturalNorms.setSelected(initial.culturalNorms());
-		historicEvents.setSelected(initial.historicEvents());
-		repositories.setSelected(initial.repositories());
-		originalSources.setSelected(initial.includeOriginalSources());
-		groupSourcesByKind.setSelected(initial.groupSourcesByKind());
-
-		groups.setSelected(initial.groups());
-		groupMembers.setSelected(initial.groupMembers());
-		groupSubgroups.setSelected(initial.groupSubgroups());
-		groupAttributes.setSelected(initial.groupAttributes());
-
-		eventFull.setSelected(initial.eventFullParticipants());
-		coverageReport.setSelected(initial.coverageReport());
-		timeline.setSelected(initial.timeline());
-		lifespanComparison.setSelected(initial.lifespanComparison());
-
-		numbering.setSelectedItem(initial.numbering());
-		boldDirectAncestors.setSelected(initial.boldDirectAncestors());
-		crossReferences.setSelected(initial.crossReferences());
-		givenNames.setSelectedItem(initial.givenNames());
-		unknownName.setText(initial.unknownName());
-
-		notesPlacement.setSelectedItem(initial.notesPlacement());
-		sourcesPlacement.setSelectedItem(initial.sourcesPlacement());
-		stories.setSelectedItem(initial.stories());
-		researchNotes.setSelected(initial.researchNotes());
-		citationStyle.setSelectedItem(initial.citationStyle());
-		selectInt(longTextLines, initial.longTextLines());
-		principalSourcesOnly.setSelected(initial.principalSourcesOnly());
-		sourceLocator.setSelected(initial.sourceLocator());
-
-		mediaPlacement.setSelectedItem(initial.mediaPlacement());
-		selectInt(imagesPerPage, initial.imagesPerPage());
-		selectInt(maxImageMegapixels, initial.maxImageMegapixels());
-		selectInt(thumbnailSize, initial.thumbnailSize());
-		portraitMode.setSelectedItem(initial.portraitMode());
-		portraitNameTitle.setSelected(initial.portraitNameTitle());
-		portraitAlignment.setSelectedItem(initial.portraitAlignment());
-		conflictFilter.setSelectedItem(initial.conflictFilter());
-		conflictConfidence.setSelectedItem(initial.conflictConfidence());
-		conflictRecordType.setSelectedItem(initial.conflictRecordType());
-		hypothesisFilter.setSelectedItem(initial.hypothesisFilter());
-		hypothesisRecordType.setSelectedItem(initial.hypothesisRecordType());
-		surnamePlaceLevel.setSelectedItem(initial.surnamePlaceLevel());
-		surnamePeriod.setSelectedItem(initial.surnamePeriod());
-		surnameAllNames.setSelected(initial.surnameAllNames());
-		surnameSimilar.setSelected(initial.surnameSimilar());
-
-		idxIndividuals.setSelected(initial.indexIndividuals());
-		idxYears.setSelected(initial.indexYears());
-		idxPlaces.setSelected(initial.indexPlaces());
-
-		dateFormat.setSelectedItem(initial.dateFormat());
-		descriptions.setSelected(initial.includeDescriptions());
-		pictures.setSelected(initial.includePictures());
+		bindings.forEach((option, widget) -> show(widget, option.valueIn(initial)));
 
 		alwaysOn.forEach(box -> box.setSelected(true));
 	}
@@ -416,80 +347,44 @@ public final class ReportOptionsPanel extends JPanel{
 		final LivingPrivacy living = (LivingPrivacy)livingPrivacy.getSelectedItem();
 		final ReportConfig defaults = ReportConfig.defaults();
 
-		return new ReportConfig(
-			selectedLanguage != null? selectedLanguage: defaults.language(),
-			policy != null? policy: defaults.privacyPolicy(),
-			living != null? living: defaults.livingPrivacy(),
-			showPrivacyDetails.isSelected(),
-			audit.isSelected(),
-			header.isSelected(),
-			introduction.isSelected(),
-			paternal.isSelected(),
-			maternal.isSelected(),
-			descendants.isSelected(),
-			directRel.isSelected(),
-			indirectRel.isSelected(),
-			(CollateralScope)collaterals.getSelectedItem(),
-			(generations.getSelectedItem() instanceof final Integer count? count: 0),
-			intOf(firstGeneration),
-			(GenerationOrder)generationOrder.getSelectedItem(),
-			(PersonOrder)personOrder.getSelectedItem(),
-			(ReportDateFormat)dateFormat.getSelectedItem(),
-			notes.isSelected(),
-			sources.isSelected(),
-			media.isSelected(),
-			evidence.isSelected(),
-			contextResearch.isSelected(),
-			culturalNorms.isSelected(),
-			groups.isSelected(),
-			groupMembers.isSelected(),
-			groupSubgroups.isSelected(),
-			groupAttributes.isSelected(),
-			historicEvents.isSelected(),
-			repositories.isSelected(),
-			originalSources.isSelected(),
-			groupSourcesByKind.isSelected(),
-			eventFull.isSelected(),
-			coverageReport.isSelected(),
-			timeline.isSelected(),
-			lifespanComparison.isSelected(),
-			idxIndividuals.isSelected(),
-			idxPlaces.isSelected(),
-			descriptions.isSelected(),
-			pictures.isSelected(),
-			(NumberingSystem)numbering.getSelectedItem(),
-			boldDirectAncestors.isSelected(),
-			crossReferences.isSelected(),
-			(GivenNameStyle)givenNames.getSelectedItem(),
-			unknownName.getText(),
-			idxYears.isSelected(),
-			(TextPlacement)notesPlacement.getSelectedItem(),
-			(TextPlacement)sourcesPlacement.getSelectedItem(),
-			intOf(longTextLines),
-			principalSourcesOnly.isSelected(),
-			sourceLocator.isSelected(),
-			(MediaPlacement)mediaPlacement.getSelectedItem(),
-			intOf(imagesPerPage),
-			intOf(maxImageMegapixels),
-			intOf(thumbnailSize),
-			(PortraitMode)portraitMode.getSelectedItem(),
-			portraitNameTitle.isSelected(),
-			(ImageAlignment)portraitAlignment.getSelectedItem(),
-			(ConflictFilter)conflictFilter.getSelectedItem(),
-			(ConflictConfidence)conflictConfidence.getSelectedItem(),
-			(ConflictRecordType)conflictRecordType.getSelectedItem(),
-			(HypothesisFilter)hypothesisFilter.getSelectedItem(),
-			(HypothesisRecordType)hypothesisRecordType.getSelectedItem(),
-			(SurnamePlaceLevel)surnamePlaceLevel.getSelectedItem(),
-			(SurnamePeriod)surnamePeriod.getSelectedItem(),
-			surnameAllNames.isSelected(),
-			surnameSimilar.isSelected(),
-			(StoryPlacement)stories.getSelectedItem(),
-			researchNotes.isSelected(),
-			(CitationStyle)citationStyle.getSelectedItem());
+		final Map<ReportOption, Object> values = new EnumMap<>(ReportOption.class);
+		bindings.forEach((option, widget) -> values.put(option, read(widget)));
+		return defaults.withLanguage(selectedLanguage != null? selectedLanguage: defaults.language())
+			.withPrivacyPolicy(policy != null? policy: defaults.privacyPolicy())
+			.withLivingPrivacy(living != null? living: defaults.livingPrivacy())
+			.with(values);
 	}
 
-	private static int intOf(final JComboBox<Integer> combo){
+	/** @return	The value of the option that the widget holds. */
+	private Object read(final JComponent widget){
+		return switch(widget){
+			case JCheckBox box -> box.isSelected();
+			case JTextField field -> field.getText();
+			//(a number combo with nothing selected is 0)
+			case JComboBox<?> combo -> (combo.getSelectedItem() == null || combo.getSelectedItem() instanceof Integer? intOf(combo): combo.getSelectedItem());
+			default -> throw new IllegalStateException("Unknown widget " + widget.getClass());
+		};
+	}
+
+	/** Puts the value of an option in the widget that holds it. */
+	@SuppressWarnings("unchecked")
+	private void show(final JComponent widget, final Object value){
+		switch(widget){
+			case JCheckBox box -> box.setSelected((Boolean)value);
+			case JTextField field -> field.setText((String)value);
+			case JComboBox<?> combo -> {
+				if(combo == generations)
+					selectGenerations((Integer)value);
+				else if(value instanceof Integer count)
+					selectInt((JComboBox<Integer>)combo, count);
+				else
+					combo.setSelectedItem(value);
+			}
+			default -> throw new IllegalStateException("Unknown widget " + widget.getClass());
+		}
+	}
+
+	private static int intOf(final JComboBox<?> combo){
 		return (combo.getSelectedItem() instanceof final Integer value? value: 0);
 	}
 
@@ -652,7 +547,7 @@ public final class ReportOptionsPanel extends JPanel{
 		p.add(privacyPolicy, "growx");
 		//the living persons have a meaning only when the policy hides something
 		privacyPolicy.addActionListener(e -> livingPrivacy.setEnabled(privacyPolicy.getSelectedItem() != PrivacyPolicy.SHOW_ALL));
-		final JLabel livingLabel = new JLabel(I18N.l("label.living_privacy"));
+		final JLabel livingLabel = GUIHelper.labelFor(I18N.l("label.living_privacy"), livingPrivacy);
 		livingLabel.setToolTipText(I18N.t("tooltip.report.living_privacy", null));
 		p.add(livingLabel);
 		p.add(livingPrivacy, "growx");
@@ -813,6 +708,7 @@ public final class ReportOptionsPanel extends JPanel{
 	}
 
 	private void addOption(final JPanel group, final ReportOption option, final JCheckBox box){
+		bindings.put(option, box);
 		if(!features.isVisible(minimumLevel(option)))
 			return;
 
@@ -834,12 +730,13 @@ public final class ReportOptionsPanel extends JPanel{
 	/** Adds a label and a combo, still inside the grid, on a row of their own. */
 	private void addCombo(final JPanel group, final ReportOption option, final String labelKey, final String tooltipKey,
 			final JComponent combo){
+		bindings.put(option, combo);
 		if(states.apply(option) == OptionState.HIDDEN || !features.isVisible(minimumLevel(option)))
 			return;
 
 		if(group.getComponentCount() % 2 != 0)
 			group.add(new JLabel());
-		final JLabel label = new JLabel(I18N.l(labelKey));
+		final JLabel label = GUIHelper.labelFor(I18N.l(labelKey), combo);
 		label.setToolTipText(I18N.t(tooltipKey, null));
 		combo.setToolTipText(I18N.t(tooltipKey, null));
 		//(the width is the one of the column, not the one of the longest item)

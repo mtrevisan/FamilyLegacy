@@ -44,6 +44,7 @@ import io.github.mtrevisan.familylegacy.ui.features.FeatureVisibilityService;
 import io.github.mtrevisan.familylegacy.ui.handlers.HandlerRegistry;
 import io.github.mtrevisan.familylegacy.ui.handlers.RecordTypeHandler;
 import io.github.mtrevisan.familylegacy.ui.helpers.GUIHelper;
+import io.github.mtrevisan.familylegacy.ui.helpers.ThemedColor;
 import net.miginfocom.swing.MigLayout;
 import org.apache.commons.lang3.StringUtils;
 
@@ -103,19 +104,19 @@ import java.util.Map;
  */
 public class IndividualDossierPanel extends JPanel{
 
-	static final Color HEADER_BACKGROUND = new Color(240, 236, 228);
-	static final Color HEADER_BACKGROUND_HOVER = new Color(232, 226, 214);
-	static final Color HEADER_BORDER = new Color(210, 205, 195);
-	static final Color HEADER_TEXT = new Color(40, 35, 25);
-	static final Color SECTION_BACKGROUND = new Color(250, 249, 245);
-	static final Color ROW_BACKGROUND_ALT = new Color(246, 244, 238);
-	static final Color ROW_BACKGROUND_HOVER = new Color(238, 232, 218);
-	private static final Color LABEL_COLOR = new Color(60, 55, 45);
-	static final Color VALUE_COLOR = new Color(30, 30, 30);
-	static final Color SUBTITLE_COLOR = new Color(120, 115, 100);
-	private static final Color EVIDENCE_COLOR = new Color(90, 120, 90);
-	static final Color LINK_COLOR = new Color(30, 80, 180);
-	static final Color EMPTY_COLOR = new Color(140, 130, 120);
+	static final Color HEADER_BACKGROUND = ThemedColor.of(240, 236, 228);
+	static final Color HEADER_BACKGROUND_HOVER = ThemedColor.of(232, 226, 214);
+	static final Color HEADER_BORDER = ThemedColor.of(210, 205, 195);
+	static final Color HEADER_TEXT = ThemedColor.of(40, 35, 25);
+	static final Color SECTION_BACKGROUND = ThemedColor.of(250, 249, 245);
+	static final Color ROW_BACKGROUND_ALT = ThemedColor.of(246, 244, 238);
+	static final Color ROW_BACKGROUND_HOVER = ThemedColor.of(238, 232, 218);
+	private static final Color LABEL_COLOR = ThemedColor.of(60, 55, 45);
+	static final Color VALUE_COLOR = ThemedColor.of(30, 30, 30);
+	static final Color SUBTITLE_COLOR = ThemedColor.of(120, 115, 100);
+	private static final Color EVIDENCE_COLOR = ThemedColor.of(90, 120, 90);
+	static final Color LINK_COLOR = ThemedColor.of(30, 80, 180);
+	static final Color EMPTY_COLOR = ThemedColor.of(140, 130, 120);
 
 	static final Font HEADER_FONT = new Font("Tahoma", Font.BOLD, 12);
 	private static final Font LABEL_FONT = new Font("Tahoma", Font.BOLD, 11);

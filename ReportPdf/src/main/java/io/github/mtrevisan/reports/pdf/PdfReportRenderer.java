@@ -370,8 +370,8 @@ public final class PdfReportRenderer implements ReportRenderer{
 			for(final ReportSection section : doc.sections())
 				if(section instanceof ReportSection.Heading h)
 					anchors.addAll(ReportMarkup.recordIds(h.text()));
-				else if(section instanceof ReportSection.Anchor anchor && !anchor.id().isEmpty())
-					anchors.add(anchor.id());
+				else if(section instanceof ReportSection.Anchor(String id) && !id.isEmpty())
+					anchors.add(id);
 		}
 
 

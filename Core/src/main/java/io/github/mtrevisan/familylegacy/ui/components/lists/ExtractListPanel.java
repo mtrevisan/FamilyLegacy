@@ -142,10 +142,9 @@ public class ExtractListPanel extends AbstractListPanel<FLEFRecord>{
 			return null;
 		}
 
-		final Object selected = JOptionPane.showInputDialog(parent,
+		final Object selected = MessageDialogs.choose(parent,
 			I18N.tf("dialog.extract.choose_of_source", source.getId()),
 			I18N.t("dialog.source_citation.extract.title"),
-			JOptionPane.QUESTION_MESSAGE, null,
 			choices.toArray(), choices.getFirst());
 		return (selected instanceof final Choice choice? choice.extract(): null);
 	}

@@ -72,3 +72,15 @@ The year filter, the role legend, the double-click to edit and the zoom work as 
 **The bars.** Each place relationship is a bar from its *Valid From* to its *Valid To*. The colour and the label are the type of the relationship, for example *ecclesiastical_part_of*, so a parish that passed from one diocese to another has two bars, one after the other, on two rows. The legend at the bottom hides a type. A relationship with no end is still in force: its bar ends **today** and never goes on beyond it, however far you zoom out. If it has a start it says *(ongoing)*; if it has no dates at all it is kept, begins at the left edge of the window and says *(dates unknown)*. A double-click opens the editor of the relationship, or of the place if you click its name.
 
 Records hidden by the [privacy](privacy.md) policy are left out.
+
+## Place History
+
+**Place > Place History...** looks at one place from the place itself: what happened there, who was there, and which places contained it in each period. It starts from the selected place if the selection is a place; otherwise (or to change it) right-click the **Place** field and choose **Set...**. The **Include the places inside it** box counts what happened in the places that are part of this one (a hamlet of a town, a town of a province) as happened here; those rows say where.
+
+The window has three tabs:
+
+- **Chronology:** everything with a date at the place, in order: events, attributes such as residences, historic events, and the changes of jurisdiction (a relationship that points to the place says *(incoming)*). What has no date is last. The boxes above the list hide a kind of row.
+- **Residents:** the individuals who have an event or an attribute at the place, with the first and the last date, how many facts put them there and what they did (the role is written if it is not the principal's).
+- **Jurisdictions by era:** for each kind of jurisdiction (administrative, ecclesiastical...), the places that contained this one, nearest first, in each period. A new period begins wherever a relationship of the chain begins or ends, so a province that joined a region in 1900 changes the chain of its towns from then on, even though the towns' own relationships did not change. Dates say *after* or *before* when only the other side is known.
+
+A double-click opens the record of the row (in the third tab, the nearest container). The lists are read again afterwards. Nothing here changes the file by itself. Records hidden by the [privacy](privacy.md) policy are left out.

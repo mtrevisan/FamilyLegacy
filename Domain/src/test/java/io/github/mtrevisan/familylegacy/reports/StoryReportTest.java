@@ -25,14 +25,19 @@
 package io.github.mtrevisan.familylegacy.reports;
 
 import io.github.mtrevisan.familylegacy.io.model.FLEFModel;
+import io.github.mtrevisan.familylegacy.io.model.readers.EventParticipationReader;
 import io.github.mtrevisan.familylegacy.io.model.readers.EventReader;
+import io.github.mtrevisan.familylegacy.io.model.readers.GroupReader;
 import io.github.mtrevisan.familylegacy.io.model.readers.IndividualReader;
 import io.github.mtrevisan.familylegacy.io.model.readers.NoteReader;
+import io.github.mtrevisan.familylegacy.io.model.readers.PlaceReader;
 import io.github.mtrevisan.familylegacy.io.model.readers.PrivacyReader;
+import io.github.mtrevisan.familylegacy.io.model.readers.SourceReader;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecord;
 import io.github.mtrevisan.familylegacy.privacy.LivingPrivacy;
 import io.github.mtrevisan.familylegacy.privacy.PrivacyPolicy;
 import io.github.mtrevisan.familylegacy.reports.i18n.ReportLanguage;
+import io.github.mtrevisan.reports.ReportDocument;
 import io.github.mtrevisan.reports.ReportSection;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
@@ -172,14 +177,14 @@ class StoryReportTest{
 	@Test
 	void everyKindOfReportTellsTheStoriesOfItsSubject(){
 		final FLEFModel model = model();
-		model.addRecord(FLEFRecord.createMainRecord("G1", io.github.mtrevisan.familylegacy.io.model.readers.GroupReader.TYPE)
+		model.addRecord(FLEFRecord.createMainRecord("G1", GroupReader.TYPE)
 			.addChild(story("The family tradition", "Every year they met at the farm.")));
-		model.addRecord(FLEFRecord.createMainRecord("P1", io.github.mtrevisan.familylegacy.io.model.readers.PlaceReader.TYPE)
+		model.addRecord(FLEFRecord.createMainRecord("P1", PlaceReader.TYPE)
 			.addChild(story("The village", "A village by the river.")));
 		model.addRecord(FLEFRecord.createMainRecord("E1", EventReader.TYPE)
 			.addChild(FLEFRecord.createChildWithTagAndValue(EventReader.TAG_TYPE, EventReader.ENUM_TYPE_BIRTH))
 			.addChild(story("The birth", "It was a cold night.")));
-		model.addRecord(FLEFRecord.createMainRecord("S1", io.github.mtrevisan.familylegacy.io.model.readers.SourceReader.TYPE)
+		model.addRecord(FLEFRecord.createMainRecord("S1", SourceReader.TYPE)
 			.addChild(story("The register", "A register of the parish.")));
 
 		final List<String> missing = new ArrayList<>();
@@ -219,7 +224,7 @@ class StoryReportTest{
 		final FLEFModel model = model();
 		model.addRecord(FLEFRecord.createMainRecord("I2", IndividualReader.TYPE)
 			.addChild(story("The emigration", "He left with [Anna](flef:I1) from [Treviso](flef:P1).")));
-		model.addRecord(FLEFRecord.createMainRecord("P1", io.github.mtrevisan.familylegacy.io.model.readers.PlaceReader.TYPE));
+		model.addRecord(FLEFRecord.createMainRecord("P1", PlaceReader.TYPE));
 
 		for(final StoryPlacement placement : List.of(StoryPlacement.SECTION, StoryPlacement.INLINE)){
 			for(final String[] each : new String[][]{{"INDIVIDUAL", "I1"}, {"PLACE", "P1"}}){
@@ -271,14 +276,11 @@ class StoryReportTest{
 	}
 
 	private static FLEFRecord participation(final String id, final String eventId, final String individualId){
-		return FLEFRecord.createMainRecord(id, io.github.mtrevisan.familylegacy.io.model.readers.EventParticipationReader.TYPE)
-			.addChild(FLEFRecord.createChildWithTag(io.github.mtrevisan.familylegacy.io.model.readers.EventParticipationReader.TAG_PARTICIPANT)
-				.addChild(FLEFRecord.createChildWithTagAndValue(
-					io.github.mtrevisan.familylegacy.io.model.readers.EventParticipationReader.TAG_PARTICIPANT_INDIVIDUAL, individualId)))
-			.addChild(FLEFRecord.createChildWithTagAndValue(io.github.mtrevisan.familylegacy.io.model.readers.EventParticipationReader.TAG_EVENT,
-				eventId))
-			.addChild(FLEFRecord.createChildWithTagAndValue(io.github.mtrevisan.familylegacy.io.model.readers.EventParticipationReader.TAG_ROLE,
-				io.github.mtrevisan.familylegacy.io.model.readers.EventParticipationReader.ENUM_ROLE_PRINCIPAL));
+		return FLEFRecord.createMainRecord(id, EventParticipationReader.TYPE)
+			.addChild(FLEFRecord.createChildWithTag(EventParticipationReader.TAG_PARTICIPANT)
+				.addChild(FLEFRecord.createChildWithTagAndValue(EventParticipationReader.TAG_PARTICIPANT_INDIVIDUAL, individualId)))
+			.addChild(FLEFRecord.createChildWithTagAndValue(EventParticipationReader.TAG_EVENT, eventId))
+			.addChild(FLEFRecord.createChildWithTagAndValue(EventParticipationReader.TAG_ROLE, EventParticipationReader.ENUM_ROLE_PRINCIPAL));
 	}
 
 	private static io.github.mtrevisan.reports.ReportDocument report(final FLEFModel model, final ReportConfig config){
@@ -286,7 +288,7 @@ class StoryReportTest{
 	}
 
 	/** @return	The headings ({@code #level text}) and the paragraphs of the report, in order. */
-	private static List<String> lines(final io.github.mtrevisan.reports.ReportDocument document){
+	private static List<String> lines(final ReportDocument document){
 		final List<String> lines = new ArrayList<>();
 		for(final ReportSection section : document.sections())
 			if(section instanceof final ReportSection.Heading heading)

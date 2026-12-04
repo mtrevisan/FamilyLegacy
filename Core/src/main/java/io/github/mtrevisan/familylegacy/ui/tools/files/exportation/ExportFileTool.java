@@ -1,3 +1,27 @@
+/**
+ * Copyright (c) 2026 Mauro Trevisan
+ * <p>
+ * Permission is hereby granted, free of charge, to any person
+ * obtaining a copy of this software and associated documentation
+ * files (the "Software"), to deal in the Software without
+ * restriction, including without limitation the rights to use,
+ * copy, modify, merge, publish, distribute, sublicense, and/or sell
+ * copies of the Software, and to permit persons to whom the
+ * Software is furnished to do so, subject to the following
+ * conditions:
+ * <p>
+ * The above copyright notice and this permission notice shall be
+ * included in all copies or substantial portions of the Software.
+ * <p>
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+ * EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES
+ * OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
+ * NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT
+ * HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+ * WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+ * FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
+ * OTHER DEALINGS IN THE SOFTWARE.
+ */
 package io.github.mtrevisan.familylegacy.ui.tools.files.exportation;
 
 import io.github.mtrevisan.familylegacy.exporter.ExportOptions;
@@ -24,6 +48,7 @@ import javax.swing.SwingWorker;
 import javax.swing.filechooser.FileNameExtensionFilter;
 import java.awt.Window;
 import java.io.File;
+import java.util.concurrent.CancellationException;
 import java.util.concurrent.ExecutionException;
 
 
@@ -103,7 +128,10 @@ public final class ExportFileTool implements ToolOperation{
 			protected ExportReport doInBackground() throws Exception{
 				//the records and the data reserved by the privacy policy are not distributed, and the scope is applied, before the format sees them
 				prepared[0] = ExportPreparer.prepare(context.model(), options);
-				return exporter.export(prepared[0].model(), target.toPath(), options, progress::update);
+				return exporter.export(prepared[0].model(), target.toPath(), options, (percent, text) -> {
+						progress.checkCancelled();
+						progress.update(percent, text);
+					});
 			}
 
 			@Override
@@ -122,11 +150,16 @@ public final class ExportFileTool implements ToolOperation{
 				catch(final ExecutionException ee){
 					LOGGER.error("Export to {} failed", target, ee);
 					final Throwable cause = (ee.getCause() != null? ee.getCause(): ee);
+					//abandoned by the user (ESC): nothing was written, nothing to tell
+					if(cause instanceof CancellationException)
+						return;
 					MessageDialogs.show(context.owner(), I18N.l("dialog.export.flef.error.message") + StringUtils.LF + cause.getMessage(),
 						I18N.t("dialog.export.flef.error.title"), JOptionPane.ERROR_MESSAGE);
 				}
 			}
 		};
+		//the write is stopped at its next step, and the temporary file removed (ending with a CancellationException)
+		progress.onCancel(() -> {});
 		worker.execute();
 		//modal: it blocks the caller until done() disposes the dialog
 		progress.setVisible(true);

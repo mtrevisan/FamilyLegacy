@@ -144,6 +144,10 @@ public class AgeBirthConverter{
 		else
 			evidence.addChild(FLEFRecord.createChildWithTagAndValue(EvidenceQualifiersReader.TAG_EVIDENCE_TYPE,
 				EvidenceQualifiersReader.ENUM_EVIDENCE_TYPE_INDIRECT));
+		//an age is a calculation from the stated one: the birth it gives is never stated by the source, so its information cannot be primary
+		final FLEFRecord informationType = FLEFRecordHelper.findChild(evidence, EvidenceQualifiersReader.TAG_INFORMATION_TYPE);
+		if(informationType != null && EvidenceQualifiersReader.INFORMATION_TYPE_PRIMARY.equals(informationType.getValue()))
+			informationType.setValue(EvidenceQualifiersReader.INFORMATION_TYPE_SECONDARY);
 		return copy;
 	}
 

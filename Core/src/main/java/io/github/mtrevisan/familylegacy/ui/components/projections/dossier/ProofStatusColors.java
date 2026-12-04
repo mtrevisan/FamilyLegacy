@@ -25,6 +25,7 @@
 package io.github.mtrevisan.familylegacy.ui.components.projections.dossier;
 
 import io.github.mtrevisan.familylegacy.dossier.ProofStatus;
+import io.github.mtrevisan.familylegacy.ui.helpers.ThemedColor;
 
 import java.awt.Color;
 
@@ -34,10 +35,10 @@ import java.awt.Color;
  */
 final class ProofStatusColors{
 
-	private static final Color PROVEN = new Color(80, 160, 80);
-	private static final Color SUPPORTED = new Color(70, 120, 200);
-	private static final Color CONFLICTING = new Color(200, 170, 60);
-	private static final Color DISPROVEN = new Color(200, 80, 80);
+	private static final Color PROVEN = ThemedColor.of(80, 160, 80);
+	private static final Color SUPPORTED = ThemedColor.of(70, 120, 200);
+	private static final Color CONFLICTING = ThemedColor.of(200, 170, 60);
+	private static final Color DISPROVEN = ThemedColor.of(200, 80, 80);
 
 
 	private ProofStatusColors(){}

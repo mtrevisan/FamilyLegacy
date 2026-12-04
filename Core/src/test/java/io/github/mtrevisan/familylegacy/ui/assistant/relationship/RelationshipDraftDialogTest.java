@@ -37,6 +37,7 @@ import io.github.mtrevisan.familylegacy.io.model.readers.date.DateReader;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecord;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecordHelper;
 import io.github.mtrevisan.familylegacy.ui.dialogs.records.RelationshipRecordDialog;
+import io.github.mtrevisan.familylegacy.ui.helpers.GUIHelper;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
@@ -230,7 +231,7 @@ class RelationshipDraftDialogTest{
 			.withParticipants(individuals.get(0), individuals.get(1), RelationshipReader.ENUM_TYPE_CIVIL_SPOUSE);
 		//ESC, which is Cancel
 		final Object binding = dialog.getRootPane().getInputMap(JComponent.WHEN_IN_FOCUSED_WINDOW)
-			.get(io.github.mtrevisan.familylegacy.ui.helpers.GUIHelper.ESCAPE_STROKE);
+			.get(GUIHelper.ESCAPE_STROKE);
 		dialog.getRootPane().getActionMap().get(binding)
 			.actionPerformed(new ActionEvent(dialog, ActionEvent.ACTION_PERFORMED, "escape"));
 

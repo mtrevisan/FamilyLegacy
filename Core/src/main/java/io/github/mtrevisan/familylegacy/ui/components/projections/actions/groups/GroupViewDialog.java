@@ -49,7 +49,7 @@ import java.awt.Dimension;
 public final class GroupViewDialog extends JDialog{
 
 	private GroupViewDialog(final ToolContext context, final String title, final JComponent content){
-		super(context.owner(), title, ModalityType.APPLICATION_MODAL);
+		super(context.owner(), title, ModalityType.MODELESS);
 
 		setLayout(new BorderLayout(6, 6));
 		//the view takes the focus, so ESC reaches the window

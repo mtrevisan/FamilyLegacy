@@ -41,6 +41,7 @@ import javax.swing.JCheckBox;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JTextField;
+import javax.swing.SwingUtilities;
 import java.awt.Window;
 
 
@@ -70,6 +71,8 @@ public class ApproximatePanel extends JPanel{
 	private BoundComboBox<String> basisCombo;
 	private final EntityListPanel culturalNormPanel;
 	private final JTextField marginField = new JTextField(null);
+	/** Basis, cultural norms and margin: visible only if the date is approximate. */
+	private JPanel detailsPanel;
 
 
 	public ApproximatePanel(String path, Window parent, FLEFModel model){
@@ -89,31 +92,62 @@ public class ApproximatePanel extends JPanel{
 
 		GUIHelper.addComponent(this, approximateCheck);
 
+		// the details are shown only when the date is approximate (progressive disclosure)
+		final JPanel detailsPanel = GUIHelper.createLabelFieldPanel(0, "[]5[]5[]");
+
 		// basis
-		final JPanel basisPanel = GUIHelper.createLabelFieldPanel(0, "[]");
-		basisCombo = new BoundComboBox<>(DateReader.TAG_BASIS, DateReader.BASES);
+		basisCombo = new BoundComboBox<>(DateReader.TAG_BASIS, GUIHelper.fillCombo(DateReader.BASES, null));
 		basisCombo.setI18NPrefix("enum.date.basis");
-		GUIHelper.addLabeledComponent(basisPanel, I18N.l("dialog.date.basis"), basisCombo);
-		GUIHelper.addComponent(this, basisPanel);
+		GUIHelper.addLabeledComponent(detailsPanel, I18N.l("dialog.date.basis"), basisCombo);
 
 		// cultural norm
-		GUIHelper.addComponent(this, culturalNormPanel);
+		GUIHelper.addComponent(detailsPanel, culturalNormPanel);
 
 		// margin
-		final JPanel marginPanel = GUIHelper.createLabelFieldPanel(0, "[]");
-		GUIHelper.addLabeledComponent(marginPanel, I18N.l("dialog.date.margin"), marginField);
+		GUIHelper.addLabeledComponent(detailsPanel, I18N.l("dialog.date.margin"), marginField);
 		marginField.setToolTipText(I18N.t("dialog.date.margin.tooltip"));
-		GUIHelper.addComponent(this, marginPanel);
+
+		this.detailsPanel = detailsPanel;
+		add(detailsPanel, "span 2,growx");
 
 		approximateCheck.addActionListener(e -> updateEnabled());
+		basisCombo.addActionListener(e -> updateEnabled());
 
 		updateEnabled();
 	}
 
 	private void updateEnabled(){
-		boolean enabled = approximateCheck.isSelected();
+		final boolean enabled = approximateCheck.isSelected();
 		basisCombo.setEnabled(enabled);
 		marginField.setEnabled(enabled);
+		//the protocol allows the cultural norms only to justify a conventional basis
+		final boolean normsShown = (enabled && isConventional());
+		final boolean normsChanged = (culturalNormPanel.isVisible() != normsShown);
+		culturalNormPanel.setVisible(normsShown);
+
+		if(detailsPanel.isVisible() != enabled || normsChanged){
+			detailsPanel.setVisible(enabled);
+
+			revalidate();
+			final Window window = SwingUtilities.getWindowAncestor(this);
+			//the dialog grows or shrinks with the details
+			if(window != null && window.isShowing())
+				window.pack();
+		}
+	}
+
+	private boolean isConventional(){
+		return DateReader.ENUM_BASIS_CONVENTIONAL.equals(basisCombo.getSelectedItem());
+	}
+
+	/** @return	Whether the cultural norms are shown: only a conventional basis can have them. */
+	boolean isCulturalNormsVisible(){
+		return culturalNormPanel.isVisible();
+	}
+
+	/** @return	Whether the details (basis, cultural norms, margin) are shown. */
+	boolean isDetailsVisible(){
+		return detailsPanel.isVisible();
 	}
 
 	public void setPath(final String path){
@@ -173,7 +207,8 @@ public class ApproximatePanel extends JPanel{
 		if(StringUtils.isNotEmpty(basis))
 			FLEFRecordHelper.updateChildValue(approx, DateReader.TAG_BASIS, basis);
 
-		culturalNormPanel.save(approx);
+		if(isConventional())
+			culturalNormPanel.save(approx);
 
 		final String margin = marginField.getText()
 			.trim();
@@ -198,16 +233,7 @@ public class ApproximatePanel extends JPanel{
 
 	public boolean validateData(){
 		if(approximateCheck.isSelected()){
-			String basis = (String)basisCombo.getSelectedItem();
-			if(StringUtils.isEmpty(basis)){
-				MessageDialogs.show(this,
-					I18N.tf("validation.required", I18N.t("dialog.date.basis")),
-					I18N.t("validation.title"), JOptionPane.ERROR_MESSAGE);
-
-				return false;
-			}
-
-			if(DateReader.ENUM_BASIS_CONVENTIONAL.equals(basis) && culturalNormPanel.isEmpty()){
+			if(isConventional() && culturalNormPanel.isEmpty()){
 				MessageDialogs.show(this,
 					I18N.tf("validation.required_when_is", I18N.t("dialog.name.cultural.norms"),
 						I18N.t("dialog.date.basis"), I18N.t("enum.date.basis.conventional")),

@@ -24,6 +24,8 @@
  */
 package io.github.mtrevisan.familylegacy.ui.helpers;
 
+import io.github.mtrevisan.familylegacy.i18n.I18N;
+
 import javax.swing.Icon;
 import javax.swing.JDialog;
 import javax.swing.JOptionPane;
@@ -111,6 +113,66 @@ public final class MessageDialogs{
 		dialog.setVisible(true);
 		dialog.dispose();
 		return (pane.getValue() instanceof Integer value? value: JOptionPane.CLOSED_OPTION);
+	}
+
+	/**
+	 * Asks the user for a line of text, like {@link JOptionPane#showInputDialog(Component, Object, String, int)} but wrapping a long text
+	 * message; the dialog is modal, has the Ok and Cancel buttons and closes with Esc (that is cancelling).
+	 *
+	 * @param parent	The component the dialog is over ({@code null} for the screen).
+	 * @param message	What to ask.
+	 * @param title	The title of the dialog.
+	 * @param initial	The text the field starts with ({@code null} for none).
+	 * @return	The text entered, or {@code null} if the user cancelled (Cancel, Esc or the close button of the window).
+	 */
+	public static String input(final Component parent, final Object message, final String title, final String initial){
+		final JOptionPane pane = new WrappingOptionPane(message, JOptionPane.QUESTION_MESSAGE, JOptionPane.OK_CANCEL_OPTION, null, null);
+		pane.setWantsInput(true);
+		pane.setInitialSelectionValue(initial);
+		final JDialog dialog = pane.createDialog(parent, title);
+		GUIHelper.installEscapeToClose(dialog);
+		pane.selectInitialValue();
+		dialog.setVisible(true);
+		dialog.dispose();
+		return (Integer.valueOf(JOptionPane.OK_OPTION).equals(pane.getValue()) && pane.getInputValue() instanceof String text? text: null);
+	}
+
+	/**
+	 * Asks the user to pick one of the values of a list, like {@link JOptionPane#showInputDialog(Component, Object, String, int, Icon,
+	 * Object[], Object)} but wrapping a long text message; the dialog is modal, has the Ok and Cancel buttons and closes with Esc (that is
+	 * cancelling).
+	 *
+	 * @param parent	The component the dialog is over ({@code null} for the screen).
+	 * @param message	What to ask.
+	 * @param title	The title of the dialog.
+	 * @param values	The values to pick from.
+	 * @param initial	The value selected at first.
+	 * @return	The value picked, or {@code null} if the user cancelled (Cancel, Esc or the close button of the window).
+	 */
+	public static Object choose(final Component parent, final Object message, final String title, final Object[] values,
+			final Object initial){
+		final JOptionPane pane = new WrappingOptionPane(message, JOptionPane.QUESTION_MESSAGE, JOptionPane.OK_CANCEL_OPTION, null, null);
+		pane.setWantsInput(true);
+		pane.setSelectionValues(values);
+		pane.setInitialSelectionValue(initial);
+		final JDialog dialog = pane.createDialog(parent, title);
+		GUIHelper.installEscapeToClose(dialog);
+		dialog.setVisible(true);
+		dialog.dispose();
+		return (Integer.valueOf(JOptionPane.OK_OPTION).equals(pane.getValue())? pane.getInputValue(): null);
+	}
+
+	/**
+	 * Asks whether to throw away what the user changed in an editor that is being closed with ESC (or the window X, that are the same
+	 * as cancelling). The safe choice, to keep editing, is the default one; ESC on the question is "keep editing".
+	 *
+	 * @param parent	The editor.
+	 * @return	Whether the user wants to discard the changes.
+	 */
+	public static boolean confirmDiscard(final Component parent){
+		final Object[] options = {I18N.t("button.discard"), I18N.t("dialog.discard_changes.keep")};
+		return (option(parent, I18N.t("dialog.discard_changes.message"), I18N.t("dialog.discard_changes.title"),
+			JOptionPane.DEFAULT_OPTION, JOptionPane.WARNING_MESSAGE, null, options, options[1]) == 0);
 	}
 
 	/**

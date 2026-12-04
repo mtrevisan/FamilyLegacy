@@ -31,6 +31,7 @@ import io.github.mtrevisan.familylegacy.io.model.readers.IndividualAttributeRead
 import io.github.mtrevisan.familylegacy.io.model.readers.SexType;
 import io.github.mtrevisan.familylegacy.search.query.QueryEdit;
 import io.github.mtrevisan.familylegacy.search.query.QueryNode;
+import io.github.mtrevisan.familylegacy.ui.helpers.DialogChangeGuard;
 import io.github.mtrevisan.familylegacy.ui.helpers.GUIHelper;
 import io.github.mtrevisan.familylegacy.ui.helpers.MessageDialogs;
 import net.miginfocom.swing.MigLayout;
@@ -47,6 +48,7 @@ import java.awt.CardLayout;
 import java.awt.Window;
 import java.util.List;
 import java.util.Locale;
+import java.util.Objects;
 import java.util.TreeSet;
 
 
@@ -198,12 +200,12 @@ final class ConditionDialog extends JDialog{
 		matchCombo.setToolTipText(GUIHelper.tooltipHtml(I18N.t("query.match.within.tooltip"), I18N.t("query.match.overlaps.tooltip")));
 		attributeCombo.setEditable(false);
 
-		final JPanel buttons = GUIHelper.createButtonPanel(this, this::accept, this::dispose);
+		final JPanel buttons = GUIHelper.createButtonPanel(this, this::accept, DialogChangeGuard.guard(this, this::dispose));
 
 		setLayout(new MigLayout("insets " + GUIHelper.DIALOG_MARGIN + ",wrap 1", "[grow,fill,360::]", "[]10[]10[]"));
 		add(new JLabel(I18N.t("query.condition.hint")));
 		final JPanel kindPanel = new JPanel(new MigLayout("insets 0", "[]10[grow,fill]"));
-		kindPanel.add(new JLabel(I18N.t("query.field.kind")));
+		kindPanel.add(GUIHelper.labelFor(I18N.l("query.field.kind"), kindCombo));
 		kindPanel.add(kindCombo);
 		add(kindPanel);
 		add(cardPanel);
@@ -217,7 +219,7 @@ final class ConditionDialog extends JDialog{
 	private static JPanel card(final Object... rows){
 		final JPanel panel = new JPanel(new MigLayout("insets 0,wrap 2", "[]10[grow,fill]"));
 		for(int i = 0; i < rows.length; i += 2){
-			panel.add(new JLabel(I18N.t((String)rows[i])));
+			panel.add(GUIHelper.labelFor(I18N.l((String)rows[i]), (JComponent)rows[i + 1]));
 			panel.add((JComponent)rows[i + 1]);
 		}
 		return panel;
@@ -235,13 +237,13 @@ final class ConditionDialog extends JDialog{
 			case QueryNode.Sex sex -> select(sexCombo, sex.sex());
 			case QueryNode.Tag tag -> tagCombo.setSelectedItem(tag.tag());
 			case QueryNode.EventDate date -> {
-				select(dateEventCombo, StringUtils.defaultString(date.event(), ANY_EVENT));
+				select(dateEventCombo,  Objects.toString(date.event(), ANY_EVENT));
 				fromYearField.setText(date.fromYear() != null? Integer.toString(date.fromYear()): StringUtils.EMPTY);
 				toYearField.setText(date.toYear() != null? Integer.toString(date.toYear()): StringUtils.EMPTY);
 				select(matchCombo, date.match());
 			}
 			case QueryNode.EventPlace place -> {
-				select(placeEventCombo, StringUtils.defaultString(place.event(), ANY_EVENT));
+				select(placeEventCombo,  Objects.toString(place.event(), ANY_EVENT));
 				placeField.setText(place.place());
 			}
 			case QueryNode.Has has -> select(factCombo, has.fact());

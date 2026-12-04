@@ -26,6 +26,7 @@ package io.github.mtrevisan.familylegacy.ui.components.projections.relationshipg
 
 import io.github.mtrevisan.familylegacy.ego.EgoNode;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecord;
+import io.github.mtrevisan.familylegacy.ui.helpers.ThemedColor;
 
 import javax.swing.JPanel;
 import javax.swing.SwingUtilities;
@@ -64,8 +65,8 @@ final class EgoNetworkRenderer{
 
 	private static final int BADGE_RADIUS = 8;
 	private static final Stroke BADGE_STROKE = new BasicStroke(1.2f);
-	private static final Color BADGE_FILL = new Color(0xFFC107);
-	private static final Color BADGE_BORDER = new Color(0x5D4037);
+	private static final Color BADGE_FILL = ThemedColor.of(0xFFC107);
+	private static final Color BADGE_BORDER = ThemedColor.of(0x5D4037);
 	private static final String BADGE_TEXT = "C";
 
 

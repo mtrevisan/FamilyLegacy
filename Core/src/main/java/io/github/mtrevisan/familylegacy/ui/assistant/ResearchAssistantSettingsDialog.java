@@ -28,6 +28,7 @@ import io.github.mtrevisan.familylegacy.assistant.AssistantContributor;
 import io.github.mtrevisan.familylegacy.assistant.AssistantSettings;
 import io.github.mtrevisan.familylegacy.assistant.AssistantTuning;
 import io.github.mtrevisan.familylegacy.i18n.I18N;
+import io.github.mtrevisan.familylegacy.ui.helpers.GUIHelper;
 import io.github.mtrevisan.familylegacy.ui.helpers.MessageDialogs;
 
 import javax.swing.JButton;
@@ -104,7 +105,7 @@ public final class ResearchAssistantSettingsDialog{
 			constraints.insets = new Insets(1, 4, 1, 4);
 			constraints.anchor = GridBagConstraints.WEST;
 			constraints.gridx = 0;
-			panel.add(new JLabel(parameter.label()), constraints);
+			panel.add(GUIHelper.labelFor(I18N.al(parameter.label()), spinner), constraints);
 			constraints.gridx = 1;
 			panel.add(spinner, constraints);
 		}
@@ -178,7 +179,7 @@ public final class ResearchAssistantSettingsDialog{
 			constraints.gridy = row ++;
 			constraints.insets = new Insets(0, 4, 0, 4);
 			constraints.gridx = 0;
-			panel.add(new JLabel(assistant.name()), constraints);
+			panel.add(GUIHelper.labelFor(assistant.name(), inPalette), constraints);
 			constraints.gridx = 1;
 			panel.add(inPalette, constraints);
 			constraints.gridx = 2;

@@ -48,6 +48,7 @@ import io.github.mtrevisan.familylegacy.ui.helpers.PickMenu;
 import io.github.mtrevisan.familylegacy.ui.helpers.SavedFileNotice;
 import io.github.mtrevisan.familylegacy.ui.helpers.SymbolIcon;
 import io.github.mtrevisan.familylegacy.ui.helpers.SymbolIcon.Symbol;
+import io.github.mtrevisan.familylegacy.ui.helpers.ThemeColors;
 import org.apache.commons.lang3.StringUtils;
 
 import javax.swing.BorderFactory;
@@ -72,7 +73,6 @@ import javax.swing.table.AbstractTableModel;
 import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.TableColumnModel;
 import java.awt.BorderLayout;
-import java.awt.Color;
 import java.awt.Component;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
@@ -108,8 +108,6 @@ import java.util.Set;
  */
 public final class HistoricalTimelineDialog extends JDialog{
 
-	private static final Color CONTEXT_ROW = new Color(250, 244, 232);
-	private static final Color LINKED_ROW = new Color(246, 232, 204);
 
 	private final FLEFModel model;
 
@@ -188,7 +186,7 @@ public final class HistoricalTimelineDialog extends JDialog{
 
 	private JPanel createPersonTab(){
 		final JPanel who = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 4));
-		who.add(new JLabel(I18N.l("dialog.historical_timeline.individual")));
+		who.add(GUIHelper.labelFor(I18N.l("dialog.historical_timeline.individual"), personField));
 		personField.setEditable(false);
 		personField.setToolTipText(I18N.t("tooltip.pick.individual"));
 		//the person is picked with the right button of the mouse (or a double-click), as every reference
@@ -543,7 +541,7 @@ public final class HistoricalTimelineDialog extends JDialog{
 			final TimelineRow timelineRow = tableModel.rows.get(table.convertRowIndexToModel(row));
 			final boolean linked = timelineRow.item().isLinked();
 			if(!isSelected)
-				component.setBackground(timelineRow.item().isContext()? (linked? LINKED_ROW: CONTEXT_ROW): table.getBackground());
+				component.setBackground(timelineRow.item().isContext()? (linked? ThemeColors.linkedRow(): ThemeColors.contextRow()): table.getBackground());
 			component.setFont(component.getFont()
 				.deriveFont(timelineRow.item().isContext()? (linked? Font.BOLD: Font.ITALIC): Font.PLAIN));
 			setIcon(table.convertColumnIndexToModel(column) == IMPACT_COLUMN && timelineRow.isLinkedWithoutImpact()? SymbolIcon.of(Symbol.CHECK): null);

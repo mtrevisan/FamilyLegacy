@@ -33,12 +33,12 @@ import io.github.mtrevisan.familylegacy.search.strategies.IndividualSearchStrate
 import io.github.mtrevisan.familylegacy.ui.bindings.BoundComboBox;
 import io.github.mtrevisan.familylegacy.ui.bindings.ComboBoxSearch;
 import io.github.mtrevisan.familylegacy.ui.components.searches.RecordFilterPanel;
+import io.github.mtrevisan.familylegacy.ui.helpers.DateFieldMessage;
 import io.github.mtrevisan.familylegacy.ui.helpers.GUIHelper;
 import net.miginfocom.swing.MigLayout;
 
 import javax.swing.BorderFactory;
 import javax.swing.JComboBox;
-import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JTextField;
 import javax.swing.event.DocumentListener;
@@ -79,19 +79,21 @@ public class IndividualFilterPanel extends JPanel implements RecordFilterPanel{
 		calendarFromCombo.setI18NPrefix("enum.date.calendar");
 		calendarToCombo.setI18NPrefix("enum.date.calendar");
 
-		add(new JLabel(I18N.l("dialog.individual.sex")));
+		add(GUIHelper.labelFor(I18N.l("dialog.individual.sex"), sexCombo));
 		add(sexCombo, "growx");
-		add(new JLabel(I18N.l("dialog.event.type.extended")));
+		add(GUIHelper.labelFor(I18N.l("dialog.event.type.extended"), eventTypeCombo));
 		add(eventTypeCombo, "growx");
-		add(new JLabel(I18N.l("search.date.from")));
+		add(GUIHelper.labelFor(I18N.l("search.date.from"), dateFromField));
 		add(dateFromField, "growx");
-		add(new JLabel(I18N.l("search.date.calendar.from")));
+		add(new DateFieldMessage(dateFromField, () -> (String)calendarFromCombo.getSelectedItem(), true).followCalendar(calendarFromCombo), "span 2,growx,hidemode 3");
+		add(GUIHelper.labelFor(I18N.l("search.date.calendar.from"), calendarFromCombo));
 		add(calendarFromCombo, "growx");
-		add(new JLabel(I18N.l("search.date.to")));
+		add(GUIHelper.labelFor(I18N.l("search.date.to"), dateToField));
 		add(dateToField, "growx");
-		add(new JLabel(I18N.l("search.date.calendar.to")));
+		add(new DateFieldMessage(dateToField, () -> (String)calendarToCombo.getSelectedItem(), true).followCalendar(calendarToCombo), "span 2,growx,hidemode 3");
+		add(GUIHelper.labelFor(I18N.l("search.date.calendar.to"), calendarToCombo));
 		add(calendarToCombo, "growx");
-		add(new JLabel(I18N.l("search.place")));
+		add(GUIHelper.labelFor(I18N.l("search.place"), placeField));
 		add(placeField, "growx");
 	}
 
@@ -110,6 +112,10 @@ public class IndividualFilterPanel extends JPanel implements RecordFilterPanel{
 		calendarToCombo.addActionListener(e -> fireChanged());
 		placeField.getDocument()
 			.addDocumentListener(docListener);
+
+		//the calendar has a meaning only for a date that is written
+		DateFieldMessage.enableCalendarWithDate(calendarFromCombo, () -> !dateFromField.getText().isBlank(), dateFromField);
+		DateFieldMessage.enableCalendarWithDate(calendarToCombo, () -> !dateToField.getText().isBlank(), dateToField);
 	}
 
 	private void fireChanged(){

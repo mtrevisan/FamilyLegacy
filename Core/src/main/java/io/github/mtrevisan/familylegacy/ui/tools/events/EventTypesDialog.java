@@ -116,7 +116,7 @@ public final class EventTypesDialog extends JDialog{
 		final JPanel toolbar = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 6));
 		toolbar.setBorder(BorderFactory.createEmptyBorder(2, 4, 2, 4));
 
-		toolbar.add(new JLabel(I18N.l("label.search")));
+		toolbar.add(GUIHelper.labelFor(I18N.l("label.search"), searchBox));
 		toolbar.add(searchBox);
 		searchBox.onChange(this::applyFilter);
 

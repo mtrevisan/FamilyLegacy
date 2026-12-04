@@ -79,6 +79,9 @@ import java.util.regex.Pattern;
  */
 public class SourceConverter {
 
+	/** A note that is only a box and its number ('busta 48/2'): where the source is found, not a note. */
+	private static final Pattern SHELF_MARK_NOTE = Pattern.compile("^busta\\s+[\\p{L}\\d]+(?:\\s*/\\s*[\\p{L}\\d]+)*$", Pattern.CASE_INSENSITIVE);
+
 	/** A publication over some years (e.g. "1992-1993", "1992-93"). */
 	private static final Pattern YEAR_RANGE = Pattern.compile("^(\\d{3,4})\\s*[-–]\\s*(\\d{1,4})$");
 	/** The mark of a copyright or phonogram date (e.g. "c1992", "©1992", "cop. 1992", "p1992"). */
@@ -89,6 +92,8 @@ public class SourceConverter {
 	private final Map<String, GEDCOMNode> noteRawMap;
 	private final Map<String, FLEFRecord> sourceMap;
 	private final PlaceCache placeCache;
+	/** The pages (the places within the source) the citations give, by the id of the source cited. */
+	private Map<String, Set<String>> citedPages = Map.of();
 
 	/**
 	 * Constructor.
@@ -289,6 +294,27 @@ public class SourceConverter {
 		return (year && GEDCOMDateConverter.buildDateStructure(SourceReader.TAG_DATE, text) != null);
 	}
 
+	/** A note that is only a box and its number is the call number of the source in its repository (or of the source, if it has none). */
+	private boolean consumeShelfMark(final FLEFRecord source, final GEDCOMNode noteNode, final List<FLEFRecord> repositoryCitations){
+		final String noteId = GEDCOMHelper.pointer(noteNode.getValue());
+		final String text = StringUtils.trimToNull(GEDCOMHelper.extractFullText(noteId != null && noteRawMap != null? noteRawMap.get(noteId): noteNode));
+		if(text == null || !SHELF_MARK_NOTE.matcher(text).matches())
+			return false;
+
+		if(!IdentifierReader.addCallNumber(repositoryCitations, text))
+			source.addChild(IdentifierReader.create(IdentifierReader.ENUM_SCHEME_CALL_NUMBER, text));
+		return true;
+	}
+
+	/**
+	 * Gives the pages the citations of each source have (PAGE): an abbreviation (ABBR) equal to one of them is a shelf mark, not a title.
+	 *
+	 * @param citedPages	the pages, by the id of the source
+	 */
+	public void setCitedPages(final Map<String, Set<String>> citedPages){
+		this.citedPages = citedPages;
+	}
+
 	/**
 	 * Converts a GEDCOM SOUR node into an FLEF SourceRecord.
 	 *
@@ -313,7 +339,10 @@ public class SourceConverter {
 		if(title != null)
 			source.addChild(FLEFRecord.createChildWithTag(SourceReader.TAG_TITLE)
 				.addChild(FLEFRecord.createChildWithTagAndValue(NameReader.TAG_VALUE, title)));
-		if(abbreviation != null)
+		//the abbreviation that is also the page of the citations ('busta 48/2') is the place where the source is kept, not a name
+		final boolean shelfMark = (abbreviation != null && title != null
+			&& citedPages.getOrDefault(xref, Set.of()).contains(StringUtils.lowerCase(abbreviation.trim())));
+		if(abbreviation != null && !shelfMark)
 			source.addChild(FLEFRecord.createChildWithTag(SourceReader.TAG_TITLE)
 				.addChild(FLEFRecord.createChildWithTagAndValue(NameReader.TAG_TYPE, NameReader.ENUM_TYPE_ABBREVIATED))
 				.addChild(FLEFRecord.createChildWithTagAndValue(NameReader.TAG_VALUE, abbreviation)));
@@ -430,6 +459,9 @@ public class SourceConverter {
 		mediaType = GEDCOMMapper.toTypeToken(mediaType);
 		if(mediaType != null)
 			source.addChild(FLEFRecord.createChildWithTagAndValue(SourceReader.TAG_MEDIA_TYPE, mediaType));
+		//(the place where the source is found goes in its repository, or in the source itself if it has none)
+		if(shelfMark && !IdentifierReader.addCallNumber(repositoryCitations, abbreviation.trim()))
+			source.addChild(IdentifierReader.create(IdentifierReader.ENUM_SCHEME_CALL_NUMBER, abbreviation.trim()));
 		for(final FLEFRecord repositoryCitation : repositoryCitations)
 			source.addChild(repositoryCitation);
 
@@ -444,7 +476,10 @@ public class SourceConverter {
 		final List<GEDCOMNode> noteNodes = new ArrayList<>(GEDCOMHelper.findChildren(sourNode, GEDCOMMapper.TAG_NOTE));
 		noteNodes.addAll(GEDCOMHelper.findChildren(dataNode, GEDCOMMapper.TAG_NOTE));
 		for(final GEDCOMNode noteNode : noteNodes)
-			if(!consumeDateAndPlace(source, noteNode))
+			if(consumeShelfMark(source, noteNode, repositoryCitations)){
+				//(a call number)
+			}
+			else if(!consumeDateAndPlace(source, noteNode))
 				GEDCOMRecordBuilder.attachNote(source, model, noteNode, noteRawMap);
 		if(!eventsRecorded.isEmpty())
 			source.addChild(NoteBuilder.createNoteStruct(GedcomTexts.t("title.events_recorded"), String.join(StringUtils.LF, eventsRecorded), dataNode));

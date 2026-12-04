@@ -29,6 +29,7 @@ import io.github.mtrevisan.familylegacy.io.model.FLEFModel;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecord;
 import io.github.mtrevisan.familylegacy.sources.SourceDerivationTree;
 import io.github.mtrevisan.familylegacy.ui.handlers.SourceHandler;
+import io.github.mtrevisan.familylegacy.ui.helpers.ThemedColor;
 
 import javax.swing.BorderFactory;
 import javax.swing.JLabel;
@@ -57,7 +58,7 @@ import java.util.List;
  */
 final class SourceDerivationPanel extends JPanel{
 
-	private static final Color CONTRADICTS = new Color(0xB00020);
+	private static final Color CONTRADICTS = ThemedColor.of(0xB00020);
 
 	private final FLEFModel model;
 	private final JTree tree = new JTree(new DefaultTreeModel(new DefaultMutableTreeNode()));

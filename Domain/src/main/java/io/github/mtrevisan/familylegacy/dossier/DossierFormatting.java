@@ -29,17 +29,14 @@ import io.github.mtrevisan.familylegacy.io.model.FLEFModel;
 import io.github.mtrevisan.familylegacy.io.model.readers.EventReader;
 import io.github.mtrevisan.familylegacy.io.model.readers.PlaceReader;
 import io.github.mtrevisan.familylegacy.io.model.readers.date.DateNormalizer;
-import io.github.mtrevisan.familylegacy.io.model.readers.date.JulianDay;
 import io.github.mtrevisan.familylegacy.io.model.readers.date.NormalizedDate;
 import io.github.mtrevisan.familylegacy.io.model.readers.date.TemporalSpan;
 import io.github.mtrevisan.familylegacy.io.model.readers.date.TemporalSpanKind;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecord;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecordHelper;
+import io.github.mtrevisan.familylegacy.temporal.TimeLabels;
 import org.apache.commons.lang3.StringUtils;
 
-import java.time.Month;
-import java.time.format.TextStyle;
-import java.util.Locale;
 
 
 /**
@@ -153,22 +150,8 @@ public final class DossierFormatting{
 	 *                          Internals
 	 * ================================================================== */
 
-	private static String monthName(final int month){
-		return Month.of(month).getDisplayName(TextStyle.SHORT, Locale.getDefault());
-	}
-
 	private static String formatNormalizedDate(final NormalizedDate date){
-		if(date == null)
-			return StringUtils.EMPTY;
-
-		final int[] ymd = JulianDay.toGregorian(date.jdn());
-		return switch(date.precision()){
-			case DAY -> ymd[2] + StringUtils.SPACE + monthName(ymd[1]) + StringUtils.SPACE + ymd[0];
-			case MONTH -> monthName(ymd[1]) + StringUtils.SPACE + ymd[0];
-			case YEAR -> Integer.toString(ymd[0]);
-			case DECADE -> I18N.tf("text.dossier.date.decade", ymd[0] / 10 * 10);
-			case CENTURY -> I18N.tf("text.dossier.date.century", ymd[0] / 100 + 1);
-		};
+		return (date != null? TimeLabels.dateCompact(date): StringUtils.EMPTY);
 	}
 
 }

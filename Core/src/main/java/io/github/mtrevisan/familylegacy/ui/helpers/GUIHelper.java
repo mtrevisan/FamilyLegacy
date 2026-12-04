@@ -40,6 +40,7 @@ import org.apache.commons.lang3.StringUtils;
 
 import javax.imageio.ImageIO;
 import javax.swing.AbstractAction;
+import javax.swing.AbstractButton;
 import javax.swing.Action;
 import javax.swing.ActionMap;
 import javax.swing.BorderFactory;
@@ -77,6 +78,7 @@ import java.awt.FontMetrics;
 import java.awt.Graphics2D;
 import java.awt.Point;
 import java.awt.Toolkit;
+import java.awt.Window;
 import java.awt.datatransfer.DataFlavor;
 import java.awt.datatransfer.StringSelection;
 import java.awt.datatransfer.Transferable;
@@ -337,6 +339,35 @@ public final class GUIHelper{
 	}
 
 	/**
+	 * Makes the label of a field that is not laid out with {@link #addLabeledComponent}: the label is tied to the field, so the
+	 * mnemonic (if any) and the screen readers reach it.
+	 *
+	 * @param labelText	The text of the label, already formatted as a label ({@link I18N#l(String)}, {@link #requiredLabel(String)}).
+	 * @param field	The field the label is for.
+	 * @return	The label.
+	 */
+	public static JLabel labelFor(final String labelText, final Component field){
+		final JLabel label = new JLabel(labelText);
+		label.setLabelFor(field);
+
+		return label;
+	}
+
+	/**
+	 * Gives an accessible name (and a tooltip) to a button that has only a symbol as text or an icon: a screen reader reads the name.
+	 *
+	 * @param button	The button.
+	 * @param name	The localized name of what the button does.
+	 * @return	The button.
+	 */
+	public static <T extends AbstractButton> T named(final T button, final String name){
+		button.getAccessibleContext().setAccessibleName(name);
+		button.setToolTipText(name);
+
+		return button;
+	}
+
+	/**
 	 * Returns the localized text of {@code key} formatted as the label of a mandatory field (separator and mandatory
 	 * marker included, see {@code format.label_required}).
 	 */
@@ -450,6 +481,34 @@ public final class GUIHelper{
 		if(parent != null && parent.isShowing()){
 			parent.revalidate();
 			parent.repaint();
+		}
+	}
+
+	/**
+	 * Shows or hides a field together with its label (progressive disclosure: what does not apply is not shown, instead of being left
+	 * greyed out); a hidden field is also disabled, and the window that holds it is resized.
+	 *
+	 * @param field	The field.
+	 * @param visible	Whether the field applies.
+	 */
+	public static void setComponentVisible(final JComponent field, final boolean visible){
+		final JLabel label = getLabeledComponent(field);
+		if(label != null){
+			label.setEnabled(visible);
+			label.setVisible(visible);
+		}
+		field.setEnabled(visible);
+		final Container holder = (field.getParent() instanceof JScrollPane? field.getParent(): field);
+		final boolean changed = (holder.isVisible() != visible);
+		holder.setVisible(visible);
+
+		final Container parent = holder.getParent();
+		if(changed && parent != null && parent.isShowing()){
+			parent.revalidate();
+			parent.repaint();
+			final Window window = SwingUtilities.getWindowAncestor(parent);
+			if(window != null)
+				window.pack();
 		}
 	}
 

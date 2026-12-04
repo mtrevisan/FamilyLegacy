@@ -26,6 +26,7 @@ package io.github.mtrevisan.familylegacy.ui.components.projections.actions.indiv
 
 import io.github.mtrevisan.familylegacy.i18n.I18N;
 import io.github.mtrevisan.familylegacy.io.model.FLEFModel;
+import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecord;
 import io.github.mtrevisan.familylegacy.tree.GenealogyRepository;
 import io.github.mtrevisan.familylegacy.tree.TreeService;
 import io.github.mtrevisan.familylegacy.ui.components.projections.actions.ToolContext;
@@ -62,7 +63,7 @@ public final class KinshipCalculatorTool implements ToolOperation{
 		final String selected = context.selectedEntityId();
 		final FLEFModel model = context.model();
 		final TreeService treeService = new TreeService(repository, model);
-		final io.github.mtrevisan.familylegacy.io.model.record.FLEFRecord initialA = (selected != null
+		final FLEFRecord initialA = (selected != null
 			? model.getRecordById(selected)
 			: null);
 		final KinshipDialog dialog = new KinshipDialog(context.owner(), model, treeService, initialA, null);

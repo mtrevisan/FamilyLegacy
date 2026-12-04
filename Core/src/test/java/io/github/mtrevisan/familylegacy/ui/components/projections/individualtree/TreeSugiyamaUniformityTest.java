@@ -138,7 +138,9 @@ class TreeSugiyamaUniformityTest{
 		final List<Integer> ys = tree.stream().map(r -> r.y).distinct().sorted().toList();
 		final int rootY = ys.get(ys.size() - 2);
 		final int parentsY = ys.get(ys.size() - 3);
-		final Rectangle parents = tree.stream().filter(r -> r.y == parentsY).reduce(Rectangle::union).orElseThrow();
+		//a branch without ancestors takes one column, not the two of a complete pedigree (that would leave a hole): the root is centered on
+		//the columns that all its ancestors take, so on what they cover together (every row above it), not on the row of the parents alone
+		final Rectangle parents = tree.stream().filter(r -> r.y <= parentsY).reduce(Rectangle::union).orElseThrow();
 		final Rectangle root = tree.stream().filter(r -> r.y == rootY).reduce(Rectangle::union).orElseThrow();
 		Assertions.assertEquals(parents.getCenterX(), root.getCenterX(), 2., "parents " + parents + " root " + root);
 	}

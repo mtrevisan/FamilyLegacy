@@ -37,6 +37,7 @@ import io.github.mtrevisan.familylegacy.quickentry.FullNameParser;
 import io.github.mtrevisan.familylegacy.quickentry.LifeFactUpdater;
 import io.github.mtrevisan.familylegacy.quickentry.ParsedName;
 import io.github.mtrevisan.familylegacy.quickentry.QuickEntryService;
+import io.github.mtrevisan.familylegacy.ui.helpers.GUIHelper;
 import net.miginfocom.swing.MigLayout;
 import org.apache.commons.lang3.StringUtils;
 
@@ -44,6 +45,7 @@ import javax.swing.DefaultListCellRenderer;
 import javax.swing.JButton;
 import javax.swing.JComboBox;
 import javax.swing.JLabel;
+import javax.swing.JList;
 import javax.swing.JPanel;
 import javax.swing.JTextField;
 import javax.swing.UIManager;
@@ -113,7 +115,7 @@ public final class IndividualQuickPanel extends JPanel{
 
 		sexCombo.setRenderer(new DefaultListCellRenderer(){
 			@Override
-			public java.awt.Component getListCellRendererComponent(final javax.swing.JList<?> list, final Object value, final int index,
+			public java.awt.Component getListCellRendererComponent(final JList<?> list, final Object value, final int index,
 					final boolean isSelected, final boolean cellHasFocus){
 				return super.getListCellRendererComponent(list, I18N.t("enum.individual.sex." + ((SexType)value).name().toLowerCase(Locale.ROOT)),
 					index, isSelected, cellHasFocus);
@@ -124,18 +126,18 @@ public final class IndividualQuickPanel extends JPanel{
 		//one grid for everything, so that the labels and the fields of every row are aligned
 		setLayout(new MigLayout("ins 5,hidemode 3,fillx,gapy 5", "[right]rel[]rel[right]rel[grow,fill]rel[]"));
 		if(nameSink != null){
-			add(new JLabel(I18N.t("dialog.quick_entry.full_name")));
+			add(GUIHelper.labelFor(I18N.l("dialog.quick_entry.full_name"), fullNameField));
 			add(fullNameField, "span 3,growx");
 			add(addButton, "wrap");
 			add(namePreview, "skip 1,span 4,wrap");
 		}
-		add(new JLabel(I18N.t("dialog.individual.sex")));
+		add(GUIHelper.labelFor(I18N.l("dialog.individual.sex"), sexCombo));
 		add(sexCombo, "growx 0,wrap");
 		add(sexNote, "skip 1,span 4,wrap");
 		birthPanel.addTo(this);
 		deathPanel.addTo(this);
 		burialPanel.addTo(this);
-		add(new JLabel(I18N.t("dialog.quick_entry.occupation")));
+		add(GUIHelper.labelFor(I18N.l("dialog.quick_entry.occupation"), occupationField));
 		add(occupationField, "span 3,growx,wrap");
 		add(occupationNote, "skip 1,span 4,wrap");
 	}

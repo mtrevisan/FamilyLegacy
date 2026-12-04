@@ -31,6 +31,7 @@ import io.github.mtrevisan.familylegacy.i18n.I18N;
 import io.github.mtrevisan.familylegacy.io.model.FLEFModel;
 import io.github.mtrevisan.familylegacy.io.model.readers.RepositoryReader;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecord;
+import io.github.mtrevisan.familylegacy.ui.helpers.GUIHelper;
 import io.github.mtrevisan.familylegacy.ui.helpers.MessageDialogs;
 import net.miginfocom.swing.MigLayout;
 import org.apache.commons.lang3.StringUtils;
@@ -174,18 +175,18 @@ public class CitationAssistantDialog extends JDialog{
 
 		setLayout(new MigLayout("fill,wrap 1", "[grow,fill]", "[]5[]5[]5[]5[]5[]5[]5[]"));
 		add(new JLabel("<html><i>" + I18N.t("dialog.citation_assistant.disclaimer") + "</i></html>"));
-		add(new JLabel(I18N.t("dialog.citation_assistant.reference")));
+		add(GUIHelper.labelFor(I18N.l("dialog.citation_assistant.reference"), referenceArea));
 		add(new JScrollPane(referenceArea), "grow");
 		add(new JScrollPane(findingsArea), "grow");
-		add(new JLabel(I18N.t("dialog.citation_assistant.locator")));
+		add(GUIHelper.labelFor(I18N.l("dialog.citation_assistant.locator"), locatorField));
 		add(locatorField);
 		if(!hints.isEmpty()){
-			add(new JLabel(I18N.t("dialog.citation_assistant.hints")));
+			add(GUIHelper.labelFor(I18N.l("dialog.citation_assistant.hints"), hintsList));
 			add(new JScrollPane(hintsList), "grow,h 60!");
 			add(useHintButton, "align right");
 		}
 		if(repositoryApplier != null){
-			add(new JLabel(I18N.t("dialog.citation_assistant.repositories")));
+			add(GUIHelper.labelFor(I18N.l("dialog.citation_assistant.repositories"), repositoriesList));
 			add(new JScrollPane(repositoriesList), "grow,h 60!");
 			add(repositoryButton, "align right");
 		}

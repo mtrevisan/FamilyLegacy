@@ -31,6 +31,7 @@ import io.github.mtrevisan.familylegacy.assistant.AssistantTuning.Parameter;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 
+import javax.swing.JPanel;
 import javax.swing.JSpinner;
 import java.awt.Component;
 import java.util.ArrayList;
@@ -112,7 +113,7 @@ class AssistantTuningTest{
 	@Test
 	void theTabOfAnAssistantKeepsEveryChangeAndRestoresTheDefaults(){
 		final AssistantSettings settings = AssistantSettings.inMemory();
-		final javax.swing.JPanel panel = ResearchAssistantSettingsDialog.tuningPanel(settings, Group.GAP);
+		final JPanel panel = ResearchAssistantSettingsDialog.tuningPanel(settings, Group.GAP);
 		final List<JSpinner> spinners = new ArrayList<>();
 		for(final Component component : panel.getComponents())
 			if(component instanceof JSpinner spinner)

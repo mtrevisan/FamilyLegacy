@@ -26,6 +26,7 @@ package io.github.mtrevisan.familylegacy.ui.assistant;
 
 import io.github.mtrevisan.familylegacy.assistant.IgnoredFindings;
 import io.github.mtrevisan.familylegacy.ui.assistant.app.DefaultResearchAssistant;
+import io.github.mtrevisan.familylegacy.ui.assistant.citation.CitationTestEditor;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 
@@ -40,7 +41,7 @@ class CitationRegistrationTest{
 	void theCitationAssistantIsRegistered(){
 		final ResearchAssistantService service = DefaultResearchAssistant.createDefault(IgnoredFindings.inMemory());
 
-		final JPanel editor = new io.github.mtrevisan.familylegacy.ui.assistant.citation.CitationTestEditor();
+		final JPanel editor = new CitationTestEditor();
 		final List<ResearchAssistantService.RankedAction> inside = service.search("citation",
 			new SwingAssistantContext(null, editor, null));
 		final List<ResearchAssistantService.RankedAction> outside = service.search("citation",

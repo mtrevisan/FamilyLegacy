@@ -27,6 +27,7 @@ package io.github.mtrevisan.familylegacy.ui.assistant;
 import io.github.mtrevisan.familylegacy.assistant.AssistantAction;
 import io.github.mtrevisan.familylegacy.assistant.AssistantCategory;
 import io.github.mtrevisan.familylegacy.assistant.Diagnostic;
+import io.github.mtrevisan.familylegacy.assistant.DiagnosticAction;
 import io.github.mtrevisan.familylegacy.assistant.DiagnosticKeys;
 import io.github.mtrevisan.familylegacy.assistant.task.TaskProposal;
 import io.github.mtrevisan.familylegacy.assistant.task.TaskProposals;
@@ -156,7 +157,7 @@ class GenerateTasksDialogTest{
 
 	@Test
 	void aFindingThatAsksForWorkOffersToCreateItsTaskAfterTheOtherActions(){
-		final List<io.github.mtrevisan.familylegacy.assistant.DiagnosticAction> actions = DiagnosticActions.of(findings().getFirst());
+		final List<DiagnosticAction> actions = DiagnosticActions.of(findings().getFirst());
 
 		//opening its records is Ctrl+Alt+Enter and stays what Enter does; the task takes the first key that is left
 		Assertions.assertEquals(2, actions.size());

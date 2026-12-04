@@ -31,6 +31,7 @@ import io.github.mtrevisan.familylegacy.quality.Statistics;
 import io.github.mtrevisan.familylegacy.ui.components.projections.actions.SortableTable;
 import io.github.mtrevisan.familylegacy.ui.components.projections.actions.ToolDialogs;
 import io.github.mtrevisan.familylegacy.ui.helpers.GUIHelper;
+import io.github.mtrevisan.familylegacy.ui.helpers.ThemeColors;
 import org.apache.commons.lang3.StringUtils;
 
 import javax.swing.BorderFactory;
@@ -47,7 +48,6 @@ import javax.swing.table.AbstractTableModel;
 import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.TableColumnModel;
 import java.awt.BorderLayout;
-import java.awt.Color;
 import java.awt.Component;
 import java.awt.Dimension;
 import java.awt.GridLayout;
@@ -83,7 +83,6 @@ import java.util.List;
  */
 public final class StatisticsDialog extends JDialog{
 
-	private static final Color LINK_COLOR = new Color(0x1565C0);
 
 	/** Column index (in view coordinates) of the numeric count in each table. */
 	private static final int COUNT_COLUMN_COMPLETENESS = 1;
@@ -617,9 +616,13 @@ public final class StatisticsDialog extends JDialog{
 			if(value != null)
 				setToolTipText(value.toString());
 
+			setFont(table.getFont());
 			if(!isSelected){
-				if(linkColumns && (column == 0 || column == 1))
-					setForeground(LINK_COLOR);
+				if(linkColumns && (column == 0 || column == 1)){
+					//a link is underlined as well as coloured
+					setForeground(ThemeColors.link());
+					setFont(ThemeColors.underlined(table.getFont()));
+				}
 				else
 					setForeground(table.getForeground());
 				setBackground(table.getBackground());

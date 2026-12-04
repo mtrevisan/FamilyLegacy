@@ -40,6 +40,7 @@ import io.github.mtrevisan.familylegacy.ui.dialogs.RecordDialogBuilder;
 import io.github.mtrevisan.familylegacy.ui.dialogs.structures.DateField;
 import io.github.mtrevisan.familylegacy.ui.handlers.AgentHandler;
 import io.github.mtrevisan.familylegacy.ui.handlers.ConclusionHandler;
+import io.github.mtrevisan.familylegacy.ui.handlers.ExtractHandler;
 import io.github.mtrevisan.familylegacy.ui.handlers.IdentifierHandler;
 import io.github.mtrevisan.familylegacy.ui.handlers.NameHandler;
 import io.github.mtrevisan.familylegacy.ui.handlers.PlaceCitationHandler;
@@ -53,6 +54,7 @@ import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.Strings;
 
 import javax.swing.JButton;
+import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JTextField;
 import javax.swing.ListModel;
@@ -163,6 +165,7 @@ public class SourceRecordDialog extends BaseRecordDialog{
 			.withComponent(PanelKey.REPOSITORY, SourceReader.TAG_REPOSITORY, I18N.t("dialog.component.repositories_with_citations"))
 			.withComponent(PanelKey.DOCUMENT, SourceReader.TAG_MEDIA, I18N.t("dialog.component.media"))
 			.withComponent(PanelKey.SOURCE, SourceReader.TAG_DERIVED_FROM, I18N.t("dialog.component.derived_from"))
+			.withComponent(PanelKey.EXTRACT_ON_SOURCE, ExtractHandler.TYPE, I18N.t("dialog.component.extracts"))
 			.withComponent(PanelKey.CONCLUSION_ON_RESOLVES, ConclusionHandler.TYPE, I18N.t("dialog.component.conclusions"))
 			.withComponent(PanelKey.RESEARCH_QUESTION_ON_TARGET, ResearchQuestionHandler.TYPE, I18N.t("dialog.component.research.questions"))
 			.withComponent(PanelKey.RESEARCH_TASK_ON_RELATED, ResearchTaskHandler.TYPE, I18N.t("dialog.component.research.tasks"))
@@ -252,6 +255,9 @@ public class SourceRecordDialog extends BaseRecordDialog{
 		final JPanel repositoryPanel = components.getPanel(PanelKey.REPOSITORY);
 		GUIHelper.addComponent(panel, repositoryPanel);
 
+		//the extracts of this source
+		GUIHelper.addComponent(panel, components.getPanel(PanelKey.EXTRACT_ON_SOURCE));
+
 		//the sources this one derives from
 		final JPanel derivedFromPanel = components.getPanel(PanelKey.SOURCE);
 		GUIHelper.addComponent(panel, derivedFromPanel);
@@ -295,7 +301,7 @@ public class SourceRecordDialog extends BaseRecordDialog{
 	/** Shows the text field or the list of the titles. */
 	private void applyTitleMode(){
 		titleRow.setVisible(plainTitle);
-		final javax.swing.JLabel label = GUIHelper.getLabeledComponent(titleRow);
+		final JLabel label = GUIHelper.getLabeledComponent(titleRow);
 		if(label != null)
 			label.setVisible(plainTitle);
 		titlePanel.setVisible(!plainTitle);
@@ -354,7 +360,7 @@ public class SourceRecordDialog extends BaseRecordDialog{
 	protected boolean validData(){
 		if(plainTitle? StringUtils.isBlank(titleField.getText()): !titlePanel.hasData()){
 			GUIHelper.showValidationErrorAndFocus(this,
-				I18N.tf("validation.required", I18N.t("dialog.source.title")),
+				I18N.tf((plainTitle? "validation.required": "validation.at_least_one"), I18N.t("dialog.source.title")),
 				tabbedPane, propertiesPanel, (plainTitle? titleField: titlePanel.getList()));
 
 			return false;

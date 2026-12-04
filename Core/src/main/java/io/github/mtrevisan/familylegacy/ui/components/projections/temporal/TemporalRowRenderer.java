@@ -30,6 +30,7 @@ import io.github.mtrevisan.familylegacy.temporal.TemporalEntry;
 import io.github.mtrevisan.familylegacy.temporal.TemporalProjectionLayout;
 import io.github.mtrevisan.familylegacy.temporal.TemporalRow;
 import io.github.mtrevisan.familylegacy.temporal.TemporalTrackType;
+import io.github.mtrevisan.familylegacy.ui.helpers.ThemedColor;
 import org.apache.commons.lang3.StringUtils;
 
 import java.awt.BasicStroke;
@@ -53,31 +54,31 @@ import java.util.Map;
 public final class TemporalRowRenderer{
 
 	/** Background of the row header area. */
-	public static final Color COLOR_HEADER_BACKGROUND = new Color(244, 240, 232);
+	public static final Color COLOR_HEADER_BACKGROUND = ThemedColor.of(244, 240, 232);
 
 	/** Background of a selected row's header. */
-	public static final Color COLOR_HEADER_SELECTED = new Color(230, 218, 196);
+	public static final Color COLOR_HEADER_SELECTED = ThemedColor.of(230, 218, 196);
 
 	/** Border between two row headers. */
-	public static final Color COLOR_HEADER_BORDER = new Color(214, 208, 196);
+	public static final Color COLOR_HEADER_BORDER = ThemedColor.of(214, 208, 196);
 
 	/** Color of the row label text. */
-	public static final Color COLOR_LABEL = new Color(50, 40, 30);
+	public static final Color COLOR_LABEL = ThemedColor.of(50, 40, 30);
 
 	/** Base color for the {@link TemporalTrackType#LIFESPAN} track: the bar of a life. */
-	public static final Color COLOR_LIFESPAN = new Color(138, 122, 92);
+	public static final Color COLOR_LIFESPAN = ThemedColor.of(138, 122, 92);
 
 	/** Base color for the {@link TemporalTrackType#EVENT} track. */
-	public static final Color COLOR_EVENT = new Color(70, 120, 190);
+	public static final Color COLOR_EVENT = ThemedColor.of(70, 120, 190);
 
 	/** Base color for the {@link TemporalTrackType#ATTRIBUTE} track. */
-	public static final Color COLOR_ATTRIBUTE = new Color(80, 150, 90);
+	public static final Color COLOR_ATTRIBUTE = ThemedColor.of(80, 150, 90);
 
 	/** Base color for the {@link TemporalTrackType#CONTEXT} track. */
-	public static final Color COLOR_CONTEXT = new Color(190, 130, 70);
+	public static final Color COLOR_CONTEXT = ThemedColor.of(190, 130, 70);
 
 	/** Background of a selected row in the content area (behind the entries). */
-	public static final Color COLOR_CONTENT_SELECTED = new Color(238, 230, 214);
+	public static final Color COLOR_CONTENT_SELECTED = ThemedColor.of(238, 230, 214);
 
 	/** Font for the row labels. */
 	private static final Font FONT_LABEL = new Font("Tahoma", Font.PLAIN, 13);

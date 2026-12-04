@@ -41,6 +41,7 @@ import javax.swing.SwingWorker;
 import javax.swing.filechooser.FileNameExtensionFilter;
 import java.io.File;
 import java.io.IOException;
+import java.util.concurrent.CancellationException;
 import java.util.concurrent.ExecutionException;
 
 
@@ -137,7 +138,10 @@ public final class RestoreFromBackupTool implements ToolOperation{
 				//indeterminate: the size of the archive is not known in advance
 				progress.update(-1, I18N.t("progress.reading_file"));
 
-				return ProjectArchive.extract(archive.toPath(), folder.toPath());
+				return ProjectArchive.extract(archive.toPath(), folder.toPath(), (percent, text) -> {
+						progress.checkCancelled();
+						progress.update(percent, text);
+					});
 			}
 
 			@Override
@@ -154,12 +158,17 @@ public final class RestoreFromBackupTool implements ToolOperation{
 				}
 				catch(final ExecutionException ex){
 					final Throwable cause = (ex.getCause() != null? ex.getCause(): ex);
+					//abandoned by the user (ESC): the extracted files were removed, nothing to tell
+					if(cause instanceof CancellationException)
+						return;
 					MessageDialogs.show(context.owner(), I18N.l("dialog.restore.error.archive") + StringUtils.LF + cause.getMessage(),
 						I18N.t("dialog.restore.title"), JOptionPane.ERROR_MESSAGE);
 				}
 			}
 		};
 
+		//the extraction is stopped at its next file, and what was extracted removed (ending with a CancellationException)
+		progress.onCancel(() -> {});
 		worker.execute();
 		//modal: blocks the caller until done() disposes the dialog
 		progress.setVisible(true);
@@ -185,6 +194,9 @@ public final class RestoreFromBackupTool implements ToolOperation{
 			@Override
 			protected void done(){
 				progress.close();
+				//the user abandoned the reading (ESC): the document stays as it is
+				if(isCancelled())
+					return;
 
 				try{
 					context.restoreModel(get());
@@ -201,6 +213,7 @@ public final class RestoreFromBackupTool implements ToolOperation{
 			}
 		};
 
+		progress.onCancel(() -> worker.cancel(true));
 		worker.execute();
 		//modal: blocks the caller until done() disposes the dialog
 		progress.setVisible(true);

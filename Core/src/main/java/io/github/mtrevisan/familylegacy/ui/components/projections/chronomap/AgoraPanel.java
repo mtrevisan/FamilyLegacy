@@ -31,7 +31,6 @@ import io.github.mtrevisan.familylegacy.i18n.I18N;
 import io.github.mtrevisan.familylegacy.io.FLEFParser;
 import io.github.mtrevisan.familylegacy.io.model.FLEFModel;
 import io.github.mtrevisan.familylegacy.io.model.readers.GeoCoordinate;
-import io.github.mtrevisan.familylegacy.io.model.readers.date.JulianDay;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecord;
 import io.github.mtrevisan.familylegacy.privacy.PrivacyService;
 import io.github.mtrevisan.familylegacy.search.SearchMode;
@@ -42,7 +41,9 @@ import io.github.mtrevisan.familylegacy.ui.components.searches.SearchBox;
 import io.github.mtrevisan.familylegacy.ui.handlers.HandlerRegistry;
 import io.github.mtrevisan.familylegacy.ui.handlers.IndividualHandler;
 import io.github.mtrevisan.familylegacy.ui.handlers.RecordTypeHandler;
-import io.github.mtrevisan.familylegacy.ui.helpers.TimeLabels;
+import io.github.mtrevisan.familylegacy.ui.helpers.GUIHelper;
+import io.github.mtrevisan.familylegacy.ui.helpers.ThemedColor;
+import io.github.mtrevisan.familylegacy.temporal.TimeLabels;
 import net.miginfocom.swing.MigLayout;
 import org.apache.commons.lang3.StringUtils;
 
@@ -109,13 +110,13 @@ public final class AgoraPanel extends JPanel{
 
 	private static final int REFRESH_DEBOUNCE_MS = 150;
 
-	private static final Color HEADER_BACKGROUND = new Color(240, 236, 228);
-	private static final Color SUBTITLE_COLOR = new Color(120, 115, 100);
+	private static final Color HEADER_BACKGROUND = ThemedColor.of(240, 236, 228);
+	private static final Color SUBTITLE_COLOR = ThemedColor.of(120, 115, 100);
 	private static final Font DATE_FONT = new Font("Tahoma", Font.BOLD, 18);
 	private static final Font COUNT_FONT = new Font("Tahoma", Font.PLAIN, 12);
 
 	private static final Border CELL_BORDER = BorderFactory.createMatteBorder(
-		0, 0, 1, 1, new Color(200, 195, 185));
+		0, 0, 1, 1, ThemedColor.of(200, 195, 185));
 
 	private static final class BorderedCellRenderer extends DefaultTableCellRenderer{
 
@@ -345,10 +346,10 @@ public final class AgoraPanel extends JPanel{
 			"[][grow,fill][]", "[]0[]"));
 		header.setBackground(HEADER_BACKGROUND);
 		header.setBorder(BorderFactory.createMatteBorder(0, 0, 1, 0,
-			new Color(210, 205, 195)));
+			ThemedColor.of(210, 205, 195)));
 
 		dateLabel.setFont(DATE_FONT);
-		dateLabel.setForeground(new Color(40, 35, 25));
+		dateLabel.setForeground(ThemedColor.of(40, 35, 25));
 
 		countLabel.setFont(COUNT_FONT);
 		countLabel.setForeground(SUBTITLE_COLOR);
@@ -356,7 +357,7 @@ public final class AgoraPanel extends JPanel{
 		header.add(dateLabel, "split 2,span 2");
 		header.add(countLabel, "wrap");
 
-		header.add(new JLabel(I18N.l("label.filter")), "right");
+		header.add(GUIHelper.labelFor(I18N.l("label.filter"), searchBox), "right");
 		header.add(searchBox, "growx");
 		final JButton clear = new JButton(I18N.t("button.clear"));
 		clear.addActionListener(e -> searchBox.field().setText(StringUtils.EMPTY));
@@ -377,7 +378,7 @@ public final class AgoraPanel extends JPanel{
 		// the leftover width and look disproportionately large.
 		table.setAutoResizeMode(JTable.AUTO_RESIZE_ALL_COLUMNS);
 		table.setShowGrid(false);
-		table.setGridColor(new Color(230, 226, 218));
+		table.setGridColor(ThemedColor.of(230, 226, 218));
 		table.setIntercellSpacing(new Dimension(0, 0));
 		table.setRowHeight(22);
 		final TableColumn columnAge = getColumnAge();
@@ -390,9 +391,9 @@ public final class AgoraPanel extends JPanel{
 		final JTableHeader headerBar = table.getTableHeader();
 		headerBar.setReorderingAllowed(false);
 		headerBar.setFont(headerBar.getFont().deriveFont(Font.BOLD));
-		headerBar.setBackground(new Color(240, 236, 228));
+		headerBar.setBackground(ThemedColor.of(240, 236, 228));
 		headerBar.setBorder(BorderFactory.createMatteBorder(0, 0, 1, 0,
-			new Color(210, 205, 195)));
+			ThemedColor.of(210, 205, 195)));
 
 		// Double-click on a row: notify the selection callback with the
 		// individual id, so the enclosing frame can open the dossier or
@@ -474,9 +475,9 @@ public final class AgoraPanel extends JPanel{
 		// Scroll pane with a visible outer border, so the table does not
 		// look like it ends abruptly at the last row.
 		final JScrollPane scroll = new JScrollPane(table);
-		scroll.setBorder(BorderFactory.createLineBorder(new Color(210, 205, 195)));
+		scroll.setBorder(BorderFactory.createLineBorder(ThemedColor.of(210, 205, 195)));
 		scroll.getViewport()
-			.setBackground(Color.WHITE);
+			.setBackground(ThemedColor.of(Color.WHITE));
 		add(scroll, BorderLayout.CENTER);
 
 		/* ==================================================================
@@ -690,14 +691,13 @@ public final class AgoraPanel extends JPanel{
 	}
 
 	private static String formatDate(final long jdn){
-		final int[] ymd = JulianDay.toGregorian(jdn);
-		return ymd[2] + StringUtils.SPACE + TimeLabels.monthShort(ymd[1]) + StringUtils.SPACE + ymd[0];
+		return TimeLabels.day(jdn);
 	}
 
 	/**
 	 * Opens the standard edit dialog for the given individual. On a
 	 * successful edit the shared {@link ChronomapIndex} is rebuilt, because
-	 * the change may affect the anchors (a birth date, a place, an event),
+	 * the change may affect the anchors (a birthdate, a place, an event),
 	 * and the table is refreshed so the Agora shows the updated data.
 	 * <p>
 	 * The index is shared with the chronomap and any other view that uses

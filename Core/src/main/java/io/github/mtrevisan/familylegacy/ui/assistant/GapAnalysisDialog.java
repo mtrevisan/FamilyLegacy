@@ -31,6 +31,7 @@ import io.github.mtrevisan.familylegacy.i18n.I18N;
 import io.github.mtrevisan.familylegacy.io.model.FLEFModel;
 import io.github.mtrevisan.familylegacy.ui.components.projections.actions.SortableTable;
 import io.github.mtrevisan.familylegacy.ui.components.projections.actions.ToolDialogs;
+import io.github.mtrevisan.familylegacy.ui.helpers.GUIHelper;
 import org.apache.commons.lang3.StringUtils;
 
 import javax.swing.BorderFactory;
@@ -159,7 +160,7 @@ final class GapAnalysisDialog extends JDialog{
 		north.setBorder(BorderFactory.createEmptyBorder(6, 8, 0, 8));
 		north.add(new JLabel(I18N.t("assistant.gaps.hint")), BorderLayout.NORTH);
 		final JPanel line = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 4));
-		line.add(new JLabel(I18N.t("assistant.gaps.filter")));
+		line.add(GUIHelper.labelFor(I18N.l("assistant.gaps.filter"), filter));
 		line.add(filter);
 		north.add(line, BorderLayout.SOUTH);
 		return north;

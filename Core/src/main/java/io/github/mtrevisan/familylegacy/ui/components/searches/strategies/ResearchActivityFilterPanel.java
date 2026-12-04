@@ -34,7 +34,6 @@ import net.miginfocom.swing.MigLayout;
 
 import javax.swing.BorderFactory;
 import javax.swing.JComboBox;
-import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JTextField;
 import javax.swing.event.DocumentListener;
@@ -70,15 +69,15 @@ public class ResearchActivityFilterPanel extends JPanel implements RecordFilterP
 		setLayout(new MigLayout("wrap 2,gap 5", "[][grow,fill]", "[]"));
 		setBorder(BorderFactory.createTitledBorder(I18N.tf("dialog.search_filter.title", I18N.t("dialog.component.research.activities"))));
 
-		add(new JLabel(I18N.l("dialog.research_activity.type")));
+		add(GUIHelper.labelFor(I18N.l("dialog.research_activity.type"), activityTypeCombo));
 		add(activityTypeCombo, "growx");
-		add(new JLabel(I18N.l("dialog.research_activity.status")));
+		add(GUIHelper.labelFor(I18N.l("dialog.research_activity.status"), statusCombo));
 		add(statusCombo, "growx");
-		add(new JLabel(I18N.l("dialog.research_activity.action")));
+		add(GUIHelper.labelFor(I18N.l("dialog.research_activity.action"), actionField));
 		add(actionField, "growx");
-		add(new JLabel(I18N.l("dialog.research_activity.result")));
+		add(GUIHelper.labelFor(I18N.l("dialog.research_activity.result"), resultCombo));
 		add(resultCombo, "growx");
-		add(new JLabel(I18N.l("dialog.research_activity.observation")));
+		add(GUIHelper.labelFor(I18N.l("dialog.research_activity.observation"), observationField));
 		add(observationField, "growx");
 	}
 

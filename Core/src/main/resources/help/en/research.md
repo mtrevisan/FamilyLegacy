@@ -30,7 +30,7 @@ The lists are the way to find and edit the records of one type; the board is the
 - **Only the selected record** keeps the tasks about the person or group selected in the view (the ones that name it and the ones of the questions about it), and follows the selection.
 - **Click a column header** to sort by it (a second click reverses the order, a third goes back to due date then priority); the sort is kept while you work. The due date and the priority sort by date and by urgency, not alphabetically.
 - The **dock button** (next to the **×**) moves the panel to the bottom, top, left or right side of the window; drag the divider to resize it. The side is remembered.
-- Limits: a due date that is not written as `YYYY-MM-DD` is shown empty, as if there were none.
+- Limits: a due date whose day cannot be read (it must start with `YYYY-MM-DD`, as the date and time of the file format does) is shown empty, as if there were none.
 - The **×** at the right end hides the panel.
 
 ## The task dashboard

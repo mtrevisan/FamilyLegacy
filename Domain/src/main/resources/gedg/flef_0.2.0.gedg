@@ -859,7 +859,7 @@ struct NoteStructure {
     story       // narrative prose intended for reading and publication (a biography, a family tradition, a migration, a military service, an oral history, etc.); not evidence, citation, observation, hypothesis, conclusion, research notes/activities, or task note
   } | Text       // what the note is for: reports and views MAY present notes of different kinds separately
   text: Text     // comments or opinions from the submitter. In markdown or HTML notes, references to records in this file are written as links to the URI `flef:<Id>` (e.g. `[Giovanni](flef:I12)`), and text that SHOULD be hidden when confidential information is suppressed is written as a link to `flef:confidential` (e.g. `[born at home](flef:confidential)`).
-  mime?: Text    // media type of TEXT and of its translations: text/plain (default), text/markdown (preferred for stories and rich notes), text/html (for imported or WYSIWYG-authored content)
+  mime?: Text    // media type of TEXT and of its translations: `text/plain` (default), `text/markdown` (preferred for stories and rich notes), `text/html` (for imported or WYSIWYG-authored content)
   locale?: LocaleCode
   translation*: struct {
     text: Text   // a translated version of the note
@@ -986,7 +986,7 @@ struct ContactStructure {
 // of 12 years old.
 record CulturalNormRecord {
   title?: Text                 // the title of the rule
-  type?: enum {           // Broad category of cultural rule. Detailed interpretation and parameters are expressed through notes, citations, and external documentation.
+  type?: enum {                // Broad category of cultural rule. Detailed interpretation and parameters are expressed through notes, citations, and external documentation.
     // lifecycle and age-related customs
     age_of_majority, marriage_minimum_age, baptism_age, confirmation_age, military_service_age, retirement_age,
     // naming practices
@@ -1184,20 +1184,20 @@ record ExtractRecord {
   source: Xref<SourceRecord>       // the source this extract belongs to
   media_part*: struct {
     media: Xref<MediaRecord>
-    page?: Int          // 1-based page, for multi-page documents (e.g. PDF, TIFF); CROP refers to this page
-    crop?: CropRect     // region of the image or page, in pixels
-    start_time?: Duration    // for audio and video: start of the cited segment, from the beginning of the media (e.g., 'PT15M32S')
-    end_time?: Duration      // for audio and video: end of the cited segment (e.g., 'PT15M54S')
+    page?: Int              // 1-based page, for multi-page documents (e.g. PDF, TIFF); CROP refers to this page
+    crop?: CropRect         // region of the image or page, in pixels
+    start_time?: Duration   // for audio and video: start of the cited segment, from the beginning of the media (e.g., 'PT15M32S')
+    end_time?: Duration     // for audio and video: end of the cited segment (e.g., 'PT15M54S')
   }
-  text?: Text
-  type?: enum {   // Describes how the TEXT value relates to the content of the cited source.
+  text?: Text                      // the text of the extract: Markdown (as the text of a note with `mime` `text/markdown`) when `type` is `summarized`, `translated` or `normalized`; plain text, exactly as it appears in the source, when `type` is `verbatim` or absent (the marks of Markdown - `*`, `_`, `[`, `#`, line breaks - would change a transcription)
+  type?: enum {                    // Describes how the TEXT value relates to the content of the cited source.
     verbatim,     // The text is reproduced exactly as it appears in the source, preserving the original wording, spelling, abbreviations, capitalization, and punctuation. No editorial changes have been made.
     summarized,   // The text is a researcher-created summary of the relevant source content. It conveys the meaning of the source without reproducing the wording exactly and may omit details considered irrelevant to the citation.
     translated,   // The text is a translation of source content into another language. The meaning should be preserved, but the wording differs from the source because of the language conversion.
     normalized   // The text has been regularized for readability or analysis while remaining in the same language. Examples include expanding abbreviations, modernizing spelling, standardizing capitalization, converting archaic letter forms, or regularizing date and name formats.
   }
   locale?: LocaleCode
-  remark*: Text   // short free-text remark about this extract
+  remark*: Text                    // short free-text remark about this extract
   privacy?: PrivacyStructure
   audit: AuditStructure
 
@@ -1520,7 +1520,7 @@ record ConclusionRecord {
     proven,                 // proven according to the Genealogical Proof Standard
     disproven               // proven false
   }
-  narrative?: Text                          // a discursive text that explains the logical reasoning, the sources evaluated and the reason why this conclusion was chosen
+  narrative?: Text                          // a discursive text that explains the logical reasoning, the sources evaluated and the reason why this conclusion was chosen; written as Markdown (as the text of a note with `mime` `text/markdown`)
   resolves*: ConclusionTarget               // a pointer to one or more conflicting assertions or hypotheses. When PROOF_STATUS is DISPROVEN, RESOLVES SHOULD normally contain at least two targets.
   preferred?: ConclusionTarget              // the assertion or hypothesis judged most likely to be correct. If the conclusion is purely negative (e.g., "none of the hypotheses are valid"), this field can be omitted. When present, PREFERRED MUST be one of the records listed in RESOLVES. When PROOF_STATUS is DISPROVEN, PREFERRED SHOULD normally be omitted.
   research*: Xref<ResearchQuestionRecord>   // references to research questions that led to this conclusion

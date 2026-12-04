@@ -1,39 +1,15 @@
 # Views, import/export, reports: open TODO
 
 Only what is still to do, by priority. Done work is in the code and in the help pages (`Core/src/main/resources/help`). Decided-not-to-do
-items are in git history (this file before the cleanup of 2026-11-23), to avoid proposing them again. The backlog of the Research Assistant
+items are in git history (this file before the cleanup of 2026-12-04), to avoid proposing them again. The backlog of the Research Assistant
 is in `../../assistant/README.md`.
 
 ## MEDIUM
 
-- **Ego network:** filter by relationship type and toggles for the groups (start from `SocialFilters`, Domain `social`, or from commit
-  `eead2244cf42359aba65a1df47cf060f54e3570b`).
-- **Tree:** filters and expansion of branches (useful only for big trees).
-- **Pedigree collapse / consanguinity:** the ancestry with linked duplicates (the list at the top does not report it); highlight of the
-  consanguinity rings on the Sugiyama graph (the layout has no hook to highlight a selection of ancestors).
+- **Ego network:** filter by relationship type and toggles for the groups. `SocialFilters` (Domain `social`) already exists and nothing in
+  Core uses it: wire it to `EgoNetworkPanel` (or start from commit `eead2244cf42359aba65a1df47cf060f54e3570b`). The help page of the view
+  is updated in the same work.
 
 ## LOW
 
-(only if a concrete need appears; most useful first)
-
-- **Reports:** gaps per generation (known ancestors against possible 2^n, with the pedigree collapse via `PedigreeCollapseDetector`; partly
-  in Research Progress); anniversaries calendar (births, marriages, deaths sorted by month and day, with year and age; global or per group;
-  presumed-living persons are `restricted` so excluded).
-- **Dossier:** filters (only event type and interval; the rest is in the sections); direct export (a report that uses it is enough); the
-  provenance of an individual at dossier/report level; evidence as a graphic badge; ages at events with "~X years" for imprecise dates
-  (also in the lifespans strip tooltips); duration of relationships.
-- **Lifespans strip (`MultiLifespanStripPanel`):** birth and death distinct on the bar, uncertain death dashed; negative evidence (`evidence_type =
-  negative`: faded body with a diagonal hatch, X on points, as `TemporalSpanRenderer` draws it in the group views).
-- **DNA:** CSV import of segments (chromosome, start, end, cM, SNP) and a chromosome browser with paternal and maternal bars (a block of
-  its own); a field for the Y-DNA label as a person attribute, in the format R-BY44535+ (the simple place to start).
-- **Identity assistant on a huge closed community, incremental by pair:** measured on `LargeFileBenchmark` (30,000 individuals, 355,000
-  records, the worst case: everybody shares names) the identity assistant takes 26 s, consanguinity 7 s, the others under 3 s. Making
-  identity incremental (only the pairs that touch an edited individual) was not done on purpose: a score depends on global things (the
-  frequency of each name in the file, the trees that are connected, the ancestors within 15 generations), so a partial update would give
-  other scores than a full one. Do it only if 26 s turns out to be too long on a real file; then keep the full run for when the
-  frequencies or the connections changed.
-- **Attributes:** a comparative matrix (only if a need appears).
-- **Sources:** a source tree (only if needed).
-- **Validate File:** the media type check reads the first bytes only of the formats it knows with certainty (Ogg and MP4 can be audio or
-  video: not judged); the time of the media lookup is logged but a real network drive has not been measured yet; the progress of the
-  structural checks is per check (a dozen steps), not per record.
+- **Dossier and lifespans strip:** ages at events with "~X years" for imprecise dates (also in the strip tooltips).

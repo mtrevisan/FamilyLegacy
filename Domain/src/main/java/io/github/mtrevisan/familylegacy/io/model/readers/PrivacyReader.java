@@ -44,7 +44,7 @@ import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecordHelper;
  *   reason?: enum {   // Standardized reason for the restriction. Custom values MAY be supplied for application-specific needs. REASON SHOULD be omitted when LEVEL is public.
  *     living_person, privacy_law, copyright, repository_license, sensitive_information
  *   } | Text
- *   expires?: Date    // the date this restriction expires
+ *   expires?: DateTime    // the date this restriction expires
  * }
  * </pre>
  */

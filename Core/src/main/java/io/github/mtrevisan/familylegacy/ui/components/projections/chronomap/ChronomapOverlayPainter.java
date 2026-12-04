@@ -32,6 +32,8 @@ import io.github.mtrevisan.familylegacy.io.model.readers.GeoCoordinate;
 import io.github.mtrevisan.familylegacy.privacy.PrivacyService;
 import io.github.mtrevisan.familylegacy.ui.components.lists.PrivacyBadge;
 import io.github.mtrevisan.familylegacy.ui.handlers.IndividualHandler;
+import io.github.mtrevisan.familylegacy.ui.helpers.ThemedColor;
+import org.apache.commons.lang3.StringUtils;
 import org.jxmapviewer.JXMapViewer;
 import org.jxmapviewer.viewer.GeoPosition;
 
@@ -42,13 +44,17 @@ import java.awt.FontMetrics;
 import java.awt.GradientPaint;
 import java.awt.Graphics2D;
 import java.awt.Polygon;
+import java.awt.Rectangle;
 import java.awt.RenderingHints;
 import java.awt.Shape;
 import java.awt.geom.Ellipse2D;
 import java.awt.geom.Point2D;
 import java.awt.geom.Rectangle2D;
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 
@@ -62,12 +68,21 @@ import java.util.Set;
  */
 public final class ChronomapOverlayPainter implements ChronomapLayer{
 
-	private static final Color MARKER_BORDER = new Color(20, 20, 20);
-	private static final Color SELECTED_BORDER = new Color(255, 140, 0);
-	private static final Color LABEL_COLOR = new Color(30, 30, 30);
-	private static final Color LABEL_SHADOW = new Color(255, 255, 255, 210);
+	private static final Color MARKER_BORDER = ThemedColor.of(20, 20, 20);
+	private static final Color SELECTED_BORDER = ThemedColor.of(255, 140, 0);
+	//the map tiles are light in every theme, so the names are dark with a light halo whatever the theme of the application is
+	private static final Color LABEL_COLOR = new Color(20, 20, 20);
+	private static final Color LABEL_SHADOW = new Color(255, 255, 255, 235);
 	private static final int MARKER_RADIUS = 6;
 	private static final float SELECTED_BORDER_WIDTH = 2.5f;
+
+	/** Markers closer than this (pixels, grid cell side) are merged into a numbered bubble. */
+	static final int CLUSTER_CELL_PX = 28;
+	private static final int MAX_LABELS = 150;
+	private static final int MAX_LABEL_CHARS = 24;
+	private static final Color BUBBLE_FILL = ThemedColor.of(52, 120, 190, 215);
+	private static final Color BUBBLE_BORDER = ThemedColor.of(255, 255, 255, 230);
+	private static final Color BUBBLE_TEXT = ThemedColor.of(255, 255, 255);
 
 	private static final double EARTH_CIRCUMFERENCE = 40_075_016.686;
 
@@ -92,6 +107,17 @@ public final class ChronomapOverlayPainter implements ChronomapLayer{
 	 */
 	private String selectedId;
 
+	private final Map<String, String> labelCache = new HashMap<>();
+	/** The bubbles drawn by the last paint, for the hit test. */
+	private List<ClusterHit> lastClusters = List.of();
+
+	/** A bubble standing for several markers: centre, radius and the members. */
+	public record ClusterHit(int x, int y, int radius, List<String> ids){}
+
+	/** {@code x} and {@code y} are viewport pixels (they move with a pan), {@code worldX} and {@code worldY} are map pixels at the current zoom. */
+	private record MarkerItem(String id, int x, int y, int worldX, int worldY, InterpolatedPosition state, GeoCoordinate pos,
+		boolean selected){}
+
 	public record InterpolatedPosition(
 		GeoCoordinate coordinate,
 		GeoCoordinate fromCoordinate,
@@ -109,6 +135,7 @@ public final class ChronomapOverlayPainter implements ChronomapLayer{
 
 	public void setVisibleIndividuals(final List<String> ids){
 		visibleIds.clear();
+		labelCache.clear();
 		if(ids != null)
 			visibleIds.addAll(ids);
 	}
@@ -166,6 +193,7 @@ public final class ChronomapOverlayPainter implements ChronomapLayer{
 	public void paint(final Graphics2D g, final JXMapViewer map, final int w, final int h){
 		g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
 
+		final List<MarkerItem> items = new ArrayList<>(visibleIds.size());
 		for(final String id : visibleIds){
 			final List<GeoAnchor> anchors = anchorsOf(id);
 			if(anchors.isEmpty())
@@ -185,23 +213,197 @@ public final class ChronomapOverlayPainter implements ChronomapLayer{
 
 			final GeoCoordinate pos = state.coordinate();
 			final Point2D p = map.convertGeoPositionToPoint(new GeoPosition(pos.latitude(), pos.longitude()));
-			final boolean selected = (selectedId != null && selectedId.equals(id));
+			final Point2D world = map.getTileFactory().geoToPixel(new GeoPosition(pos.latitude(), pos.longitude()), map.getZoom());
+			items.add(new MarkerItem(id, (int)p.getX(), (int)p.getY(), (int)world.getX(), (int)world.getY(), state, pos,
+				selectedId != null && selectedId.equals(id)));
+		}
 
-			if(showUncertainty && pos.uncertainty() > 0.)
-				drawUncertaintyCircle(g, map, pos, p, totalMapZoom, w, h);
+		//the selected and the moving markers are always drawn on their own, the others are merged when they overlap
+		final List<MarkerItem> singles = new ArrayList<>();
+		final List<MarkerItem> mergeable = new ArrayList<>(items.size());
+		for(final MarkerItem item : items)
+			(item.selected || item.state.isMoving()? singles: mergeable).add(item);
 
-			if(state.isMoving()){
-				drawGreatCircleRoute(g, map, state.fromCoordinate(), state.toCoordinate(), colorFor(id));
+		final int[] xs = new int[mergeable.size()];
+		final int[] ys = new int[mergeable.size()];
+		for(int i = 0; i < xs.length; i ++){
+			//the cells are laid on the map, not on the window, or a pan would move the points from a cell to the next one
+			xs[i] = mergeable.get(i).worldX;
+			ys[i] = mergeable.get(i).worldY;
+		}
+		final List<ClusterHit> clusters = new ArrayList<>();
+		for(final List<Integer> group : cluster(xs, ys, CLUSTER_CELL_PX)){
+			if(group.size() == 1){
+				singles.add(mergeable.get(group.get(0)));
+				continue;
+			}
 
-				drawMovingMarker(g, (int)p.getX(), (int)p.getY(), state.screenHeading(), colorFor(id), labelFor(id), selected);
+			long sumX = 0, sumY = 0;
+			final List<String> ids = new ArrayList<>(group.size());
+			for(final int i : group){
+				sumX += mergeable.get(i).x;
+				sumY += mergeable.get(i).y;
+				ids.add(mergeable.get(i).id);
+			}
+			clusters.add(new ClusterHit((int)(sumX / group.size()), (int)(sumY / group.size()), bubbleRadius(group.size()), ids));
+		}
+		lastClusters = clusters;
+
+		//the selected marker goes on top
+		singles.sort((a, b) -> Boolean.compare(a.selected, b.selected));
+
+		final List<Rectangle> occupied = new ArrayList<>(clusters.size());
+		for(final ClusterHit c : clusters){
+			drawBubble(g, c);
+			occupied.add(new Rectangle(c.x - c.radius, c.y - c.radius, c.radius * 2, c.radius * 2));
+		}
+
+		for(final MarkerItem item : singles){
+			if(showUncertainty && item.pos.uncertainty() > 0.)
+				drawUncertaintyCircle(g, map, item.pos, new Point2D.Double(item.x, item.y), totalMapZoom, w, h);
+
+			if(item.state.isMoving()){
+				drawGreatCircleRoute(g, map, item.state.fromCoordinate(), item.state.toCoordinate(), colorFor(item.id));
+
+				drawMovingMarker(g, item.x, item.y, item.state.screenHeading(), colorFor(item.id), item.selected);
 			}
 			else
-				drawMarker(g, (int)p.getX(), (int)p.getY(), colorFor(id), labelFor(id), selected);
+				drawMarker(g, item.x, item.y, colorFor(item.id), item.selected);
 
 			//a ring signals a restricted or confidential individual or group
 			PrivacyBadge.paintRing(g, PrivacyService.resolver(model)
-				.describe(model.getRecordById(id)), (int)p.getX(), (int)p.getY(), MARKER_RADIUS);
+				.describe(model.getRecordById(item.id)), item.x, item.y, MARKER_RADIUS);
 		}
+
+		drawLabels(g, singles, occupied, w, h);
+	}
+
+	/**
+	 * Groups points that fall in the same square cell of the given side.
+	 *
+	 * @param xs	The x of the points, in pixels.
+	 * @param ys	The y of the points, in pixels.
+	 * @param cellPx	The side of a cell, in pixels.
+	 * @return	The groups, as indices into the arrays, in order of first appearance.
+	 */
+	static List<List<Integer>> cluster(final int[] xs, final int[] ys, final int cellPx){
+		final Map<Long, List<Integer>> cells = new LinkedHashMap<>();
+		for(int i = 0; i < xs.length; i ++){
+			final long key = ((long)Math.floorDiv(xs[i], cellPx) << 32) ^ (Math.floorDiv(ys[i], cellPx) & 0xFFFF_FFFFL);
+			cells.computeIfAbsent(key, k -> new ArrayList<>(2)).add(i);
+		}
+		return new ArrayList<>(cells.values());
+	}
+
+	static int bubbleRadius(final int count){
+		return 9 + (int)(4. * Math.log10(count));
+	}
+
+	/**
+	 * @param x	The x of the click, in pixels.
+	 * @param y	The y of the click, in pixels.
+	 * @return	The bubble drawn at the point by the last paint, or {@code null}.
+	 */
+	public ClusterHit clusterAt(final int x, final int y){
+		for(final ClusterHit c : lastClusters)
+			if(Math.hypot(c.x - x, c.y - y) <= c.radius)
+				return c;
+		return null;
+	}
+
+	static void drawBubble(final Graphics2D g, final ClusterHit c){
+		final Ellipse2D.Double shape = new Ellipse2D.Double(c.x - c.radius, c.y - c.radius, c.radius * 2, c.radius * 2);
+		g.setColor(BUBBLE_FILL);
+		g.fill(shape);
+		g.setColor(BUBBLE_BORDER);
+		g.setStroke(new BasicStroke(2f));
+		g.draw(shape);
+		g.setStroke(new BasicStroke(1f));
+
+		final String text = Integer.toString(c.ids.size());
+		g.setFont(g.getFont().deriveFont(Font.BOLD, 11f));
+		final FontMetrics fm = g.getFontMetrics();
+		g.setColor(BUBBLE_TEXT);
+		g.drawString(text, c.x - fm.stringWidth(text) / 2, c.y + (fm.getAscent() - fm.getDescent()) / 2);
+	}
+
+	/** A label to place next to a marker of the given radius; {@code selected} labels are bold and never skipped. */
+	record LabelRequest(int x, int y, int markerRadius, String text, boolean selected){}
+
+	private void drawLabels(final Graphics2D g, final List<MarkerItem> singles, final List<Rectangle> occupied, final int w,
+			final int h){
+		final List<LabelRequest> ordered = new ArrayList<>(singles.size());
+		for(final MarkerItem item : singles)
+			if(item.selected)
+				ordered.add(new LabelRequest(item.x, item.y, MARKER_RADIUS, shortLabelFor(item.id), true));
+		for(final MarkerItem item : singles)
+			if(!item.selected && item.state.isMoving())
+				ordered.add(new LabelRequest(item.x, item.y, MARKER_RADIUS, shortLabelFor(item.id), false));
+		for(final MarkerItem item : singles)
+			if(!item.selected && !item.state.isMoving())
+				ordered.add(new LabelRequest(item.x, item.y, MARKER_RADIUS, shortLabelFor(item.id), false));
+
+		placeLabels(g, ordered, occupied, w, h, LABEL_COLOR, LABEL_SHADOW);
+	}
+
+	/**
+	 * Draws the labels in the order given (the most important first), skipping those that would cover one already drawn or one of
+	 * the {@code occupied} areas (the bubbles): a crowded area shows fewer names, and more of them as the user zooms in. Shared by the
+	 * 2D map and the globe.
+	 */
+	static void placeLabels(final Graphics2D g, final List<LabelRequest> ordered, final List<Rectangle> occupied, final int w,
+			final int h, final Color textColor, final Color shadowColor){
+		int drawn = 0;
+		for(final LabelRequest item : ordered){
+			if(item.x < -200 || item.x > w + 200 || item.y < -20 || item.y > h + 20)
+				continue;
+			if(!item.selected && drawn >= MAX_LABELS)
+				continue;
+
+			final String label = item.text;
+			if(label == null || label.isEmpty())
+				continue;
+
+			g.setFont(g.getFont().deriveFont(item.selected? Font.BOLD: Font.PLAIN, 11f));
+			final FontMetrics fm = g.getFontMetrics();
+			final int tx = item.x + item.markerRadius + 3;
+			final int ty = item.y + fm.getAscent() / 2 - 1;
+			final Rectangle box = new Rectangle(tx - 1, ty - fm.getAscent(), fm.stringWidth(label) + 3, fm.getHeight());
+			if(!item.selected){
+				boolean overlaps = false;
+				for(final Rectangle r : occupied)
+					if(r.intersects(box)){
+						overlaps = true;
+						break;
+					}
+				if(overlaps)
+					continue;
+			}
+			occupied.add(box);
+			drawn ++;
+
+			//a halo all around the text, not a shadow on one side only: the name stays readable on roads, borders and green areas
+			g.setColor(shadowColor);
+			for(int dx = -1; dx <= 1; dx ++)
+				for(int dy = -1; dy <= 1; dy ++)
+					if(dx != 0 || dy != 0)
+						g.drawString(label, tx + dx, ty + dy);
+			g.setColor(textColor);
+			g.drawString(label, tx, ty);
+		}
+	}
+
+	/** The label of the marker: the name alone, without the identifier, shortened, and cached between repaints. */
+	String shortLabelFor(final String id){
+		return labelCache.computeIfAbsent(id, k -> {
+			String text = labelFor(k);
+			if(text == null)
+				return "";
+			final int bracket = text.lastIndexOf(" [");
+			if(bracket > 0 && text.endsWith("]"))
+				text = text.substring(0, bracket);
+			return StringUtils.abbreviate(text, "…", MAX_LABEL_CHARS);
+		});
 	}
 
 	/**
@@ -387,7 +589,7 @@ public final class ChronomapOverlayPainter implements ChronomapLayer{
 	}
 
 	private void drawMovingMarker(final Graphics2D g, final int x, final int y,
-		final Double screenHeading, final Color color, final String label, final boolean selected){
+		final Double screenHeading, final Color color, final boolean selected){
 		final Graphics2D g2 = (Graphics2D)g.create();
 		g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
 
@@ -425,21 +627,9 @@ public final class ChronomapOverlayPainter implements ChronomapLayer{
 		g2.draw(ellipse);
 
 		g2.dispose();
-
-		// 4. Unrotated label text
-		if(label != null && !label.isEmpty()){
-			g.setFont(g.getFont().deriveFont(selected? Font.BOLD: Font.PLAIN, 11f));
-			final FontMetrics fm = g.getFontMetrics();
-			final int tx = x + MARKER_RADIUS + 4;
-			final int ty = y + fm.getAscent() / 2 - 1;
-			g.setColor(LABEL_SHADOW);
-			g.drawString(label, tx + 1, ty + 1);
-			g.setColor(LABEL_COLOR);
-			g.drawString(label, tx, ty);
-		}
 	}
 
-	private void drawMarker(final Graphics2D g, final int x, final int y, final Color color, final String label,
+	private void drawMarker(final Graphics2D g, final int x, final int y, final Color color,
 			final boolean selected){
 		g.setColor(color);
 		g.fill(new Ellipse2D.Double(x - MARKER_RADIUS, y - MARKER_RADIUS,
@@ -452,17 +642,6 @@ public final class ChronomapOverlayPainter implements ChronomapLayer{
 		g.draw(new Ellipse2D.Double(x - MARKER_RADIUS, y - MARKER_RADIUS,
 			MARKER_RADIUS * 2, MARKER_RADIUS * 2));
 		g.setStroke(new BasicStroke(1f));
-
-		if(label != null && !label.isEmpty()){
-			g.setFont(g.getFont().deriveFont(selected? Font.BOLD: Font.PLAIN, 11f));
-			final FontMetrics fm = g.getFontMetrics();
-			final int tx = x + MARKER_RADIUS + 3;
-			final int ty = y + fm.getAscent() / 2 - 1;
-			g.setColor(LABEL_SHADOW);
-			g.drawString(label, tx + 1, ty + 1);
-			g.setColor(LABEL_COLOR);
-			g.drawString(label, tx, ty);
-		}
 	}
 
 	/**

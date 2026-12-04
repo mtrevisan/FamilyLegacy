@@ -25,6 +25,7 @@
 package io.github.mtrevisan.familylegacy.ui.tools.reports;
 
 import io.github.mtrevisan.familylegacy.i18n.I18N;
+import io.github.mtrevisan.familylegacy.ui.helpers.GUIHelper;
 import io.github.mtrevisan.reports.ReportLayout;
 import net.miginfocom.swing.MigLayout;
 
@@ -32,7 +33,6 @@ import javax.swing.BorderFactory;
 import javax.swing.DefaultListCellRenderer;
 import javax.swing.JCheckBox;
 import javax.swing.JComboBox;
-import javax.swing.JLabel;
 import javax.swing.JList;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
@@ -88,14 +88,14 @@ public final class ReportLayoutPanel extends JPanel{
 		coverText.setLineWrap(true);
 		coverText.setWrapStyleWord(true);
 
-		add(new JLabel(I18N.l("label.report.paper")));
+		add(GUIHelper.labelFor(I18N.l("label.report.paper"), paper));
 		add(paper);
-		add(new JLabel(I18N.l("label.report.margin")));
+		add(GUIHelper.labelFor(I18N.l("label.report.margin"), margin));
 		add(margin);
 		add(pageHeadings, "span 2");
-		add(new JLabel(I18N.l("label.report.footnote")));
+		add(GUIHelper.labelFor(I18N.l("label.report.footnote"), footnote));
 		add(footnote);
-		add(new JLabel(I18N.l("label.report.cover_text")), "top");
+		add(GUIHelper.labelFor(I18N.l("label.report.cover_text"), coverText), "top");
 		add(new JScrollPane(coverText));
 
 		reset(initial);

@@ -107,6 +107,7 @@ import java.io.IOException;
 public class ResearchActivityRecordDialog extends BaseRecordDialog{
 
 	private final JPanel propertiesPanel;
+	private JPanel researchPanel;
 	private final MediaPartListPanel mediaCitationPanel;
 
 	private final BoundComboBox<String> activityTypeCombo;
@@ -227,6 +228,7 @@ public class ResearchActivityRecordDialog extends BaseRecordDialog{
 	@Override
 	protected JPanel createResearchPanel(){
 		final JPanel panel = GUIHelper.createLabelFieldPanel(10, "[]10[]");
+		researchPanel = panel;
 
 		// target
 		GUIHelper.addLabeledComponent(panel, I18N.l("dialog.research_activity.target"), GUIHelper.withTooltip(targetField, "tooltip.research_activity.target"));
@@ -356,6 +358,15 @@ public class ResearchActivityRecordDialog extends BaseRecordDialog{
 			GUIHelper.showValidationErrorAndFocus(this,
 				I18N.tf("validation.required", I18N.t("dialog.research_activity.action")),
 				tabbedPane, propertiesPanel, actionArea);
+
+			return false;
+		}
+
+		//the type of the search scope is required only when a scope is given (its detail)
+		if(!searchScopeTypeCombo.isValued() && !searchScopeDetailArea.isEmpty()){
+			GUIHelper.showValidationErrorAndFocus(this,
+				I18N.tf("validation.required", I18N.t("dialog.research_activity.search_scope.type")),
+				tabbedPane, researchPanel, searchScopeTypeCombo);
 
 			return false;
 		}

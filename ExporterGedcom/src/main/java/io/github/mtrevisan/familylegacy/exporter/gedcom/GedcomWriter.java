@@ -25,6 +25,7 @@
 package io.github.mtrevisan.familylegacy.exporter.gedcom;
 
 import org.apache.commons.lang3.StringUtils;
+import org.apache.commons.lang3.Strings;
 
 import java.io.IOException;
 import java.io.Writer;
@@ -65,8 +66,8 @@ final class GedcomWriter{
 		}
 
 		//an at sign is written twice: anywhere in GEDCOM 5.5.1, at the start of the value in GEDCOM 7.0
-		final String text = (version7? (value.startsWith("@")? "@" + value: value): StringUtils.replace(value, "@", "@@"));
-		final String[] rows = StringUtils.splitPreserveAllTokens(StringUtils.replace(StringUtils.replace(text, "\r\n", "\n"), "\r", "\n"), '\n');
+		final String text = (version7? (value.startsWith("@")? "@" + value: value): Strings.CS.replace(value, "@", "@@"));
+		final String[] rows = StringUtils.splitPreserveAllTokens(Strings.CS.replace(Strings.CS.replace(text, "\r\n", "\n"), "\r", "\n"), '\n');
 		for(int i = 0; i < rows.length; i ++){
 			final String row = rows[i];
 			if(i > 0){

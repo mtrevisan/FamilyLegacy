@@ -26,6 +26,7 @@ package io.github.mtrevisan.familylegacy.ui.preferences;
 
 import io.github.mtrevisan.familylegacy.i18n.I18N;
 import io.github.mtrevisan.familylegacy.quality.IdentitySettings;
+import io.github.mtrevisan.familylegacy.ui.helpers.GUIHelper;
 import io.github.mtrevisan.familylegacy.ui.helpers.MessageDialogs;
 
 import javax.swing.JButton;
@@ -85,10 +86,13 @@ final class IdentitySettingsDialog{
 		constraints.gridy = row + 1;
 		panel.add(defaults, constraints);
 
-		//there is no Cancel: whatever way the dialog is closed (OK or Esc), the values shown are the settings
-		MessageDialogs.show(owner, panel, I18N.t("dialog.identity_settings.title"), JOptionPane.PLAIN_MESSAGE);
-		read(threshold, maxPairs, high, medium, other)
-			.save();
+		//there is no Cancel button: ESC and the window X are the same as cancelling, and leave the settings as they were
+		final Object[] options = {I18N.t("button.ok")};
+		final int choice = MessageDialogs.option(owner, panel, I18N.t("dialog.identity_settings.title"), JOptionPane.DEFAULT_OPTION,
+			JOptionPane.PLAIN_MESSAGE, null, options, options[0]);
+		if(choice == 0)
+			read(threshold, maxPairs, high, medium, other)
+				.save();
 	}
 
 	/** @return	The settings the spinners show (in range, and the medium score not above the high one). */
@@ -112,7 +116,7 @@ final class IdentitySettingsDialog{
 		constraints.insets = new Insets(2, 4, 2, 4);
 		constraints.anchor = GridBagConstraints.WEST;
 		constraints.gridx = 0;
-		panel.add(new JLabel(I18N.t(labelKey)), constraints);
+		panel.add(GUIHelper.labelFor(I18N.l(labelKey), spinner), constraints);
 		constraints.gridx = 1;
 		panel.add(spinner, constraints);
 		return row + 1;

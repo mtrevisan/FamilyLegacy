@@ -27,6 +27,7 @@ package io.github.mtrevisan.familylegacy.ui.components.lists;
 import io.github.mtrevisan.familylegacy.i18n.I18N;
 import io.github.mtrevisan.familylegacy.privacy.PrivacyLevel;
 import io.github.mtrevisan.familylegacy.privacy.PrivacyResolver;
+import io.github.mtrevisan.familylegacy.ui.helpers.ThemedColor;
 import org.apache.commons.lang3.StringUtils;
 
 import javax.swing.Icon;
@@ -47,8 +48,8 @@ public final class PrivacyBadge implements Icon{
 
 	private static final int WIDTH = 10;
 	private static final int HEIGHT = 12;
-	private static final Color RESTRICTED_COLOR = new Color(0xD98E04);
-	private static final Color CONFIDENTIAL_COLOR = new Color(0xC62828);
+	private static final Color RESTRICTED_COLOR = ThemedColor.of(0xD98E04);
+	private static final Color CONFIDENTIAL_COLOR = ThemedColor.of(0xC62828);
 
 
 	private final PrivacyLevel level;

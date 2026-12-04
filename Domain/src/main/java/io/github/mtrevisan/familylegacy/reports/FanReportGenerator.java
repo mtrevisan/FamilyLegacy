@@ -94,7 +94,7 @@ public final class FanReportGenerator{
 				throw new RuntimeException("Report generation cancelled");
 
 			final FLEFRecord person = model.getRecordById(entry.personId());
-			if(person == null || !ctx.isVisible(person))
+			if(!ctx.isVisible(person))
 				continue;
 
 			rows.add(row(ctx, person, entry));
@@ -123,7 +123,7 @@ public final class FanReportGenerator{
 			.shortTerm(entry.personId(), root.getId());
 		return List.of(ReportFormatters.escape(ctx.displayText(person)),
 			ReportFormatters.escape(ReportFormatters.isUsefulKinshipTerm(kinship)? kinship: StringUtils.EMPTY),
-			ReportFormatters.escape(roles(entry.ownRoles()) + SEPARATOR + roles(entry.otherRoles())),
+			roles(entry.ownRoles()) + SEPARATOR + roles(entry.otherRoles()),
 			ctx.formatInt(entry.sharedEvents()), period(entry),
 			ReportFormatters.escape(String.join("; ", entry.places())), ctx.formatInt(entry.score()));
 	}

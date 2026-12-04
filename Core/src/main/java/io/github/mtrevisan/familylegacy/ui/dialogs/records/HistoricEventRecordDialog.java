@@ -80,7 +80,6 @@ public class HistoricEventRecordDialog extends BaseRecordDialog{
 	private final EntityField placeField;
 	private final BoundComboBox<String> confidenceCombo;
 
-
 	public static HistoricEventRecordDialog createNew(final Window parent, final FLEFModel model){
 		return createNew(parent, model, HistoricEventRecordDialog::new);
 	}
@@ -89,7 +88,6 @@ public class HistoricEventRecordDialog extends BaseRecordDialog{
 			final FLEFRecord record){
 		return createEdit(parent, model, record, HistoricEventRecordDialog::new);
 	}
-
 
 	private HistoricEventRecordDialog(final Window parent, final FLEFModel model, final FLEFRecord record){
 		super(parent, model, record, HistoricEventHandler.getInstance());
@@ -118,13 +116,11 @@ public class HistoricEventRecordDialog extends BaseRecordDialog{
 		components.bind(titleField);
 		components.bind(confidenceCombo);
 
-
 		// Set up the image carousel selection listener on the source list
 		setupSourceListSelection();
 
 		finalizeDialog(parent);
 	}
-
 
 	/**
 	 * Fills the editor with what the Context Assistant suggests. Nothing is saved unless the user confirms the editor.
@@ -221,14 +217,12 @@ public class HistoricEventRecordDialog extends BaseRecordDialog{
 		return components.getPanel(PanelKey.AUDIT);
 	}
 
-
 	@Override
 	protected void loadData(){
 		components.load(record);
 
 		dateField.load(record);
 		placeField.load(record);
-
 
 		// Initially, update carousel based on the first selected source (if any)
 		updateCarouselFromSelectedSource();
@@ -241,7 +235,6 @@ public class HistoricEventRecordDialog extends BaseRecordDialog{
 		dateField.save(record);
 		placeField.saveReferences(record);
 	}
-
 
 	static void main(final String[] args) throws IOException{
 		GUIHelper.launch(HistoricEventRecordDialog::createEdit, "/tests/test.flef", "HE1");

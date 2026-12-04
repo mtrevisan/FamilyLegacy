@@ -24,26 +24,57 @@
  */
 package io.github.mtrevisan.familylegacy.ui.helpers;
 
+import io.github.mtrevisan.familylegacy.i18n.I18N;
 import org.apache.commons.lang3.StringUtils;
 
 import javax.swing.BorderFactory;
+import javax.swing.JComponent;
 import javax.swing.JDialog;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JProgressBar;
 import javax.swing.SwingUtilities;
 import java.awt.BorderLayout;
+import java.awt.Dimension;
 import java.awt.Window;
+import java.awt.event.WindowAdapter;
+import java.awt.event.WindowEvent;
+import java.util.concurrent.CancellationException;
 
 
 /**
  * Modal progress dialog. Every mutator is safe to call from any
  * thread: it marshals to the EDT internally.
+ * <p>
+ * If the operation can be abandoned (it only reads, or computes, and its result is thrown away), it tells so with
+ * {@link #onCancel(Runnable)}: ESC and the window X are then the same as cancelling. An operation that writes a file cannot be
+ * abandoned half way: it gives no action and the dialog ignores ESC and the window X until it is closed.
+ * </p>
  */
 public final class ProgressDialog extends JDialog{
 
 	private final JProgressBar bar = new JProgressBar(0, 100);
-	private final JLabel message = new JLabel(StringUtils.SPACE);
+	//the message does not dictate the width of the dialog: a text too long is cut by the label itself, with an ellipsis ("..."), and the
+	//whole text is in the tooltip
+	private final JLabel message = new JLabel(StringUtils.SPACE){
+		@Override
+		public Dimension getPreferredSize(){
+			return new Dimension(0, super.getPreferredSize().height);
+		}
+
+		@Override
+		public Dimension getMinimumSize(){
+			return new Dimension(0, super.getMinimumSize().height);
+		}
+
+		@Override
+		public void setText(final String text){
+			super.setText(text);
+			setToolTipText(text);
+		}
+	};
+	private volatile Runnable cancelAction;
+	private volatile boolean cancelRequested;
 
 
 	public ProgressDialog(final Window owner, final String title, final String initialMessage){
@@ -62,9 +93,58 @@ public final class ProgressDialog extends JDialog{
 		bar.setStringPainted(true);
 
 		setContentPane(content);
+
+		//ESC and the window X are the same as cancelling, if the operation can be cancelled
+		getRootPane().registerKeyboardAction(e -> requestCancel(), GUIHelper.ESCAPE_STROKE, JComponent.WHEN_IN_FOCUSED_WINDOW);
+		addWindowListener(new WindowAdapter(){
+			@Override
+			public void windowClosing(final WindowEvent e){
+				requestCancel();
+			}
+		});
+
+		//only the width is chosen: the height is the one the content needs
+		setMinimumSize(new Dimension(360, 0));
 		pack();
-		setResizable(false);
 		setLocationRelativeTo(owner);
+	}
+
+	/**
+	 * Tells that the operation can be abandoned: ESC and the window X then run the action (once), that must stop the operation and
+	 * make it close the dialog.
+	 *
+	 * @param action	What to do when the user asks to cancel. It is called on the event dispatch thread.
+	 */
+	public void onCancel(final Runnable action){
+		cancelAction = action;
+	}
+
+	/** @return	Whether the user asked to cancel the operation (ESC or the X of the window). */
+	public boolean isCancelRequested(){
+		return cancelRequested;
+	}
+
+	/**
+	 * To be called by the operation, from its own thread, at the points where it can stop without leaving anything behind.
+	 *
+	 * @throws CancellationException	If the user asked to cancel: the operation must unwind, removing what it wrote.
+	 */
+	public void checkCancelled(){
+		if(cancelRequested)
+			throw new CancellationException();
+	}
+
+	/** The user asks to cancel: if the operation can be, it is told once. Otherwise nothing happens. */
+	private void requestCancel(){
+		final Runnable action = cancelAction;
+		if(action == null || cancelRequested)
+			return;
+
+		cancelRequested = true;
+		bar.setIndeterminate(true);
+		bar.setString(null);
+		message.setText(I18N.t("text.cancelling"));
+		action.run();
 	}
 
 	/**
@@ -74,6 +154,10 @@ public final class ProgressDialog extends JDialog{
 	 */
 	public void update(final int percent, final String text){
 		SwingUtilities.invokeLater(() -> {
+			//the operation is being abandoned: the dialog keeps saying so
+			if(cancelRequested)
+				return;
+
 			if(percent < 0){
 				bar.setIndeterminate(true);
 				bar.setString(null);

@@ -25,6 +25,8 @@ The subject is the entity whose role the type describes, and the target is the o
 | **group member** | individual (subject) to group (target) | Membership of a group. |
 | **part of** | group (subject) to group (target) | The subject group is part of the larger target group. |
 
+The **type** appears once the subject and the target are chosen (the types that fit depend on the two).
+
 The generic types **spouse** and **child** are for the ties whose nature the evidence does not state (an import writes them to every marriage or child that says nothing more). The editor offers both, so such a relationship can be saved again as it is; replace them with a specific type when you know it. The [Research Assistant](assistant.md) says when the evidence suggests one.
 
 ## The relationship editor

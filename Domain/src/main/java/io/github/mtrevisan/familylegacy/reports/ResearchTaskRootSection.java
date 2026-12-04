@@ -30,6 +30,7 @@ import io.github.mtrevisan.familylegacy.io.model.readers.ResearchTaskReader;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecord;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecordHelper;
 import io.github.mtrevisan.familylegacy.reports.index.ReportFormatters;
+import io.github.mtrevisan.familylegacy.util.DateTimes;
 import io.github.mtrevisan.reports.ReportSection;
 
 import java.util.ArrayList;
@@ -76,7 +77,7 @@ public final class ResearchTaskRootSection implements SectionBuilder{
 		ReportFormatters.appendIfPresent(rows, ctx.labels.sections().researchTaskPriority(),
 			ctx.labels.enumValue("enum.research_task.priority", FLEFRecordHelper.getChildValue(ctx.root, ResearchTaskReader.TAG_PRIORITY)));
 		ReportFormatters.appendIfPresent(rows, ctx.labels.sections().researchTaskDueDate(),
-			FLEFRecordHelper.getChildValue(ctx.root, ResearchTaskReader.TAG_DUE_DATE));
+			DateTimes.dayText(FLEFRecordHelper.getChildValue(ctx.root, ResearchTaskReader.TAG_DUE_DATE)));
 		ReportFormatters.appendIfPresent(rows, ctx.labels.sections().researchTaskOutcome(),
 			FLEFRecordHelper.getChildValue(ctx.root, ResearchTaskReader.TAG_OUTCOME));
 		if(!rows.isEmpty())

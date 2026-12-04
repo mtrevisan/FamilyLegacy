@@ -60,24 +60,35 @@ import io.github.mtrevisan.familylegacy.ui.handlers.IndividualHandler;
 import io.github.mtrevisan.familylegacy.ui.handlers.RecordTypeHandler;
 import io.github.mtrevisan.familylegacy.ui.helpers.AppIcon;
 import io.github.mtrevisan.familylegacy.ui.helpers.ClippedTextTooltips;
+import io.github.mtrevisan.familylegacy.ui.helpers.TextFieldStart;
 import io.github.mtrevisan.familylegacy.ui.helpers.DialogEscapeSupport;
 import io.github.mtrevisan.familylegacy.ui.helpers.DialogPlacement;
 import io.github.mtrevisan.familylegacy.ui.helpers.MessageDialogs;
 import io.github.mtrevisan.familylegacy.ui.helpers.StatusMessages;
+import io.github.mtrevisan.familylegacy.ui.helpers.WindowSizing;
 import io.github.mtrevisan.familylegacy.ui.preferences.AppearanceManager;
+import io.github.mtrevisan.familylegacy.ui.preferences.ThemeManager;
 import io.github.mtrevisan.familylegacy.ui.tools.files.FileMenuController;
 import io.github.mtrevisan.familylegacy.ui.tools.files.RecentFilesManager;
 import io.github.mtrevisan.familylegacy.ui.tools.research.TasksPanel;
 import org.apache.commons.lang3.StringUtils;
 
+import javax.swing.AbstractAction;
+import javax.swing.BorderFactory;
 import javax.swing.Box;
+import javax.swing.JComponent;
 import javax.swing.JDialog;
 import javax.swing.JFrame;
+import javax.swing.JLabel;
 import javax.swing.JMenuBar;
 import javax.swing.JOptionPane;
+import javax.swing.JRootPane;
 import javax.swing.JSplitPane;
 import javax.swing.JToolBar;
+import javax.swing.JWindow;
+import javax.swing.KeyStroke;
 import javax.swing.SwingUtilities;
+import javax.swing.Timer;
 import javax.swing.UIManager;
 import java.awt.AWTEvent;
 import java.awt.BorderLayout;
@@ -97,6 +108,7 @@ import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Map;
@@ -130,7 +142,11 @@ public class FamilyLegacyFrame extends JFrame{
 	/** Where the free tags of the records are kept, for each file (they are not in the file: see {@link RecordTags}). */
 	private final TagStore tagStore = new TagStore();
 	private final FileMenuController fileController;
-	private Runnable terminator = () -> System.exit(0);
+	//the size, position and maximized state of the window are kept for the next session (not by the tests, that replace the terminator)
+	private Runnable terminator = () -> {
+		WindowSizing.save(this);
+		System.exit(0);
+	};
 	private final JSplitPane split;
 	/** The research tasks still to be done, below the views (see {@link #setTasksPanelVisible(boolean)}). */
 	private final TasksPanel tasksPanel;
@@ -138,6 +154,11 @@ public class FamilyLegacyFrame extends JFrame{
 	private JSplitPane tasksSplit;
 
 	private final JToolBar toolBar;
+
+	/** The name of the action of ESC that leaves the full screen. */
+	private static final String LEAVE_FULL_SCREEN = "leaveFullScreen";
+	/** How long the hint on how to leave the full screen is shown (ms). */
+	private static final int FULL_SCREEN_HINT_DELAY = 3_000;
 
 	/** Whether the window covers the whole screen. */
 	private boolean fullScreen;
@@ -166,6 +187,7 @@ public class FamilyLegacyFrame extends JFrame{
 		}
 		DialogEscapeSupport.install();
 		ClippedTextTooltips.install();
+		TextFieldStart.install();
 		DialogPlacement.install();
 		history = new ModelHistory(model);
 		switcher = new ProjectionSwitcherPanel(treeType, model);
@@ -265,7 +287,8 @@ public class FamilyLegacyFrame extends JFrame{
 				exitApplication();
 			}
 		});
-		setLocationRelativeTo(null);
+		if(!WindowSizing.restore(this))
+			setLocationRelativeTo(null);
 
 		GlobalKeyboardController.install(this, () -> switcher);
 
@@ -473,12 +496,8 @@ public class FamilyLegacyFrame extends JFrame{
 	 * found by {@link #openFindDialog()} are.
 	 */
 	void openGoToRecordDialog(){
-		final Object answer = JOptionPane.showInputDialog(this, I18N.t("goto.prompt"), I18N.t("goto.title"), JOptionPane.QUESTION_MESSAGE);
-		if(answer == null)
-			return;
-
-		final String text = answer.toString();
-		if(text.isBlank())
+		final String text = MessageDialogs.input(this, I18N.t("goto.prompt"), I18N.t("goto.title"), null);
+		if(text == null || text.isBlank())
 			return;
 
 		if(RecordAddress.parse(text) == null){
@@ -554,6 +573,15 @@ public class FamilyLegacyFrame extends JFrame{
 		if(fullScreen == isFullScreen())
 			return;
 
+		//the windows of the application that are open (non-modal dialogs) are closed by the change: the user is told, not surprised
+		final long open = Arrays.stream(getOwnedWindows())
+			.filter(window -> window instanceof JDialog && window.isShowing())
+			.count();
+		if(open > 0 && MessageDialogs.confirm(this,
+				I18N.tf(fullScreen? "confirmation.full_screen.enter": "confirmation.full_screen.leave", open),
+				I18N.t("confirmation.full_screen.title"), JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE) != JOptionPane.YES_OPTION)
+			return;
+
 		this.fullScreen = fullScreen;
 		if(fullScreen){
 			final Rectangle screenBounds = getGraphicsConfiguration().getBounds();
@@ -577,6 +605,50 @@ public class FamilyLegacyFrame extends JFrame{
 		validate();
 		toFront();
 		requestFocus();
+
+		if(fullScreen){
+			installLeaveFullScreenKey();
+			showFullScreenHint();
+		}
+	}
+
+	/** ESC leaves the full screen (when nothing of the window consumes it: an open dialog has its own ESC). */
+	private void installLeaveFullScreenKey(){
+		final JRootPane root = getRootPane();
+		if(root.getActionMap().get(LEAVE_FULL_SCREEN) != null)
+			return;
+
+		root.getInputMap(JComponent.WHEN_IN_FOCUSED_WINDOW)
+			.put(KeyStroke.getKeyStroke(KeyEvent.VK_ESCAPE, 0), LEAVE_FULL_SCREEN);
+		root.getActionMap()
+			.put(LEAVE_FULL_SCREEN, new AbstractAction(){
+				@Override
+				public void actionPerformed(final ActionEvent e){
+					if(isFullScreen())
+						setFullScreen(false);
+				}
+			});
+	}
+
+	/** Tells for a moment how to leave the full screen (the window has no title bar to do it with). */
+	private void showFullScreenHint(){
+		final JLabel label = new JLabel(I18N.tf("status.full_screen.exit", KeyEvent.getKeyText(KeyEvent.VK_F11)));
+		label.setBorder(BorderFactory.createEmptyBorder(8, 16, 8, 16));
+		label.setOpaque(true);
+		label.setBackground(UIManager.getColor("ToolTip.background"));
+		label.setForeground(UIManager.getColor("ToolTip.foreground"));
+
+		final JWindow hint = new JWindow(this);
+		hint.setFocusableWindowState(false);
+		hint.add(label);
+		hint.pack();
+		final Rectangle bounds = getBounds();
+		hint.setLocation(bounds.x + (bounds.width - hint.getWidth()) / 2, bounds.y + 40);
+		hint.setVisible(true);
+
+		final Timer timer = new Timer(FULL_SCREEN_HINT_DELAY, e -> hint.dispose());
+		timer.setRepeats(false);
+		timer.start();
 	}
 
 	public boolean isToolbarVisible(){
@@ -1014,10 +1086,8 @@ public class FamilyLegacyFrame extends JFrame{
 		final FLEFModel model = parser.parse(content);
 
 		SwingUtilities.invokeLater(() -> {
-			try{
-				UIManager.setLookAndFeel(UIManager.getSystemLookAndFeelClassName());
-			}
-			catch(final Exception ignored){}
+			//the look of the application: light, dark or the one of the operating system (before any window is created)
+			ThemeManager.applySaved();
 
 			// Apply persisted language and font before any window is created.
 			AppearanceManager.applySaved();

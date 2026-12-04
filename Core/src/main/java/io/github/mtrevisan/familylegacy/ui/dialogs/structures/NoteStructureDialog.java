@@ -236,7 +236,7 @@ public class NoteStructureDialog extends BaseRecordDialog{
 			//the first tab (the properties) stays
 			while(tabbedPane.getTabCount() > 1){
 				final int index = tabbedPane.getTabCount() - 1;
-				hiddenTabs.add(0, new HiddenTab(tabbedPane.getTitleAt(index), tabbedPane.getToolTipTextAt(index),
+				hiddenTabs.addFirst(new HiddenTab(tabbedPane.getTitleAt(index), tabbedPane.getToolTipTextAt(index),
 					tabbedPane.getComponentAt(index)));
 				tabbedPane.removeTabAt(index);
 			}

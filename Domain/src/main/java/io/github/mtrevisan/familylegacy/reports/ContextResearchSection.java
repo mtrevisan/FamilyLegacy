@@ -33,6 +33,7 @@ import io.github.mtrevisan.familylegacy.io.model.readers.ResearchTaskReader;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecord;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecordHelper;
 import io.github.mtrevisan.familylegacy.reports.index.ReportFormatters;
+import io.github.mtrevisan.familylegacy.util.DateTimes;
 import io.github.mtrevisan.reports.ReportSection;
 import org.apache.commons.lang3.StringUtils;
 
@@ -354,7 +355,7 @@ public final class ContextResearchSection implements SectionBuilder{
 		ReportFormatters.appendIfPresent(meta, ctx.labels.sections().researchTaskPriority(),
 			ctx.labels.enumValue("enum.research_task.priority", FLEFRecordHelper.getChildValue(t, ResearchTaskReader.TAG_PRIORITY)));
 		ReportFormatters.appendIfPresent(meta, ctx.labels.sections().researchTaskDueDate(),
-			FLEFRecordHelper.getChildValue(t, ResearchTaskReader.TAG_DUE_DATE));
+			DateTimes.dayText(FLEFRecordHelper.getChildValue(t, ResearchTaskReader.TAG_DUE_DATE)));
 		if(!meta.isEmpty())
 			out.add(new ReportSection.BulletList(meta));
 
@@ -415,7 +416,7 @@ public final class ContextResearchSection implements SectionBuilder{
 
 		final String narrative = FLEFRecordHelper.getChildValue(c, ConclusionReader.TAG_NARRATIVE);
 		if(narrative != null)
-			out.add(new ReportSection.Paragraph(ReportFormatters.escape(narrative)));
+			out.addAll(ctx.citations().markdownBlocks(narrative, 3, null));
 
 		final List<FLEFRecord> resolves = FLEFRecordHelper.findChildren(c, ConclusionReader.TAG_RESOLVES);
 		final List<String> resolvedLabels = new ArrayList<>();

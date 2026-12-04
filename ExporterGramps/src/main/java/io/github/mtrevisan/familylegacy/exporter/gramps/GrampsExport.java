@@ -59,6 +59,7 @@ import io.github.mtrevisan.familylegacy.io.model.readers.date.DateReader;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecord;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecordHelper;
 import org.apache.commons.lang3.StringUtils;
+import org.apache.commons.lang3.Strings;
 
 import javax.imageio.ImageIO;
 import javax.imageio.ImageReader;
@@ -406,7 +407,7 @@ final class GrampsExport{
 	}
 
 	private static String label(final String type){
-		final String text = StringUtils.replace(StringUtils.defaultString(type), "_", " ");
+		final String text = Strings.CS.replace(StringUtils.defaultString(type), "_", " ");
 		return StringUtils.capitalize(text);
 	}
 
@@ -618,7 +619,7 @@ final class GrampsExport{
 			else{
 				name = "link";
 				inner = matcher.group(3);
-				value = StringUtils.replace(StringUtils.replace(matcher.group(4), "%20", " "), "%29", ")");
+				value = Strings.CS.replace(Strings.CS.replace(matcher.group(4), "%20", " "), "%29", ")");
 			}
 			parseMarkdown(inner, out, styles);
 			styles.add(new Style(name, value, start, out.codePointCount(0, out.length())));
@@ -1026,7 +1027,7 @@ final class GrampsExport{
 	 *                          Individuals
 	 * ====================================================================== */
 
-	private void writeIndividual(final FLEFRecord individual) throws IOException{
+	private void writeIndividual(final FLEFRecord individual){
 		final String id = individual.getId();
 		final String handle = individualH.get(id);
 		final StringBuilder sb = new StringBuilder();

@@ -483,15 +483,7 @@ public class FLEFParser{
 		if(end < 0)
 			throw error("Unterminated multiline string");
 
-		int startOfCloseLine = end;
-		// Find the start of the line that contains the closing quotes
-		while(startOfCloseLine > 0 && text.charAt(startOfCloseLine - 1) != '\n')
-			startOfCloseLine --;
-		// Compute the leading whitespace (indent) of the line containing the closing delimiter (from its start to 'end')
-		int closeIndent = 0;
-		while(startOfCloseLine + closeIndent < end && (text.charAt(startOfCloseLine + closeIndent) == ' '
-				|| text.charAt(startOfCloseLine + closeIndent) == '\t'))
-			closeIndent ++;
+		int closeIndent = getCloseIndent(end);
 
 		// The raw content is between the delimiters
 		final String block = normalizeTextBlock(position, end, closeIndent);
@@ -502,6 +494,19 @@ public class FLEFParser{
 		skipLineBreak();
 
 		return block;
+	}
+
+	private int getCloseIndent(final int end){
+		int startOfCloseLine = end;
+		// Find the start of the line that contains the closing quotes
+		while(startOfCloseLine > 0 && text.charAt(startOfCloseLine - 1) != '\n')
+			startOfCloseLine --;
+		// Compute the leading whitespace (indent) of the line containing the closing delimiter (from its start to 'end')
+		int closeIndent = 0;
+		while(startOfCloseLine + closeIndent < end && (text.charAt(startOfCloseLine + closeIndent) == ' '
+				|| text.charAt(startOfCloseLine + closeIndent) == '\t'))
+			closeIndent ++;
+		return closeIndent;
 	}
 
 	/**

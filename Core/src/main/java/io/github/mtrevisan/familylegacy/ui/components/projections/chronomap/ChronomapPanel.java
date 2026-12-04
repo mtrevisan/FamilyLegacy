@@ -117,6 +117,7 @@ public class ChronomapPanel extends JPanel{
 	private static final int MARKER_HIT_RADIUS_PX = 10;
 	/** Zoom level (2D map, smaller is closer) used to center on an individual. */
 	private static final int FOCUS_ZOOM = 4;
+	private static final int BUBBLE_MENU_MAX = 30;
 	/** Minimum globe radius, as a fraction of the smaller side of the viewport, used to center on an individual. */
 	private static final double FOCUS_GLOBE_RADIUS_FACTOR = 1.5;
 
@@ -380,11 +381,66 @@ public class ChronomapPanel extends JPanel{
 				if(e.getClickCount() != 1)
 					return;
 
+				//a bubble covers the markers under it: it is opened first
+				final ChronomapOverlayPainter.ClusterHit bubble = markerLayer.clusterAt(e.getX(), e.getY());
+				if(bubble != null){
+					openBubble(bubble, e.getX(), e.getY());
+					return;
+				}
+
 				final String hit = findMarkerAt(e.getX(), e.getY());
 				if(hit != null)
 					selection.select(hit);
 			}
 		});
+	}
+
+	/** @return	The tooltip of the bubble or of the marker at the point, or {@code null} when there is none. */
+	private String markerTooltip(final int x, final int y){
+		final ChronomapOverlayPainter.ClusterHit bubble = markerLayer.clusterAt(x, y);
+		if(bubble != null)
+			return I18N.t("text.chronomap.bubble.tooltip").replace("{0}", Integer.toString(bubble.ids().size()));
+
+		final String id = findMarkerAt(x, y);
+		return (id != null? markerLayer.labelFor(id): null);
+	}
+
+	/**
+	 * Zooms on the members of a bubble; when the zoom cannot separate them (same place, or already at the closest level) it lists
+	 * their names in a menu, so that each one can be selected.
+	 */
+	private void openBubble(final ChronomapOverlayPainter.ClusterHit bubble, final int x, final int y){
+		final double now = timeline.getCurrentTime();
+		final Set<GeoPosition> points = new LinkedHashSet<>();
+		for(final String id : bubble.ids()){
+			final ChronomapOverlayPainter.InterpolatedPosition state = ChronomapOverlayPainter.interpolatePosition(mapViewer,
+				markerLayer.anchorsOf(id), now);
+			if(state != null)
+				points.add(new GeoPosition(state.coordinate().latitude(), state.coordinate().longitude()));
+		}
+
+		final int zoomBefore = mapViewer.getZoom();
+		if(points.size() > 1){
+			mapViewer.zoomToBestFit(points, 0.8);
+			//a smaller zoom value is a closer view
+			if(mapViewer.getZoom() < zoomBefore)
+				return;
+		}
+
+		final JPopupMenu menu = new JPopupMenu();
+		int count = 0;
+		for(final String id : bubble.ids()){
+			if(count ++ == BUBBLE_MENU_MAX){
+				final JMenuItem more = new JMenuItem("… " + (bubble.ids().size() - BUBBLE_MENU_MAX));
+				more.setEnabled(false);
+				menu.add(more);
+				break;
+			}
+			final JMenuItem item = new JMenuItem(markerLayer.labelFor(id));
+			item.addActionListener(ev -> selection.select(id));
+			menu.add(item);
+		}
+		menu.show(mapViewer, x, y);
 	}
 
 	/**
@@ -731,6 +787,7 @@ public class ChronomapPanel extends JPanel{
 			markers.add(new Pseudo3DGlobePanel.GlobeMarker(
 				pos.latitude(), pos.longitude(),
 				markerLayer.colorFor(id),
+				markerLayer.shortLabelFor(id),
 				markerLayer.labelFor(id)));
 		}
 
@@ -865,6 +922,14 @@ public class ChronomapPanel extends JPanel{
 		mapViewer.addMouseListener(pan);
 		mapViewer.addMouseMotionListener(pan);
 		mapViewer.addMouseWheelListener(new ZoomMouseWheelListenerCursor(mapViewer));
+
+		//the name with the identifier, or the number of people in a bubble, under the pointer
+		mapViewer.addMouseMotionListener(new MouseAdapter(){
+			@Override
+			public void mouseMoved(final MouseEvent e){
+				mapViewer.setToolTipText(markerTooltip(e.getX(), e.getY()));
+			}
+		});
 
 		//any pan or zoom made by the user makes "Reset view" meaningful again
 		mapViewer.addPropertyChangeListener(evt -> {

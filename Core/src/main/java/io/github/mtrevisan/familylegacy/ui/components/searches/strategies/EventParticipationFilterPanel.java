@@ -36,7 +36,6 @@ import net.miginfocom.swing.MigLayout;
 
 import javax.swing.BorderFactory;
 import javax.swing.JComboBox;
-import javax.swing.JLabel;
 import javax.swing.JPanel;
 import java.util.HashMap;
 import java.util.Map;
@@ -66,11 +65,11 @@ public class EventParticipationFilterPanel extends JPanel implements RecordFilte
 		setBorder(BorderFactory.createTitledBorder(I18N.tf("dialog.search_filter.title",
 			I18N.t("dialog.component.event.participations"))));
 
-		add(new JLabel(I18N.l("dialog.event_participation.role")));
+		add(GUIHelper.labelFor(I18N.l("dialog.event_participation.role"), roleCombo));
 		add(roleCombo, "growx");
-		add(new JLabel(I18N.l("dialog.event.type")));
+		add(GUIHelper.labelFor(I18N.l("dialog.event.type"), eventTypeCombo));
 		add(eventTypeCombo, "growx");
-		add(new JLabel(I18N.l("dialog.event_participation.participant")));
+		add(GUIHelper.labelFor(I18N.l("dialog.event_participation.participant"), participantTypeCombo));
 		add(participantTypeCombo, "growx");
 
 		roleCombo.addActionListener(e -> fireChanged());

@@ -36,10 +36,10 @@ import io.github.mtrevisan.familylegacy.research.OpenTasks;
 import io.github.mtrevisan.familylegacy.research.ResearchTimeline;
 import io.github.mtrevisan.familylegacy.sources.SourceHelper;
 import io.github.mtrevisan.familylegacy.ui.bindings.ComboBoxSearch;
-import io.github.mtrevisan.familylegacy.ui.components.dates.DatePicker;
 import io.github.mtrevisan.familylegacy.ui.components.projections.actions.SortableTable;
 import io.github.mtrevisan.familylegacy.ui.components.projections.actions.ToolContext;
 import io.github.mtrevisan.familylegacy.ui.components.projections.actions.ToolDialogs;
+import io.github.mtrevisan.familylegacy.ui.helpers.DatePicker;
 import io.github.mtrevisan.familylegacy.ui.helpers.GUIHelper;
 import org.apache.commons.lang3.StringUtils;
 
@@ -157,7 +157,7 @@ public final class ResearchTimelineDialog extends JDialog{
 		label.gridy = row;
 		label.anchor = GridBagConstraints.WEST;
 		label.insets = new Insets(3, 6, 3, 4);
-		panel.add(new JLabel(I18N.l(labelKey)), label);
+		panel.add(GUIHelper.labelFor(I18N.l(labelKey), field), label);
 
 		final GridBagConstraints constraints = new GridBagConstraints();
 		constraints.gridx = column + 1;

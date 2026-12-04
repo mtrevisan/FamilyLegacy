@@ -28,6 +28,8 @@ import io.github.mtrevisan.familylegacy.i18n.I18N;
 import io.github.mtrevisan.familylegacy.preferences.UxLevel;
 import io.github.mtrevisan.familylegacy.ui.features.FeatureVisibilityService;
 import io.github.mtrevisan.familylegacy.ui.features.Suggestion;
+import io.github.mtrevisan.familylegacy.ui.helpers.GUIHelper;
+import io.github.mtrevisan.familylegacy.ui.helpers.ThemedColor;
 import org.apache.commons.lang3.StringUtils;
 
 import javax.swing.BorderFactory;
@@ -68,8 +70,7 @@ final class SuggestionStrip extends JPanel{
 		rows.setLayout(new BoxLayout(rows, BoxLayout.Y_AXIS));
 		add(rows, BorderLayout.CENTER);
 
-		final JButton dismiss = new JButton("×");
-		dismiss.setToolTipText(I18N.t("suggestion.dismiss"));
+		final JButton dismiss = GUIHelper.named(new JButton("×"), I18N.t("suggestion.dismiss"));
 		dismiss.setBorderPainted(false);
 		dismiss.setContentAreaFilled(false);
 		dismiss.setFocusable(false);
@@ -133,12 +134,12 @@ final class SuggestionStrip extends JPanel{
 
 	private static Color borderColor(){
 		final Color color = UIManager.getColor("Separator.foreground");
-		return (color != null? color: Color.LIGHT_GRAY);
+		return (color != null? color: ThemedColor.of(Color.LIGHT_GRAY));
 	}
 
 	private static Color linkColor(){
 		final Color color = UIManager.getColor("Component.linkColor");
-		return (color != null? color: new Color(0x2A6FDB));
+		return (color != null? color: ThemedColor.of(0x2A6FDB));
 	}
 
 }

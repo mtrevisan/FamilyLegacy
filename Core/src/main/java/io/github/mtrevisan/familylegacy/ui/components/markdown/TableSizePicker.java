@@ -121,8 +121,8 @@ public final class TableSizePicker extends JPanel{
 
 	/** Marks the cells up to the one at a point of the grid. */
 	void mark(final int x, final int y){
-		final int column = Math.max(1, Math.min(MAX_COLUMNS, (x - MARGIN) / (CELL + GAP) + 1));
-		final int row = Math.max(1, Math.min(MAX_ROWS, (y - MARGIN) / (CELL + GAP) + 1));
+		final int column = Math.clamp((x - MARGIN) / (CELL + GAP) + 1, 1, MAX_COLUMNS);
+		final int row = Math.clamp((y - MARGIN) / (CELL + GAP) + 1, 1, MAX_ROWS);
 		select(row, column);
 	}
 
@@ -136,8 +136,8 @@ public final class TableSizePicker extends JPanel{
 	}
 
 	private void select(final int row, final int column){
-		final int newRows = Math.max(1, Math.min(MAX_ROWS, row));
-		final int newColumns = Math.max(1, Math.min(MAX_COLUMNS, column));
+		final int newRows = Math.clamp(row, 1, MAX_ROWS);
+		final int newColumns = Math.clamp(column, 1, MAX_COLUMNS);
 		if(newRows != rows || newColumns != columns){
 			rows = newRows;
 			columns = newColumns;

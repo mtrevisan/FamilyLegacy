@@ -30,7 +30,7 @@ import io.github.mtrevisan.familylegacy.io.model.readers.date.NormalizedDate;
 import io.github.mtrevisan.familylegacy.io.model.readers.date.TemporalSpan;
 import io.github.mtrevisan.familylegacy.temporal.TemporalProjectionModel;
 import io.github.mtrevisan.familylegacy.temporal.TemporalZoomLevel;
-import io.github.mtrevisan.familylegacy.ui.helpers.TimeLabels;
+import io.github.mtrevisan.familylegacy.temporal.TimeLabels;
 import org.apache.commons.lang3.StringUtils;
 
 import java.awt.Rectangle;

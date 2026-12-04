@@ -57,6 +57,7 @@ import io.github.mtrevisan.familylegacy.ui.components.projections.actions.RowTab
 import io.github.mtrevisan.familylegacy.ui.components.projections.actions.ToolDialogs;
 import io.github.mtrevisan.familylegacy.ui.components.projections.chronomap.PlaceMapPickerDialog;
 import io.github.mtrevisan.familylegacy.ui.handlers.EventHandler;
+import io.github.mtrevisan.familylegacy.ui.helpers.DateFieldMessage;
 import io.github.mtrevisan.familylegacy.ui.helpers.GUIHelper;
 import net.miginfocom.swing.MigLayout;
 import org.apache.commons.lang3.StringUtils;
@@ -313,6 +314,7 @@ public class HistoricalDateAssistantDialog extends JDialog{
 	private JPanel createConversionPanel(final String calendarCode, final String dateText){
 		final JComboBox<String> calendar = createCalendarCombo(calendarCode);
 		final JTextField date = new JTextField(StringUtils.defaultString(dateText), 24);
+		linkCalendarToDate(calendar, date);
 		final JButton run = new JButton(I18N.t("dialog.date_assistant.run"));
 		run.addActionListener(e -> {
 			compute(run, () -> CalendarConversionTool.convertWithDualDating((String)calendar.getSelectedItem(), date.getText()));
@@ -324,9 +326,9 @@ public class HistoricalDateAssistantDialog extends JDialog{
 		final JLabel note = new JLabel("<html><i>" + I18N.t("dialog.date_assistant.conversion.table.note") + "</i></html>");
 
 		final JPanel panel = createToolPanel();
-		panel.add(new JLabel(I18N.l("dialog.date.calendar")));
+		panel.add(GUIHelper.labelFor(I18N.l("dialog.date.calendar"), calendar));
 		panel.add(calendar);
-		panel.add(new JLabel(I18N.l("dialog.date.full_date")));
+		panel.add(GUIHelper.labelFor(I18N.l("dialog.date.full_date"), date));
 		panel.add(date);
 		panel.add(run, "wrap");
 		panel.add(note, "span 5,growx,wrap");
@@ -390,20 +392,20 @@ public class HistoricalDateAssistantDialog extends JDialog{
 			(direction.getSelectedIndex() == 0? 1: -1) * (long)(int)days.getValue(), selectedReform(reform)))));
 
 		final JPanel panel = createToolPanel();
-		panel.add(new JLabel(I18N.l("dialog.date_assistant.year")));
+		panel.add(GUIHelper.labelFor(I18N.l("dialog.date_assistant.year"), year));
 		panel.add(year, "w 90!");
-		panel.add(new JLabel(I18N.l("dialog.date_assistant.reform")));
+		panel.add(GUIHelper.labelFor(I18N.l("dialog.date_assistant.reform"), reform));
 		panel.add(reform, "wrap");
 		if(!places.isEmpty()){
-			panel.add(new JLabel(I18N.l("dialog.date_assistant.reform.place")), "skip 2");
+			panel.add(GUIHelper.labelFor(I18N.l("dialog.date_assistant.reform.place"), placeCombo), "skip 2");
 			panel.add(placeCombo, "wrap");
 		}
-		panel.add(new JLabel(I18N.l("dialog.date_assistant.liturgical.feasts")), "span 4");
+		panel.add(GUIHelper.labelFor(I18N.l("dialog.date_assistant.liturgical.feasts"), feasts), "span 4");
 		panel.add(feasts, "wrap");
-		panel.add(new JLabel(I18N.l("dialog.date_assistant.liturgical.expression")));
+		panel.add(GUIHelper.labelFor(I18N.l("dialog.date_assistant.liturgical.expression"), expression));
 		panel.add(expression, "span 3");
 		panel.add(resolve, "wrap");
-		panel.add(new JLabel(I18N.l("dialog.date_assistant.liturgical.easter_distance")));
+		panel.add(GUIHelper.labelFor(I18N.l("dialog.date_assistant.liturgical.easter_distance"), days));
 		panel.add(days, "w 90!");
 		panel.add(direction, "span 2");
 		panel.add(relative);
@@ -413,6 +415,7 @@ public class HistoricalDateAssistantDialog extends JDialog{
 	private JPanel createSunPanel(final String calendarCode, final String dateText){
 		final JComboBox<String> calendar = createCalendarCombo(calendarCode);
 		final JTextField date = new JTextField(StringUtils.defaultString(dateText), 20);
+		linkCalendarToDate(calendar, date);
 		final JTextField latitude = new JTextField("45.44", 8);
 		latitude.setToolTipText(I18N.t("dialog.date_assistant.sun.coordinates.tooltip"));
 		final JTextField longitude = new JTextField("12.33", 8);
@@ -431,16 +434,16 @@ public class HistoricalDateAssistantDialog extends JDialog{
 			(StringUtils.isBlank(hours.getText())? null: Double.valueOf(hours.getText().trim().replace(',', '.'))))));
 
 		final JPanel panel = createToolPanel();
-		panel.add(new JLabel(I18N.l("dialog.date.calendar")));
+		panel.add(GUIHelper.labelFor(I18N.l("dialog.date.calendar"), calendar));
 		panel.add(calendar);
-		panel.add(new JLabel(I18N.l("dialog.date.full_date")));
+		panel.add(GUIHelper.labelFor(I18N.l("dialog.date.full_date"), date));
 		panel.add(date, "wrap");
-		panel.add(new JLabel(I18N.l("dialog.date_assistant.sun.latitude")));
+		panel.add(GUIHelper.labelFor(I18N.l("dialog.date_assistant.sun.latitude"), latitude));
 		panel.add(latitude, "w 110!");
-		panel.add(new JLabel(I18N.l("dialog.date_assistant.sun.longitude")));
+		panel.add(GUIHelper.labelFor(I18N.l("dialog.date_assistant.sun.longitude"), longitude));
 		panel.add(longitude, "w 110!");
 		panel.add(mapButton, "wrap");
-		panel.add(new JLabel(I18N.l("dialog.date_assistant.sun.hours")));
+		panel.add(GUIHelper.labelFor(I18N.l("dialog.date_assistant.sun.hours"), hours));
 		panel.add(hours, "w 110!");
 		panel.add(hourSystem, "span 2");
 		panel.add(run);
@@ -454,7 +457,9 @@ public class HistoricalDateAssistantDialog extends JDialog{
 	private void pickOnMap(final String calendarCode, final String dateText, final JTextField latitude, final JTextField longitude){
 		double jdn = Double.NaN;
 		try{
-			jdn = CalendarType.fromCode(calendarCode).parseToJdn(dateText);
+			jdn = CalendarType.findByCode(calendarCode)
+				.orElseThrow()
+				.parseToJdn(dateText);
 		}
 		catch(final RuntimeException ignored){
 			//the date is not (yet) readable: only the modern map is shown
@@ -480,6 +485,7 @@ public class HistoricalDateAssistantDialog extends JDialog{
 	private JPanel createRelativePanel(final String calendarCode, final String dateText){
 		final JComboBox<String> calendar = createCalendarCombo(calendarCode);
 		final JTextField date = new JTextField(StringUtils.defaultString(dateText), 20);
+		linkCalendarToDate(calendar, date);
 		final JSpinner amount = new JSpinner(new SpinnerNumberModel(40, 0, 100_000, 1));
 		final JComboBox<RelativeDateTool.Unit> unit = createUnitCombo();
 		final JComboBox<String> direction = ComboBoxSearch.searchable(new JComboBox<>(new String[]{I18N.t("dialog.date_assistant.after"),
@@ -489,11 +495,11 @@ public class HistoricalDateAssistantDialog extends JDialog{
 			(int)amount.getValue(), (RelativeDateTool.Unit)unit.getSelectedItem(), direction.getSelectedIndex() == 0)));
 
 		final JPanel panel = createToolPanel();
-		panel.add(new JLabel(I18N.l("dialog.date.calendar")));
+		panel.add(GUIHelper.labelFor(I18N.l("dialog.date.calendar"), calendar));
 		panel.add(calendar);
-		panel.add(new JLabel(I18N.l("dialog.date_assistant.relative.base")));
+		panel.add(GUIHelper.labelFor(I18N.l("dialog.date_assistant.relative.base"), date));
 		panel.add(date, "wrap");
-		panel.add(new JLabel(I18N.l("dialog.date_assistant.relative.distance")));
+		panel.add(GUIHelper.labelFor(I18N.l("dialog.date_assistant.relative.distance"), amount));
 		panel.add(amount, "w 90!");
 		panel.add(unit, "span 2,split 2");
 		panel.add(direction);
@@ -519,9 +525,9 @@ public class HistoricalDateAssistantDialog extends JDialog{
 		}));
 
 		final JPanel panel = createToolPanel();
-		panel.add(new JLabel(I18N.l("dialog.date_assistant.event")));
+		panel.add(GUIHelper.labelFor(I18N.l("dialog.date_assistant.event"), event));
 		panel.add(event, "span 4,wrap");
-		panel.add(new JLabel(I18N.l("dialog.date_assistant.relative.distance")));
+		panel.add(GUIHelper.labelFor(I18N.l("dialog.date_assistant.relative.distance"), amount));
 		panel.add(amount, "w 90!");
 		panel.add(unit, "span 2,split 2");
 		panel.add(direction);
@@ -537,9 +543,9 @@ public class HistoricalDateAssistantDialog extends JDialog{
 		run.addActionListener(e -> compute(run, () -> RomanDateTool.interpret(expression.getText(), (int)year.getValue())));
 
 		final JPanel panel = createToolPanel();
-		panel.add(new JLabel(I18N.l("dialog.date_assistant.roman.expression")));
+		panel.add(GUIHelper.labelFor(I18N.l("dialog.date_assistant.roman.expression"), expression));
 		panel.add(expression);
-		panel.add(new JLabel(I18N.l("dialog.date_assistant.year")));
+		panel.add(GUIHelper.labelFor(I18N.l("dialog.date_assistant.year"), year));
 		panel.add(year, "w 90!");
 		panel.add(run);
 		return panel;
@@ -574,23 +580,23 @@ public class HistoricalDateAssistantDialog extends JDialog{
 		//the age, as years, months and days, and how the years are counted
 		final JPanel ageDetails = new JPanel(new MigLayout("ins 0", "[][]5[]5[][]5[]5[][]10[]"));
 		ageDetails.add(years, "w 60!");
-		ageDetails.add(new JLabel(I18N.t("dialog.date_assistant.age.years")));
+		ageDetails.add(GUIHelper.labelFor(I18N.t("dialog.date_assistant.age.years"), years));
 		ageDetails.add(months, "w 40!");
-		ageDetails.add(new JLabel(I18N.t("dialog.date_assistant.age.months")));
+		ageDetails.add(GUIHelper.labelFor(I18N.t("dialog.date_assistant.age.months"), months));
 		ageDetails.add(days, "w 40!");
-		ageDetails.add(new JLabel(I18N.t("dialog.date_assistant.age.days")));
+		ageDetails.add(GUIHelper.labelFor(I18N.t("dialog.date_assistant.age.days"), days));
 		ageDetails.add(reading);
 
 		final JPanel panel = createToolPanel();
-		panel.add(new JLabel(I18N.l("dialog.date_assistant.event")));
+		panel.add(GUIHelper.labelFor(I18N.l("dialog.date_assistant.event"), event));
 		panel.add(event, "span 4,wrap");
-		panel.add(new JLabel(I18N.l("dialog.date.calendar")));
+		panel.add(GUIHelper.labelFor(I18N.l("dialog.date.calendar"), calendar));
 		panel.add(calendar);
-		panel.add(new JLabel(I18N.l("dialog.date.full_date")));
+		panel.add(GUIHelper.labelFor(I18N.l("dialog.date.full_date"), date));
 		panel.add(date, "wrap");
-		panel.add(new JLabel(I18N.l("dialog.date_assistant.age.event_name")));
+		panel.add(GUIHelper.labelFor(I18N.l("dialog.date_assistant.age.event_name"), eventName));
 		panel.add(eventName, "wrap");
-		panel.add(new JLabel(I18N.l("dialog.date_assistant.age")));
+		panel.add(GUIHelper.labelFor(I18N.l("dialog.date_assistant.age"), ageDetails));
 		panel.add(ageDetails, "span 3,growx");
 		panel.add(run);
 		return panel;
@@ -623,11 +629,11 @@ public class HistoricalDateAssistantDialog extends JDialog{
 
 		/** Adds the event, the calendar and the date to a tool panel, the title in front of the event. */
 		private void addTo(final JPanel panel, final String title, final boolean last){
-			panel.add(new JLabel(title));
+			panel.add(GUIHelper.labelFor(title, event));
 			panel.add(event, "span 4,wrap");
-			panel.add(new JLabel(I18N.l("dialog.date.calendar")));
+			panel.add(GUIHelper.labelFor(I18N.l("dialog.date.calendar"), calendar));
 			panel.add(calendar);
-			panel.add(new JLabel(I18N.l("dialog.date.full_date")));
+			panel.add(GUIHelper.labelFor(I18N.l("dialog.date.full_date"), date));
 			panel.add(date, (last? StringUtils.EMPTY: "wrap"));
 		}
 
@@ -704,22 +710,22 @@ public class HistoricalDateAssistantDialog extends JDialog{
 		//the age, as years, months and days, and how the years are counted
 		final JPanel ageDetails = new JPanel(new MigLayout("ins 0", "[][]5[]5[][]5[]5[][]10[]"));
 		ageDetails.add(years, "w 60!");
-		ageDetails.add(new JLabel(I18N.t("dialog.date_assistant.age.years")));
+		ageDetails.add(GUIHelper.labelFor(I18N.t("dialog.date_assistant.age.years"), years));
 		ageDetails.add(months, "w 40!");
-		ageDetails.add(new JLabel(I18N.t("dialog.date_assistant.age.months")));
+		ageDetails.add(GUIHelper.labelFor(I18N.t("dialog.date_assistant.age.months"), months));
 		ageDetails.add(days, "w 40!");
-		ageDetails.add(new JLabel(I18N.t("dialog.date_assistant.age.days")));
+		ageDetails.add(GUIHelper.labelFor(I18N.t("dialog.date_assistant.age.days"), days));
 		ageDetails.add(reading);
 
 		final JPanel panel = createToolPanel();
 		panel.setToolTipText(I18N.t("dialog.date_assistant.clues.tooltip"));
 		source.addTo(panel, I18N.l("dialog.date_assistant.event"), false);
-		panel.add(new JLabel(I18N.l("dialog.date_assistant.age.event_name")));
+		panel.add(GUIHelper.labelFor(I18N.l("dialog.date_assistant.age.event_name"), eventName));
 		panel.add(eventName, "wrap");
-		panel.add(new JLabel(I18N.l("dialog.date_assistant.age")));
+		panel.add(GUIHelper.labelFor(I18N.l("dialog.date_assistant.age"), ageDetails));
 		panel.add(ageDetails, "span 3,growx");
 		panel.add(add, "wrap");
-		panel.add(new JLabel(I18N.l("dialog.date_assistant.clues.list")), "aligny top");
+		panel.add(GUIHelper.labelFor(I18N.l("dialog.date_assistant.clues.list"), cluesList), "aligny top");
 		panel.add(new JScrollPane(cluesList), "span 3,growx,h 70!");
 		panel.add(remove, "split 2,flowy,aligny top");
 		panel.add(run);
@@ -730,6 +736,7 @@ public class HistoricalDateAssistantDialog extends JDialog{
 		final JComboBox<String> calendar = createCalendarCombo(calendarCode);
 		final JTextField date = new JTextField(StringUtils.defaultString(dateText), 20);
 		date.setToolTipText(I18N.t("dialog.date_assistant.age.date.tooltip"));
+		linkCalendarToDate(calendar, date);
 
 		final JComboBox<DayOfWeek> weekday = ComboBoxSearch.searchable(new JComboBox<>());
 		weekday.addItem(null);
@@ -770,21 +777,21 @@ public class HistoricalDateAssistantDialog extends JDialog{
 
 		final JPanel panel = createToolPanel();
 		panel.add(new JLabel("<html><b>" + I18N.t("dialog.date_assistant.verify.section.date") + "</b></html>"), "span 5,wrap");
-		panel.add(new JLabel(I18N.l("dialog.date.calendar")));
+		panel.add(GUIHelper.labelFor(I18N.l("dialog.date.calendar"), calendar));
 		panel.add(calendar);
-		panel.add(new JLabel(I18N.l("dialog.date.full_date")));
+		panel.add(GUIHelper.labelFor(I18N.l("dialog.date.full_date"), date));
 		panel.add(date, "wrap");
-		panel.add(new JLabel(I18N.l("dialog.date_assistant.verify.weekday")));
+		panel.add(GUIHelper.labelFor(I18N.l("dialog.date_assistant.verify.weekday"), weekday));
 		panel.add(weekday);
-		panel.add(new JLabel(I18N.l("dialog.date_assistant.verify.indiction")));
+		panel.add(GUIHelper.labelFor(I18N.l("dialog.date_assistant.verify.indiction"), indiction));
 		panel.add(indiction);
 		panel.add(verify, "wrap");
 		panel.add(new JLabel("<html><b>" + I18N.t("dialog.date_assistant.verify.section.years") + "</b></html>"), "span 5,gaptop 10,wrap");
-		panel.add(new JLabel(I18N.l("dialog.date_assistant.verify.indiction")));
+		panel.add(GUIHelper.labelFor(I18N.l("dialog.date_assistant.verify.indiction"), yearsIndiction));
 		panel.add(yearsIndiction, "w 90!");
-		panel.add(new JLabel(I18N.l("dialog.date_assistant.verify.years.from")));
+		panel.add(GUIHelper.labelFor(I18N.l("dialog.date_assistant.verify.years.from"), fromYear));
 		panel.add(fromYear, "split 3,w 90!");
-		panel.add(new JLabel(I18N.t("dialog.date_assistant.verify.years.to")));
+		panel.add(GUIHelper.labelFor(I18N.t("dialog.date_assistant.verify.years.to"), toYear));
 		panel.add(toYear, "w 90!");
 		panel.add(years);
 		return panel;
@@ -805,11 +812,16 @@ public class HistoricalDateAssistantDialog extends JDialog{
 	private static void linkEventToDate(final JComboBox<EventChoice> event, final JComboBox<String> calendar, final JTextField date){
 		final Runnable update = () -> {
 			final boolean written = (event.getSelectedItem() == null);
-			calendar.setEnabled(written);
 			date.setEnabled(written);
 		};
+		linkCalendarToDate(calendar, date);
 		event.addActionListener(e -> update.run());
 		update.run();
+	}
+
+	/** The calendar can be chosen only while the date field is usable and not empty. */
+	private static void linkCalendarToDate(final JComboBox<String> calendar, final JTextField date){
+		DateFieldMessage.enableCalendarWithDate(calendar, () -> date.isEnabled() && !date.getText().isBlank(), date);
 	}
 
 	/** A combo of the events of the model that have a date; the first item is empty if the event is optional. */

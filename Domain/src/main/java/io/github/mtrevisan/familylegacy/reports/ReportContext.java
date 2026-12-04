@@ -87,21 +87,44 @@ public final class ReportContext{
 
 	/** Categorizes the type of the root FLEF record being reported. */
 	public enum RootKind{
-		INDIVIDUAL,
-		GROUP,
-		EVENT,
-		SOURCE,
-		PLACE,
-		REPOSITORY,
-		DOCUMENT,
-		RESEARCH_QUESTION,
-		RESEARCH_ACTIVITY,
-		RESEARCH_TASK,
-		CONCLUSION,
-		IDENTITY_HYPOTHESIS,
-		CULTURAL_NORM,
-		HISTORIC_EVENT,
-		OTHER
+		INDIVIDUAL(IndividualReader.TYPE),
+		GROUP(GroupReader.TYPE),
+		EVENT(EventReader.TYPE),
+		SOURCE(SourceReader.TYPE),
+		PLACE(PlaceReader.TYPE),
+		REPOSITORY(RepositoryReader.TYPE),
+		DOCUMENT(MediaReader.TYPE),
+		RESEARCH_QUESTION(ResearchQuestionReader.TYPE),
+		RESEARCH_ACTIVITY(ResearchActivityReader.TYPE),
+		RESEARCH_TASK(ResearchTaskReader.TYPE),
+		CONCLUSION(ConclusionReader.TYPE),
+		IDENTITY_HYPOTHESIS(IdentityHypothesisReader.TYPE),
+		CULTURAL_NORM(CulturalNormReader.TYPE),
+		HISTORIC_EVENT(HistoricEventReader.TYPE),
+		/** Any other record: only the common sections. */
+		OTHER(null);
+
+
+		private static final Map<String, RootKind> BY_TAG = new HashMap<>();
+		static{
+			for(final RootKind kind : values())
+				if(kind.tag != null)
+					BY_TAG.put(kind.tag, kind);
+		}
+
+
+		private final String tag;
+
+
+		/** @param tag	The tag of the records of this kind, {@code null} if it is the kind of all the others. */
+		RootKind(final String tag){
+			this.tag = tag;
+		}
+
+		/** @return	The kind of a record with the tag (any case), {@link #OTHER} if there is none. */
+		static RootKind ofTag(final String tag){
+			return (tag != null? BY_TAG.getOrDefault(tag.toUpperCase(Locale.ROOT), OTHER): OTHER);
+		}
 	}
 
 
@@ -296,24 +319,7 @@ public final class ReportContext{
 
 
 	private static RootKind detectRootKind(final FLEFRecord root){
-		final String tag = (root.getTag() != null? root.getTag().toUpperCase(Locale.ROOT): StringUtils.EMPTY);
-		return switch(tag){
-			case GroupReader.TYPE -> RootKind.GROUP;
-			case EventReader.TYPE -> RootKind.EVENT;
-			case SourceReader.TYPE -> RootKind.SOURCE;
-			case PlaceReader.TYPE -> RootKind.PLACE;
-			case RepositoryReader.TYPE -> RootKind.REPOSITORY;
-			case MediaReader.TYPE -> RootKind.DOCUMENT;
-			case ResearchQuestionReader.TYPE -> RootKind.RESEARCH_QUESTION;
-			case ResearchActivityReader.TYPE -> RootKind.RESEARCH_ACTIVITY;
-			case ResearchTaskReader.TYPE -> RootKind.RESEARCH_TASK;
-			case ConclusionReader.TYPE -> RootKind.CONCLUSION;
-			case IdentityHypothesisReader.TYPE -> RootKind.IDENTITY_HYPOTHESIS;
-			case CulturalNormReader.TYPE -> RootKind.CULTURAL_NORM;
-			case HistoricEventReader.TYPE -> RootKind.HISTORIC_EVENT;
-			case IndividualReader.TYPE -> RootKind.INDIVIDUAL;
-			default -> RootKind.OTHER;
-		};
+		return RootKind.ofTag(root.getTag());
 	}
 
 	public RootKind rootKind(){

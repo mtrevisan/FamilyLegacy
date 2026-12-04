@@ -25,6 +25,7 @@
 package io.github.mtrevisan.familylegacy.ui.components.projections.chronomap;
 
 import io.github.mtrevisan.familylegacy.io.model.readers.date.JulianDay;
+import io.github.mtrevisan.familylegacy.ui.helpers.ThemedColor;
 
 import javax.swing.AbstractAction;
 import javax.swing.JComponent;
@@ -75,14 +76,14 @@ import java.util.function.Consumer;
  */
 public final class ChronomapTimeline extends JPanel{
 
-	private static final Color BACKGROUND = new Color(240, 236, 228);
-	private static final Color AXIS_LINE = new Color(120, 110, 95);
-	private static final Color AXIS_LABEL = new Color(60, 55, 45);
-	private static final Color PLAYHEAD = new Color(200, 60, 60);
-	private static final Color RANGE_FILL = new Color(210, 200, 180);
-	private static final Color HOVER_LINE = new Color(110, 100, 85, 170);
-	private static final Color HOVER_LABEL = new Color(50, 45, 35);
-	private static final Color HOVER_LABEL_HALO = new Color(255, 255, 255, 230);
+	private static final Color BACKGROUND = ThemedColor.of(240, 236, 228);
+	private static final Color AXIS_LINE = ThemedColor.of(120, 110, 95);
+	private static final Color AXIS_LABEL = ThemedColor.of(60, 55, 45);
+	private static final Color PLAYHEAD = ThemedColor.of(200, 60, 60);
+	private static final Color RANGE_FILL = ThemedColor.of(210, 200, 180);
+	private static final Color HOVER_LINE = ThemedColor.of(110, 100, 85, 170);
+	private static final Color HOVER_LABEL = ThemedColor.of(50, 45, 35);
+	private static final Color HOVER_LABEL_HALO = ThemedColor.of(255, 255, 255, 230);
 
 	private static final int AXIS_HEIGHT = 44;
 	private static final int PADDING = 12;

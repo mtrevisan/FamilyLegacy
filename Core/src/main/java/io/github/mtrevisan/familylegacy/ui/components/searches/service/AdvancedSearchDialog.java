@@ -152,8 +152,10 @@ public final class AdvancedSearchDialog extends JDialog{
 			@Override
 			public Component getTreeCellRendererComponent(final JTree tree, final Object value, final boolean selected, final boolean expanded,
 					final boolean leaf, final int row, final boolean hasFocus){
-				final QueryNode node = (value instanceof DefaultMutableTreeNode treeNode && treeNode.getUserObject() instanceof Place place
-					? QueryEdit.at(query, place.path()): null);
+				final QueryNode node = (value instanceof DefaultMutableTreeNode treeNode && treeNode.getUserObject() instanceof Place(
+					List<Integer> path
+				)
+					? QueryEdit.at(query, path): null);
 				return super.getTreeCellRendererComponent(tree, (node != null? QueryLabels.describe(node): StringUtils.EMPTY), selected,
 					expanded, leaf, row, hasFocus);
 			}
@@ -212,7 +214,7 @@ public final class AdvancedSearchDialog extends JDialog{
 		resultsPane.setPreferredSize(new Dimension(320, 300));
 
 		final JPanel left = new JPanel(new MigLayout("insets 0,fill,wrap 1", "[grow,fill]", "[]5[grow,fill]5[]"));
-		left.add(new JLabel(I18N.t("query.conditions")));
+		left.add(GUIHelper.labelFor(I18N.l("query.conditions"), tree));
 		left.add(treePane);
 		final JPanel treeButtons = new JPanel(new MigLayout("insets 0", "[][][]", "[]"));
 		treeButtons.add(addCondition);
@@ -224,7 +226,7 @@ public final class AdvancedSearchDialog extends JDialog{
 		left.add(treeButtons);
 
 		final JPanel right = new JPanel(new MigLayout("insets 0,fill,wrap 1", "[grow,fill]", "[]5[grow,fill]5[]"));
-		right.add(new JLabel(I18N.t("query.results")));
+		right.add(GUIHelper.labelFor(I18N.l("query.results"), results));
 		right.add(resultsPane);
 		final JPanel resultButtons = new JPanel(new MigLayout("insets 0", "[grow][][]", "[]"));
 		resultButtons.add(status, "growx");
@@ -236,7 +238,7 @@ public final class AdvancedSearchDialog extends JDialog{
 		split.setResizeWeight(0.5);
 
 		final JPanel saved = new JPanel(new MigLayout("insets 0", "[][grow,fill,200::][][]", "[]"));
-		saved.add(new JLabel(I18N.t("query.saved")));
+		saved.add(GUIHelper.labelFor(I18N.l("query.saved"), savedCombo));
 		saved.add(savedCombo);
 		saved.add(save);
 		saved.add(delete);
@@ -254,8 +256,10 @@ public final class AdvancedSearchDialog extends JDialog{
 	/** @return	The place the user has selected in the tree, {@code null} if nothing. */
 	private List<Integer> selectedPath(){
 		final TreePath selection = tree.getSelectionPath();
-		return (selection != null && ((DefaultMutableTreeNode)selection.getLastPathComponent()).getUserObject() instanceof Place place
-			? place.path()
+		return (selection != null && ((DefaultMutableTreeNode)selection.getLastPathComponent()).getUserObject() instanceof Place(
+			List<Integer> path
+		)
+			? path
 			: null);
 	}
 
@@ -449,14 +453,13 @@ public final class AdvancedSearchDialog extends JDialog{
 
 	private void saveCurrent(){
 		final String current = (String)savedCombo.getSelectedItem();
-		final Object answer = JOptionPane.showInputDialog(this, I18N.t("query.save.prompt"), I18N.t("query.save.title"),
-			JOptionPane.QUESTION_MESSAGE, null, null, current);
+		final String answer = MessageDialogs.input(this, I18N.t("query.save.prompt"), I18N.t("query.save.title"), current);
 		if(answer == null)
 			return;
 
 		final SavedSearch search;
 		try{
-			search = new SavedSearch((String)answer, query);
+			search = new SavedSearch(answer, query);
 		}
 		catch(final IllegalArgumentException e){
 			MessageDialogs.show(this, I18N.tf("query.save.invalid", SavedSearchStore.MAX_NAME_LENGTH), I18N.t("query.save.title"),

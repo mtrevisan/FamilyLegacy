@@ -91,9 +91,10 @@ public final class ApplicationRestarter{
 	 * @param file   the file the document is on, to open again; {@code null} if the document has none
 	 */
 	public static void restart(final Window owner, final String reason, final File file){
-		MessageDialogs.show(owner,
-			reason + "\n\n" + I18N.t("dialog.restart.message"), I18N.t("dialog.restart.title"),
-			JOptionPane.INFORMATION_MESSAGE);
+		//the restart is about to happen: the user acknowledges it with a button (Esc does the same)
+		final Object[] ok = {I18N.t("button.ok")};
+		MessageDialogs.option(owner, reason + "\n\n" + I18N.t("dialog.restart.message"), I18N.t("dialog.restart.title"),
+			JOptionPane.DEFAULT_OPTION, JOptionPane.INFORMATION_MESSAGE, null, ok, ok[0]);
 
 		if(!tryRestart(file))
 			MessageDialogs.show(owner,
