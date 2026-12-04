@@ -26,6 +26,7 @@ package io.github.mtrevisan.familylegacy.ui.tools.maintenance.merge;
 
 import io.github.mtrevisan.familylegacy.io.merger.manual.TagSuggester;
 import io.github.mtrevisan.familylegacy.io.merger.manual.TagSuggester.Suggestion;
+import io.github.mtrevisan.familylegacy.ui.helpers.ThemedColor;
 import org.apache.commons.lang3.StringUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -121,7 +122,7 @@ public final class AutocompleteController{
 		});
 
 		final JScrollPane scroll = new JScrollPane(list);
-		scroll.setBorder(BorderFactory.createLineBorder(new Color(0xB0B0B0)));
+		scroll.setBorder(BorderFactory.createLineBorder(ThemedColor.of(0xB0B0B0)));
 		popup.setLayout(new BorderLayout());
 		popup.add(scroll, BorderLayout.CENTER);
 		popup.setSize(POPUP_WIDTH, POPUP_HEIGHT);
@@ -733,7 +734,7 @@ public final class AutocompleteController{
 
 	private static final class SuggestionRenderer extends DefaultListCellRenderer{
 
-		private static final Color COLOR_SUFFIX = new Color(0x888888);
+		private static final Color COLOR_SUFFIX = ThemedColor.of(0x888888);
 
 		@Override
 		public Component getListCellRendererComponent(final JList<?> list, final Object value,

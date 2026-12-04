@@ -9,7 +9,7 @@ Two tools answer the question *how are these two people related?*, and a third f
 **The dialog**
 
 - **Individual A** is filled with the selected individual; **Individual B** is empty. Right-click a field to **Set...**, **Edit...** or **Clear** it.
-- **Swap** exchanges the two (enabled when both are set).
+- **Swap** exchanges the two; it appears only when the two people are related (with nothing to swap it is not shown).
 - There is no Calculate button: the result updates whenever you change a field. If one field is empty the result is cleared.
 - The **Result** area is read-only text.
 

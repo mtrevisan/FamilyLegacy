@@ -24,6 +24,7 @@
  */
 package io.github.mtrevisan.familylegacy.backup;
 
+import io.github.mtrevisan.familylegacy.i18n.I18N;
 import io.github.mtrevisan.familylegacy.io.FLEFParser;
 import io.github.mtrevisan.familylegacy.io.FLEFWriter;
 import io.github.mtrevisan.familylegacy.io.ProgressListener;
@@ -34,6 +35,7 @@ import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecordHelper;
 import io.github.mtrevisan.familylegacy.preferences.ProjectMeta;
 import io.github.mtrevisan.familylegacy.preferences.TagStore;
 import io.github.mtrevisan.familylegacy.util.AtomicFileWriter;
+import org.apache.commons.io.FileUtils;
 import org.apache.commons.io.FilenameUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.Strings;
@@ -166,6 +168,8 @@ public final class ProjectArchive{
 						String entry = entries.get(key);
 						if(entry == null){
 							entry = MEDIA_FOLDER + (entries.size() + 1) + "-" + safeName(file.getFileName().toString());
+							//a point where the archive can be abandoned: the file is only a temporary one until the end
+							(listener != null? listener: ProgressListener.NOOP).onProgress(-1, I18N.t("progress.backup.media"));
 							entries.put(key, entry);
 							out.putNextEntry(new ZipEntry(entry));
 							Files.copy(file, out);
@@ -194,6 +198,14 @@ public final class ProjectArchive{
 	 * @throws IOException	If the archive is not one of the application, or the folder is not free.
 	 */
 	public static Extracted extract(final Path zip, final Path folder) throws IOException{
+		return extract(zip, folder, ProgressListener.NOOP);
+	}
+
+	/**
+	 * As {@link #extract(Path, Path)}, reporting the progress. The listener may throw to abandon the extraction: what was extracted is then
+	 * removed, and the folder is left as it was found.
+	 */
+	public static Extracted extract(final Path zip, final Path folder, final ProgressListener listener) throws IOException{
 		if(Files.exists(folder)){
 			try(final Stream<Path> content = Files.list(folder)){
 				if(!Files.isDirectory(folder) || content.findAny().isPresent())
@@ -202,6 +214,21 @@ public final class ProjectArchive{
 		}
 
 		final Path root = folder.toAbsolutePath().normalize();
+		final boolean existed = Files.exists(root);
+		try{
+			return extractInto(zip, root, listener);
+		}
+		catch(final IOException | RuntimeException e){
+			//abandoned or failed half way: nothing of the archive stays on the disk (the folder was empty, or did not exist)
+			if(existed)
+				FileUtils.cleanDirectory(root.toFile());
+			else
+				FileUtils.deleteDirectory(root.toFile());
+			throw e;
+		}
+	}
+
+	private static Extracted extractInto(final Path zip, final Path root, final ProgressListener listener) throws IOException{
 		String flefName;
 		try(final ZipFile file = new ZipFile(zip.toFile(), StandardCharsets.UTF_8)){
 			final ZipEntry manifestEntry = file.getEntry(MANIFEST);
@@ -216,7 +243,10 @@ public final class ProjectArchive{
 				throw new IOException("The archive has no FLEF file: " + zip.getFileName());
 
 			Files.createDirectories(root);
-			for(final ZipEntry entry : file.stream().toList()){
+			final List<? extends ZipEntry> entries = file.stream().toList();
+			int done = 0;
+			for(final ZipEntry entry : entries){
+				listener.onProgress((int)(100L * (done ++) / entries.size()), I18N.t("progress.restore.extracting"));
 				if(entry.isDirectory())
 					continue;
 				final Path target = root.resolve(entry.getName()).normalize();

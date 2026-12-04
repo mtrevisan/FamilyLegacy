@@ -11,14 +11,14 @@ Open it with **Event > New Event...**, or from **Event > Manage Events...**, or 
 | Field | Meaning |
 |---|---|
 | **Type** | Editable: the kind of event (see the list below). The list opens with the common ones (birth, marriage, death, burial, divorce, adoption, education, emigration, immigration, census, will), then all the others. |
-| **Description** | A free description of what happened (required). |
+| **Description** | A free description of what happened (optional). |
 | **Date** | A [date field](dates.md). |
 | **Place** | Where it happened (a place with its citations). |
 | **Confidence** | See [The record editors](editors.md#confidence). |
 
 **Cause** (for an event that has one, such as a death): **Reason** (text; required as soon as sources or an evidence rating are given for the cause), the **Sources with Citations** that support the cause, and **Evidence**, a rating of low, medium or high for the cause. **Participations** has, above the list of the *Event Participations*, the row **Add person**: a person (**right-click** the field and choose **Set...**: pick one of the file, or create a new one from the list), the role in plain words (*witness*, *godparent*, *officiant*, *informant*, *midwife*, *principal*, then the other roles) and press **Add**. The participation is made at once, without opening the participation editor, and the role stays for the next person, so the witnesses of a baptism are added one after the other. The same person with the same role is not added twice. If the event is cancelled, what was added goes with it. *Godparent* is the role *sponsor* of the file, and *principal* is the person the event is about. **Research** lists the conclusions and questions.
 
-On OK, the type and the description are required.
+On OK, the type is required (and the reason of the cause, when a cause is given, see above).
 
 **Event types**
 
@@ -38,12 +38,12 @@ It says that an individual, a group or a place took part in an event, and in whi
 |---|---|
 | **Participant** | An individual, a group or a place. |
 | **Event** | The event. |
-| **Role** | Editable; the list depends on the participant (below). |
+| **Role** | Editable; the list depends on the participant (below); it appears when the participant is chosen. |
 | **Confidence** | How sure you are that the participation is true. |
 
-**Roles.** For an individual or a group: principal, sponsor, power-of-attorney, prisoner, witness, officiant, informant, executor, grantor, grantee, landlord, tenant, soldier, commander, victim, survivor, accused, judge. For a place: *property*. Until you choose the participant, the whole list is shown.
+**Roles.** For an individual or a group: principal, sponsor, power-of-attorney, prisoner, witness, officiant, informant, executor, grantor, grantee, landlord, tenant, soldier, commander, victim, survivor, accused, judge. For a place: *property*. Until you choose the participant, the role is not shown.
 
-On OK, the participant and the event are required.
+On OK, the participant and the event are required. The role is optional for an individual or a group, but a place must have a role: *property* or a role of your own; the role *property* cannot be used for an individual or a group.
 
 ## Place
 
@@ -55,7 +55,7 @@ Open it with **Manage Places...** (a new place is made with [**Place > New Place
 - **Type**: editable. One of: address, building, street, hamlet, village, town, municipality, city, metropolitan area, county, province, department, district, region, macro region, country, empire, parish, diocese, archdiocese, cemetery, island, archipelago, continent, state, parcel.
 - **Confidence**.
 
-**Location**: the **Coordinates**, the **Sources with Citations** that support the location, and a **Confidence** for the location.
+**Location**: the **Coordinates**, the **Sources with Citations** that support the location, and a **Confidence** for the location. The location is optional, but once its sources or its confidence are given the coordinates are required.
 
 The coordinates are latitude and longitude in decimal degrees, north and east positive (`45.4408, 12.3155`; `N45.4408 E12.3155` also works). A line under the field says the format when it is empty, how the text is read when it is understood, and a warning in red when it is not; saving text that is not understood asks first, because no map, report or search can use it. **Pick on map...** opens the map (the same of the Historical Date Assistant), starting on the coordinates already written, and writes the point you click.
 
@@ -80,7 +80,7 @@ The place, the related place and the type are required.
 
 ## Historic event
 
-A broad event that shaped many lives (a war, an epidemic), not an event of one person. To say that someone took part in something, use an event with participations. Open it from the **Context Board** (*New... > Historic event*). **Tabs:** Properties, Context, Research, Sources, Notes, Audit. Nothing is required.
+A broad event that shaped many lives (a war, an epidemic), not an event of one person. To say that someone took part in something, use an event with participations. Open it from the **Context Board** (*New... > Historic event*). **Tabs:** Properties, Context, Research, Sources, Notes, Audit.
 
 | Field | Meaning |
 |---|---|
@@ -89,7 +89,7 @@ A broad event that shaped many lives (a war, an epidemic), not an event of one p
 
 ## Cultural norm
 
-A custom, law or practice of a time and place that helps to interpret records or to estimate missing data (an age of majority, a naming custom). Link it to what it explains with a context impact. Open it from the **Context Board** (*New... > Cultural norm*). **Tabs:** Properties, Context, Research, Sources, Notes, Audit. Nothing is required.
+A custom, law or practice of a time and place that helps to interpret records or to estimate missing data (an age of majority, a naming custom). Link it to what it explains with a context impact. Open it from the **Context Board** (*New... > Cultural norm*). **Tabs:** Properties, Context, Research, Sources, Notes, Audit.
 
 | Field | Meaning |
 |---|---|

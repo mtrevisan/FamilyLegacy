@@ -59,6 +59,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.Set;
+import java.util.concurrent.CancellationException;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
@@ -471,6 +472,9 @@ public final class FileMenuController{
 			protected void done(){
 				// We are on the EDT: close the dialog, then apply the result.
 				progress.close();
+				//the user abandoned the opening (ESC): the file that was being read is thrown away, the open document stays
+				if(isCancelled())
+					return;
 
 				try{
 					final FLEFModel model = get();
@@ -493,6 +497,7 @@ public final class FileMenuController{
 			}
 		};
 
+		progress.onCancel(() -> worker.cancel(true));
 		worker.execute();
 		// Modal: blocks the caller until done() disposes the dialog.
 		progress.setVisible(true);
@@ -680,6 +685,8 @@ public final class FileMenuController{
 
 		// Holder for the result, read after the modal dialog returns.
 		final boolean[] success = { false };
+		final Path path = file.toPath().toAbsolutePath().normalize();
+		final boolean[] firstWrite = { false };
 
 		final SwingWorker<Void, Void> worker = new SwingWorker<>(){
 			@Override
@@ -687,9 +694,12 @@ public final class FileMenuController{
 				progress.update(0, I18N.t("progress.serializing"));
 				//the text goes to the file as it is made: the file is not held in memory a second time as a string
 				//a file that is explicitly written (new, save as, import) is not backed up: the user chose it
-				backedUp.add(file.toPath().toAbsolutePath().normalize());
+				firstWrite[0] = backedUp.add(path);
 				AtomicFileWriter.write(file.toPath(), StandardCharsets.UTF_8,
-					writer -> FLEFWriter.createCompact().write(model, writer, progress::update));
+					writer -> FLEFWriter.createCompact().write(model, writer, (percent, text) -> {
+						progress.checkCancelled();
+						progress.update(percent, text);
+					}));
 				return null;
 			}
 
@@ -711,6 +721,12 @@ public final class FileMenuController{
 				}
 				catch(final ExecutionException ex){
 					final Throwable cause = (ex.getCause() != null? ex.getCause(): ex);
+					//abandoned by the user (ESC): the file is as it was, and a later save may still keep its previous version
+					if(cause instanceof CancellationException){
+						if(firstWrite[0])
+							backedUp.remove(path);
+						return;
+					}
 					if(cause instanceof IOException io)
 						showError(I18N.t("error.file.save"), io);
 					else
@@ -719,6 +735,8 @@ public final class FileMenuController{
 			}
 		};
 
+		//the write is stopped at its next step, and the temporary file removed: the operation ends with a CancellationException
+		progress.onCancel(() -> {});
 		worker.execute();
 		// Modal: pumps events until done() disposes the dialog.
 		progress.setVisible(true);

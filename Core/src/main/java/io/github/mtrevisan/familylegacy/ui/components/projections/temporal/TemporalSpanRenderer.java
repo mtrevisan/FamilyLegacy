@@ -27,6 +27,7 @@ package io.github.mtrevisan.familylegacy.ui.components.projections.temporal;
 import io.github.mtrevisan.familylegacy.io.model.readers.date.DatePrecision;
 import io.github.mtrevisan.familylegacy.io.model.readers.date.TemporalSpan;
 import io.github.mtrevisan.familylegacy.io.model.readers.date.TemporalSpanKind;
+import io.github.mtrevisan.familylegacy.ui.helpers.ThemedColor;
 
 import java.awt.BasicStroke;
 import java.awt.Color;
@@ -71,10 +72,10 @@ import java.awt.geom.Path2D;
 public final class TemporalSpanRenderer{
 
 	/** Color of a selected span. */
-	public static final Color COLOR_SELECTED = new Color(220, 100, 60);
+	public static final Color COLOR_SELECTED = ThemedColor.of(220, 100, 60);
 
 	/** Halo color for approximate spans. */
-	public static final Color COLOR_APPROX_HALO = new Color(255, 200, 100, 70);
+	public static final Color COLOR_APPROX_HALO = ThemedColor.of(255, 200, 100, 70);
 
 
 	private static final int MARKER_MIN_SIZE = 6;
@@ -254,7 +255,47 @@ public final class TemporalSpanRenderer{
 		g.drawRoundRect(rect.x, rect.y, rect.width, rect.height, CORNER_ARC, CORNER_ARC);
 	}
 
-	private static void drawNegativeHatch(final Graphics2D g, final Rectangle rect, final Color color){
+	/**
+	 * @param color	The color of a marker or bar.
+	 * @return	The color the body of a negative-evidence marker or bar is drawn with (faded).
+	 */
+	public static Color negativeBody(final Color color){
+		return withAlpha(color, NEGATIVE_ALPHA);
+	}
+
+	/**
+	 * Crosses out a marker (an X), as {@link #drawSpan(Graphics2D, Rectangle, TemporalSpan, Color, boolean, boolean)} does for a point.
+	 *
+	 * @param g       The graphics context.
+	 * @param cx      The X of the center of the marker.
+	 * @param cy      The Y of the center of the marker.
+	 * @param half    The half size of the X.
+	 * @param color   The base color of the marker.
+	 */
+	public static void drawNegativeCross(final Graphics2D g, final int cx, final int cy, final int half, final Color color){
+		final Stroke originalStroke = g.getStroke();
+		g.setColor(darken(withAlpha(color, 255), 0.6f));
+		g.setStroke(new BasicStroke(1.5f));
+		g.drawLine(cx - half, cy - half, cx + half, cy + half);
+		g.drawLine(cx - half, cy + half, cx + half, cy - half);
+		g.setStroke(originalStroke);
+	}
+
+	/**
+	 * Hatches a bar with diagonal lines, as {@link #drawSpan(Graphics2D, Rectangle, TemporalSpan, Color, boolean, boolean)} does for
+	 * a bar.
+	 *
+	 * @param g       The graphics context.
+	 * @param rect    The rectangle of the bar.
+	 * @param color   The base color of the bar.
+	 */
+	public static void drawNegativeHatch(final Graphics2D g, final Rectangle rect, final Color color){
+		final Stroke originalStroke = g.getStroke();
+		drawNegativeHatchImpl(g, rect, color);
+		g.setStroke(originalStroke);
+	}
+
+	private static void drawNegativeHatchImpl(final Graphics2D g, final Rectangle rect, final Color color){
 		final Shape originalClip = g.getClip();
 		g.clipRect(rect.x, rect.y, rect.width + 1, rect.height + 1);
 		g.setColor(darken(withAlpha(color, 255), 0.6f));
@@ -267,14 +308,7 @@ public final class TemporalSpanRenderer{
 	}
 
 	private static void drawNegativeCross(final Graphics2D g, final Rectangle rect, final Color color){
-		final int cx = rect.x + rect.width / 2;
-		final int cy = rect.y + rect.height / 2;
-		final int half = Math.max(MARKER_MIN_SIZE, rect.height / 2);
-
-		g.setColor(darken(withAlpha(color, 255), 0.6f));
-		g.setStroke(new BasicStroke(1.5f));
-		g.drawLine(cx - half, cy - half, cx + half, cy + half);
-		g.drawLine(cx - half, cy + half, cx + half, cy - half);
+		drawNegativeCross(g, rect.x + rect.width / 2, rect.y + rect.height / 2, Math.max(MARKER_MIN_SIZE, rect.height / 2), color);
 	}
 
 	private static void drawApproximationHalo(final Graphics2D g, final Rectangle rect){

@@ -34,6 +34,7 @@ import org.apache.pdfbox.pdmodel.font.PDFont;
 import org.apache.pdfbox.pdmodel.font.PDType1Font;
 import org.apache.pdfbox.pdmodel.font.Standard14Fonts;
 import org.apache.pdfbox.pdmodel.graphics.state.PDExtendedGraphicsState;
+import org.apache.pdfbox.util.Matrix;
 
 import java.awt.Color;
 import java.io.IOException;
@@ -78,7 +79,7 @@ public final class TemporalPdfWriter{
 			final PDFont italic = new PDType1Font(Standard14Fonts.FontName.HELVETICA_OBLIQUE);
 			try(final PDPageContentStream content = new PDPageContentStream(document, page)){
 				//the origin of a page is at the bottom left, the one of the drawing at the top left
-				content.transform(new org.apache.pdfbox.util.Matrix(scale, 0, 0, -scale, 0, drawing.height() * scale));
+				content.transform(new Matrix(scale, 0, 0, -scale, 0, drawing.height() * scale));
 				for(final TemporalDrawing.Shape shape : drawing.shapes())
 					draw(content, shape, regular, italic);
 			}
@@ -166,7 +167,7 @@ public final class TemporalPdfWriter{
 		content.beginText();
 		content.setFont(font, text.size());
 		//the page is flipped: the text is turned back, so that it is not upside down
-		content.setTextMatrix(new org.apache.pdfbox.util.Matrix(1, 0, 0, -1, x, (float)text.y()));
+		content.setTextMatrix(new Matrix(1, 0, 0, -1, x, (float)text.y()));
 		content.showText(value);
 		content.endText();
 	}

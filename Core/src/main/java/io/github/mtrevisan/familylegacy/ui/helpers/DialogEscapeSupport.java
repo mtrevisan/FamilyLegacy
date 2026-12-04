@@ -24,12 +24,13 @@
  */
 package io.github.mtrevisan.familylegacy.ui.helpers;
 
+import javax.swing.ToolTipManager;
 import java.awt.KeyboardFocusManager;
 import java.awt.event.KeyEvent;
 
 
 /**
- * One press of ESC closes one dialog.
+ * One press of ESC closes one dialog (and a tooltip that is shown does not take it).
  * <p>
  * Every dialog closes with ESC, and only itself. But a key that is held down repeats its press, and when the dialog closes the
  * repeated presses reach the dialog below it, and the one below that: holding ESC a moment too long would close the whole chain of
@@ -60,7 +61,29 @@ public final class DialogEscapeSupport{
 		installed = true;
 		final Gate gate = new Gate();
 		KeyboardFocusManager.getCurrentKeyboardFocusManager()
-			.addKeyEventDispatcher(gate::consumes);
+			.addKeyEventDispatcher(event -> {
+			if(gate.consumes(event))
+				return true;
+
+			if(event.getID() == KeyEvent.KEY_PRESSED && event.getKeyCode() == KeyEvent.VK_ESCAPE)
+				hideToolTip();
+			return false;
+		});
+	}
+
+
+	/**
+	 * A tooltip that is shown takes the first ESC to hide itself (Swing binds ESC to it in the window of the component it is over, and which
+	 * binding comes first is not defined): the user presses ESC to close the dialog, and the dialog stays. The tooltip is hidden before the key
+	 * is looked at, so that the dialog gets it.
+	 */
+	static void hideToolTip(){
+		final ToolTipManager manager = ToolTipManager.sharedInstance();
+		if(manager.isEnabled()){
+			//(turning it off hides the tip that is shown)
+			manager.setEnabled(false);
+			manager.setEnabled(true);
+		}
 	}
 
 

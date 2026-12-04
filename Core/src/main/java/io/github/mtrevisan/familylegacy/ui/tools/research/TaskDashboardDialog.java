@@ -48,6 +48,9 @@ import io.github.mtrevisan.familylegacy.ui.components.projections.actions.ToolCo
 import io.github.mtrevisan.familylegacy.ui.components.projections.actions.ToolDialogs;
 import io.github.mtrevisan.familylegacy.ui.components.searches.SearchBox;
 import io.github.mtrevisan.familylegacy.ui.handlers.ResearchTaskHandler;
+import io.github.mtrevisan.familylegacy.ui.helpers.GUIHelper;
+import io.github.mtrevisan.familylegacy.ui.helpers.MessageDialogs;
+import io.github.mtrevisan.familylegacy.ui.helpers.ThemeColors;
 import org.apache.commons.lang3.StringUtils;
 
 import javax.swing.BorderFactory;
@@ -57,7 +60,6 @@ import javax.swing.JComboBox;
 import javax.swing.JDialog;
 import javax.swing.JLabel;
 import javax.swing.JMenuItem;
-import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JPopupMenu;
 import javax.swing.JProgressBar;
@@ -66,6 +68,7 @@ import javax.swing.JSplitPane;
 import javax.swing.JTable;
 import javax.swing.JTextArea;
 import javax.swing.ListSelectionModel;
+import javax.swing.RowSorter;
 import javax.swing.SwingUtilities;
 import javax.swing.UIManager;
 import javax.swing.table.AbstractTableModel;
@@ -208,16 +211,16 @@ public final class TaskDashboardDialog extends JDialog{
 		searchBox.onChange(this::reload);
 
 		final JPanel filters = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 4));
-		filters.add(new JLabel(I18N.l("dialog.task_dashboard.view")));
+		filters.add(GUIHelper.labelFor(I18N.l("dialog.task_dashboard.view"), viewCombo));
 		filters.add(viewCombo);
-		filters.add(new JLabel(I18N.l("dialog.task_dashboard.priority")));
+		filters.add(GUIHelper.labelFor(I18N.l("dialog.task_dashboard.priority"), priorityCombo));
 		filters.add(priorityCombo);
-		filters.add(new JLabel(I18N.l("dialog.task_dashboard.origin")));
+		filters.add(GUIHelper.labelFor(I18N.l("dialog.task_dashboard.origin"), originCombo));
 		filters.add(originCombo);
-		filters.add(new JLabel(I18N.l("dialog.task_dashboard.about")));
+		filters.add(GUIHelper.labelFor(I18N.l("dialog.task_dashboard.about"), relatedCombo));
 		filters.add(relatedCombo);
 		filters.add(overdueOnly);
-		filters.add(new JLabel(I18N.l("label.filter")));
+		filters.add(GUIHelper.labelFor(I18N.l("label.filter"), searchBox));
 		filters.add(searchBox);
 
 		summary.setFont(summary.getFont().deriveFont(Font.BOLD));
@@ -371,7 +374,7 @@ public final class TaskDashboardDialog extends JDialog{
 		if(statistics.inbox() > 0)
 			text.add(I18N.tf("dialog.task_dashboard.summary.inbox", statistics.inbox()));
 		summary.setText(text.toString());
-		summary.setForeground(statistics.overdue() > 0? ToolDialogs.ERROR_COLOR: UIManager.getColor("Label.foreground"));
+		summary.setForeground(statistics.overdue() > 0? ThemeColors.error(): UIManager.getColor("Label.foreground"));
 
 		final int percent = (int)Math.round(statistics.completion() * 100.);
 		completion.setValue(percent);
@@ -533,8 +536,8 @@ public final class TaskDashboardDialog extends JDialog{
 	}
 
 	private Optional<String> askOutcome(final TaskBoard.Entry entry){
-		final String answer = JOptionPane.showInputDialog(this, I18N.t("dialog.task_dashboard.outcome"),
-			I18N.t("dialog.task_dashboard.outcome.title"), JOptionPane.QUESTION_MESSAGE);
+		final String answer = MessageDialogs.input(this, I18N.t("dialog.task_dashboard.outcome"),
+			I18N.t("dialog.task_dashboard.outcome.title"), null);
 		return Optional.ofNullable(answer);
 	}
 
@@ -568,7 +571,7 @@ public final class TaskDashboardDialog extends JDialog{
 
 	/** @return	The ids of the tasks as listed after sorting by a column (ascending). */
 	List<String> sortedBy(final int column){
-		table.getRowSorter().setSortKeys(List.of(new javax.swing.RowSorter.SortKey(column, javax.swing.SortOrder.ASCENDING)));
+		table.getRowSorter().setSortKeys(List.of(new RowSorter.SortKey(column, javax.swing.SortOrder.ASCENDING)));
 		final List<String> ids = new ArrayList<>();
 		for(int row = 0; row < table.getRowCount(); row ++)
 			ids.add(tableModel.entries.get(table.convertRowIndexToModel(row)).record().getId());
@@ -761,7 +764,7 @@ public final class TaskDashboardDialog extends JDialog{
 			if(isSelected)
 				setForeground(table.getSelectionForeground());
 			else if(overdue)
-				setForeground(ToolDialogs.ERROR_COLOR);
+				setForeground(ThemeColors.error());
 			else if(over)
 				setForeground(UIManager.getColor("Label.disabledForeground"));
 			else

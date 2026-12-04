@@ -112,6 +112,20 @@ class PrivacyResolverTest{
 	}
 
 	@Test
+	void theExpirationIsADateTimeOfTheProtocolAndTheOlderDatesAreStillUnderstood(){
+		final FLEFModel model = parse(place("P1", "\tprivacy.level restricted\n\tprivacy.expires 2000-01-01T23:59:59+01:00\n")
+			+ place("P2", "\tprivacy.level restricted\n\tprivacy.expires 2030-01-01T23:59:59Z\n")
+			+ place("P3", "\tprivacy.level restricted\n\tprivacy.expires 2000-05\n")
+			+ place("P4", "\tprivacy.level restricted\n\tprivacy.expires 2030\n"));
+		final PrivacyResolver resolver = new PrivacyResolver(model, TODAY);
+
+		Assertions.assertEquals(PrivacyLevel.PUBLIC, resolver.effectiveLevel(model.getRecordById("P1")));
+		Assertions.assertEquals(PrivacyLevel.RESTRICTED, resolver.effectiveLevel(model.getRecordById("P2")));
+		Assertions.assertEquals(PrivacyLevel.PUBLIC, resolver.effectiveLevel(model.getRecordById("P3")));
+		Assertions.assertEquals(PrivacyLevel.RESTRICTED, resolver.effectiveLevel(model.getRecordById("P4")));
+	}
+
+	@Test
 	void individualThatMayBeLivingIsRestricted(){
 		final FLEFModel model = parse(individual("I1", "")
 			+ individual("I2", "")

@@ -146,6 +146,8 @@ public final class SearchBox extends JPanel{
 			});
 
 		optionsButton.setIcon(funnelIcon);
+		optionsButton.getAccessibleContext()
+			.setAccessibleName(I18N.t("search.box.options"));
 		optionsButton.setFocusable(false);
 		optionsButton.setBorderPainted(false);
 		optionsButton.setContentAreaFilled(false);

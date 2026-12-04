@@ -168,7 +168,11 @@ public class BoundedDatePanel extends JPanel{
 		if(notBeforePanel.hasData() && !notBeforePanel.validateData())
 			return false;
 
-		return (!notAfterPanel.hasData() || notAfterPanel.validateData());
+		if(notAfterPanel.hasData() && !notAfterPanel.validateData())
+			return false;
+
+		//NOT_BEFORE <= NOT_AFTER
+		return SingleDatePanel.validateOrder(this, notBeforePanel, notAfterPanel, "dialog.date.not_before", "dialog.date.not_after");
 	}
 
 }

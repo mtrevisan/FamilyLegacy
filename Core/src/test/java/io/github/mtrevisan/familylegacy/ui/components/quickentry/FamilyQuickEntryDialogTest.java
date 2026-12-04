@@ -25,10 +25,12 @@
 package io.github.mtrevisan.familylegacy.ui.components.quickentry;
 
 import io.github.mtrevisan.familylegacy.io.model.FLEFModel;
+import io.github.mtrevisan.familylegacy.io.model.readers.EventReader;
 import io.github.mtrevisan.familylegacy.io.model.readers.IndividualReader;
 import io.github.mtrevisan.familylegacy.io.model.readers.RelationshipReader;
 import io.github.mtrevisan.familylegacy.io.model.readers.SexType;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecord;
+import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecordHelper;
 import io.github.mtrevisan.familylegacy.quickentry.FamilyQuickEntry;
 import io.github.mtrevisan.familylegacy.quickentry.QuickEntryService;
 import org.junit.jupiter.api.Assertions;
@@ -121,8 +123,8 @@ class FamilyQuickEntryDialogTest{
 		Assertions.assertNotNull(input.children().getFirst().death().date());
 		final FamilyQuickEntry.Created created = FamilyQuickEntry.create(model, input);
 		//three people, three deaths
-		Assertions.assertEquals(3, model.getRecordsByType(io.github.mtrevisan.familylegacy.io.model.readers.EventReader.TYPE).stream()
-			.filter(event -> "death".equals(io.github.mtrevisan.familylegacy.io.model.record.FLEFRecordHelper.getChildValue(event, "type")))
+		Assertions.assertEquals(3, model.getRecordsByType(EventReader.TYPE).stream()
+			.filter(event -> "death".equals(FLEFRecordHelper.getChildValue(event, "type")))
 			.count());
 		Assertions.assertNotNull(created);
 	}

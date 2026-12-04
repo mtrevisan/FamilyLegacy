@@ -36,12 +36,14 @@ import io.github.mtrevisan.familylegacy.ui.api.RecordDialog;
 import io.github.mtrevisan.familylegacy.ui.components.projections.actions.CyclingRowSorter;
 import io.github.mtrevisan.familylegacy.ui.components.projections.actions.SortableTable;
 import io.github.mtrevisan.familylegacy.ui.components.projections.actions.ToolContexts;
-import io.github.mtrevisan.familylegacy.ui.components.projections.actions.ToolDialogs;
 import io.github.mtrevisan.familylegacy.ui.dialogs.records.ResearchTaskRecordDialog;
 import io.github.mtrevisan.familylegacy.ui.handlers.ResearchQuestionHandler;
 import io.github.mtrevisan.familylegacy.ui.handlers.ResearchTaskHandler;
+import io.github.mtrevisan.familylegacy.ui.helpers.GUIHelper;
 import io.github.mtrevisan.familylegacy.ui.helpers.SymbolIcon;
 import io.github.mtrevisan.familylegacy.ui.helpers.SymbolIcon.Symbol;
+import io.github.mtrevisan.familylegacy.ui.helpers.ThemeColors;
+import io.github.mtrevisan.familylegacy.ui.helpers.ThemedColor;
 import org.apache.commons.lang3.StringUtils;
 
 import javax.swing.AbstractAction;
@@ -215,13 +217,13 @@ public final class TasksPanel extends JPanel{
 		dashboardButton.setFocusable(false);
 		dashboardButton.addActionListener(e -> openDashboard());
 
-		hideButton.setToolTipText(I18N.t("panel.tasks.hide.tooltip"));
+		GUIHelper.named(hideButton, I18N.t("panel.tasks.hide.tooltip"));
 		hideButton.setBorderPainted(false);
 		hideButton.setContentAreaFilled(false);
 		hideButton.setFocusable(false);
 		hideButton.addActionListener(e -> onHide.run());
 
-		dockButton.setToolTipText(I18N.t("panel.tasks.dock.tooltip"));
+		GUIHelper.named(dockButton, I18N.t("panel.tasks.dock.tooltip"));
 		dockButton.setBorderPainted(false);
 		dockButton.setContentAreaFilled(false);
 		dockButton.setFocusable(false);
@@ -336,7 +338,7 @@ public final class TasksPanel extends JPanel{
 
 	private static Color borderColor(){
 		final Color color = UIManager.getColor("Separator.foreground");
-		return (color != null? color: Color.GRAY);
+		return (color != null? color: ThemedColor.of(Color.GRAY));
 	}
 
 
@@ -393,7 +395,7 @@ public final class TasksPanel extends JPanel{
 		if(onlySelection.isSelected() && selectionId == null)
 			text.add(I18N.t("panel.tasks.no_selection"));
 		summary.setText(text.toString());
-		summary.setForeground(overdue > 0? ToolDialogs.ERROR_COLOR: UIManager.getColor("Label.foreground"));
+		summary.setForeground(overdue > 0? ThemeColors.error(): UIManager.getColor("Label.foreground"));
 	}
 
 	/** @return	The tasks listed, in their order. */
@@ -672,7 +674,7 @@ public final class TasksPanel extends JPanel{
 			final int modelRow = table.convertRowIndexToModel(row);
 			final OpenTasks.Task task = (modelRow < tableModel.tasks.size()? tableModel.tasks.get(modelRow): null);
 			final boolean overdue = (task != null && task.isOverdue(today.get()));
-			setForeground(isSelected? table.getSelectionForeground(): (overdue? ToolDialogs.ERROR_COLOR: table.getForeground()));
+			setForeground(isSelected? table.getSelectionForeground(): (overdue? ThemeColors.error(): table.getForeground()));
 			setFont(table.getFont().deriveFont(overdue && column == COLUMN_DUE? Font.BOLD: Font.PLAIN));
 
 			final String text = (value != null? value.toString(): StringUtils.EMPTY);

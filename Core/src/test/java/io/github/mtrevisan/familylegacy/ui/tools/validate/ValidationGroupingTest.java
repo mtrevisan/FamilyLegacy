@@ -224,7 +224,7 @@ class ValidationGroupingTest{
 	private static void click(final JTable table, final int row){
 		final Rectangle cell = table.getCellRect(row, 1, true);
 		final Point point = new Point(cell.x + 5, cell.y + cell.height / 2);
-		table.dispatchEvent(new MouseEvent(table, MouseEvent.MOUSE_CLICKED, System.currentTimeMillis(), 0, point.x, point.y, 1, false,
+		table.dispatchEvent(new MouseEvent(table, MouseEvent.MOUSE_PRESSED, System.currentTimeMillis(), 0, point.x, point.y, 1, false,
 			MouseEvent.BUTTON1));
 	}
 

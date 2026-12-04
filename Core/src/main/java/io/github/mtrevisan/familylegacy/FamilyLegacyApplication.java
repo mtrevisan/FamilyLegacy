@@ -36,7 +36,9 @@ import io.github.mtrevisan.familylegacy.ui.components.projections.common.TreeIco
 import io.github.mtrevisan.familylegacy.ui.components.projections.individualtree.TreeType;
 import io.github.mtrevisan.familylegacy.ui.helpers.AppIcon;
 import io.github.mtrevisan.familylegacy.ui.helpers.MessageDialogs;
+import io.github.mtrevisan.familylegacy.ui.helpers.WindowSizing;
 import io.github.mtrevisan.familylegacy.ui.preferences.AppearanceManager;
+import io.github.mtrevisan.familylegacy.ui.preferences.ThemeManager;
 import io.github.mtrevisan.familylegacy.ui.shell.FamilyLegacyFrame;
 import io.github.mtrevisan.familylegacy.ui.shell.SplashWindow;
 import org.slf4j.Logger;
@@ -44,7 +46,6 @@ import org.slf4j.LoggerFactory;
 
 import javax.swing.JOptionPane;
 import javax.swing.SwingUtilities;
-import javax.swing.UIManager;
 import java.io.File;
 
 
@@ -78,13 +79,13 @@ public final class FamilyLegacyApplication{
 		final File fileToOpen = (args.length > 0? new File(args[0]): null);
 
 		SwingUtilities.invokeLater(() -> {
-			try{
-				UIManager.setLookAndFeel(UIManager.getSystemLookAndFeelClassName());
-			}
-			catch(final Exception ignored){}
+			//the look of the application: light, dark or the one of the operating system (before any window is created)
+			ThemeManager.applySaved();
 
 			//apply persisted language and font before any window is created
 			AppearanceManager.applySaved();
+			//the dialogs and windows are fitted to the screen as they open
+			WindowSizing.install();
 
 			FLEFRecord.onMultipleChildren(record -> MessageDialogs.show(null,
 				"Record with more than one child: " + record, I18N.t("error.title"), JOptionPane.ERROR_MESSAGE));

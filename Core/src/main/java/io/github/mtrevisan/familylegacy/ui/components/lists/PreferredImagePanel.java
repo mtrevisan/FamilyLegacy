@@ -34,7 +34,9 @@ import io.github.mtrevisan.familylegacy.preferences.MediaPathDisplay;
 import io.github.mtrevisan.familylegacy.ui.bindings.BindingsHelper;
 import io.github.mtrevisan.familylegacy.ui.components.searches.service.RecordSelectionDialog;
 import io.github.mtrevisan.familylegacy.ui.handlers.MediaHandler;
+import io.github.mtrevisan.familylegacy.ui.helpers.GUIHelper;
 import io.github.mtrevisan.familylegacy.ui.helpers.MessageDialogs;
+import io.github.mtrevisan.familylegacy.ui.undo.ChangeStateHolder;
 import net.miginfocom.swing.MigLayout;
 import org.apache.commons.lang3.StringUtils;
 
@@ -48,6 +50,7 @@ import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.Graphics2D;
 import java.awt.Rectangle;
+import java.util.Arrays;
 import java.awt.RenderingHints;
 import java.awt.Window;
 import java.awt.image.BufferedImage;
@@ -66,7 +69,7 @@ import java.io.IOException;
  * }
  * </pre>
  */
-public class PreferredImagePanel extends JPanel{
+public class PreferredImagePanel extends JPanel implements ChangeStateHolder{
 
 	public static final String TAG_MEDIA = CropReader.TAG_MEDIA;
 	public static final String TAG_CROP = CropReader.TAG_CROP;
@@ -140,7 +143,7 @@ public class PreferredImagePanel extends JPanel{
 
 		imageButton.setPreferredSize(new Dimension(MAX_WIDTH + 6, MAX_HEIGHT + 6));
 		imageButton.setIcon(placeholderIcon);
-		imageButton.setToolTipText(I18N.t("dialog.preferred.image.image.tooltip"));
+		GUIHelper.named(imageButton, I18N.t("dialog.preferred.image.image.tooltip"));
 
 		BindingsHelper.installBehavior(imageButton,
 			() -> {
@@ -204,6 +207,11 @@ public class PreferredImagePanel extends JPanel{
 				FLEFRecordHelper.updateChildValue(crop, CropReader.TAG_HEIGHT, String.valueOf(cropRect.height));
 			}
 		}
+	}
+
+	@Override
+	public Object changeState(){
+		return Arrays.asList(documentId, (cropRect != null? new Rectangle(cropRect): null));
 	}
 
 	/**

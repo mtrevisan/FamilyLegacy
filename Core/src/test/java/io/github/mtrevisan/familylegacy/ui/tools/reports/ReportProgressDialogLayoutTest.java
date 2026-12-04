@@ -24,6 +24,7 @@
  */
 package io.github.mtrevisan.familylegacy.ui.tools.reports;
 
+import io.github.mtrevisan.familylegacy.ui.helpers.GUIHelper;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
@@ -119,7 +120,7 @@ class ReportProgressDialogLayoutTest{
 				dialog.validate();
 				//ESC is the only key, and there is no button: the dialog is cancelled with it or by closing the window
 				final ActionListener escape = dialog.getRootPane()
-					.getActionForKeyStroke(io.github.mtrevisan.familylegacy.ui.helpers.GUIHelper.ESCAPE_STROKE);
+					.getActionForKeyStroke(GUIHelper.ESCAPE_STROKE);
 				Assertions.assertNotNull(escape, "ESC is not bound");
 				final Runnable close = () -> {
 					for(final WindowListener listener : dialog.getWindowListeners())

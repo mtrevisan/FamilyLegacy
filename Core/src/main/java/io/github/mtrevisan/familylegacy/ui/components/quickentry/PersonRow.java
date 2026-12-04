@@ -30,6 +30,7 @@ import io.github.mtrevisan.familylegacy.io.model.readers.SexType;
 import io.github.mtrevisan.familylegacy.quickentry.FamilyQuickEntry;
 import io.github.mtrevisan.familylegacy.quickentry.FullNameParser;
 import io.github.mtrevisan.familylegacy.quickentry.ParsedName;
+import io.github.mtrevisan.familylegacy.ui.helpers.GUIHelper;
 import org.apache.commons.lang3.StringUtils;
 
 import javax.swing.DefaultListCellRenderer;
@@ -101,7 +102,7 @@ public final class PersonRow{
 	 * @param grid	The panel, with a {@code MigLayout} of five columns, whose current row is empty.
 	 */
 	public void addTo(final JPanel grid){
-		grid.add(new JLabel(I18N.t("dialog.quick_entry.full_name")));
+		grid.add(GUIHelper.labelFor(I18N.l("dialog.quick_entry.full_name"), fullNameField));
 		grid.add(fullNameField, "span 3,growx");
 		grid.add(sexCombo, "wrap");
 		grid.add(namePreview, "skip 1,span 4,wrap");

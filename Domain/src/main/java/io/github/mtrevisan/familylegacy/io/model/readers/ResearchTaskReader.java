@@ -46,7 +46,7 @@ import org.apache.commons.lang3.StringUtils;
  *    abandoned      // intentionally discontinued
  *   }
  *   priority?: enum { low, normal, high }
- *   due_date?: Date                             // optional target completion date
+ *   due_date?: DateTime                             // optional target completion date
  *   outcome?: Text                              // notes describing the result once completed
  *   related*: ResearchTarget                    // records the task is about, directly (the ones of its questions are implied)
  *   rationale?: Text                            // why the task is proposed

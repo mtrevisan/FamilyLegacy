@@ -31,6 +31,8 @@ import io.github.mtrevisan.familylegacy.io.model.FLEFModel;
 import io.github.mtrevisan.familylegacy.io.model.ModelHistory;
 import io.github.mtrevisan.familylegacy.io.model.readers.PlaceReader;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecord;
+import io.github.mtrevisan.familylegacy.ui.components.projections.bookmarks.Bookmark;
+import io.github.mtrevisan.familylegacy.ui.components.projections.bookmarks.BookmarkType;
 import io.github.mtrevisan.familylegacy.ui.components.projections.individualtree.TreeType;
 import io.github.mtrevisan.familylegacy.ui.helpers.ReportText;
 import io.github.mtrevisan.familylegacy.ui.tools.files.FileMenuController;
@@ -57,6 +59,7 @@ import java.lang.reflect.Field;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Map;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.BooleanSupplier;
@@ -430,10 +433,7 @@ class DocumentSavingTest{
 		final FamilyLegacyFrame frame = frame(new AtomicInteger(), null);
 		try{
 			final String root = frame.switcher().getCurrentRootId();
-			final io.github.mtrevisan.familylegacy.ui.components.projections.bookmarks.Bookmark bookmark =
-				new io.github.mtrevisan.familylegacy.ui.components.projections.bookmarks.Bookmark("b", "gone",
-					io.github.mtrevisan.familylegacy.ui.components.projections.bookmarks.BookmarkType.BIOLOGICAL_TREE, "I999",
-					java.util.Map.of(), 0);
+			final Bookmark bookmark = new Bookmark("b", "gone", BookmarkType.BIOLOGICAL_TREE, "I999", Map.of(), 0);
 
 			//the user is told, and presses OK
 			final Thread user = pressOneOf(UIManager.getString("OptionPane.okButtonText"));

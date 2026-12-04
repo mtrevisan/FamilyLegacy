@@ -26,6 +26,7 @@ package io.github.mtrevisan.familylegacy.ui.assistant;
 
 import io.github.mtrevisan.familylegacy.assistant.AssistantContext;
 import org.apache.commons.lang3.StringUtils;
+import org.apache.commons.lang3.Strings;
 
 import javax.swing.JMenu;
 import javax.swing.JMenuBar;
@@ -119,7 +120,7 @@ final class MenuCommands{
 
 	/** @return the text of an item without the dots that say it opens a dialog, and without the surrounding spaces */
 	private static String clean(final String text){
-		return StringUtils.strip(StringUtils.removeEnd(StringUtils.strip(text), "..."));
+		return StringUtils.strip(Strings.CS.removeEnd(StringUtils.strip(text), "..."));
 	}
 
 	private static String shortcutOf(final JMenuItem item){

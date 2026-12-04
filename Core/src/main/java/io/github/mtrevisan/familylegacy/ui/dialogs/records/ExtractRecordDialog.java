@@ -35,6 +35,8 @@ import io.github.mtrevisan.familylegacy.ui.api.LinkRole;
 import io.github.mtrevisan.familylegacy.ui.bindings.BoundComboBox;
 import io.github.mtrevisan.familylegacy.ui.bindings.BoundFilteredComboBox;
 import io.github.mtrevisan.familylegacy.ui.bindings.BoundTextArea;
+import io.github.mtrevisan.familylegacy.ui.components.fields.FlefLinkAssistant;
+import io.github.mtrevisan.familylegacy.ui.components.markdown.MarkdownEditorPanel;
 import io.github.mtrevisan.familylegacy.ui.components.fields.EntityField;
 import io.github.mtrevisan.familylegacy.ui.components.lists.MediaPartListPanel;
 import io.github.mtrevisan.familylegacy.ui.components.lists.TextListPanel;
@@ -96,6 +98,7 @@ public class ExtractRecordDialog extends BaseRecordDialog{
 	private final EntityField sourceField;
 	private final MediaPartListPanel mediaPartPanel;
 	private final BoundTextArea textArea;
+	private final MarkdownEditorPanel textEditor;
 	private final BoundComboBox<String> typeCombo;
 	private final BoundFilteredComboBox<String> localeCombo;
 	private final TextListPanel remarkPanel;
@@ -121,8 +124,12 @@ public class ExtractRecordDialog extends BaseRecordDialog{
 		sourceField = EntityField.createForRecordFromReference(ExtractReader.TAG_SOURCE, this, model, SourceHandler.class);
 		mediaPartPanel = new MediaPartListPanel(ExtractReader.TAG_MEDIA_PART, this, I18N.t("dialog.extract.media.parts.title"), model);
 		textArea = new BoundTextArea(ExtractReader.TAG_TEXT, 5, 40);
+		//Markdown, but for a verbatim extract (or one with no type): see ExtractReader.isMarkdown
+		textEditor = new MarkdownEditorPanel(textArea, FlefLinkAssistant.install(textArea, this, model)::offer);
+		textEditor.setMarkdown(false);
 		typeCombo = new BoundComboBox<>(ExtractReader.TAG_TYPE, GUIHelper.fillCombo(ExtractReader.TYPES, null));
 		typeCombo.setI18NPrefix("enum.extract_type");
+		typeCombo.addActionListener(e -> textEditor.setMarkdown(ExtractReader.isMarkdown(typeCombo.getText())));
 		localeCombo = new BoundFilteredComboBox<>(ExtractReader.TAG_LOCALE,
 			GUIHelper.fillCombo(LocaleHelper.getAvailableLanguageTags().toArray(String[]::new), null));
 		remarkPanel = new TextListPanel(ExtractReader.TAG_REMARK, this, I18N.t("dialog.extract.remarks"), "dialog.extract.remark");
@@ -155,7 +162,7 @@ public class ExtractRecordDialog extends BaseRecordDialog{
 		GUIHelper.addComponent(propertiesPanel, mediaPartPanel);
 
 		// text
-		GUIHelper.addLabeledComponent(propertiesPanel, I18N.l("dialog.extract.text"), textArea);
+		GUIHelper.addLabeledComponent(propertiesPanel, I18N.l("dialog.extract.text"), textEditor);
 
 		// type
 		GUIHelper.addLabeledComponent(propertiesPanel, I18N.l("dialog.extract.type"), typeCombo);
@@ -194,6 +201,7 @@ public class ExtractRecordDialog extends BaseRecordDialog{
 	@Override
 	protected void loadData(){
 		components.load(record);
+		textEditor.setMarkdown(ExtractReader.isMarkdown(typeCombo.getText()));
 
 		sourceField.load(record);
 		mediaPartPanel.load(record);

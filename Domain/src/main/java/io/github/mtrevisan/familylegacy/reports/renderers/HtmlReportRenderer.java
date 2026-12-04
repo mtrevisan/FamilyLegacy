@@ -191,8 +191,8 @@ public final class HtmlReportRenderer implements ReportRenderer{
 			w.write("<hr>");
 		else if(s instanceof ReportSection.PageBreak)
 			w.write("<div style=\"page-break-after:always\"></div>");
-		else if(s instanceof ReportSection.Anchor anchor && !anchor.id().isEmpty())
-			w.write("<a id=\"" + html(anchor.id()) + "\"></a>");
+		else if(s instanceof ReportSection.Anchor(String id) && !id.isEmpty())
+			w.write("<a id=\"" + html(id) + "\"></a>");
 	}
 
 

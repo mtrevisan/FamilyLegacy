@@ -158,7 +158,8 @@ public final class BookmarkManagerDialog extends JDialog{
 		if(selected == null)
 			return;
 
-		final String newName = JOptionPane.showInputDialog(this, I18N.l("dialog.bookmark.rename.prompt"), selected.name());
+		final String newName = MessageDialogs.input(this, I18N.l("dialog.bookmark.rename.prompt"),
+			I18N.t("dialog.bookmark.rename.title"), selected.name());
 		if(StringUtils.isBlank(newName))
 			return;
 

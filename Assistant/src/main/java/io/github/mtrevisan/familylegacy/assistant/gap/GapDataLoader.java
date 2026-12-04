@@ -373,7 +373,6 @@ public final class GapDataLoader{
 		return List.copyOf(names);
 	}
 
-	/** @return the primary name of the place of an event, or {@code null} if the event has no place or it has no name */
 	/** @return the primary name of the place of an event or of an attribute, or {@code null} */
 	private static String placeName(final FLEFModel model, final FLEFRecord record){
 		final String placeId = FLEFRecordHelper.getChildValue(record, EVENT_PLACE);

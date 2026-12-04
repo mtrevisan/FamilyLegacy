@@ -99,8 +99,8 @@ public final class ReportPresetsPanel extends JPanel{
 
 	private void onSave(){
 		final Object current = (combo.getSelectedIndex() > 0? combo.getSelectedItem(): null);
-		final Object answer = JOptionPane.showInputDialog(owner.get(), I18N.t("dialog.report.preset.save.message"),
-			I18N.t("dialog.report.preset.save.title"), JOptionPane.QUESTION_MESSAGE, null, null, current);
+		final Object answer = MessageDialogs.input(owner.get(), I18N.t("dialog.report.preset.save.message"),
+			I18N.t("dialog.report.preset.save.title"), (current != null? current.toString(): null));
 		if(answer == null)
 			return;
 

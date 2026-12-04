@@ -175,7 +175,7 @@ public class MediaViewerDialog extends JDialog{
 			if(!settingPage)
 				showPage((Integer)pageSpinner.getValue());
 		});
-		pagePanel.add(new JLabel(I18N.t("dialog.media.viewer.page")));
+		pagePanel.add(GUIHelper.labelFor(I18N.l("dialog.media.viewer.page"), pageSpinner));
 		pagePanel.add(pageSpinner);
 		pagePanel.add(pageCountLabel);
 		pagePanel.setVisible(false);

@@ -30,6 +30,7 @@ import org.junit.jupiter.api.Test;
 import javax.swing.JComboBox;
 import javax.swing.JLabel;
 import javax.swing.JList;
+import javax.swing.text.JTextComponent;
 import java.awt.Component;
 import java.awt.event.KeyEvent;
 import java.awt.event.KeyListener;
@@ -88,7 +89,7 @@ class ComboBoxSearchTest{
 
 	@Test
 	void typingFiltersAndShowsTheSearchOnTheFace(){
-		final javax.swing.JComboBox<String> combo = ComboBoxSearch.searchable(new javax.swing.JComboBox<>(items(ComboBoxSearch.THRESHOLD + 8)));
+		final JComboBox<String> combo = ComboBoxSearch.searchable(new JComboBox<>(items(ComboBoxSearch.THRESHOLD + 8)));
 		final SearchableComboBoxModel<String> model = (SearchableComboBoxModel<String>)combo.getModel();
 
 		for(final char c : "beta".toCharArray())
@@ -109,7 +110,7 @@ class ComboBoxSearchTest{
 		final BoundComboBox<String> combo = new BoundComboBox<>("x", items(ComboBoxSearch.THRESHOLD + 8));
 		combo.setEditable(true);
 		final SearchableComboBoxModel<String> model = (SearchableComboBoxModel<String>)combo.getModel();
-		final javax.swing.text.JTextComponent editor = (javax.swing.text.JTextComponent)combo.getEditor().getEditorComponent();
+		final JTextComponent editor = (JTextComponent)combo.getEditor().getEditorComponent();
 
 		editor.setText("beta");
 		release(editor, 'a');
@@ -131,7 +132,7 @@ class ComboBoxSearchTest{
 	void anEditableComboWithFewItemsIsNotFiltered(){
 		final BoundComboBox<String> combo = new BoundComboBox<>("x", items(5));
 		combo.setEditable(true);
-		final javax.swing.text.JTextComponent editor = (javax.swing.text.JTextComponent)combo.getEditor().getEditorComponent();
+		final JTextComponent editor = (JTextComponent)combo.getEditor().getEditorComponent();
 
 		editor.setText("beta");
 		release(editor, 'a');

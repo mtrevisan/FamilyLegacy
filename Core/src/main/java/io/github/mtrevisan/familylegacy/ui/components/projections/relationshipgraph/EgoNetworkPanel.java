@@ -40,6 +40,7 @@ import io.github.mtrevisan.familylegacy.ui.components.projections.common.TreeLay
 import io.github.mtrevisan.familylegacy.ui.components.projections.individual.PartnersPanel;
 import io.github.mtrevisan.familylegacy.ui.components.projections.individualtree.services.CollapsibleBar;
 import io.github.mtrevisan.familylegacy.ui.helpers.GUIHelper;
+import io.github.mtrevisan.familylegacy.ui.helpers.ThemedColor;
 import io.github.mtrevisan.familylegacy.ui.helpers.ViewportCentering;
 import io.github.mtrevisan.familylegacy.ui.helpers.ViewportPanSupport;
 
@@ -79,8 +80,8 @@ import java.util.function.Consumer;
  */
 public class EgoNetworkPanel extends JPanel implements TreeChangeListener{
 
-	private static final Color BACKGROUND_COLOR = new Color(242, 238, 228);
-	private static final Color CONNECTION_LINE_COLOR = Color.BLACK;
+	private static final Color BACKGROUND_COLOR = ThemedColor.of(242, 238, 228);
+	private static final Color CONNECTION_LINE_COLOR = ThemedColor.of(Color.BLACK);
 
 	/** Outer padding of the canvas around the center grid, in pixels. */
 	private static final int CANVAS_PADDING = 20;

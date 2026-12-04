@@ -31,6 +31,7 @@ import io.github.mtrevisan.familylegacy.quickentry.QuickEntryService;
 import io.github.mtrevisan.familylegacy.ui.bindings.BoundComboBox;
 import io.github.mtrevisan.familylegacy.ui.components.projections.individual.IndividualListener;
 import io.github.mtrevisan.familylegacy.ui.components.quickentry.LifeFactRow;
+import io.github.mtrevisan.familylegacy.ui.helpers.DialogChangeGuard;
 import io.github.mtrevisan.familylegacy.ui.helpers.GUIHelper;
 import io.github.mtrevisan.familylegacy.ui.helpers.MessageDialogs;
 import net.miginfocom.swing.MigLayout;
@@ -311,7 +312,7 @@ public class RelationshipTypeSelectionDialog extends JDialog{
 
 		final JPanel buttonPanel = GUIHelper.createButtonPanel(this,
 			I18N.t("button.ok"), this::onOk,
-			this::onCancel);
+			DialogChangeGuard.guard(this, this::onCancel));
 		add(buttonPanel, BorderLayout.SOUTH);
 
 		getRootPane().setDefaultButton((JButton)buttonPanel.getComponent(0));

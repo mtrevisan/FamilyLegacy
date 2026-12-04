@@ -28,6 +28,7 @@ import io.github.mtrevisan.familylegacy.i18n.I18N;
 import io.github.mtrevisan.familylegacy.preferences.MediaPathDisplay;
 import io.github.mtrevisan.familylegacy.ui.helpers.ResourceHelper;
 import io.github.mtrevisan.familylegacy.ui.helpers.TextRendering;
+import io.github.mtrevisan.familylegacy.ui.helpers.ThemedColor;
 
 import javax.swing.BorderFactory;
 import javax.swing.DefaultListCellRenderer;
@@ -94,7 +95,7 @@ public class ImageCarouselPanel extends JPanel{
 		// Empty state label
 		final JLabel emptyLabel = new JLabel(I18N.t("dialog.media.images_carousel.empty"), SwingConstants.CENTER);
 		emptyLabel.setFont(emptyLabel.getFont().deriveFont(Font.ITALIC));
-		emptyLabel.setForeground(Color.GRAY);
+		emptyLabel.setForeground(ThemedColor.of(Color.GRAY));
 		emptyLabel.setPreferredSize(new Dimension(0, 80));
 
 		add(scrollPane, CONSTRAINT_IMAGES);
@@ -232,9 +233,9 @@ public class ImageCarouselPanel extends JPanel{
 		final BufferedImage img = new BufferedImage(size, size, BufferedImage.TYPE_INT_ARGB);
 		final Graphics2D g2 = img.createGraphics();
 		TextRendering.applyGray(g2);
-		g2.setColor(Color.LIGHT_GRAY);
+		g2.setColor(ThemedColor.of(Color.LIGHT_GRAY));
 		g2.fillRect(0, 0, size, size);
-		g2.setColor(Color.DARK_GRAY);
+		g2.setColor(ThemedColor.of(Color.DARK_GRAY));
 		g2.setFont(g2.getFont().deriveFont(10.f));
 		g2.drawString(I18N.t("dialog.preferred.image.no_image"), 10, size / 2);
 		g2.dispose();

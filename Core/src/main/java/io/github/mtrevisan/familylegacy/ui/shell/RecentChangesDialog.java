@@ -36,6 +36,7 @@ import io.github.mtrevisan.familylegacy.ui.handlers.HandlerRegistry;
 import io.github.mtrevisan.familylegacy.ui.handlers.RecordTypeHandler;
 import io.github.mtrevisan.familylegacy.ui.helpers.GUIHelper;
 import io.github.mtrevisan.familylegacy.ui.helpers.MessageDialogs;
+import io.github.mtrevisan.familylegacy.ui.helpers.ThemeColors;
 
 import javax.swing.JButton;
 import javax.swing.JComboBox;
@@ -50,10 +51,10 @@ import javax.swing.ListSelectionModel;
 import javax.swing.table.AbstractTableModel;
 import javax.swing.table.DefaultTableCellRenderer;
 import java.awt.BorderLayout;
-import java.awt.Color;
 import java.awt.Component;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
+import java.awt.Font;
 import java.awt.Window;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
@@ -82,7 +83,6 @@ final class RecentChangesDialog extends JDialog{
 
 	private static final DateTimeFormatter TIME_FORMATTER = DateTimeFormatter.ofPattern("HH:mm:ss")
 		.withZone(ZoneId.systemDefault());
-	private static final Color COLOR_UNDONE = Color.GRAY;
 
 	private final Supplier<FLEFModel> modelSupplier;
 	private final ModelHistory history;
@@ -162,7 +162,7 @@ final class RecentChangesDialog extends JDialog{
 		refresh.addActionListener(e -> refresh());
 
 		final JPanel filterPanel = new JPanel(new FlowLayout(FlowLayout.LEFT));
-		filterPanel.add(new JLabel(I18N.l("recent_changes.filter.type")));
+		filterPanel.add(GUIHelper.labelFor(I18N.l("recent_changes.filter.type"), typeFilter));
 		filterPanel.add(typeFilter);
 		filterPanel.add(onlyRecord);
 
@@ -416,8 +416,11 @@ final class RecentChangesDialog extends JDialog{
 			final Component component = super.getTableCellRendererComponent(table, value, isSelected, hasFocus, row, column);
 
 			final Row data = tableModel.rowAt(table.convertRowIndexToModel(row));
+			final boolean undone = (data != null && data.entry().undone());
+			//besides the grey, the undone steps are in italics (and the status column says it in words)
+			component.setFont(table.getFont().deriveFont(undone? Font.ITALIC: Font.PLAIN));
 			if(!isSelected)
-				component.setForeground(data != null && data.entry().undone()? COLOR_UNDONE: table.getForeground());
+				component.setForeground(undone? ThemeColors.muted(): table.getForeground());
 			return component;
 		}
 

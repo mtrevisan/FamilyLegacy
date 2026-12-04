@@ -31,6 +31,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Map;
 
 
 /** The import report is kept next to the file and read back as it was. */
@@ -66,7 +67,7 @@ class ImportReportStoreTest{
 	@Test
 	void theCountsOfTheIssuesNotListedAreKept(@TempDir final Path directory){
 		final String path = directory.resolve("a.flef").toString();
-		final ImportReport report = ImportReport.restored(List.of(), java.util.Map.of("import.gramps.discard.coordinates", 7), 7);
+		final ImportReport report = ImportReport.restored(List.of(), Map.of("import.gramps.discard.coordinates", 7), 7);
 
 		ImportReportStore.save(path, report, "x.gramps");
 

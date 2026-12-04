@@ -31,16 +31,17 @@ import io.github.mtrevisan.familylegacy.i18n.I18N;
 import io.github.mtrevisan.familylegacy.io.model.FLEFModel;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecord;
 import io.github.mtrevisan.familylegacy.ui.bindings.ComboBoxSearch;
-import io.github.mtrevisan.familylegacy.ui.components.dates.DatePicker;
 import io.github.mtrevisan.familylegacy.ui.components.projections.actions.SortableTable;
 import io.github.mtrevisan.familylegacy.ui.components.projections.actions.ToolContext;
 import io.github.mtrevisan.familylegacy.ui.components.projections.actions.ToolDialogs;
 import io.github.mtrevisan.familylegacy.ui.components.searches.service.RecordSelectionDialog;
 import io.github.mtrevisan.familylegacy.ui.handlers.HandlerRegistry;
 import io.github.mtrevisan.familylegacy.ui.handlers.IndividualHandler;
+import io.github.mtrevisan.familylegacy.ui.helpers.DatePicker;
 import io.github.mtrevisan.familylegacy.ui.helpers.GUIHelper;
 import io.github.mtrevisan.familylegacy.ui.helpers.HintTextField;
 import io.github.mtrevisan.familylegacy.ui.helpers.PickMenu;
+import io.github.mtrevisan.familylegacy.ui.helpers.ThemeColors;
 import org.apache.commons.lang3.StringUtils;
 
 import javax.swing.BorderFactory;
@@ -135,21 +136,21 @@ public final class TimelineViewDialog extends JDialog{
 		final JPanel toolbar = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 6));
 		toolbar.setBorder(BorderFactory.createEmptyBorder(2, 4, 2, 4));
 
-		toolbar.add(new JLabel(I18N.l("label.from")));
+		toolbar.add(GUIHelper.labelFor(I18N.l("label.from"), fromField));
 		toolbar.add(DatePicker.withPicker(fromField));
 		fromField.getDocument()
 			.addDocumentListener(refreshListener());
 
-		toolbar.add(new JLabel(I18N.l("label.to")));
+		toolbar.add(GUIHelper.labelFor(I18N.l("label.to"), toField));
 		toolbar.add(DatePicker.withPicker(toField));
 		toField.getDocument()
 			.addDocumentListener(refreshListener());
 
-		toolbar.add(new JLabel(I18N.l("dialog.event.type")));
+		toolbar.add(GUIHelper.labelFor(I18N.l("dialog.event.type"), typeCombo));
 		toolbar.add(typeCombo);
 		typeCombo.addActionListener(e -> reload());
 
-		toolbar.add(new JLabel(I18N.l("label.participant")));
+		toolbar.add(GUIHelper.labelFor(I18N.l("label.participant"), participantField));
 		participantField.setEditable(false);
 		participantField.setToolTipText(I18N.t("tooltip.pick.individual"));
 		//the participant is picked with the right button of the mouse (or a double-click), as every reference
@@ -301,7 +302,7 @@ public final class TimelineViewDialog extends JDialog{
 			//not a year
 		}
 
-		field.setForeground(ToolDialogs.ERROR_COLOR);
+		field.setForeground(ThemeColors.error());
 		field.setToolTipText(I18N.tf("text.timeline.invalid_date", text));
 		return null;
 	}

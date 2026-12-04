@@ -32,7 +32,9 @@ import io.github.mtrevisan.familylegacy.reports.index.CollateralScope;
 import io.github.mtrevisan.reports.ImageAlignment;
 
 import java.lang.reflect.RecordComponent;
+import java.util.Map;
 import java.util.Objects;
+import java.util.function.Function;
 
 
 /**
@@ -224,6 +226,7 @@ public record ReportConfig(
 		return withComponent("livingPrivacy", value);
 	}
 
+	@SuppressWarnings("JavaReflectionMemberAccess")
 	private ReportConfig withComponent(final String name, final Object value){
 		final RecordComponent[] components = ReportConfig.class.getRecordComponents();
 		final Object[] arguments = new Object[components.length];
@@ -243,103 +246,61 @@ public record ReportConfig(
 	}
 
 	/**
-	 * @param value	Whether every option is on or off ({@code collateralScope} is the widest or none, {@code generations} is all and {@code firstGeneration} the subject, {@code personOrder}
-	 * 	is by birth date or alphabetical; the other options that are not a flag are the one that changes the report, or the one that leaves it as it is).
+	 * @param value	Whether every option is on or off: each option has the value that changes the report most or the one that leaves it as it is
+	 * 	(see {@link ReportOption#uniformValue}).
 	 * @param language	The language.
 	 * @param privacyPolicy	The privacy policy.
 	 * @return	A configuration with every option the same.
 	 */
 	public static ReportConfig uniform(final boolean value, final ReportLanguage language, final PrivacyPolicy privacyPolicy){
-		final CollateralScope[] scopes = CollateralScope.values();
-		return new ReportConfig(language, privacyPolicy, LivingPrivacy.NAME_AND_ROLE, value, value, value, value, value, value, value, value, value,
-			(value? scopes[scopes.length - 1]: CollateralScope.NONE), 0, 0, (value? GenerationOrder.FARTHEST_FIRST: GenerationOrder.NEAREST_FIRST),
-			(value? PersonOrder.BIRTH_DATE: PersonOrder.ALPHABETICAL), ReportDateFormat.AS_RECORDED, value, value,
-			value, value, value, value, value, value, value,
-			value, value, value, value, value, value, value, value, value, value, value, value, value,
-			(value? NumberingSystem.AUTO: NumberingSystem.NONE), value, value, (value? GivenNameStyle.FIRST_AND_INITIALS: GivenNameStyle.ALL),
-			(value? "?": ""), value, (value? TextPlacement.SECTION: TextPlacement.INLINE), (value? TextPlacement.SECTION: TextPlacement.INLINE),
-			(value? 3: 0), value, value, MediaPlacement.SECTION, (value? 2: 0), (value? 2: 0), (value? 200: 0),
-			(value? PortraitMode.CROP_WITHOUT_ORIGINAL: PortraitMode.WHOLE), value,
-			(value? ImageAlignment.WRAP_RIGHT: ImageAlignment.DEFAULT), (value? ConflictFilter.UNRESOLVED: ConflictFilter.ALL),
-			(value? ConflictConfidence.LOW: ConflictConfidence.ALL), (value? ConflictRecordType.EVENT: ConflictRecordType.ALL),
-			(value? HypothesisFilter.OPEN: HypothesisFilter.ALL), (value? HypothesisRecordType.INDIVIDUAL: HypothesisRecordType.ALL),
-			(value? SurnamePlaceLevel.PROVINCE: SurnamePlaceLevel.PLACE), (value? SurnamePeriod.CENTURY: SurnamePeriod.WHOLE), value, value,
-			(value? StoryPlacement.SECTION: StoryPlacement.EXCLUDE), value, (value? CitationStyle.AUTHOR_YEAR: CitationStyle.NUMBERED));
+		return build(language, privacyPolicy, LivingPrivacy.NAME_AND_ROLE, option -> option.uniformValue(value));
 	}
 
 	public static ReportConfig defaults(){
-		return new ReportConfig(
-			ReportLanguage.ENGLISH,
-			PrivacyPolicy.HIDE_CONFIDENTIAL,
-			LivingPrivacy.NAME_AND_ROLE,
-			false,
-			false,
-			true,
-			true,
-			true,
-			true,
-			true,
-			false,
-			false,
-			CollateralScope.NONE,
-			0,
-			0,
-			GenerationOrder.NEAREST_FIRST,
-			PersonOrder.ALPHABETICAL,
-			ReportDateFormat.AS_RECORDED,
-			true,
-			true,
-			true,
-			false,
-			false,
-			false,
-			true,
-			true,
-			true,
-			true,
-			true,
-			true,
-			true,
-			false,
-			false,
-			false,
-			false,
-			false,
-			true,
-			true,
-			true,
-			true,
-			NumberingSystem.AUTO,
-			false,
-			false,
-			GivenNameStyle.ALL,
-			"",
-			true,
-			TextPlacement.INLINE,
-			TextPlacement.INLINE,
-			6,
-			false,
-			true,
-			MediaPlacement.SECTION,
-			0,
-			0,
-			0,
-			PortraitMode.WHOLE,
-			false,
-			ImageAlignment.DEFAULT,
-			ConflictFilter.ALL,
-			ConflictConfidence.ALL,
-			ConflictRecordType.ALL,
-			HypothesisFilter.ALL,
-			HypothesisRecordType.ALL,
-			SurnamePlaceLevel.PLACE,
-			SurnamePeriod.WHOLE,
-			true,
-			false,
-			StoryPlacement.SECTION,
-			true,
-			CitationStyle.NUMBERED
-		);
+		return build(ReportLanguage.ENGLISH, PrivacyPolicy.HIDE_CONFIDENTIAL, LivingPrivacy.NAME_AND_ROLE, ReportOption::defaultValue);
+	}
+
+	/**
+	 * @param changes	The new value of each option to change.
+	 * @return	A copy of this configuration with the options changed.
+	 */
+	public ReportConfig with(final Map<ReportOption, ?> changes){
+		return build(language, privacyPolicy, livingPrivacy, option -> (changes.containsKey(option)? changes.get(option): option.valueIn(this)));
+	}
+
+	/**
+	 * Builds a configuration from the value of each option: a component of the record that is not an option (the language, the privacy policy
+	 * and what is done with the living) is given, and a component that has no {@link ReportOption} is an error, so that a new setting needs
+	 * its option and nothing else here.
+	 */
+	private static ReportConfig build(final ReportLanguage language, final PrivacyPolicy privacyPolicy, final LivingPrivacy livingPrivacy,
+			final Function<ReportOption, Object> values){
+		final RecordComponent[] components = ReportConfig.class.getRecordComponents();
+		final Object[] arguments = new Object[components.length];
+		final Class<?>[] types = new Class<?>[components.length];
+		for(int i = 0; i < components.length; i ++){
+			final String name = components[i].getName();
+			types[i] = components[i].getType();
+			arguments[i] = switch(name){
+				case "language" -> language;
+				case "privacyPolicy" -> privacyPolicy;
+				case "livingPrivacy" -> livingPrivacy;
+				default -> {
+					final ReportOption option = ReportOption.ofComponent(name);
+					if(option == null)
+						throw new IllegalStateException("The setting " + name + " of ReportConfig has no ReportOption");
+
+					yield values.apply(option);
+				}
+			};
+		}
+		try{
+			return ReportConfig.class.getDeclaredConstructor(types)
+				.newInstance(arguments);
+		}
+		catch(final ReflectiveOperationException e){
+			throw new IllegalStateException(e);
+		}
 	}
 
 }

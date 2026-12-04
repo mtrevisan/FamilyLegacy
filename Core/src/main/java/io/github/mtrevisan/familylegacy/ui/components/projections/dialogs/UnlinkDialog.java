@@ -38,7 +38,9 @@ import io.github.mtrevisan.familylegacy.ui.handlers.HandlerRegistry;
 import io.github.mtrevisan.familylegacy.ui.handlers.IndividualHandler;
 import io.github.mtrevisan.familylegacy.ui.handlers.RecordTypeHandler;
 import io.github.mtrevisan.familylegacy.ui.handlers.RelationshipHandler;
+import io.github.mtrevisan.familylegacy.ui.helpers.DialogChangeGuard;
 import io.github.mtrevisan.familylegacy.ui.helpers.GUIHelper;
+import io.github.mtrevisan.familylegacy.ui.helpers.ThemeColors;
 import net.miginfocom.swing.MigLayout;
 
 import javax.swing.BorderFactory;
@@ -56,7 +58,6 @@ import javax.swing.SwingConstants;
 import javax.swing.SwingUtilities;
 import javax.swing.Timer;
 import java.awt.BorderLayout;
-import java.awt.Color;
 import java.awt.Component;
 import java.awt.Container;
 import java.awt.Cursor;
@@ -155,15 +156,15 @@ public class UnlinkDialog extends JDialog implements UnlinkPrompt{
 			final int[] yPoints = {y + 2, y + 10, y + 6};
 
 			if(state == State.FULL){
-				g2d.setColor(Color.BLACK);
+				g2d.setColor(ThemeColors.text());
 				g2d.fillPolygon(xPoints, yPoints, 3);
 			}
 			else if(state == State.PARTIAL){
-				g2d.setColor(Color.GRAY);
+				g2d.setColor(ThemeColors.muted());
 				g2d.fillPolygon(xPoints, yPoints, 3);
 			}
 			else{
-				g2d.setColor(Color.BLACK);
+				g2d.setColor(ThemeColors.text());
 				g2d.drawPolygon(xPoints, yPoints, 3);
 			}
 			g2d.dispose();
@@ -308,7 +309,7 @@ public class UnlinkDialog extends JDialog implements UnlinkPrompt{
 
 				dispose();
 			},
-			this::dispose);
+			DialogChangeGuard.guard(this, this::dispose));
 		buttonPanel.add(confirmCancelPanel, "alignx right");
 
 		add(buttonPanel, BorderLayout.SOUTH);
@@ -569,6 +570,9 @@ public class UnlinkDialog extends JDialog implements UnlinkPrompt{
 		final JPanel panel = new JPanel(new MigLayout("ins 2 0 2 0", "[]0[grow,fill,shrink]", "[]"));
 
 		final JCheckBox cb = new JCheckBox();
+		//the text is in the area beside it: a screen reader reads it as the name of the box
+		cb.getAccessibleContext()
+			.setAccessibleName(description);
 		final JTextArea textArea = createTextArea(entityId, description, cb);
 
 		// Handle single click vs double click using a timer to prevent state collision

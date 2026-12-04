@@ -34,7 +34,6 @@ import net.miginfocom.swing.MigLayout;
 
 import javax.swing.BorderFactory;
 import javax.swing.JComboBox;
-import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JTextField;
 import javax.swing.event.DocumentListener;
@@ -69,13 +68,13 @@ public class ConclusionFilterPanel extends JPanel implements RecordFilterPanel{
 		setLayout(new MigLayout("wrap 2,gap 5", "[][grow,fill]", "[]"));
 		setBorder(BorderFactory.createTitledBorder(I18N.tf("dialog.search_filter.title", I18N.t("dialog.component.conclusions"))));
 
-		add(new JLabel(I18N.l("dialog.conclusion.issue")));
+		add(GUIHelper.labelFor(I18N.l("dialog.conclusion.issue"), issueField));
 		add(issueField, "growx");
-		add(new JLabel(I18N.l("dialog.conclusion.proof_status")));
+		add(GUIHelper.labelFor(I18N.l("dialog.conclusion.proof_status"), proofStatusCombo));
 		add(proofStatusCombo, "growx");
-		add(new JLabel(I18N.l("dialog.conclusion.narrative")));
+		add(GUIHelper.labelFor(I18N.l("dialog.conclusion.narrative"), narrativeField));
 		add(narrativeField, "growx");
-		add(new JLabel(I18N.l("dialog.conclusion.research_question")));
+		add(GUIHelper.labelFor(I18N.l("dialog.conclusion.research_question"), researchQuestionField));
 		add(researchQuestionField, "growx");
 	}
 

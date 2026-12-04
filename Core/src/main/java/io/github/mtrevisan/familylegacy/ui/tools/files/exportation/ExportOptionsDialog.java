@@ -1,3 +1,27 @@
+/**
+ * Copyright (c) 2026 Mauro Trevisan
+ * <p>
+ * Permission is hereby granted, free of charge, to any person
+ * obtaining a copy of this software and associated documentation
+ * files (the "Software"), to deal in the Software without
+ * restriction, including without limitation the rights to use,
+ * copy, modify, merge, publish, distribute, sublicense, and/or sell
+ * copies of the Software, and to permit persons to whom the
+ * Software is furnished to do so, subject to the following
+ * conditions:
+ * <p>
+ * The above copyright notice and this permission notice shall be
+ * included in all copies or substantial portions of the Software.
+ * <p>
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+ * EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES
+ * OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
+ * NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT
+ * HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+ * WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+ * FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
+ * OTHER DEALINGS IN THE SOFTWARE.
+ */
 package io.github.mtrevisan.familylegacy.ui.tools.files.exportation;
 
 import io.github.mtrevisan.familylegacy.exporter.ExportOptions;
@@ -31,6 +55,7 @@ import java.awt.BorderLayout;
 import java.awt.Component;
 import java.awt.FlowLayout;
 import java.awt.Window;
+import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 import java.util.TreeSet;
@@ -68,10 +93,7 @@ final class ExportOptionsDialog extends JDialog{
 
 		for(final SavedSearchStore.SavedSearch search : searches.list())
 			groups.addItem(search.name());
-		grouped.setEnabled(groups.getItemCount() > 0);
-		groups.setEnabled(false);
 		grouped.setToolTipText(I18N.t("export.wizard.scope.group.tooltip"));
-		grouped.addActionListener(e -> groups.setEnabled(grouped.isSelected()));
 
 		final Set<String> tagNames = new TreeSet<>();
 		model.tags()
@@ -79,23 +101,12 @@ final class ExportOptionsDialog extends JDialog{
 			.values()
 			.forEach(tagNames::addAll);
 		tagNames.forEach(tags::addItem);
-		tagged.setEnabled(!tagNames.isEmpty());
-		tags.setEnabled(false);
-		tagged.addActionListener(e -> tags.setEnabled(tagged.isSelected()));
-		whole.addActionListener(e -> {
-			tags.setEnabled(false);
-			groups.setEnabled(false);
-		});
-		person.addActionListener(e -> {
-			tags.setEnabled(false);
-			groups.setEnabled(false);
-		});
-		tagged.addActionListener(e -> groups.setEnabled(false));
+		for(final JRadioButton radio : List.of(whole, tagged, person, grouped))
+			radio.addActionListener(e -> updateScope());
 
 		final FLEFRecord focus = (focusId != null && model.hasRecord(focusId)? model.getRecordById(focusId): null);
 		final String focusName = (focus != null? StringUtils.defaultString(IndividualReader.extractPrimaryFullname(focus)): null);
 		person.setText(I18N.tf("export.wizard.scope.person", StringUtils.defaultIfBlank(focusName, "?")));
-		person.setEnabled(focus != null);
 
 		final ButtonGroup group = new ButtonGroup();
 		group.add(whole);
@@ -125,12 +136,18 @@ final class ExportOptionsDialog extends JDialog{
 		scope.add(left(groupRow));
 		scope.add(left(person));
 
+		//what cannot be chosen is not shown (no tag, no saved search, no person in focus), and a list only when its option is chosen
+		taggedRow.setVisible(!tagNames.isEmpty());
+		groupRow.setVisible(groups.getItemCount() > 0);
+		person.setVisible(focus != null);
+		updateScope();
+
 		final JPanel details = new JPanel();
 		details.setLayout(new BoxLayout(details, BoxLayout.Y_AXIS));
 		details.setBorder(BorderFactory.createTitledBorder(I18N.t("export.wizard.details")));
-		details.add(row(I18N.t("export.wizard.privacy"), privacy));
+		details.add(row(I18N.l("export.wizard.privacy"), privacy));
 		details.add(left(media));
-		details.add(row(I18N.t("export.wizard.sources"), sources));
+		details.add(row(I18N.l("export.wizard.sources"), sources));
 
 		final JLabel note = new JLabel("<html><body style='width: 420px'>" + I18N.t("export.wizard.lossy") + "</body></html>");
 		note.setBorder(BorderFactory.createEmptyBorder(4, 8, 4, 8));
@@ -178,6 +195,13 @@ final class ExportOptionsDialog extends JDialog{
 		dispose();
 	}
 
+	private void updateScope(){
+		tags.setVisible(tagged.isSelected());
+		groups.setVisible(grouped.isSelected());
+		if(isShowing())
+			pack();
+	}
+
 	private static JComponent left(final JComponent component){
 		component.setAlignmentX(Component.LEFT_ALIGNMENT);
 		return component;
@@ -185,7 +209,7 @@ final class ExportOptionsDialog extends JDialog{
 
 	private static JComponent row(final String label, final JComponent component){
 		final JPanel panel = new JPanel(new FlowLayout(FlowLayout.LEFT, 4, 2));
-		panel.add(new JLabel(label));
+		panel.add(GUIHelper.labelFor(label, component));
 		panel.add(component);
 		return left(panel);
 	}

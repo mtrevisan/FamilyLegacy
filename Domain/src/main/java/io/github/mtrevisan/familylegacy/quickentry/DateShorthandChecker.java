@@ -94,9 +94,10 @@ public final class DateShorthandChecker{
 	 * 	calendar, or one whose conversion needs a plugin that is missing).
 	 */
 	public static Problem check(final String fullDate, final String calendarCode, final Locale locale){
-		final CalendarType calendar = CalendarType.fromCode(calendarCode);
-		//a calendar unknown to the parsers cannot be checked
-		if(!calendar.getCode().equalsIgnoreCase(calendarCode))
+		//a calendar unknown to the parsers (a custom one) cannot be checked: the user may write anything
+		final CalendarType calendar = CalendarType.findByCode(calendarCode)
+			.orElse(null);
+		if(calendar == null)
 			return null;
 
 		final List<DateInterpretation> readings = calendar.getInterpretations(fullDate, locale);

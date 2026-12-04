@@ -24,6 +24,8 @@
  */
 package io.github.mtrevisan.familylegacy.ui.components.projections.temporal;
 
+import io.github.mtrevisan.familylegacy.ui.helpers.ThemedColor;
+
 import java.awt.Color;
 
 
@@ -31,7 +33,7 @@ import java.awt.Color;
 public final class TemporalProjectionRenderer{
 
 	/** Overall background of the projection. */
-	public static final Color COLOR_BACKGROUND = new Color(252, 251, 248);
+	public static final Color COLOR_BACKGROUND = ThemedColor.of(252, 251, 248);
 
 	/** Height of the axis strip at the top of the panel, in pixels. */
 	public static final int AXIS_STRIP_HEIGHT = 32;

@@ -142,9 +142,9 @@ public final class RecordMergeWorkflow{
 		if(merger == null || !merger.canReject(source, target))
 			return false;
 
-		final String narrative = JOptionPane.showInputDialog(owner,
+		final String narrative = MessageDialogs.input(owner,
 			I18N.tf("dialog.merge.records.different.prompt", displayOf(source), displayOf(target)),
-			I18N.t("dialog.merge.records.different.title"), JOptionPane.QUESTION_MESSAGE);
+			I18N.t("dialog.merge.records.different.title"), null);
 		if(narrative == null)
 			return false;
 

@@ -51,7 +51,8 @@ public final class PlaceToolRegistry{
 	/** Views of the places. */
 	public static List<ToolOperation> analysisTools(){
 		return List.of(
-			new JurisdictionTimelineTool()
+			new JurisdictionTimelineTool(),
+			new PlaceHistoryTool()
 		);
 	}
 

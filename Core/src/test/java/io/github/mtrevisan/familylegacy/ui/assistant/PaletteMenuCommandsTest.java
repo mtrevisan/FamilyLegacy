@@ -26,6 +26,7 @@ package io.github.mtrevisan.familylegacy.ui.assistant;
 
 import io.github.mtrevisan.familylegacy.io.model.FLEFModel;
 import io.github.mtrevisan.familylegacy.search.SearchMode;
+import io.github.mtrevisan.familylegacy.ui.dialogs.help.HelpTopics;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
@@ -144,8 +145,7 @@ class PaletteMenuCommandsTest{
 	@Test
 	void theHelpPagesAndTheirHeadingsAreFound() throws Exception{
 		onEventDispatchThread(() -> {
-			final List<io.github.mtrevisan.familylegacy.ui.dialogs.help.HelpTopics.Entry> entries =
-				io.github.mtrevisan.familylegacy.ui.dialogs.help.HelpTopics.entries(Locale.ENGLISH);
+			final List<HelpTopics.Entry> entries = HelpTopics.entries(Locale.ENGLISH);
 
 			//a heading of the assistant page, found by its words
 			final var found = ResearchAssistantService.searchHelp("ignore findings", EnumSet.noneOf(SearchMode.class), entries);

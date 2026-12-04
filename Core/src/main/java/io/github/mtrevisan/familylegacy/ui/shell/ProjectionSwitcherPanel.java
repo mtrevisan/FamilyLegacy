@@ -42,6 +42,7 @@ import io.github.mtrevisan.familylegacy.ui.components.projections.individualtree
 import io.github.mtrevisan.familylegacy.ui.components.projections.relationshipgraph.EgoNetworkPanel;
 import io.github.mtrevisan.familylegacy.ui.handlers.IndividualHandler;
 import io.github.mtrevisan.familylegacy.ui.helpers.ShortcutRegistry;
+import io.github.mtrevisan.familylegacy.ui.helpers.ThemeColors;
 
 import javax.swing.AbstractAction;
 import javax.swing.ActionMap;
@@ -53,7 +54,6 @@ import javax.swing.KeyStroke;
 import javax.swing.SwingUtilities;
 import javax.swing.UIManager;
 import java.awt.BorderLayout;
-import java.awt.Color;
 import java.awt.Component;
 import java.awt.Container;
 import java.awt.Graphics;
@@ -96,7 +96,6 @@ import java.util.function.Consumer;
 public final class ProjectionSwitcherPanel extends JPanel{
 
 	/** Background color of the container. Matches the Sugiyama canvas. */
-	private static final Color BACKGROUND = new Color(250, 249, 245);
 
 	private static final String ACTION_PROJECTION_ANCESTOR_TREE = "projectionTree";
 	private static final String ACTION_PROJECTION_SUGIYAMA_GRAPH = "projectionGraph";
@@ -139,6 +138,13 @@ public final class ProjectionSwitcherPanel extends JPanel{
 	private Consumer<String> selectionCallback;
 
 
+	/** The background follows the theme, also when it is changed while the window is open. */
+	@Override
+	public void updateUI(){
+		super.updateUI();
+		setBackground(ThemeColors.sidebar());
+	}
+
 	public ProjectionSwitcherPanel(final TreeType treeType, final FLEFModel model){
 		this.model = model;
 		final String[] allowedTypes = computeAllowedRelationshipTypes(treeType);
@@ -149,7 +155,7 @@ public final class ProjectionSwitcherPanel extends JPanel{
 		this.egoPanel = new EgoNetworkPanel(TreeLayout.VERTICAL, repository, model);
 
 		setOpaque(true);
-		setBackground(BACKGROUND);
+		setBackground(ThemeColors.sidebar());
 
 		setLayout(new BorderLayout());
 		currentPanel = treeGraphPanel;

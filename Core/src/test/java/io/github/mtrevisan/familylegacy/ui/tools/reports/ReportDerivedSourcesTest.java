@@ -31,6 +31,7 @@ import io.github.mtrevisan.familylegacy.io.model.readers.SourceCitationReader;
 import io.github.mtrevisan.familylegacy.io.model.readers.SourceReader;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecord;
 import io.github.mtrevisan.familylegacy.privacy.LivingPrivacy;
+import io.github.mtrevisan.familylegacy.reports.OptionState;
 import io.github.mtrevisan.familylegacy.reports.ReportBuilder;
 import io.github.mtrevisan.familylegacy.reports.ReportConfig;
 import io.github.mtrevisan.familylegacy.reports.ReportOption;
@@ -164,10 +165,10 @@ class ReportDerivedSourcesTest{
 
 	@Test
 	void theOptionIsOfferedOnlyWhereSourcesAreListed(){
-		Assertions.assertEquals(io.github.mtrevisan.familylegacy.reports.OptionState.EDITABLE,
+		Assertions.assertEquals(OptionState.EDITABLE,
 			ReportBuilder.optionState(ReportType.INDIVIDUAL, model.getRecordById("I1"), ReportOption.INCLUDE_ORIGINAL_SOURCES));
 		//the full bibliography lists every source already
-		Assertions.assertEquals(io.github.mtrevisan.familylegacy.reports.OptionState.HIDDEN,
+		Assertions.assertEquals(OptionState.HIDDEN,
 			ReportBuilder.optionState(ReportType.FULL_BIBLIOGRAPHY, null, ReportOption.INCLUDE_ORIGINAL_SOURCES));
 	}
 

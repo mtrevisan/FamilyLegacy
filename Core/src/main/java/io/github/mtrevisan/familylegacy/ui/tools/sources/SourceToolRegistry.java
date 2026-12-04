@@ -79,6 +79,7 @@ public final class SourceToolRegistry{
 		return List.of(
 			new CitationAnalysisTool(),
 			new DocumentationCoverageTool(),
+			new PedigreeCompletenessTool(),
 			new ProvenanceTool(),
 			new EvidenceTraceTool(),
 			new StoriesCitingTool(),

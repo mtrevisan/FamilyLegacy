@@ -28,7 +28,15 @@ import io.github.mtrevisan.familylegacy.assistant.AssistantAction;
 import io.github.mtrevisan.familylegacy.preferences.UxLevel;
 import io.github.mtrevisan.familylegacy.ui.assistant.features.ResearchToolsAssistantContributor;
 import io.github.mtrevisan.familylegacy.ui.components.projections.actions.ToolOperation;
+import io.github.mtrevisan.familylegacy.ui.components.projections.actions.provenance.ProvenanceTool;
+import io.github.mtrevisan.familylegacy.ui.tools.events.ManageEventTypesTool;
+import io.github.mtrevisan.familylegacy.ui.tools.events.ManageParticipantsTool;
+import io.github.mtrevisan.familylegacy.ui.tools.research.ManageConclusionsTool;
+import io.github.mtrevisan.familylegacy.ui.tools.research.ManageResearchQuestionsTool;
 import io.github.mtrevisan.familylegacy.ui.tools.research.ResearchToolRegistry;
+import io.github.mtrevisan.familylegacy.ui.tools.sources.CitationAnalysisTool;
+import io.github.mtrevisan.familylegacy.ui.tools.sources.DocumentationCoverageTool;
+import io.github.mtrevisan.familylegacy.ui.tools.sources.SourceWorkspaceTool;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 
@@ -90,8 +98,8 @@ class FeatureVisibilityServiceTest{
 
 		for(final ToolOperation tool : tools)
 			Assertions.assertTrue(tool.minimumLevel() != UxLevel.BASIC, tool.getClass().getSimpleName());
-		Assertions.assertEquals(UxLevel.ADVANCED, new io.github.mtrevisan.familylegacy.ui.tools.research.ManageConclusionsTool().minimumLevel());
-		Assertions.assertEquals(UxLevel.STANDARD, new io.github.mtrevisan.familylegacy.ui.tools.research.ManageResearchQuestionsTool().minimumLevel());
+		Assertions.assertEquals(UxLevel.ADVANCED, new ManageConclusionsTool().minimumLevel());
+		Assertions.assertEquals(UxLevel.STANDARD, new ManageResearchQuestionsTool().minimumLevel());
 
 		final List<AssistantAction> actions = new ResearchToolsAssistantContributor().actions();
 		Assertions.assertEquals(tools.size(), actions.size());
@@ -101,14 +109,13 @@ class FeatureVisibilityServiceTest{
 
 	@Test
 	void theToolsOfTheEvidenceAndTheVocabularyAreFromTheStandardLevel(){
-		Assertions.assertEquals(UxLevel.STANDARD,
-			new io.github.mtrevisan.familylegacy.ui.components.projections.actions.provenance.ProvenanceTool().minimumLevel());
-		Assertions.assertEquals(UxLevel.STANDARD, new io.github.mtrevisan.familylegacy.ui.tools.events.ManageEventTypesTool().minimumLevel());
+		Assertions.assertEquals(UxLevel.STANDARD, new ProvenanceTool().minimumLevel());
+		Assertions.assertEquals(UxLevel.STANDARD, new ManageEventTypesTool().minimumLevel());
 		//the ordinary genealogy tools stay in the basic menus
-		Assertions.assertEquals(UxLevel.STANDARD, new io.github.mtrevisan.familylegacy.ui.tools.sources.CitationAnalysisTool().minimumLevel());
-		Assertions.assertEquals(UxLevel.STANDARD, new io.github.mtrevisan.familylegacy.ui.tools.sources.DocumentationCoverageTool().minimumLevel());
-		Assertions.assertEquals(UxLevel.STANDARD, new io.github.mtrevisan.familylegacy.ui.tools.sources.SourceWorkspaceTool().minimumLevel());
-		Assertions.assertEquals(UxLevel.BASIC, new io.github.mtrevisan.familylegacy.ui.tools.events.ManageParticipantsTool().minimumLevel());
+		Assertions.assertEquals(UxLevel.STANDARD, new CitationAnalysisTool().minimumLevel());
+		Assertions.assertEquals(UxLevel.STANDARD, new DocumentationCoverageTool().minimumLevel());
+		Assertions.assertEquals(UxLevel.STANDARD, new SourceWorkspaceTool().minimumLevel());
+		Assertions.assertEquals(UxLevel.BASIC, new ManageParticipantsTool().minimumLevel());
 	}
 
 }

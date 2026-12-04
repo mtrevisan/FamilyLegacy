@@ -117,8 +117,8 @@ public final class ExportFlefTool implements ToolOperation{
 		for(int i = 0; i < policies.length; i ++)
 			labels[i] = I18N.t("menu.view.privacy." + policies[i].name().toLowerCase(Locale.ROOT));
 
-		final Object choice = JOptionPane.showInputDialog(context.owner(), I18N.l("dialog.export.flef.privacy.prompt"),
-			I18N.t("dialog.export.flef.title"), JOptionPane.QUESTION_MESSAGE, null, labels, labels[PrivacyService.policy().ordinal()]);
+		final Object choice = MessageDialogs.choose(context.owner(), I18N.l("dialog.export.flef.privacy.prompt"),
+			I18N.t("dialog.export.flef.title"), labels, labels[PrivacyService.policy().ordinal()]);
 		if(choice == null)
 			return null;
 

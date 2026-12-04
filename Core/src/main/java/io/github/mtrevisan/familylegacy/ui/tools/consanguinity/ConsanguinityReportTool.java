@@ -78,6 +78,9 @@ public final class ConsanguinityReportTool implements ToolOperation{
 			@Override
 			protected void done(){
 				progress.close();
+				//the user abandoned the operation (ESC): its result is thrown away
+				if(isCancelled())
+					return;
 				try{
 					final ConsanguinityReport report = get();
 					new ConsanguinityReportDialog(context.owner(), model, report, id -> ConsanguineousUnionDetector.nameOf(model, id))
@@ -96,6 +99,7 @@ public final class ConsanguinityReportTool implements ToolOperation{
 			}
 		};
 
+		progress.onCancel(() -> worker.cancel(true));
 		worker.execute();
 		//modal: it blocks the caller until done() disposes the dialog
 		progress.setVisible(true);

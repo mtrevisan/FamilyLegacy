@@ -28,6 +28,7 @@ import io.github.mtrevisan.familylegacy.i18n.I18N;
 import io.github.mtrevisan.familylegacy.imaging.FaceDetector;
 import io.github.mtrevisan.familylegacy.imaging.FaceDetectors;
 import io.github.mtrevisan.familylegacy.imaging.PortraitCrops;
+import io.github.mtrevisan.familylegacy.ui.helpers.DialogChangeGuard;
 import io.github.mtrevisan.familylegacy.ui.helpers.FileHelper;
 import io.github.mtrevisan.familylegacy.ui.helpers.GUIHelper;
 import io.github.mtrevisan.familylegacy.ui.helpers.ResourceHelper;
@@ -126,7 +127,10 @@ public class ImageCropDialog extends JDialog{
 
 		final JPanel buttonPanel = GUIHelper.createButtonPanel(this,
 			this::save,
-			() -> setVisible(false));
+			DialogChangeGuard.guard(this, () -> {
+				final Rectangle crop = imageHolder.getCrop();
+				return (crop != null? new Rectangle(crop): null);
+			}, () -> setVisible(false)));
 		add(buttonPanel, BorderLayout.SOUTH);
 	}
 

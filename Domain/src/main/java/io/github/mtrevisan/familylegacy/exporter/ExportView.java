@@ -363,19 +363,19 @@ public final class ExportView{
 				}
 			}
 		else
-		for(final Map.Entry<String, Map<Pedigree, List<String>>> byChild : parents.entrySet())
-			for(final Map.Entry<Pedigree, List<String>> byPedigree : byChild.getValue().entrySet()){
-				final List<String> list = new ArrayList<>(byPedigree.getValue());
-				list.sort(byModel);
-				//two parents form a couple, the others (a third parent) are alone
-				int i = 0;
-				for(; i + 1 < list.size(); i += 2)
-					addChild(family(list.get(i), list.get(i + 1), byModel), byChild.getKey(), byPedigree.getKey(),
-						links.get(byChild.getKey()).get(byPedigree.getKey() + "|" + list.get(i)));
-				if(i < list.size())
-					addChild(family(list.get(i), null, byModel), byChild.getKey(), byPedigree.getKey(),
-						links.get(byChild.getKey()).get(byPedigree.getKey() + "|" + list.get(i)));
-			}
+         for(final Map.Entry<String, Map<Pedigree, List<String>>> byChild : parents.entrySet())
+            for(final Map.Entry<Pedigree, List<String>> byPedigree : byChild.getValue().entrySet()){
+               final List<String> list = new ArrayList<>(byPedigree.getValue());
+               list.sort(byModel);
+               //two parents form a couple, the others (a third parent) are alone
+               int i = 0;
+               for(; i + 1 < list.size(); i += 2)
+                  addChild(family(list.get(i), list.get(i + 1), byModel), byChild.getKey(), byPedigree.getKey(),
+                     links.get(byChild.getKey()).get(byPedigree.getKey() + "|" + list.get(i)));
+               if(i < list.size())
+                  addChild(family(list.get(i), null, byModel), byChild.getKey(), byPedigree.getKey(),
+                     links.get(byChild.getKey()).get(byPedigree.getKey() + "|" + list.get(i)));
+            }
 
 		//the events of the couples
 		for(final EventUse use : events.values()){

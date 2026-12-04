@@ -30,8 +30,8 @@ import org.scilab.forge.jlatexmath.TeXFormula;
 import org.scilab.forge.jlatexmath.TeXIcon;
 
 import javax.imageio.ImageIO;
-import javax.swing.JLabel;
 import java.awt.Color;
+import java.awt.Component;
 import java.awt.Graphics2D;
 import java.awt.Insets;
 import java.awt.RenderingHints;
@@ -79,7 +79,7 @@ final class MathImages{
 			try{
 				g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
 				g.setColor(Color.BLACK);
-				icon.paintIcon(new JLabel(), g, 0, 0);
+				icon.paintIcon(new Component(){}, g, 0, 0);
 			}
 			finally{
 				g.dispose();

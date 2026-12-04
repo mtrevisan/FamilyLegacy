@@ -58,6 +58,7 @@ import io.github.mtrevisan.familylegacy.ui.components.projections.menus.EntityTr
 import io.github.mtrevisan.familylegacy.ui.components.searches.service.JumpToIndividualDialog;
 import io.github.mtrevisan.familylegacy.ui.helpers.GUIHelper;
 import io.github.mtrevisan.familylegacy.ui.helpers.StatusMessages;
+import io.github.mtrevisan.familylegacy.ui.helpers.ThemedColor;
 import io.github.mtrevisan.familylegacy.ui.helpers.ViewportCentering;
 import io.github.mtrevisan.familylegacy.ui.helpers.ViewportPanSupport;
 
@@ -117,13 +118,13 @@ import java.util.function.Consumer;
  */
 public class IndividualTreeGraphPanel extends JPanel implements TreeChangeListener{
 
-	private static final Color BACKGROUND_COLOR = new Color(242, 238, 228);
+	private static final Color BACKGROUND_COLOR = ThemedColor.of(242, 238, 228);
 	/** How many generations of ancestors the tree shows when it is opened. */
 	public static final int DEFAULT_MAX_ANCESTORS = 2;
 	/** The fewest and the most generations of ancestors the buttons of the tree go to. */
 	private static final int MIN_ANCESTORS = 1;
 	private static final int MAX_ANCESTORS = 12;
-	private static final Color CONNECTION_LINE_COLOR = Color.BLACK;
+	private static final Color CONNECTION_LINE_COLOR = ThemedColor.of(Color.BLACK);
 
 
 	private final FLEFModel model;
@@ -296,7 +297,7 @@ public class IndividualTreeGraphPanel extends JPanel implements TreeChangeListen
 	 * @param generations	How many generations of ancestors (kept between {@value #MIN_ANCESTORS} and {@value #MAX_ANCESTORS}).
 	 */
 	public void setMaxAncestors(final int generations){
-		final int bounded = Math.max(MIN_ANCESTORS, Math.min(MAX_ANCESTORS, generations));
+		final int bounded = Math.clamp(generations, MIN_ANCESTORS, MAX_ANCESTORS);
 		if(bounded == currentMaxAncestors)
 			return;
 

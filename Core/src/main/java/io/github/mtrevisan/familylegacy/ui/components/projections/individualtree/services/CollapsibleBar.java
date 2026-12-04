@@ -24,6 +24,8 @@
  */
 package io.github.mtrevisan.familylegacy.ui.components.projections.individualtree.services;
 
+import io.github.mtrevisan.familylegacy.ui.helpers.ThemedColor;
+
 import javax.swing.JPanel;
 import java.awt.Color;
 import java.awt.Cursor;
@@ -66,10 +68,10 @@ public final class CollapsibleBar extends JPanel{
 	/** Horizontal gap between the arrow and the label, in pixels. */
 	private static final int ARROW_LABEL_GAP = 6;
 
-	private static final Color BG = new Color(238, 234, 226);
-	private static final Color BG_HOVER = new Color(230, 225, 214);
-	private static final Color BORDER = new Color(210, 205, 195);
-	private static final Color TEXT = new Color(70, 60, 40);
+	private static final Color BG = ThemedColor.of(238, 234, 226);
+	private static final Color BG_HOVER = ThemedColor.of(230, 225, 214);
+	private static final Color BORDER = ThemedColor.of(210, 205, 195);
+	private static final Color TEXT = ThemedColor.of(70, 60, 40);
 	private static final Font FONT = new Font("Tahoma", Font.PLAIN, 11);
 
 

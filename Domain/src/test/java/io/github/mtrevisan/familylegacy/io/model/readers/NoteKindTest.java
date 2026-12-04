@@ -32,6 +32,7 @@ import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
 import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
 
 
 /** The kind of a note: what a note without one is, the ones that tell the narrative notes from the working ones, and that the protocol has it. */
@@ -79,7 +80,7 @@ class NoteKindTest{
 			Assertions.assertNotNull(grammar.getType("NoteStructure"));
 		}
 		try(final InputStream stream = getClass().getResourceAsStream("/gedg/flef_0.2.0.gedg")){
-			final String grammar = new String(stream.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
+			final String grammar = new String(stream.readAllBytes(), StandardCharsets.UTF_8);
 
 			Assertions.assertTrue(grammar.contains("kind?: enum {"), "the NoteStructure has no kind");
 			for(final String kind : NoteReader.KINDS)

@@ -51,7 +51,7 @@ public class ComboBoxUndoAdapter<E> implements ActionListener{
 			final Object oldVal = lastSelectedValue;
 			final Object newVal = currentValue;
 
-			undoController.addEdit(new ComboBoxSelectionEdit<>(comboBox, oldVal, newVal, this));
+			undoController.addEdit(new ComboBoxSelectionEdit<>(comboBox, oldVal, newVal, this), comboBox);
 			this.lastSelectedValue = currentValue;
 		}
 	}

@@ -30,6 +30,7 @@ import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecord;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecordHelper;
 import io.github.mtrevisan.familylegacy.ui.bindings.BindingsHelper;
 import io.github.mtrevisan.familylegacy.ui.bindings.BoundTextField;
+import io.github.mtrevisan.familylegacy.ui.undo.ChangeStateHolder;
 import org.apache.commons.lang3.StringUtils;
 
 import java.awt.Window;
@@ -43,7 +44,7 @@ import java.awt.Window;
  * <p>
  * Subclasses provide the dialogs and the textual rendering of the structure.
  */
-public abstract class StructureField extends BoundTextField{
+public abstract class StructureField extends BoundTextField implements ChangeStateHolder{
 
 	protected final Window parent;
 	protected final FLEFModel model;
@@ -127,6 +128,20 @@ public abstract class StructureField extends BoundTextField{
 
 	public boolean hasData(){
 		return (record != null && record.hasData());
+	}
+
+	/**
+	 * The text of the field is written a moment after the structure is set (see {@link BindingsHelper#updateDisplay}), so what the user
+	 * changed is told from the structure, not from the text.
+	 */
+	@Override
+	public Object changeState(){
+		if(!hasData())
+			return null;
+
+		final FLEFRecord copy = FLEFRecord.createEmpty();
+		record.deepCopyTo(copy);
+		return copy;
 	}
 
 

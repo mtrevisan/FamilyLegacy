@@ -35,6 +35,7 @@ import io.github.mtrevisan.familylegacy.ui.bindings.BindingManager;
 import io.github.mtrevisan.familylegacy.ui.bindings.BoundComboBox;
 import io.github.mtrevisan.familylegacy.ui.bindings.BoundTextField;
 import io.github.mtrevisan.familylegacy.ui.bindings.ComboBoxSearch;
+import io.github.mtrevisan.familylegacy.ui.helpers.DateFieldMessage;
 import io.github.mtrevisan.familylegacy.ui.helpers.GUIHelper;
 import io.github.mtrevisan.familylegacy.ui.helpers.MessageDialogs;
 import net.miginfocom.swing.MigLayout;
@@ -138,14 +139,17 @@ public class SingleDatePanel extends JPanel{
 
 		// card panel for FULL_DATE, DECADE, CENTURY:
 		final JPanel fullDatePanel = GUIHelper.createLabelFieldPanel(0, "[]");
-		GUIHelper.addLabeledComponent(fullDatePanel, I18N.l("dialog.date.full_date"), fullDateValueField);
+		GUIHelper.addLabeledComponent(fullDatePanel, GUIHelper.requiredLabel("dialog.date.full_date"), fullDateValueField);
+		//the line is always there (blank when there is nothing to say), so that the height of the card does not change
+		final DateFieldMessage fullDateMessage = new DateFieldMessage(fullDateValueField, this::getCalendar, false).followCalendar(calendarCombo);
+		fullDatePanel.add(fullDateMessage, "skip 1,growx");
 
 		final JPanel decadePanel = GUIHelper.createLabelFieldPanel(0, "[]");
-		GUIHelper.addLabeledComponent(decadePanel, I18N.l("dialog.date.decade"), decadeStartYearField);
+		GUIHelper.addLabeledComponent(decadePanel, GUIHelper.requiredLabel("dialog.date.decade"), decadeStartYearField);
 		decadeStartYearField.setToolTipText(I18N.t("dialog.date.decade.tooltip"));
 
 		final JPanel centuryPanel = new JPanel(new MigLayout("ins 0,fillx", "[right]rel[grow,fill]rel[right]rel[grow,fill]"));
-		GUIHelper.addLabeledComponent(centuryPanel, I18N.l("dialog.date.century"), centuryOrdinalField);
+		GUIHelper.addLabeledComponent(centuryPanel, GUIHelper.requiredLabel("dialog.date.century"), centuryOrdinalField);
 		centuryOrdinalField.setToolTipText(I18N.t("dialog.date.century.tooltip"));
 		GUIHelper.addLabeledComponent(centuryPanel, I18N.l("dialog.date.part"), centuryPartCombo);
 
@@ -158,11 +162,15 @@ public class SingleDatePanel extends JPanel{
 
 		// calendar
 		final JPanel calendarPanel = GUIHelper.createLabelFieldPanel(0, "[]");
-		GUIHelper.addLabeledComponent(calendarPanel, I18N.l("dialog.date.calendar"), calendarCombo);
+		GUIHelper.addLabeledComponent(calendarPanel, GUIHelper.requiredLabel("dialog.date.calendar"), calendarCombo);
 		GUIHelper.addComponent(this, calendarPanel);
 
 		// Approximate
 		GUIHelper.addComponent(this, approxPanel);
+
+		//the calendar has a meaning only for a date that is written (in the field of the chosen type)
+		final Runnable calendarEnabler = DateFieldMessage.enableCalendarWithDate(calendarCombo, this::hasData, fullDateValueField,
+			decadeStartYearField, centuryOrdinalField);
 
 		singleDateTypeCombo.addActionListener(e -> {
 			final DateType selected = (DateType)singleDateTypeCombo.getSelectedItem();
@@ -173,6 +181,7 @@ public class SingleDatePanel extends JPanel{
 				GUIHelper.setComponentEnabled(centuryPartCombo, (selected == DateType.CENTURY));
 
 				cardLayout.show(cardPanel, selected.name());
+				calendarEnabler.run();
 
 				updateCardPanelHeight();
 
@@ -225,6 +234,51 @@ public class SingleDatePanel extends JPanel{
 	/** @return the calendar code currently selected */
 	public String getCalendar(){
 		return calendarCombo.getText();
+	}
+
+	/**
+	 * @return	The Julian Day Number of the date (the canonical scale to compare dates), or {@code null} if it cannot be computed (no date,
+	 * 	a decade, a century, a calendar that is unknown or cannot convert it): the comparison is then unchecked.
+	 */
+	Long getJdn(){
+		if(!hasData() || singleDateTypeCombo.getSelectedItem() != DateType.FULL_DATE)
+			return null;
+
+		final CalendarType calendarType = CalendarType.findByCode(getCalendar())
+			.orElse(null);
+		if(calendarType == null)
+			return null;
+
+		try{
+			return calendarType.parseToJdn(fullDateValueField.getText());
+		}
+		catch(final RuntimeException ignored){
+			return null;
+		}
+	}
+
+	/**
+	 * Checks that the first date is not later than the second one (NOT_BEFORE &lt;= NOT_AFTER, FROM &lt;= TO), when both can be compared.
+	 *
+	 * @param parent	The component the error is shown over.
+	 * @param first	The earlier bound.
+	 * @param second	The later bound.
+	 * @param firstLabelKey	The i18n key of the label of the earlier bound.
+	 * @param secondLabelKey	The i18n key of the label of the later bound.
+	 * @return	Whether the order is right (or cannot be checked).
+	 */
+	static boolean validateOrder(final Component parent, final SingleDatePanel first, final SingleDatePanel second,
+			final String firstLabelKey, final String secondLabelKey){
+		final Long firstJdn = first.getJdn();
+		final Long secondJdn = second.getJdn();
+		if(firstJdn == null || secondJdn == null || firstJdn <= secondJdn)
+			return true;
+
+		MessageDialogs.show(parent,
+			I18N.tf("validation.date.order", I18N.t(firstLabelKey), I18N.t(secondLabelKey)),
+			I18N.t("validation.title"), JOptionPane.ERROR_MESSAGE);
+
+		return false;
 	}
 
 	/** @return the text of the full date currently entered */
@@ -367,9 +421,10 @@ public class SingleDatePanel extends JPanel{
 	 * @return	Whether the date can be saved.
 	 */
 	private boolean validateFullDate(final String calendar){
-		final CalendarType calendarType = CalendarType.fromCode(calendar);
-		// a calendar unknown to the parsers cannot be checked
-		if(!calendarType.getCode().equalsIgnoreCase(calendar))
+		// a calendar unknown to the parsers (a custom one) cannot be checked: the user may write anything
+		final CalendarType calendarType = CalendarType.findByCode(calendar)
+			.orElse(null);
+		if(calendarType == null)
 			return true;
 
 		return (resolveAmbiguousDate(calendarType) && confirmUnrecognizedDate(calendarType));

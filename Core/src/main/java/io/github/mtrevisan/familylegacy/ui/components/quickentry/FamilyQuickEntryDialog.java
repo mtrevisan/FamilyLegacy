@@ -33,6 +33,7 @@ import io.github.mtrevisan.familylegacy.io.model.readers.SexType;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecord;
 import io.github.mtrevisan.familylegacy.quickentry.FamilyQuickEntry;
 import io.github.mtrevisan.familylegacy.quickentry.QuickEntryService;
+import io.github.mtrevisan.familylegacy.ui.helpers.DialogChangeGuard;
 import io.github.mtrevisan.familylegacy.ui.helpers.GUIHelper;
 import io.github.mtrevisan.familylegacy.ui.helpers.MessageDialogs;
 import net.miginfocom.swing.MigLayout;
@@ -127,7 +128,7 @@ public final class FamilyQuickEntryDialog extends JDialog{
 		add(createParentsPanel(), "growx,wrap");
 		add(createPartnerPanel(), "growx,wrap");
 		add(createChildrenPanel(), "growx,wrap");
-		add(GUIHelper.createButtonPanel(this, this::onOk, this::dispose), "growx");
+		add(GUIHelper.createButtonPanel(this, this::onOk, DialogChangeGuard.guard(this, this::dispose)), "growx");
 
 		pack();
 		setLocationRelativeTo(owner);
@@ -177,7 +178,7 @@ public final class FamilyQuickEntryDialog extends JDialog{
 	}
 
 	private static void addParentType(final JPanel panel, final JComboBox<String> combo){
-		panel.add(new JLabel(I18N.t("dialog.family_entry.parent_type")));
+		panel.add(GUIHelper.labelFor(I18N.l("dialog.family_entry.parent_type"), combo));
 		combo.setSelectedItem(RelationshipReader.ENUM_TYPE_BIOLOGICAL_CHILD);
 		combo.setRenderer(relationshipTypeRenderer());
 		panel.add(combo, "span 4,growx 0,wrap");
@@ -188,7 +189,7 @@ public final class FamilyQuickEntryDialog extends JDialog{
 		panel.setBorder(new TitledBorder(I18N.t("dialog.family_entry.partner")));
 
 		partnerRow.addTo(panel);
-		panel.add(new JLabel(I18N.t("dialog.family_entry.union_type")));
+		panel.add(GUIHelper.labelFor(I18N.l("dialog.family_entry.union_type"), unionTypeCombo));
 		unionTypeCombo.setSelectedItem(RelationshipReader.ENUM_TYPE_SPOUSE);
 		unionTypeCombo.setRenderer(relationshipTypeRenderer());
 		panel.add(unionTypeCombo, "span 4,growx 0,wrap");
@@ -211,7 +212,7 @@ public final class FamilyQuickEntryDialog extends JDialog{
 		panel.setBorder(new TitledBorder(I18N.t("dialog.family_entry.children")));
 
 		final JPanel typeRow = new JPanel(new MigLayout("ins 0", "[]rel[]"));
-		typeRow.add(new JLabel(I18N.t("dialog.family_entry.child_type")));
+		typeRow.add(GUIHelper.labelFor(I18N.l("dialog.family_entry.child_type"), childTypeCombo));
 		childTypeCombo.setSelectedItem(RelationshipReader.ENUM_TYPE_BIOLOGICAL_CHILD);
 		childTypeCombo.setRenderer(relationshipTypeRenderer());
 		typeRow.add(childTypeCombo);

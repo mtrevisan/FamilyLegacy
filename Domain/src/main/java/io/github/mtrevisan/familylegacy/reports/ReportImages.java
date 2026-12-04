@@ -126,7 +126,7 @@ final class ReportImages{
 					return file;
 
 				//(decoded already reduced, as much as the target allows, so that a huge scan does not need all its memory)
-				final int subsampling = Math.max(1, Math.min(region.width / size[0], region.height / size[1]));
+				final int subsampling = Math.clamp(region.width / size[0], 1, region.height / size[1]);
 				final ImageReadParam parameters = reader.getDefaultReadParam();
 				parameters.setSourceRegion(region);
 				parameters.setSourceSubsampling(subsampling, subsampling, 0, 0);

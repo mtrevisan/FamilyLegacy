@@ -28,6 +28,7 @@ import io.github.mtrevisan.familylegacy.i18n.I18N;
 import io.github.mtrevisan.familylegacy.tree.pedigree.PedigreeCollapse;
 import io.github.mtrevisan.familylegacy.tree.pedigree.PedigreePath;
 import io.github.mtrevisan.familylegacy.ui.helpers.GUIHelper;
+import io.github.mtrevisan.familylegacy.ui.helpers.ThemeColors;
 import net.miginfocom.swing.MigLayout;
 import org.apache.commons.lang3.StringUtils;
 
@@ -59,7 +60,6 @@ import java.util.Locale;
  */
 public class PedigreeCollapseDialog extends JDialog{
 
-	private static final Font MONO_FONT = new Font("Monospaced", Font.PLAIN, 12);
 
 
 	private final List<PedigreeCollapse> collapses;
@@ -101,7 +101,7 @@ public class PedigreeCollapseDialog extends JDialog{
 		// Report area
 		final JTextArea area = new JTextArea(buildReportText());
 		area.setEditable(false);
-		area.setFont(MONO_FONT);
+		area.setFont(ThemeColors.monospaced());
 		area.setLineWrap(false);
 		area.setBorder(BorderFactory.createEmptyBorder(6, 6, 6, 6));
 

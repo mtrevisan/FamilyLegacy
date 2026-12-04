@@ -35,9 +35,9 @@ import io.github.mtrevisan.familylegacy.i18n.I18N;
 import io.github.mtrevisan.familylegacy.io.model.FLEFModel;
 import io.github.mtrevisan.familylegacy.io.model.readers.ContactReader;
 import io.github.mtrevisan.familylegacy.io.model.readers.CropReader;
-import io.github.mtrevisan.familylegacy.io.model.readers.EvidenceQualifiersReader;
 import io.github.mtrevisan.familylegacy.io.model.readers.EventParticipationReader;
 import io.github.mtrevisan.familylegacy.io.model.readers.EventReader;
+import io.github.mtrevisan.familylegacy.io.model.readers.EvidenceQualifiersReader;
 import io.github.mtrevisan.familylegacy.io.model.readers.ExtractReader;
 import io.github.mtrevisan.familylegacy.io.model.readers.GeoCoordinate;
 import io.github.mtrevisan.familylegacy.io.model.readers.GroupAttributeReader;
@@ -58,6 +58,7 @@ import io.github.mtrevisan.familylegacy.io.model.readers.SourceReader;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecord;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecordHelper;
 import org.apache.commons.lang3.StringUtils;
+import org.apache.commons.lang3.Strings;
 
 import java.io.IOException;
 import java.time.LocalDateTime;
@@ -663,7 +664,7 @@ final class GedcomExport{
 		else{
 			w.line(level, "EVEN", description);
 			if(!GENERIC_TYPES.contains(type) && !type.isEmpty())
-				w.line(level + 1, "TYPE", StringUtils.replace(type, "_", " "));
+				w.line(level + 1, "TYPE", Strings.CS.replace(type, "_", " "));
 		}
 		if(standard && description != null)
 			w.line(level + 1, "TYPE", description);
@@ -695,14 +696,14 @@ final class GedcomExport{
 			EventParticipationReader.ENUM_ROLE_PRINCIPAL).toLowerCase(Locale.ROOT);
 		w.pointer(level, "ASSO", xref);
 		if(!version7)
-			w.line(level + 1, "RELA", StringUtils.replace(role, "_", " "));
+			w.line(level + 1, "RELA", Strings.CS.replace(role, "_", " "));
 		else
 			switch(role){
 				case EventParticipationReader.ENUM_ROLE_WITNESS -> w.verbatim(level + 1, "ROLE", "WITN");
 				case EventParticipationReader.ENUM_ROLE_OFFICIANT -> w.verbatim(level + 1, "ROLE", "OFFICIATOR");
 				default -> {
 					w.verbatim(level + 1, "ROLE", "OTHER");
-					w.line(level + 2, "PHRASE", StringUtils.replace(role, "_", " "));
+					w.line(level + 2, "PHRASE", Strings.CS.replace(role, "_", " "));
 				}
 			}
 		writeCitations(level + 1, citationsOf(participation));
@@ -719,7 +720,7 @@ final class GedcomExport{
 		else{
 			w.line(1, "FACT", value);
 			if(!GENERIC_TYPES.contains(type) && !type.isEmpty())
-				w.line(2, "TYPE", StringUtils.replace(type, "_", " "));
+				w.line(2, "TYPE", Strings.CS.replace(type, "_", " "));
 		}
 
 		final ExportDate.Value from = ExportDate.read(FLEFRecordHelper.findChild(attribute, IndividualAttributeReader.TAG_VALID_FROM));
@@ -813,7 +814,7 @@ final class GedcomExport{
 			if(StringUtils.isNotBlank(PlaceReader.extractPrimaryName(place))){
 				final String type = StringUtils.trimToNull(PlaceReader.extractType(place));
 				known |= (type != null);
-				levels.add(type != null? StringUtils.capitalize(StringUtils.replace(type, "_", " ")): "");
+				levels.add(type != null? StringUtils.capitalize(Strings.CS.replace(type, "_", " ")): "");
 			}
 			id = placeParent.get(id);
 		}
@@ -935,7 +936,7 @@ final class GedcomExport{
 			case GroupAttributeReader.ENUM_TYPE_CHILDREN_COUNT -> w.line(1, "NCHI", value);
 			default -> {
 				w.line(1, (version7? "FACT": "EVEN"), value);
-				w.line(2, "TYPE", StringUtils.replace(type, "_", " "));
+				w.line(2, "TYPE", Strings.CS.replace(type, "_", " "));
 			}
 		}
 		final ExportDate.Value from = ExportDate.read(FLEFRecordHelper.findChild(attribute, GroupAttributeReader.TAG_VALID_FROM));
@@ -1003,7 +1004,7 @@ final class GedcomExport{
 			final String value = StringUtils.trimToNull(FLEFRecordHelper.getChildValue(identifier, "value"));
 			if(value != null){
 				w.line(1, "REFN", value);
-				w.line(2, "TYPE", StringUtils.replace(StringUtils.defaultString(FLEFRecordHelper.getChildValue(identifier, "scheme")), "_", " "));
+				w.line(2, "TYPE", Strings.CS.replace(StringUtils.defaultString(FLEFRecordHelper.getChildValue(identifier, "scheme")), "_", " "));
 			}
 		}
 
@@ -1014,7 +1015,7 @@ final class GedcomExport{
 		final GedcomDates.Text date = GedcomDates.format(ExportDate.read(FLEFRecordHelper.findChild(source, SourceReader.TAG_DATE)), version7);
 		//(the date of a cited source is written by the citations, as the date the entry was recorded)
 		if(date != null && !citedSources().contains(source.getId()))
-			extra.add("Date: " + StringUtils.defaultIfBlank(StringUtils.removeEnd(StringUtils.removeStart(date.text(), "("), ")"), date.note()));
+			extra.add("Date: " + StringUtils.defaultIfBlank(Strings.CS.removeEnd(Strings.CS.removeStart(date.text(), "("), ")"), date.note()));
 		final FLEFRecord place = FLEFRecordHelper.findChild(source, SourceReader.TAG_PLACE);
 		if(place != null){
 			final String placeId = FLEFRecordHelper.getChildValue(place, "place");
@@ -1023,7 +1024,7 @@ final class GedcomExport{
 		}
 		final String kind = StringUtils.trimToNull(SourceReader.extractKind(source));
 		if(kind != null)
-			w.line(1, "_TYPE", StringUtils.replace(kind, "_", " "));
+			w.line(1, "_TYPE", Strings.CS.replace(kind, "_", " "));
 		for(final String derived : SourceReader.extractDerivedFromIds(source)){
 			final FLEFRecord from = model.getRecordById(derived);
 			if(from != null)
@@ -1293,7 +1294,7 @@ final class GedcomExport{
 
 	/** The role of the individual in the cited event, as the importer reads it ({@code SOUR.EVEN.ROLE}). */
 	private void writeCitedRole(final int level, final String role) throws IOException{
-		final String name = StringUtils.replace(role.toLowerCase(Locale.ROOT), "_", " ");
+		final String name = Strings.CS.replace(role.toLowerCase(Locale.ROOT), "_", " ");
 		switch(role.toLowerCase(Locale.ROOT)){
 			case EventParticipationReader.ENUM_ROLE_WITNESS -> w.verbatim(level, "ROLE", "WITN");
 			case EventParticipationReader.ENUM_ROLE_OFFICIANT -> w.verbatim(level, "ROLE", "OFFICIATOR");

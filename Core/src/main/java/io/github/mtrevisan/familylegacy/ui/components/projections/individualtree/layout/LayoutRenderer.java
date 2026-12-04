@@ -210,10 +210,10 @@ public final class LayoutRenderer{
 				busTrack[b] = track;
 			}
 
-			final Connection sample = busList.get(0).get(0);
+			final Connection sample = busList.getFirst().getFirst();
 			final int room = Math.abs(vertical? sample.enter.y - sample.exit.y: sample.enter.x - sample.exit.x);
 			final int half = Math.max(0, (room - PartnersPanel.GROUP_EXITING_HEIGHT) / 2 - TRACK_EDGE_MARGIN);
-			final int spacing = (trackEnds.size() > 1? Math.max(1, Math.min(TRACK_SPACING, half * 2 / (trackEnds.size() - 1))): 0);
+			final int spacing = (trackEnds.size() > 1? Math.clamp(half * 2 / (trackEnds.size() - 1), 1, TRACK_SPACING) : 0);
 			for(int b = 0; b < busList.size(); b ++){
 				//track 0 in the middle, then alternating below and above: 0, +1, -1, +2, -2...
 				final int slot = ((busTrack[b] & 1) == 1? (busTrack[b] + 1) / 2: -busTrack[b] / 2);

@@ -189,7 +189,11 @@ public class TextValueVariantStructureDialog extends BaseRecordDialog{
 		transcriptionSystemCombo.setEnabled(isTranscription);
 
 		// Toggle visibility for Type components
-		GUIHelper.setComponentEnabled(typeCombo, isTranscription);
+		GUIHelper.setComponentVisible(typeCombo, isTranscription);
+
+		// only the value of the chosen kind is shown (and required)
+		GUIHelper.setComponentVisible(phoneticValueField, isPhonetic);
+		GUIHelper.setComponentVisible(transcriptionValueField, isTranscription);
 
 		pack();
 	}

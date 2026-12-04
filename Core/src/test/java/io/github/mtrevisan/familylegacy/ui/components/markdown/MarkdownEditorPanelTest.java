@@ -35,6 +35,7 @@ import javax.swing.JTabbedPane;
 import javax.swing.JTextArea;
 import javax.swing.JToolBar;
 import javax.swing.KeyStroke;
+import javax.swing.undo.UndoManager;
 import java.awt.Component;
 import java.awt.Container;
 import java.awt.event.ActionEvent;
@@ -88,6 +89,52 @@ class MarkdownEditorPanelTest{
 	}
 
 	@Test
+	void aPlainTextHasNoToolbarNoPreviewAndNoKeys(){
+		final JTextArea area = new JTextArea("Ann Smith");
+		final MarkdownEditorPanel panel = new MarkdownEditorPanel(area, null);
+		Assertions.assertTrue(panel.isMarkdown());
+		Assertions.assertEquals(1, find(panel, JTabbedPane.class).size());
+
+		panel.setMarkdown(false);
+		Assertions.assertFalse(panel.isMarkdown());
+		Assertions.assertTrue(find(panel, JTabbedPane.class).isEmpty(), "no Preview tab");
+		Assertions.assertFalse(find(panel, JToolBar.class).get(0).isVisible(), "no toolbar");
+		Assertions.assertSame(area, panel.getTextArea());
+
+		//the keys of Markdown do nothing: the text is the one that is typed
+		area.select(0, 3);
+		press(area, ShortcutRegistry.MARKDOWN_BOLD.keyStroke());
+		Assertions.assertEquals("Ann Smith", area.getText());
+
+		//and back to Markdown
+		panel.setMarkdown(true);
+		Assertions.assertEquals(1, find(panel, JTabbedPane.class).size());
+		Assertions.assertTrue(find(panel, JToolBar.class).get(0).isVisible());
+		area.select(0, 3);
+		press(area, ShortcutRegistry.MARKDOWN_BOLD.keyStroke());
+		Assertions.assertEquals("**Ann** Smith", area.getText());
+	}
+
+	@Test
+	void aToolbarCommandIsOneStepOfUndo() throws Exception{
+		final JTextArea area = new JTextArea("Ann Smith");
+		new MarkdownEditorPanel(area, null);
+		final UndoManager undo = new UndoManager();
+		area.getDocument().addUndoableEditListener(undo);
+
+		area.select(0, 3);
+		press(area, ShortcutRegistry.MARKDOWN_BOLD.keyStroke());
+		Assertions.assertEquals("**Ann** Smith", area.getText());
+
+		undo.undo();
+		Assertions.assertEquals("Ann Smith", area.getText());
+		Assertions.assertFalse(undo.canUndo(), "the command must be a single step");
+
+		undo.redo();
+		Assertions.assertEquals("**Ann** Smith", area.getText());
+	}
+
+	@Test
 	void theCitationButtonAsksTheSourceAndWritesTheCitation(){
 		final JTextArea area = new JTextArea("Born in Rome.");
 		final String[] asked = {"S12"};
@@ -124,24 +171,24 @@ class MarkdownEditorPanelTest{
 	}
 
 	@Test
-	void theMenuOfTheHeadingsFourToSixWritesThem(){
+	void theMenuOfTheHeadingsWritesThem(){
 		final JTextArea area = new JTextArea("Title");
 		final MarkdownEditorPanel panel = new MarkdownEditorPanel(area, null);
 		final List<javax.swing.JMenuItem> items = new ArrayList<>();
 		for(final Component component : panel.getHeadingsMenu().getComponents())
 			if(component instanceof javax.swing.JMenuItem item)
 				items.add(item);
-		Assertions.assertEquals(3, items.size());
+		Assertions.assertEquals(6, items.size());
 
 		area.setCaretPosition(0);
-		items.get(0).doClick();
+		items.get(3).doClick();
 		Assertions.assertEquals("#### Title", area.getText());
 
-		items.get(2).doClick();
+		items.get(5).doClick();
 		Assertions.assertEquals("###### Title", area.getText());
 
 		//the same level again takes it away
-		items.get(2).doClick();
+		items.get(5).doClick();
 		Assertions.assertEquals("Title", area.getText());
 	}
 
@@ -333,7 +380,7 @@ class MarkdownEditorPanelTest{
 		final JTextArea area = new JTextArea("");
 		final MarkdownEditorPanel panel = new MarkdownEditorPanel(area, null);
 
-		for(final String label : new String[]{"“", "•", "1.", "H2"}){
+		for(final String label : new String[]{"“", "•", "1."}){
 			area.setText("");
 			buttonsOfTheToolbar(panel).stream()
 				.filter(button -> label.equals(button.getText()))
@@ -344,6 +391,16 @@ class MarkdownEditorPanelTest{
 			Assertions.assertEquals(area.getText().length(), area.getCaretPosition(), label + " in " + area.getText());
 			Assertions.assertNull(area.getSelectedText(), label);
 		}
+		//(and the heading of the menu)
+		area.setText("");
+		for(final Component component : panel.getHeadingsMenu().getComponents())
+			if(component instanceof javax.swing.JMenuItem item && item.getText().endsWith("2")){
+				item.doClick();
+				break;
+			}
+		Assertions.assertEquals(area.getText().length(), area.getCaretPosition(), "H2 in " + area.getText());
+		Assertions.assertNull(area.getSelectedText(), "H2");
+
 		//the marker is there, and what is typed goes after it
 		area.setText("");
 		buttonsOfTheToolbar(panel).stream()

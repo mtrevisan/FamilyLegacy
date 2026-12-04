@@ -84,6 +84,9 @@ public final class StatisticsTool implements ToolOperation{
 			@Override
 			protected void done(){
 				progress.close();
+				//the user abandoned the operation (ESC): its result is thrown away
+				if(isCancelled())
+					return;
 				try{
 					final Statistics stats = get();
 					new StatisticsDialog(context.owner(), stats, model)
@@ -101,6 +104,7 @@ public final class StatisticsTool implements ToolOperation{
 			}
 		};
 
+		progress.onCancel(() -> worker.cancel(true));
 		worker.execute();
 		progress.setVisible(true);
 	}

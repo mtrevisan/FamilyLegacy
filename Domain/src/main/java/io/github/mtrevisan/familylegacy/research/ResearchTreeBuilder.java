@@ -31,6 +31,7 @@ import io.github.mtrevisan.familylegacy.io.model.readers.ResearchActivityReader;
 import io.github.mtrevisan.familylegacy.io.model.readers.ResearchTaskReader;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecord;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecordHelper;
+import io.github.mtrevisan.familylegacy.util.DateTimes;
 import org.apache.commons.lang3.StringUtils;
 
 import java.util.ArrayList;
@@ -330,7 +331,7 @@ public final class ResearchTreeBuilder{
 	private static String taskLabel(final FLEFRecord task){
 		final String description = ResearchHelper.taskDescription(task);
 		return withDetails((StringUtils.isNotBlank(description)? description: task.getId()), ResearchHelper.status(task),
-			ResearchHelper.taskPriority(task), ResearchHelper.firstTextValue(task, ResearchTaskReader.TAG_DUE_DATE));
+			ResearchHelper.taskPriority(task), DateTimes.dayText(ResearchHelper.firstTextValue(task, ResearchTaskReader.TAG_DUE_DATE)));
 	}
 
 	private static String conclusionLabel(final FLEFRecord conclusion){

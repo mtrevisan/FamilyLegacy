@@ -26,6 +26,7 @@ package io.github.mtrevisan.familylegacy.ui.assistant.identity;
 
 import io.github.mtrevisan.familylegacy.assistant.AssistantCategory;
 import io.github.mtrevisan.familylegacy.assistant.Diagnostic;
+import io.github.mtrevisan.familylegacy.assistant.DiagnosticAction;
 import io.github.mtrevisan.familylegacy.assistant.identity.IdentityChecker;
 import io.github.mtrevisan.familylegacy.assistant.identity.IdentityFinding;
 import io.github.mtrevisan.familylegacy.importer.gedcom.GEDCOMNode;
@@ -37,10 +38,12 @@ import io.github.mtrevisan.familylegacy.io.model.readers.IdentityHypothesisReade
 import io.github.mtrevisan.familylegacy.io.model.readers.IndividualReader;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecord;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecordHelper;
+import io.github.mtrevisan.familylegacy.quality.DuplicateFinderService;
 import io.github.mtrevisan.familylegacy.quality.IdentitySettings;
 import io.github.mtrevisan.familylegacy.ui.assistant.DiagnosticActions;
 import io.github.mtrevisan.familylegacy.ui.assistant.SwingAssistantContext;
 import io.github.mtrevisan.familylegacy.ui.dialogs.records.IdentityHypothesisRecordDialog;
+import io.github.mtrevisan.familylegacy.ui.helpers.GUIHelper;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
@@ -112,9 +115,7 @@ class IdentityAssistantTest{
 	@Test
 	void theDatesOfTheEventsCountInTheSimilarity() throws IOException{
 		//a regression: the duplicate finder did not read the years of the dates of the protocol, and scored the name only
-		final List<io.github.mtrevisan.familylegacy.quality.DuplicateFinderService.Candidate> candidates
-			= io.github.mtrevisan.familylegacy.quality.DuplicateFinderService.find(convert(),
-				new io.github.mtrevisan.familylegacy.quality.DuplicateFinderService.Options());
+		final List<DuplicateFinderService.Candidate> candidates = DuplicateFinderService.find(convert(), new DuplicateFinderService.Options());
 
 		Assertions.assertEquals(1, candidates.size());
 		final var candidate = candidates.getFirst();
@@ -149,12 +150,12 @@ class IdentityAssistantTest{
 	void everyFindingOffersTheDraftTheComparisonAndTheRecords() throws IOException{
 		final Diagnostic finding = found(convert()).getFirst();
 
-		final List<io.github.mtrevisan.familylegacy.assistant.DiagnosticAction> actions = DiagnosticActions.of(finding);
+		final List<DiagnosticAction> actions = DiagnosticActions.of(finding);
 
 		//Enter, Ctrl+Enter, Ctrl+Shift+Enter, Ctrl+Alt+Enter
 		Assertions.assertEquals(List.of("Create Identity Hypothesis Draft…", "Compare Side by Side…", "Record as Different People…",
 			"Open the Records…"),
-			actions.stream().map(io.github.mtrevisan.familylegacy.assistant.DiagnosticAction::title).toList());
+			actions.stream().map(DiagnosticAction::title).toList());
 	}
 
 	@Test
@@ -175,8 +176,8 @@ class IdentityAssistantTest{
 	void aDraftIsSavedOnlyIfTheResearcherSavesIt() throws IOException{
 		Assumptions.assumeFalse(GraphicsEnvironment.isHeadless(), "The editor needs a display");
 		final FLEFModel model = convert();
-		final IdentityFinding finding = IdentityChecker.findings(io.github.mtrevisan.familylegacy.quality.DuplicateFinderService
-			.find(model, new io.github.mtrevisan.familylegacy.quality.DuplicateFinderService.Options())).getFirst();
+		final IdentityFinding finding = IdentityChecker.findings(DuplicateFinderService
+			.find(model, new DuplicateFinderService.Options())).getFirst();
 		final FLEFRecord first = model.getRecordById(finding.draft().leftId());
 		final FLEFRecord second = model.getRecordById(finding.draft().rightId());
 
@@ -217,7 +218,7 @@ class IdentityAssistantTest{
 			.withCandidates(first, second, "rationale", ConfidenceReader.ENUM_LOW);
 		//ESC, which is Cancel
 		final Object binding = dialog.getRootPane().getInputMap(JComponent.WHEN_IN_FOCUSED_WINDOW)
-			.get(io.github.mtrevisan.familylegacy.ui.helpers.GUIHelper.ESCAPE_STROKE);
+			.get(GUIHelper.ESCAPE_STROKE);
 		dialog.getRootPane().getActionMap().get(binding)
 			.actionPerformed(new ActionEvent(dialog, ActionEvent.ACTION_PERFORMED, "escape"));
 

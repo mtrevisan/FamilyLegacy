@@ -25,6 +25,7 @@
 package io.github.mtrevisan.familylegacy.ui.components.lists;
 
 import io.github.mtrevisan.familylegacy.i18n.I18N;
+import io.github.mtrevisan.familylegacy.ui.helpers.DialogChangeGuard;
 import io.github.mtrevisan.familylegacy.ui.helpers.GUIHelper;
 import io.github.mtrevisan.familylegacy.ui.helpers.PagedDocuments;
 import io.github.mtrevisan.familylegacy.ui.images.ScaledImage;
@@ -63,6 +64,7 @@ import java.awt.image.BufferedImage;
 import java.io.File;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Objects;
 
 
 /**
@@ -264,13 +266,15 @@ public class PageInputDialog extends JDialog{
 
 		// 2. Below the preview: Page selection
 		final JPanel contentPanel = GUIHelper.createLabelFieldPanel(0, "[grow,fill]");
-		GUIHelper.addLabeledComponent(contentPanel, I18N.t("dialog.preferred.page.input.label"), pageSpinner);
+		GUIHelper.addLabeledComponent(contentPanel, I18N.l("dialog.preferred.page.input.label"), pageSpinner);
 		add(contentPanel, "growx");
 
 		// 3. Bottom panel: Buttons
 		final JPanel buttonPanel = GUIHelper.createButtonPanel(this,
 			this::save,
-			() -> setVisible(false));
+			//the crop is compared once the page is shown (it is set then): the user has changed it if it is not the one it started as
+			DialogChangeGuard.guard(this, () -> currentOriginalImage != null && !Objects.equals(imageHolder.getCrop(), cropRectInOriginalSpace),
+				() -> setVisible(false)));
 		add(buttonPanel, "growx");
 	}
 

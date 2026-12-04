@@ -28,6 +28,7 @@ import io.github.mtrevisan.familylegacy.io.FLEFParser;
 import io.github.mtrevisan.familylegacy.ui.components.projections.actions.ToolContext;
 import io.github.mtrevisan.familylegacy.ui.components.projections.actions.ToolContexts;
 import io.github.mtrevisan.familylegacy.ui.components.projections.actions.ToolOperation;
+import io.github.mtrevisan.familylegacy.ui.components.projections.actions.groups.GroupToolRegistry;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 
@@ -64,8 +65,7 @@ class IndividualToolRegistryTest{
 				IndividualToolRegistry.secondaryTools(), IndividualToolRegistry.tertiaryTools()))
 			Assertions.assertTrue(group.stream().noneMatch(DeleteIndividualTool.class::isInstance));
 
-		Assertions.assertEquals(1, io.github.mtrevisan.familylegacy.ui.components.projections.actions.groups.GroupToolRegistry.deleteTools()
-			.size());
+		Assertions.assertEquals(1, GroupToolRegistry.deleteTools().size());
 	}
 
 }

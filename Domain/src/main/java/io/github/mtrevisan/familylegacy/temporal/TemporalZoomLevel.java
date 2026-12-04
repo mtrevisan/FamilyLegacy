@@ -38,29 +38,31 @@ import io.github.mtrevisan.familylegacy.io.model.readers.date.DatePrecision;
 public enum TemporalZoomLevel{
 
 	/** Millennium scale. */
-	MILLENNIUM(0),
+	MILLENNIUM(0, DatePrecision.CENTURY),
 
 	/** Century scale. */
-	CENTURY(1),
+	CENTURY(1, DatePrecision.CENTURY),
 
 	/** Decade scale. */
-	DECADE(2),
+	DECADE(2, DatePrecision.DECADE),
 
 	/** Year scale. */
-	YEAR(3),
+	YEAR(3, DatePrecision.YEAR),
 
 	/** Month scale. */
-	MONTH(4),
+	MONTH(4, DatePrecision.MONTH),
 
 	/** Day scale. */
-	DAY(5);
+	DAY(5, DatePrecision.DAY);
 
 
 	private final int ordinalIndex;
+	private final DatePrecision precision;
 
 
-	TemporalZoomLevel(final int ordinalIndex){
+	TemporalZoomLevel(final int ordinalIndex, final DatePrecision precision){
 		this.ordinalIndex = ordinalIndex;
+		this.precision = precision;
 	}
 
 
@@ -103,13 +105,7 @@ public enum TemporalZoomLevel{
 	 * @return the matching precision
 	 */
 	public DatePrecision toDatePrecision(){
-		return switch(this){
-			case MILLENNIUM, CENTURY -> DatePrecision.CENTURY;
-			case DECADE -> DatePrecision.DECADE;
-			case YEAR -> DatePrecision.YEAR;
-			case MONTH -> DatePrecision.MONTH;
-			case DAY -> DatePrecision.DAY;
-		};
+		return precision;
 	}
 
 }

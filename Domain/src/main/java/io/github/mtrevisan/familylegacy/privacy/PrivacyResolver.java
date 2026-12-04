@@ -42,6 +42,7 @@ import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.Strings;
 
 import java.time.LocalDate;
+import java.time.OffsetDateTime;
 import java.time.Year;
 import java.time.YearMonth;
 import java.time.temporal.JulianFields;
@@ -268,7 +269,19 @@ public final class PrivacyResolver{
 		return (lastDay != null && lastDay.isBefore(evaluationDate));
 	}
 
-	private static LocalDate lastDayOf(final String text){
+	/**
+	 * @param text	The value of {@code expires}: a {@code DateTime} of the protocol (date, time and offset from UTC), or, as the files written
+	 * 	before it was enforced have it, a date, a month or a year.
+	 * @return	The last day of validity (the day as written, a partial date counts as its last day), or {@code null} if not understood.
+	 */
+	static LocalDate lastDayOf(final String text){
+		try{
+			return OffsetDateTime.parse(text)
+				.toLocalDate();
+		}
+		catch(final RuntimeException ignored){
+			//try a date alone
+		}
 		try{
 			return LocalDate.parse(text);
 		}

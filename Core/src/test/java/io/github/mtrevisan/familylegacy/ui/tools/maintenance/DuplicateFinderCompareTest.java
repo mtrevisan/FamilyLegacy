@@ -31,6 +31,7 @@ import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
 
+import javax.swing.JFrame;
 import javax.swing.JPanel;
 import javax.swing.JSpinner;
 import javax.swing.JTable;
@@ -102,7 +103,7 @@ class DuplicateFinderCompareTest{
 	private void check(final String method, final Class<?> expected) throws Exception{
 		Assumptions.assumeFalse(GraphicsEnvironment.isHeadless(), "needs a display");
 		final JPanel panel = new JPanel();
-		final javax.swing.JFrame frame = new javax.swing.JFrame("main");
+		final JFrame frame = new JFrame("main");
 		frame.add(panel);
 		frame.setSize(800, 600);
 		frame.setVisible(true);

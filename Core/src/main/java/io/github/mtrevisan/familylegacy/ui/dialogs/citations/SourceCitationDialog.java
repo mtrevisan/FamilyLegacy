@@ -192,7 +192,7 @@ public class SourceCitationDialog extends BaseRecordDialog implements CitationHo
 
 	@Override
 	protected boolean validData(){
-		if(sourceField.isEmpty()){
+		if(!sourceField.hasData()){
 			GUIHelper.showValidationErrorAndFocus(this,
 				I18N.tf("validation.required", I18N.t("dialog.source_citation.source")),
 				tabbedPane, propertiesPanel, sourceField);

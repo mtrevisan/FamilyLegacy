@@ -25,6 +25,7 @@
 package io.github.mtrevisan.familylegacy.ui.shell;
 
 import io.github.mtrevisan.familylegacy.i18n.I18N;
+import io.github.mtrevisan.familylegacy.ui.helpers.ThemeColors;
 import io.github.mtrevisan.familylegacy.ui.tools.files.FileMenuController;
 import org.apache.commons.lang3.StringUtils;
 
@@ -51,7 +52,7 @@ final class SaveStateView extends JLabel{
 		switch(state){
 			case SAVED -> show("status.save.saved", UIManager.getColor("Label.disabledForeground"));
 			case SAVING -> show("status.save.saving", UIManager.getColor("Label.disabledForeground"));
-			case NOT_SAVED -> show("status.save.not_saved", new Color(0xB00020));
+			case NOT_SAVED -> show("status.save.not_saved", ThemeColors.error());
 			default -> {
 				setText(StringUtils.EMPTY);
 				setToolTipText(null);

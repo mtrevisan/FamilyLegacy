@@ -27,6 +27,8 @@ package io.github.mtrevisan.familylegacy.ui.components;
 import io.github.mtrevisan.familylegacy.i18n.I18N;
 import io.github.mtrevisan.familylegacy.io.model.FLEFModel;
 import io.github.mtrevisan.familylegacy.io.model.RecordTags;
+import io.github.mtrevisan.familylegacy.ui.helpers.ThemedColor;
+import io.github.mtrevisan.familylegacy.ui.undo.ChangeStateHolder;
 import net.miginfocom.swing.MigLayout;
 import org.apache.commons.lang3.StringUtils;
 
@@ -76,11 +78,11 @@ import java.util.List;
  * The panel works on a copy of the tags: nothing reaches the model until {@link #apply()}, so that an editor that is cancelled leaves
  * them as they were.
  */
-public final class TagsPanel extends JPanel{
+public final class TagsPanel extends JPanel implements ChangeStateHolder{
 
 	private static final Color BORDER = (UIManager.getColor("Component.borderColor") != null
 		? UIManager.getColor("Component.borderColor")
-		: Color.GRAY);
+		: ThemedColor.of(Color.GRAY));
 
 
 	private final FLEFModel model;
@@ -220,6 +222,11 @@ public final class TagsPanel extends JPanel{
 		return result;
 	}
 
+	@Override
+	public Object changeState(){
+		return tags();
+	}
+
 	/** Gives the tags to the model: the record has the ones of the panel. */
 	public void apply(){
 		model.tags()
@@ -240,6 +247,8 @@ public final class TagsPanel extends JPanel{
 			final JLabel cross = new JLabel("×");
 			cross.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
 			cross.setToolTipText(I18N.t("dialog.tags.remove.tooltip"));
+			cross.getAccessibleContext()
+				.setAccessibleName(I18N.tf("dialog.tags.remove.name", tag));
 			cross.addMouseListener(new MouseAdapter(){
 				@Override
 				public void mouseClicked(final MouseEvent e){
@@ -298,7 +307,7 @@ public final class TagsPanel extends JPanel{
 				g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
 				final RoundRectangle2D shape = new RoundRectangle2D.Float(1, 1, getWidth() - 3, getHeight() - 3, 14, 14);
 				final Color fill = UIManager.getColor("Panel.background");
-				g2.setColor(fill != null? fill: Color.LIGHT_GRAY);
+				g2.setColor(fill != null? fill: ThemedColor.of(Color.LIGHT_GRAY));
 				g2.fill(shape);
 				Color outline = BORDER;
 				if(isFocusOwner()){

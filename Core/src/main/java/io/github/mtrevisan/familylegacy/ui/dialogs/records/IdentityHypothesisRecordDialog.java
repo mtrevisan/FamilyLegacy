@@ -55,6 +55,7 @@ import io.github.mtrevisan.familylegacy.ui.handlers.ResearchTaskHandler;
 import io.github.mtrevisan.familylegacy.ui.handlers.SourceHandler;
 import io.github.mtrevisan.familylegacy.ui.helpers.GUIHelper;
 import io.github.mtrevisan.familylegacy.ui.helpers.MessageDialogs;
+import org.apache.commons.lang3.Strings;
 
 import javax.swing.JButton;
 import javax.swing.JLabel;
@@ -365,6 +366,15 @@ public class IdentityHypothesisRecordDialog extends BaseRecordDialog{
 			GUIHelper.showValidationErrorAndFocus(this,
 				I18N.tf("validation.required_not_same", I18N.t("dialog.identity_hypothesis.identity.one"), I18N.t("dialog.identity_hypothesis.identity.two")),
 				tabbedPane, propertiesPanel, identity1Field);
+
+			return false;
+		}
+
+		//the two records must be of the same kind (both individuals, both places, ...)
+		if(identity1 != null && identity2 != null && !Strings.CI.equals(identity1.getTag(), identity2.getTag())){
+			GUIHelper.showValidationErrorAndFocus(this,
+				I18N.t("validation.identity_hypothesis.same_kind"),
+				tabbedPane, propertiesPanel, identity2Field);
 
 			return false;
 		}

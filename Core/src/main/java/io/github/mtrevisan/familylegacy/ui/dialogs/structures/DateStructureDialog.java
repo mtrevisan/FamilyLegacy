@@ -28,6 +28,7 @@ import io.github.mtrevisan.familylegacy.io.model.FLEFModel;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecord;
 import io.github.mtrevisan.familylegacy.ui.components.dates.DateStructurePanel;
 import io.github.mtrevisan.familylegacy.ui.helpers.GUIHelper;
+import io.github.mtrevisan.familylegacy.ui.helpers.MessageDialogs;
 
 import javax.swing.JDialog;
 import javax.swing.JPanel;
@@ -35,13 +36,21 @@ import javax.swing.SwingUtilities;
 import javax.swing.UIManager;
 import java.awt.BorderLayout;
 import java.awt.Window;
+import java.util.Objects;
 import java.util.function.Supplier;
 
 
+/**
+ * Dialog for editing a {@code DateStructure}. The value is mandatory (the selected tab refuses OK without it: a point needs its
+ * date and calendar, a bounded or spanning date at least one bound, in order); the date itself is optional in the structures that hold
+ * it: cancelling the dialog, or removing it from its field, leaves no {@code DATE} node.
+ */
 public class DateStructureDialog extends JDialog{
 
 	private final DateStructurePanel datePanel;
 
+	/** What the panel saves as it was when the dialog opened ({@code null} if it had no data): to know whether something was changed. */
+	private final FLEFRecord initial;
 	private FLEFRecord result;
 	private boolean saved;
 
@@ -96,6 +105,7 @@ public class DateStructureDialog extends JDialog{
 		datePanel = new DateStructurePanel(this, model);
 		datePanel.setPlaceSupplier(placeSupplier);
 		datePanel.load(record);
+		initial = datePanel.save();
 
 
 		initComponents();
@@ -124,6 +134,10 @@ public class DateStructureDialog extends JDialog{
 				}
 			},
 			() -> {
+				//ESC and the window X are the same as cancelling: what was changed is not thrown away without asking
+				if(!Objects.equals(initial, datePanel.save()) && !MessageDialogs.confirmDiscard(this))
+					return;
+
 				saved = false;
 				result = null;
 

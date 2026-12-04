@@ -71,10 +71,12 @@ public final class ToolBarBuilder{
 		// Navigation
 		final JButton btnBack = new JButton(SymbolIcon.of(Symbol.PLAY_LEFT));
 		btnBack.setToolTipText(I18N.t("toolbar.navigate.back") + " (" + ShortcutRegistry.NAV_BACK.displayKeys() + ")");
+		btnBack.getAccessibleContext().setAccessibleName(I18N.t("toolbar.navigate.back"));
 		btnBack.addActionListener(e -> onBack.run());
 
 		final JButton btnForward = new JButton(SymbolIcon.of(Symbol.PLAY_RIGHT));
 		btnForward.setToolTipText(I18N.t("toolbar.navigate.forward") + " (" + ShortcutRegistry.NAV_FORWARD.displayKeys() + ")");
+		btnForward.getAccessibleContext().setAccessibleName(I18N.t("toolbar.navigate.forward"));
 		btnForward.addActionListener(e -> onForward.run());
 
 		final JButton btnJump = new JButton(I18N.t("button.jump_to"));

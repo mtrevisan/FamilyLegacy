@@ -33,6 +33,7 @@ import io.github.mtrevisan.familylegacy.ui.components.lists.PrivacyBadge;
 import io.github.mtrevisan.familylegacy.ui.components.projections.common.BoxPanelType;
 import io.github.mtrevisan.familylegacy.ui.helpers.GUIHelper;
 import io.github.mtrevisan.familylegacy.ui.helpers.PopupMouseAdapter;
+import io.github.mtrevisan.familylegacy.ui.helpers.ThemedColor;
 import net.miginfocom.swing.MigLayout;
 import org.apache.commons.lang3.StringUtils;
 
@@ -73,17 +74,17 @@ import java.util.function.Consumer;
 public class IndividualPanel extends JPanel{
 
 	// Colors
-	private static final Color BACKGROUND_COLOR_NO_ENTITY = Color.WHITE;
-	private static final Color BACKGROUND_COLOR_FADE_TO = Color.WHITE;
-	private static final Color BACKGROUND_COLOR = new Color(221, 221, 221);
-	private static final Color BORDER_COLOR = new Color(165, 165, 165);
-	private static final Color BORDER_COLOR_SELECTED = new Color(220, 100, 60);
-	private static final Color BORDER_COLOR_SHADOW = new Color(131, 131, 131, 130);
-	private static final Color BORDER_COLOR_SHADOW_SELECTED = Color.BLACK;
-	private static final Color BIRTH_DEATH_AGE_COLOR = new Color(110, 110, 110);
-	private static final Color IMAGE_LABEL_BORDER_COLOR = Color.WHITE;
-	private static final Color PEDIGREE_CIRCLE_INNER_COLOR = new Color(200, 55, 55, 240);
-	private static final Color PEDIGREE_CIRCLE_OUTER_COLOR = Color.WHITE;
+	private static final Color BACKGROUND_COLOR_NO_ENTITY = ThemedColor.of(Color.WHITE);
+	private static final Color BACKGROUND_COLOR_FADE_TO = ThemedColor.of(Color.WHITE);
+	private static final Color BACKGROUND_COLOR = ThemedColor.of(221, 221, 221);
+	private static final Color BORDER_COLOR = ThemedColor.of(165, 165, 165);
+	private static final Color BORDER_COLOR_SELECTED = ThemedColor.of(220, 100, 60);
+	private static final Color BORDER_COLOR_SHADOW = ThemedColor.of(131, 131, 131, 130);
+	private static final Color BORDER_COLOR_SHADOW_SELECTED = ThemedColor.of(Color.BLACK);
+	private static final Color BIRTH_DEATH_AGE_COLOR = ThemedColor.of(110, 110, 110);
+	private static final Color IMAGE_LABEL_BORDER_COLOR = ThemedColor.of(Color.WHITE);
+	private static final Color PEDIGREE_CIRCLE_INNER_COLOR = ThemedColor.of(200, 55, 55, 240);
+	private static final Color PEDIGREE_CIRCLE_OUTER_COLOR = ThemedColor.of(Color.WHITE);
 
 	private static final float BORDER_THICKNESS_NORMAL = 1f;
 	private static final float BORDER_THICKNESS_HOVERED = 1.8f;
@@ -639,7 +640,7 @@ public class IndividualPanel extends JPanel{
 
 			final String text = count + "×";
 			g2.setFont(new Font("Tahoma", Font.BOLD, (isPrimaryBox()? 10: 9)));
-			g2.setColor(Color.WHITE);
+			g2.setColor(ThemedColor.of(Color.WHITE));
 			final FontMetrics fm = g2.getFontMetrics();
 			final int textWidth = fm.stringWidth(text);
 			final int textX = (d - textWidth) / 2;

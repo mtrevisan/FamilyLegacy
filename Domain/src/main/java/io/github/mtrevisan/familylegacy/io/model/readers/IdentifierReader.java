@@ -187,6 +187,25 @@ public final class IdentifierReader{
 		return values;
 	}
 
+	/**
+	 * Writes a call number (the place where the source is found) in the first of the repository citations, unless one of them has it.
+	 *
+	 * @param repositoryCitations	The repository citations of a source.
+	 * @param callNumber	The call number.
+	 * @return	{@code false} if there is no repository citation to write it in.
+	 */
+	public static boolean addCallNumber(final List<FLEFRecord> repositoryCitations, final String callNumber){
+		if(repositoryCitations.isEmpty())
+			return false;
+
+		for(final FLEFRecord citation : repositoryCitations)
+			for(final String value : extractValues(citation, ENUM_SCHEME_CALL_NUMBER))
+				if(Strings.CI.equals(value, callNumber))
+					return true;
+		repositoryCitations.getFirst().addChild(create(ENUM_SCHEME_CALL_NUMBER, callNumber));
+		return true;
+	}
+
 	/** @return a new {@code identifier} child with the scheme and the value ({@code scheme} is written before {@code value}) */
 	public static FLEFRecord create(final String scheme, final String value){
 		return FLEFRecord.createChildWithTag(TAG_IDENTIFIER)

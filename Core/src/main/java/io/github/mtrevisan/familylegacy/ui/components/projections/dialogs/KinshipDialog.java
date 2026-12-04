@@ -33,6 +33,7 @@ import io.github.mtrevisan.familylegacy.tree.TreeService;
 import io.github.mtrevisan.familylegacy.ui.components.fields.EntityField;
 import io.github.mtrevisan.familylegacy.ui.handlers.IndividualHandler;
 import io.github.mtrevisan.familylegacy.ui.helpers.GUIHelper;
+import io.github.mtrevisan.familylegacy.ui.helpers.ThemeColors;
 import net.miginfocom.swing.MigLayout;
 import org.apache.commons.lang3.StringUtils;
 
@@ -45,7 +46,6 @@ import javax.swing.JScrollPane;
 import javax.swing.JTextArea;
 import java.awt.BorderLayout;
 import java.awt.Dimension;
-import java.awt.Font;
 import java.awt.Window;
 import java.util.List;
 import java.util.Locale;
@@ -77,7 +77,6 @@ import java.util.Locale;
  */
 public class KinshipDialog extends JDialog{
 
-	private static final String DEFAULT_FONT_FAMILY = "Monospaced";
 	private static final int LABEL_COLUMN_WIDTH = 90;
 
 
@@ -162,7 +161,7 @@ public class KinshipDialog extends JDialog{
 		// Result area
 		resultArea.setEditable(false);
 		resultArea.setLineWrap(false);
-		resultArea.setFont(new Font(DEFAULT_FONT_FAMILY, Font.PLAIN, 12));
+		resultArea.setFont(ThemeColors.monospaced());
 		resultArea.setBorder(BorderFactory.createEmptyBorder(6, 6, 6, 6));
 		final JScrollPane resultScroll = new JScrollPane(resultArea);
 		resultScroll.setBorder(BorderFactory.createTitledBorder(I18N.t("border.result")));
@@ -183,7 +182,7 @@ public class KinshipDialog extends JDialog{
 
 	private static JPanel buildPickerRow(final String title, final EntityField field){
 		final JPanel row = new JPanel(new MigLayout("ins 0", "[" + LABEL_COLUMN_WIDTH + "!][grow,fill]", "[]"));
-		row.add(new JLabel(title));
+		row.add(GUIHelper.labelFor(title, field));
 		row.add(field, "growx");
 		return row;
 	}
@@ -218,7 +217,7 @@ public class KinshipDialog extends JDialog{
 
 		final boolean bothSet = (a != null && b != null);
 		// swapping is meaningful only when a relationship exists (the result is otherwise symmetric)
-		swapButton.setEnabled(false);
+		swapButton.setVisible(false);
 
 		if(!bothSet){
 			resultArea.setText(StringUtils.EMPTY);
@@ -238,7 +237,7 @@ public class KinshipDialog extends JDialog{
 		final KinshipResult result = calculator.calculate(a.getId(), b.getId());
 		resultArea.setText(formatResult(result));
 		resultArea.setCaretPosition(0);
-		swapButton.setEnabled(result.isRelated() && !result.isSameIndividual());
+		swapButton.setVisible(result.isRelated() && !result.isSameIndividual());
 	}
 
 

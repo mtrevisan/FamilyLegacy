@@ -46,10 +46,13 @@ import javax.swing.JToolBar;
 import javax.swing.KeyStroke;
 import javax.swing.SwingUtilities;
 import javax.swing.event.HyperlinkEvent;
+import javax.swing.event.UndoableEditEvent;
+import javax.swing.event.UndoableEditListener;
 import javax.swing.filechooser.FileNameExtensionFilter;
 import javax.swing.text.AbstractDocument;
 import javax.swing.text.BadLocationException;
 import javax.swing.text.JTextComponent;
+import javax.swing.undo.CompoundEdit;
 import java.awt.BorderLayout;
 import java.awt.Component;
 import java.awt.Font;
@@ -77,7 +80,7 @@ import java.util.function.Supplier;
  */
 public class MarkdownEditorPanel extends JPanel{
 
-	/** The headings that are in a menu, not buttons: from the 4th to the 6th. */
+	/** The headings that are in a menu, not buttons: all of them, from the 1st to the 6th. */
 	private static final int FIRST_MENU_HEADING = 1;
 	private static final int MAX_HEADING = 6;
 
@@ -85,6 +88,10 @@ public class MarkdownEditorPanel extends JPanel{
 	private final JTabbedPane tabs = new JTabbedPane(JTabbedPane.BOTTOM);
 	private final JEditorPane preview = new JEditorPane();
 	private final JToolBar toolBar = new JToolBar();
+	private final JPanel editPanel = new JPanel(new BorderLayout());
+	private JScrollPane previewScroll;
+	/** Whether the text is Markdown: if not it is plain text (no toolbar, no preview, no keys of the list), exactly as it is typed. */
+	private boolean markdown = true;
 	private final List<JButton> buttons = new ArrayList<>();
 	private final JPopupMenu headingsMenu = new JPopupMenu();
 	private final JPopupMenu imageMenu = new JPopupMenu();
@@ -165,7 +172,6 @@ public class MarkdownEditorPanel extends JPanel{
 
 		//(a plain scroll pane: its height is the one of the rows of the text area, and the lines wrap at its width)
 		final JScrollPane editScroll = new JScrollPane(textArea);
-		final JPanel editPanel = new JPanel(new BorderLayout());
 		editPanel.add(toolBar, BorderLayout.NORTH);
 		editPanel.add(editScroll, BorderLayout.CENTER);
 
@@ -176,7 +182,7 @@ public class MarkdownEditorPanel extends JPanel{
 			if(e.getEventType() == HyperlinkEvent.EventType.ACTIVATED && e.getDescription() != null && e.getDescription().startsWith("#"))
 				preview.scrollToReference(e.getDescription().substring(1));
 		});
-		final JScrollPane previewScroll = new JScrollPane(preview);
+		previewScroll = new JScrollPane(preview);
 		//(the preview takes the room of the editor, whatever the text)
 		previewScroll.setPreferredSize(editPanel.getPreferredSize());
 
@@ -196,6 +202,38 @@ public class MarkdownEditorPanel extends JPanel{
 		textArea.addPropertyChangeListener("editable", e -> updateEnabled());
 	}
 
+
+	/**
+	 * Tells whether the text is Markdown. If it is not (e.g. the transcription of a source: the marks of Markdown would change it) the panel
+	 * is only the text area, with no toolbar, no preview and none of the keys of Markdown.
+	 *
+	 * @param markdown	{@code true} for Markdown (the default), {@code false} for plain text.
+	 */
+	public void setMarkdown(final boolean markdown){
+		if(this.markdown == markdown)
+			return;
+
+		this.markdown = markdown;
+		removeAll();
+		if(markdown){
+			tabs.insertTab(I18N.t("text.markdown.edit"), null, editPanel, null, 0);
+			tabs.setSelectedIndex(0);
+			add(tabs, BorderLayout.CENTER);
+		}
+		else{
+			tabs.remove(editPanel);
+			add(editPanel, BorderLayout.CENTER);
+		}
+		toolBar.setVisible(markdown);
+		updateEnabled();
+		revalidate();
+		repaint();
+	}
+
+	/** @return	whether the text is Markdown (see {@link #setMarkdown(boolean)}). */
+	public boolean isMarkdown(){
+		return markdown;
+	}
 
 	/** @return	the text area the panel writes in. */
 	public JTextComponent getTextArea(){
@@ -265,8 +303,8 @@ public class MarkdownEditorPanel extends JPanel{
 	}
 
 	/**
-	 * The button of the headings that have no button of their own (the 4th to the 6th: a toolbar with a button for each would be too long): it
-	 * opens a menu under it. They have no key: a heading 4 to 6 is written as {@code ####} to {@code ######}, as any other.
+	 * The button of the headings (the 1st to the 6th: a toolbar with a button for each would be too long): it
+	 * opens a menu under it. They have no key: a heading is written as {@code #} to {@code ######}, as any other.
 	 */
 	private void addHeadingsMenu(){
 		for(int level = FIRST_MENU_HEADING; level <= MAX_HEADING; level ++){
@@ -290,7 +328,7 @@ public class MarkdownEditorPanel extends JPanel{
 		buttons.add(button);
 	}
 
-	/** @return	the menu of the headings 4 to 6. */
+	/** @return	the menu of the headings 1 to 6. */
 	JPopupMenu getHeadingsMenu(){
 		return headingsMenu;
 	}
@@ -298,9 +336,7 @@ public class MarkdownEditorPanel extends JPanel{
 	/** The command that asks the size of the table: a grid under the button, then the table is written. */
 	private void addTableCommand(){
 		final JButton button = addAction(StringUtils.EMPTY, null, ShortcutRegistry.MARKDOWN_TABLE,
-			invoker -> TableSizePicker.show(invoker, (rows, columns) -> {
-				apply(MarkdownFormatter.table(text(), selectionStart(), selectionEnd(), rows, columns));
-			}));
+			invoker -> TableSizePicker.show(invoker, (rows, columns) -> apply(MarkdownFormatter.table(text(), selectionStart(), selectionEnd(), rows, columns))));
 		button.setIcon(new DrawnIcon(DrawnIcon.Shape.GRID));
 	}
 
@@ -388,7 +424,7 @@ public class MarkdownEditorPanel extends JPanel{
 		final Action action = new AbstractAction(label){
 			@Override
 			public void actionPerformed(final ActionEvent e){
-				if(!textArea.isEditable())
+				if(!markdown || !textArea.isEditable())
 					return;
 
 				command.accept(holder[0]);
@@ -505,7 +541,7 @@ public class MarkdownEditorPanel extends JPanel{
 		actionMap.put(name, new AbstractAction(){
 			@Override
 			public void actionPerformed(final ActionEvent e){
-				if(!textArea.isEditable() || !command.get()){
+				if(!markdown || !textArea.isEditable() || !command.get()){
 					if(previous != null)
 						previous.actionPerformed(e);
 					else if(fallback != null)
@@ -513,6 +549,34 @@ public class MarkdownEditorPanel extends JPanel{
 				}
 			}
 		});
+	}
+
+	/**
+	 * Replaces the text as one step of undo: the document does it as a removal and an insertion, that the listeners of the undo (the
+	 * ones of the dialog) would take as two steps, so they are given just one edit that holds both.
+	 */
+	private static void replaceAsOneUndoStep(final AbstractDocument document, final MarkdownFormatter.Edit edit)
+			throws BadLocationException{
+		final UndoableEditListener[] listeners = document.getUndoableEditListeners();
+		final CompoundEdit compound = new CompoundEdit();
+		final UndoableEditListener collector = e -> compound.addEdit(e.getEdit());
+		for(final UndoableEditListener listener : listeners)
+			document.removeUndoableEditListener(listener);
+		document.addUndoableEditListener(collector);
+		try{
+			document.replace(edit.from(), edit.to() - edit.from(), edit.replacement(), null);
+		}
+		finally{
+			document.removeUndoableEditListener(collector);
+			for(final UndoableEditListener listener : listeners)
+				document.addUndoableEditListener(listener);
+			compound.end();
+		}
+		if(compound.canUndo()){
+			final UndoableEditEvent event = new UndoableEditEvent(document, compound);
+			for(final UndoableEditListener listener : listeners)
+				listener.undoableEditHappened(event);
+		}
 	}
 
 	/** Makes the change in the document (as the user typing would: the undo and the binding of the field see it) and selects what it says. */
@@ -523,7 +587,7 @@ public class MarkdownEditorPanel extends JPanel{
 		try{
 			final var document = textArea.getDocument();
 			if(document instanceof AbstractDocument abstractDocument)
-				abstractDocument.replace(edit.from(), edit.to() - edit.from(), edit.replacement(), null);
+				replaceAsOneUndoStep(abstractDocument, edit);
 			else{
 				document.remove(edit.from(), edit.to() - edit.from());
 				document.insertString(edit.from(), edit.replacement(), null);

@@ -35,7 +35,6 @@ import net.miginfocom.swing.MigLayout;
 
 import javax.swing.BorderFactory;
 import javax.swing.JComboBox;
-import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JTextField;
 import javax.swing.event.DocumentListener;
@@ -70,13 +69,13 @@ public class ResearchQuestionFilterPanel extends JPanel implements RecordFilterP
 		setLayout(new MigLayout("wrap 2,gap 5", "[][grow,fill]", "[]"));
 		setBorder(BorderFactory.createTitledBorder(I18N.tf("dialog.search_filter.title", I18N.t("dialog.component.research.questions"))));
 
-		add(new JLabel(I18N.l("dialog.research_question.title")));
+		add(GUIHelper.labelFor(I18N.l("dialog.research_question.title"), titleField));
 		add(titleField, "growx");
-		add(new JLabel(I18N.l("dialog.research_question.question")));
+		add(GUIHelper.labelFor(I18N.l("dialog.research_question.question"), questionField));
 		add(questionField, "growx");
-		add(new JLabel(I18N.l("dialog.research_question.status")));
+		add(GUIHelper.labelFor(I18N.l("dialog.research_question.status"), statusCombo));
 		add(statusCombo, "growx");
-		add(new JLabel(I18N.l("dialog.component.confidence")));
+		add(GUIHelper.labelFor(I18N.l("dialog.component.confidence"), confidenceCombo));
 		add(confidenceCombo, "growx");
 	}
 

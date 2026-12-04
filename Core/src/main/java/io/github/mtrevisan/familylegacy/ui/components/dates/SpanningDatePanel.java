@@ -152,7 +152,11 @@ public class SpanningDatePanel extends JPanel{
 		if(fromPanel.hasData() && !fromPanel.validateData())
 			return false;
 
-		return (!toPanel.hasData() || toPanel.validateData());
+		if(toPanel.hasData() && !toPanel.validateData())
+			return false;
+
+		//FROM <= TO
+		return SingleDatePanel.validateOrder(this, fromPanel, toPanel, "dialog.date.spanning_from", "dialog.date.spanning_to");
 	}
 
 }

@@ -30,7 +30,8 @@ import java.util.Locale;
 
 
 /**
- * Enumerates all supported report types along with their human-readable title.
+ * Enumerates all supported report types along with their human-readable title; what each one does is in its {@link ReportDefinition}
+ * (the table is {@link ReportDefinitions}).
  */
 public enum ReportType{
 
@@ -59,10 +60,20 @@ public enum ReportType{
 	FAN,
 	DATABASE_SUMMARY;
 
+
+	/** @return	Everything that makes the report what it is: what it is about, its generator, its options. */
+	public ReportDefinition definition(){
+		return ReportDefinitions.of(this);
+	}
+
+	/** @return	What the report is about: the kind of record it needs as subject, or the whole file. */
+	public ReportSubject subject(){
+		return definition().subject();
+	}
+
 	/** @return	Whether the report is about the whole file, not about a record. */
 	public boolean isGlobal(){
-		return (this == FULL_BIBLIOGRAPHY || this == FAMILY_BOOK || this == TO_VERIFY || this == TAGGED_RECORDS || this == CONFLICTS || this == SURNAMES
-			|| this == IDENTITY_HYPOTHESES || this == DATABASE_SUMMARY);
+		return (subject() == ReportSubject.WHOLE_FILE);
 	}
 
 	public String getTitle(){

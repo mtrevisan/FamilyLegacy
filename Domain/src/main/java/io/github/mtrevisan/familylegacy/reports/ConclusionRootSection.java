@@ -93,7 +93,7 @@ public final class ConclusionRootSection implements SectionBuilder{
 
 		final String narrative = FLEFRecordHelper.getChildValue(ctx.root, ConclusionReader.TAG_NARRATIVE);
 		if(narrative != null)
-			out.add(new ReportSection.Paragraph(ReportFormatters.escape(narrative)));
+			out.addAll(ctx.citations().markdownBlocks(narrative, 2, null));
 	}
 
 

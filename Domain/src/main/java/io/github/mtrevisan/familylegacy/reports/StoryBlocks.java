@@ -113,7 +113,7 @@ final class StoryBlocks{
 			final boolean hardBreak = (line.endsWith("  ") || line.endsWith(String.valueOf((char)92)));
 			String text = line.strip();
 			if(line.endsWith(String.valueOf((char)92)))
-				text = StringUtils.removeEnd(text, String.valueOf((char)92)).stripTrailing();
+				text = Strings.CS.removeEnd(text, String.valueOf((char)92)).stripTrailing();
 			if(!paragraph.isEmpty() && !paragraph.getLast().endsWith(String.valueOf(ReportMarkup.LINE_BREAK)))
 				paragraph.add(StringUtils.SPACE);
 			paragraph.add(text);
@@ -411,7 +411,7 @@ final class StoryBlocks{
 	}
 
 	private static List<String> cellsOf(final String line){
-		final String inner = StringUtils.removeEnd(line.substring(1), String.valueOf(TABLE_MARK));
+		final String inner = Strings.CS.removeEnd(line.substring(1), String.valueOf(TABLE_MARK));
 		final List<String> cells = new ArrayList<>();
 		for(final String cell : StringUtils.splitPreserveAllTokens(inner, TABLE_MARK))
 			cells.add(cell.strip());

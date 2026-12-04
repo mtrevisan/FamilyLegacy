@@ -175,23 +175,21 @@ public final class ReportDialog extends JDialog{
 	private void resolveSelectedEntity(){
 		final String selectedId = context.selectedEntityId();
 
-		switch(reportType){
+		switch(reportType.subject()){
 			case GROUP -> {
 				if(selectedId != null && selectedId.startsWith(GroupHandler.ID_PREFIX))
 					selectedEntity = context.model()
 						.getRecordById(selectedId);
 			}
-			case ANCESTOR, DESCENDANT, INDIVIDUAL, RELATIONSHIP, FAMILY_GROUP_SHEET, END_OF_LINE, PEDIGREE_COLLAPSE, KINSHIP, FAN -> {
+			case INDIVIDUAL -> {
 				if(selectedId != null && selectedId.startsWith(IndividualHandler.ID_PREFIX))
 					selectedEntity = context.model()
 						.getRecordById(selectedId);
 			}
-			case PLACE, SOURCE, RESEARCH_QUESTION, GPS_PROOF -> selectedEntity = subject;
-			case FULL_BIBLIOGRAPHY, FAMILY_BOOK, TO_VERIFY, TAGGED_RECORDS, CONFLICTS, SURNAMES, IDENTITY_HYPOTHESES, DATABASE_SUMMARY ->
-				selectedEntity = null;
-         // Global reports: fallback to active individual or first
-         // record in the model.
-			case BIBLIOGRAPHY, RESEARCH_PROGRESS -> selectedEntity = context.getSelectedEntity();
+			case PLACE, SOURCE, RESEARCH_QUESTION -> selectedEntity = subject;
+			case WHOLE_FILE -> selectedEntity = null;
+			//about any record: the one selected in the application
+			case ANY_RECORD -> selectedEntity = context.getSelectedEntity();
 		}
 	}
 
@@ -452,8 +450,8 @@ public final class ReportDialog extends JDialog{
 						for(final String candidate : fonts)
 							if(candidate.equalsIgnoreCase(rememberedFont))
 								initial = candidate;
-						final Object answer = JOptionPane.showInputDialog(progressDialog, I18N.t("dialog.report.font.message"),
-							I18N.t("dialog.report.font.title"), JOptionPane.QUESTION_MESSAGE, null, items.toArray(), initial);
+						final Object answer = MessageDialogs.choose(progressDialog, I18N.t("dialog.report.font.message"),
+							I18N.t("dialog.report.font.title"), items.toArray(), initial);
 						chosen[0] = (String)answer;
 					});
 					if(chosen[0] == null){

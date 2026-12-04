@@ -38,6 +38,7 @@ import io.github.mtrevisan.familylegacy.io.model.readers.SourceCitationReader;
 import io.github.mtrevisan.familylegacy.io.model.readers.SourceReader;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecord;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecordHelper;
+import io.github.mtrevisan.familylegacy.util.DateTimes;
 
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -128,11 +129,11 @@ public final class DraftEnrichment{
 			draft.differences(), draft.sharedSourceIds());
 	}
 
-	/** @return the day a task of that priority is due, as an ISO date */
+	/** @return the day a task of that priority is due, as a {@code DateTime} of the protocol (the end of that day) */
 	public static String dueDate(final String priority, final LocalDate today){
 		final int days = (ResearchTaskReader.ENUM_PRIORITY_HIGH.equals(priority)? DUE_DAYS_HIGH
 			: (ResearchTaskReader.ENUM_PRIORITY_LOW.equals(priority)? DUE_DAYS_LOW: DUE_DAYS_NORMAL));
-		return today.plusDays(days).toString();
+		return DateTimes.endOfDay(today.plusDays(days));
 	}
 
 	private static String named(final List<String> names){

@@ -47,11 +47,13 @@ import io.github.mtrevisan.familylegacy.ui.handlers.RecordTypeHandler;
 import io.github.mtrevisan.familylegacy.ui.handlers.ResearchQuestionHandler;
 import io.github.mtrevisan.familylegacy.ui.handlers.ResearchTaskHandler;
 import io.github.mtrevisan.familylegacy.ui.helpers.GUIHelper;
+import org.apache.commons.lang3.StringUtils;
 
 import javax.swing.JPanel;
 import java.awt.Window;
 import java.io.IOException;
 import java.util.List;
+import java.util.Locale;
 
 
 /**
@@ -151,7 +153,8 @@ public class EventParticipationRecordDialog extends BaseRecordDialog{
 		final FLEFRecord participant = participantField.getEntity();
 		final String[] validRoles = EventParticipationReader.getValidRoles(participant);
 		roleCombo.updateItems(List.of(validRoles));
-		roleCombo.setEnabled(validRoles.length > 0);
+		//the role is shown only once the participant is chosen (it depends on it)
+		GUIHelper.setComponentVisible(roleCombo, validRoles.length > 0);
 	}
 
 
@@ -300,6 +303,26 @@ public class EventParticipationRecordDialog extends BaseRecordDialog{
 			GUIHelper.showValidationErrorAndFocus(this,
 				I18N.tf("validation.required", I18N.t("dialog.event_participation.event")),
 				tabbedPane, propertiesPanel, eventField);
+
+			return false;
+		}
+
+		//a place participant MUST have the role `property` (or a custom role); individuals and groups MUST NOT use `property`
+		final boolean placeParticipant = PlaceHandler.isOfType(participantField.getEntity());
+		final String role = StringUtils.trimToNull(roleCombo.getText());
+		if(placeParticipant && role == null){
+			GUIHelper.showValidationErrorAndFocus(this,
+				I18N.tf("validation.required_when_is", I18N.t("dialog.event_participation.role"),
+					I18N.t("dialog.event_participation.participant"), PlaceHandler.getInstance().getLabel()),
+				tabbedPane, propertiesPanel, roleCombo);
+
+			return false;
+		}
+		final boolean propertyRole = EventParticipationReader.ENUM_ROLE_PROPERTY.equalsIgnoreCase(role);
+		if(role != null && propertyRole != placeParticipant && (propertyRole || List.of(EventParticipationReader.ROLES).contains(role.toLowerCase(Locale.ROOT)))){
+			GUIHelper.showValidationErrorAndFocus(this,
+				I18N.t("validation.event_participation.property_role"),
+				tabbedPane, propertiesPanel, roleCombo);
 
 			return false;
 		}

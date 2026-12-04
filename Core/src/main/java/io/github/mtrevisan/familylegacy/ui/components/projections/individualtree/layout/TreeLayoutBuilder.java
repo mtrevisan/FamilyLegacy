@@ -138,7 +138,7 @@ public final class TreeLayoutBuilder{
 			final int dimension = item.dimension;
 			final int span = item.span;
 
-			if(node == null)
+			if(node == null || hasNoDrawnParents(node, depth))
 				continue;
 
 			// Assign full span (maxLeafUnits) to root depth (depth 0) to keep parents centered,
@@ -208,10 +208,12 @@ public final class TreeLayoutBuilder{
 	 * @param depth	The generation of the node (the root is 0).
 	 * @param maxDepth	The last generation that is drawn.
 	 * @param widths	What was already computed (filled by this call).
-	 * @return	The columns the node takes: those of its two parents together, one if it has none or is the last generation.
+	 * @return	The columns the node takes: those of its two parents together, one if they are the last generation. A node (but the root)
+	 * 	that has no parents shows an empty couple, that is not drawn: it takes no column, otherwise it would leave a hole that pushes the
+	 * 	other branch away from its child.
 	 */
 	static int width(final TreeNode node, final int depth, final int maxDepth, final Map<TreeNode, Integer> widths){
-		if(node == null)
+		if(node == null || hasNoDrawnParents(node, depth))
 			return 0;
 
 		final Integer known = widths.get(node);
@@ -223,6 +225,11 @@ public final class TreeLayoutBuilder{
 			width = Math.max(1, width(node.getFather(), depth + 1, maxDepth, widths) + width(node.getMother(), depth + 1, maxDepth, widths));
 		widths.put(node, width);
 		return width;
+	}
+
+	/** A node that is not the root and has no parents would show an empty couple: nothing is drawn for it. */
+	private static boolean hasNoDrawnParents(final TreeNode node, final int depth){
+		return (depth > 0 && node.getFather() == null && node.getMother() == null);
 	}
 
 	/**

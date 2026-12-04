@@ -127,7 +127,7 @@
 											<arg value="-Dfile.encoding=UTF-8"/>
 											<!-- JavaCPP (face detector plugin) loads native libraries through System::load: without this the JVM warns -->
 											<arg value="--java-options"/>
-											<arg value="--enable-native-access=ALL-UNNAMED"/>
+											<arg value="--enable-native-access=ALL-UNNAMED,com.formdev.flatlaf"/>
 											<!-- Calendars is the host of the plugins (JPMS modules): it must be a module for them to resolve against -->
 											<arg value="--java-options"/>
 											<arg value="--module-path=$APPDIR/modules"/>
@@ -230,7 +230,7 @@
 												<arg value="--java-options"/>
 												<arg value="-Dfile.encoding=UTF-8"/>
 												<arg value="--java-options"/>
-												<arg value="--enable-native-access=ALL-UNNAMED"/>
+												<arg value="--enable-native-access=ALL-UNNAMED,com.formdev.flatlaf"/>
 												<arg value="--java-options"/>
 												<arg value="--module-path=$APPDIR/modules"/>
 												<arg value="--java-options"/>

@@ -52,6 +52,7 @@ import org.apache.commons.lang3.StringUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import javax.swing.AbstractAction;
 import javax.swing.Action;
 import javax.swing.BorderFactory;
 import javax.swing.DefaultListCellRenderer;
@@ -78,6 +79,7 @@ import javax.swing.ListSelectionModel;
 import javax.swing.MenuElement;
 import javax.swing.MenuSelectionManager;
 import javax.swing.SwingUtilities;
+import javax.swing.Timer;
 import javax.swing.UIManager;
 import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
@@ -270,7 +272,7 @@ final class ResearchAssistantPalette extends JDialog{
 	/** The headings the user closed while searching (everything is open then, until the user closes a heading). */
 	private final Set<String> closedWhileSearching = new HashSet<>();
 	/** Lists again a moment after the last key (see {@link #refreshSoon()}). */
-	private final javax.swing.Timer refreshTimer = new javax.swing.Timer(REFRESH_DELAY_MILLIS, e -> refresh());
+	private final Timer refreshTimer = new Timer(REFRESH_DELAY_MILLIS, e -> refresh());
 	/** What happened to the findings since the user acted on one (kept until the palette is closed), or empty. */
 	private String notice = "";
 
@@ -610,7 +612,7 @@ final class ResearchAssistantPalette extends JDialog{
 		//typed the arrows keep moving the caret (and everything is open anyway)
 		inputMap.put(KeyStroke.getKeyStroke(KeyEvent.VK_LEFT, 0), ACTION_COLLAPSE);
 		inputMap.put(KeyStroke.getKeyStroke(KeyEvent.VK_RIGHT, 0), ACTION_EXPAND);
-		actionMap.put(ACTION_COLLAPSE, new javax.swing.AbstractAction(){
+		actionMap.put(ACTION_COLLAPSE, new AbstractAction(){
 			@Override
 			public void actionPerformed(final ActionEvent e){
 				if(!searchField.getText().isEmpty())
@@ -619,7 +621,7 @@ final class ResearchAssistantPalette extends JDialog{
 					collapseSelected();
 			}
 		});
-		actionMap.put(ACTION_EXPAND, new javax.swing.AbstractAction(){
+		actionMap.put(ACTION_EXPAND, new AbstractAction(){
 			@Override
 			public void actionPerformed(final ActionEvent e){
 				if(!searchField.getText().isEmpty())
@@ -808,7 +810,7 @@ final class ResearchAssistantPalette extends JDialog{
 		}
 		//the commands of the menu bar: only while something is typed (they are too many to list), and, as for the actions, not when
 		//the ignored findings are shown or a category is chosen (a command has none)
-		final List<MenuCommands.Entry> commands = (showIgnored || category != null? List.<MenuCommands.Entry>of()
+		final List<MenuCommands.Entry> commands = (showIgnored || category != null? List.of()
 			: ResearchAssistantService.searchMenu(query, searchModes(), menuCommands).stream()
 				.limit(MAX_MENU_COMMANDS)
 				.toList());
@@ -817,7 +819,7 @@ final class ResearchAssistantPalette extends JDialog{
 			commands.forEach(c -> rows.add(new MenuRow(c)));
 		}
 		//the same for the pages of the help
-		final List<HelpTopics.Entry> pages = (showIgnored || category != null? List.<HelpTopics.Entry>of()
+		final List<HelpTopics.Entry> pages = (showIgnored || category != null? List.of()
 			: ResearchAssistantService.searchHelp(query, searchModes(), helpEntries).stream()
 				.limit(MAX_MENU_COMMANDS)
 				.toList());
@@ -927,8 +929,8 @@ final class ResearchAssistantPalette extends JDialog{
 	}
 
 	/**
-	 * Ignores the selected finding, or shows it again if it is one of the ignored. The choice is kept in the user preferences (never in
-	 * the records), and the finding comes back by itself if the data it reports changes.
+	 * Ignores the selected finding, or shows it again if it is one of the ignored. The choice is kept next to the file, in its {@code .meta} folder
+	 * (never in the records), and the finding comes back by itself if the data it reports changes.
 	 */
 	private void toggleIgnoreSelected(){
 		if(!(rowsList.getSelectedValue() instanceof DiagnosticRow row) || !row.diagnostic().isIgnorable())

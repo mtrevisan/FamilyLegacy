@@ -24,6 +24,7 @@
  */
 package io.github.mtrevisan.familylegacy.reports;
 
+import io.github.mtrevisan.familylegacy.privacy.LivingPrivacy;
 import io.github.mtrevisan.familylegacy.privacy.PrivacyPolicy;
 import io.github.mtrevisan.familylegacy.reports.i18n.ReportDateFormat;
 import io.github.mtrevisan.familylegacy.reports.i18n.ReportLanguage;
@@ -220,12 +221,12 @@ class ReportPreferencesTest{
 
 		Assertions.assertEquals(List.of("all", "Short"), preferences().presetNames(ReportType.ANCESTOR));
 		Assertions.assertEquals(List.of(), preferences().presetNames(ReportType.DESCENDANT));
-		final ReportConfig base = ReportConfig.defaults().withLivingPrivacy(io.github.mtrevisan.familylegacy.privacy.LivingPrivacy.HIDE);
+		final ReportConfig base = ReportConfig.defaults().withLivingPrivacy(LivingPrivacy.HIDE);
 		final ReportConfig applied = preferences().preset(ReportType.ANCESTOR, "Short", base);
 		Assertions.assertFalse(applied.notes());
 		Assertions.assertEquals(4, applied.generations());
 		//what a set does not keep is what the options were
-		Assertions.assertEquals(io.github.mtrevisan.familylegacy.privacy.LivingPrivacy.HIDE, applied.livingPrivacy());
+		Assertions.assertEquals(LivingPrivacy.HIDE, applied.livingPrivacy());
 		Assertions.assertSame(base, preferences().preset(ReportType.ANCESTOR, "missing", base));
 	}
 

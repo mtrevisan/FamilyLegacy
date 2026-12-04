@@ -328,7 +328,7 @@ final class CitationAnalysisDialog extends JDialog{
 		final JPanel bar = new JPanel(new MigLayout("ins 4 6 4 6,fillx", "[][][][grow,fill]", "[]"));
 		bar.add(back);
 		bar.add(listTitle);
-		bar.add(new JLabel(I18N.l("label.search")));
+		bar.add(GUIHelper.labelFor(I18N.l("label.search"), searchBox));
 		bar.add(searchBox, "growx");
 
 		final JPanel card = new JPanel(new BorderLayout());

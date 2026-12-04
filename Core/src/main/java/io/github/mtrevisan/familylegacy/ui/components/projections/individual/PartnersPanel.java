@@ -37,6 +37,7 @@ import io.github.mtrevisan.familylegacy.ui.components.projections.common.Connect
 import io.github.mtrevisan.familylegacy.ui.components.projections.common.TreeIcons;
 import io.github.mtrevisan.familylegacy.ui.components.projections.common.TreeLayout;
 import io.github.mtrevisan.familylegacy.ui.helpers.GUIHelper;
+import io.github.mtrevisan.familylegacy.ui.helpers.ThemedColor;
 import net.miginfocom.swing.MigLayout;
 import org.apache.commons.lang3.StringUtils;
 
@@ -92,17 +93,17 @@ public class PartnersPanel extends JPanel{
 	private static final String PROPERTY_PARTNERS_CYCLE_ENABLED = "enabled";
 
 	// Colors
-	private static final Color GROUP_BACKGROUND = Color.WHITE;
-	private static final Color BORDER_COLOR = Color.BLACK;
+	private static final Color GROUP_BACKGROUND = ThemedColor.of(Color.WHITE);
+	private static final Color BORDER_COLOR = ThemedColor.of(Color.BLACK);
 	/** The colour of the indicator of the other parents of a person: it is not the black of the partners. */
-	private static final Color PARENT_SET_COLOR = new Color(0x1F6E8C);
+	private static final Color PARENT_SET_COLOR = ThemedColor.of(0x1F6E8C);
 	/** The indicator of the other partners of a person: two linked rings, in the colour of the text. */
 	private static final Icon PARTNER_ICON = new Icon(){
 		@Override
 		public void paintIcon(final Component c, final Graphics g, final int x, final int y){
 			final Graphics2D g2 = (Graphics2D)g.create();
 			g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-			g2.setColor(c != null? c.getForeground(): Color.BLACK);
+			g2.setColor(c != null? c.getForeground(): ThemedColor.of(Color.BLACK));
 			g2.drawOval(x, y + 2, 6, 6);
 			g2.drawOval(x + 4, y + 2, 6, 6);
 			g2.dispose();
@@ -402,7 +403,7 @@ public class PartnersPanel extends JPanel{
 			final StringBuilder names = new StringBuilder();
 			for(final FLEFRecord parent : set.parents()){
 				final IndividualSummary data = genealogyRepository.getIndividualData(parent);
-				if(names.length() > 0)
+				if(!names.isEmpty())
 					names.append(" + ");
 				names.append(data != null && data.hasName()? data.getNameText(): parent.getId());
 			}

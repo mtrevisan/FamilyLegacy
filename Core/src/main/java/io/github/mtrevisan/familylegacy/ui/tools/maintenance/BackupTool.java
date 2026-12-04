@@ -50,6 +50,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.concurrent.CancellationException;
 import java.util.concurrent.ExecutionException;
 
 
@@ -183,12 +184,18 @@ public final class BackupTool implements ToolOperation{
 				progress.update(0, I18N.t("progress.serializing"));
 				if(zip){
 					final ProjectArchive.WriteResult result = ProjectArchive.write(target.toPath(), model, documentPath, withMedia,
-						progress::update);
+						(percent, text) -> {
+						progress.checkCancelled();
+						progress.update(percent, text);
+					});
 					return summary(result, withMedia);
 				}
 
 				AtomicFileWriter.write(target.toPath(), StandardCharsets.UTF_8,
-					writer -> FLEFWriter.createCompact().write(model, writer, progress::update));
+					writer -> FLEFWriter.createCompact().write(model, writer, (percent, text) -> {
+						progress.checkCancelled();
+						progress.update(percent, text);
+					}));
 				//what the application keeps next to the file (bookmarks, ignored findings) travels with the backup...
 				if(documentPath != null)
 					TagStore.copyMetaDirectory(documentPath, target.getAbsolutePath());
@@ -213,6 +220,9 @@ public final class BackupTool implements ToolOperation{
 				}
 				catch(final ExecutionException ex){
 					final Throwable cause = (ex.getCause() != null? ex.getCause(): ex);
+					//abandoned by the user (ESC): nothing was written, nothing to tell
+					if(cause instanceof CancellationException)
+						return;
 					MessageDialogs.show(context.owner(),
 						I18N.l("dialog.backup.error") + StringUtils.LF + cause.getMessage(), I18N.t("dialog.backup.title"),
 						JOptionPane.ERROR_MESSAGE);
@@ -220,6 +230,8 @@ public final class BackupTool implements ToolOperation{
 			}
 		};
 
+		//the write is stopped at its next step, and the temporary file removed (ending with a CancellationException)
+		progress.onCancel(() -> {});
 		worker.execute();
 		//modal: blocks the caller until done() disposes the dialog
 		progress.setVisible(true);

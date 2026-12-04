@@ -167,7 +167,6 @@ public class RecordSelectionDialog extends JDialog{
 	private static final String CARD_HIERARCHY = "card-hierarchy";
 
 
-	/** A result: the record, the text to show, the tooltip, and its handler when the search covers several types (otherwise {@code null}). */
 	/** @param foundIn	The id of another record (an extract, a cited source) where the text searched was found, {@code null} if in the record itself. */
 	private record DisplayItem(FLEFRecord record, String displayText, String explanation, RecordTypeHandler<?> handler, String foundIn){
 
@@ -443,12 +442,13 @@ public class RecordSelectionDialog extends JDialog{
 		topPanel.setBorder(BorderFactory.createTitledBorder(I18N.t("search.search_panel.title")));
 
 		if(typeCombo != null){
-			topPanel.add(new JLabel(I18N.l("search.type")));
+			topPanel.add(GUIHelper.labelFor(I18N.l("search.type"), typeCombo));
 			topPanel.add(typeCombo, "growx");
 		}
-		topPanel.add(new JLabel(I18N.l("search.search_text")));
+		topPanel.add(GUIHelper.labelFor(I18N.l("search.search_text"), searchBox));
 		topPanel.add(searchBox, "growx");
 		tagsField.setToolTipText(I18N.t("search.filter.tags.tooltip"));
+		tagsLabel.setLabelFor(tagsField);
 		topPanel.add(tagsLabel, "hidemode 3");
 		topPanel.add(tagsField, "growx,hidemode 3");
 

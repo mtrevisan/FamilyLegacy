@@ -32,6 +32,7 @@ import io.github.mtrevisan.familylegacy.io.model.RecordDisplay;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecord;
 import io.github.mtrevisan.familylegacy.ui.components.projections.actions.SortableTable;
 import io.github.mtrevisan.familylegacy.ui.components.projections.actions.ToolDialogs;
+import io.github.mtrevisan.familylegacy.util.DateTimes;
 import org.apache.commons.lang3.StringUtils;
 
 import javax.swing.BorderFactory;
@@ -358,7 +359,7 @@ final class GenerateTasksDialog extends JDialog{
 					I18N.t("enum.research_task.priority." + proposal.priority(), proposal.priority()),
 					proposal.description(),
 					about.toString(),
-					StringUtils.defaultString(proposal.dueDate())
+					DateTimes.dayText(StringUtils.defaultString(proposal.dueDate()))
 				});
 				//nothing is ticked at first: with thousands of proposals the researcher chooses, and does not have to untick
 				checked.add(Boolean.FALSE);

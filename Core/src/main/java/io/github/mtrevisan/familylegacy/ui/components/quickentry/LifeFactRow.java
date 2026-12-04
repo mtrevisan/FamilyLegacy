@@ -65,6 +65,7 @@ import javax.swing.SwingUtilities;
 import javax.swing.UIManager;
 import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
+import javax.swing.text.JTextComponent;
 import java.awt.Color;
 import java.awt.Component;
 import java.awt.Container;
@@ -117,7 +118,7 @@ public final class LifeFactRow{
 	private final FLEFModel model;
 
 	private final JLabel titleLabel;
-	private final JLabel placeLabel = new JLabel(I18N.t("dialog.quick_entry.place"));
+	private final JLabel placeLabel = new JLabel(I18N.l("dialog.quick_entry.place"));
 	private final JTextField dateField = new JTextField(14);
 	/** The calendar of the date: the Gregorian one unless the user chooses another (the date is written in the notation of its calendar). */
 	private final JComboBox<String> calendarCombo = new JComboBox<>(DateReader.CALENDARS);
@@ -142,8 +143,8 @@ public final class LifeFactRow{
 	private final TabLink moreLabel = new TabLink(EditorTab.PARTICIPATIONS);
 	private final TabLink lockedLabel = new TabLink(EditorTab.PARTICIPATIONS);
 
-	private Asker asker = (parent, message, title, options) -> options.indexOf(JOptionPane.showInputDialog(parent, message, title,
-		JOptionPane.QUESTION_MESSAGE, null, options.toArray(), options.getFirst()));
+	private Asker asker = (parent, message, title, options) -> options.indexOf(MessageDialogs.choose(parent, message, title,
+		options.toArray(), options.getFirst()));
 	private Reporter reporter = (parent, message) -> MessageDialogs.show(parent, message, I18N.t("validation.title"),
 		JOptionPane.ERROR_MESSAGE);
 
@@ -157,12 +158,17 @@ public final class LifeFactRow{
 		this.owner = owner;
 		this.model = model;
 
-		titleLabel = new JLabel(I18N.t(titleKey));
+		titleLabel = new JLabel(I18N.l(titleKey));
+		titleLabel.setLabelFor(dateField);
+		placeLabel.setLabelFor(placeField);
 		dateField.setToolTipText(I18N.t("dialog.date.quick_entry.tooltip"));
 		placeField.setToolTipText(I18N.t("dialog.quick_entry.place.tooltip"));
 		//a place of the file is picked with the right button of the mouse, as every reference
 		PickMenu.install(placeField, this::pickPlace, null);
 		listen(dateField, this::updateDatePreview);
+		//the calendar has a meaning only for a date that is written
+		listen(dateField, this::refreshCalendarEnabled);
+		refreshCalendarEnabled();
 		calendarCombo.setSelectedItem(DateReader.ENUM_CALENDAR_GREGORIAN);
 		calendarCombo.setToolTipText(I18N.t("dialog.quick_entry.calendar.tooltip"));
 		calendarCombo.setRenderer(new DefaultListCellRenderer(){
@@ -258,7 +264,7 @@ public final class LifeFactRow{
 		placeField.setText(initialPlace);
 		if(!LifeFactUpdater.isDateEditable(event)){
 			dateField.setEnabled(false);
-			calendarCombo.setEnabled(false);
+			refreshCalendarEnabled();
 			dateField.setToolTipText(I18N.t("dialog.quick_entry.locked"));
 		}
 		if(!LifeFactUpdater.isPlaceEditable(event)){
@@ -278,8 +284,13 @@ public final class LifeFactRow{
 	 */
 	public void setActive(final boolean active){
 		dateField.setEnabled(active);
-		calendarCombo.setEnabled(active);
+		refreshCalendarEnabled();
 		placeField.setEnabled(active);
+	}
+
+	/** The calendar can be chosen only while the date field is usable and not empty. */
+	private void refreshCalendarEnabled(){
+		calendarCombo.setEnabled(dateField.isEnabled() && !dateField.getText().isBlank());
 	}
 
 	/** @return	The code of the calendar chosen for the date. */
@@ -624,7 +635,7 @@ public final class LifeFactRow{
 	}
 
 	/** Runs the action whenever the text of the field changes. */
-	static void listen(final javax.swing.text.JTextComponent field, final Runnable action){
+	static void listen(final JTextComponent field, final Runnable action){
 		field.getDocument()
 			.addDocumentListener(new DocumentListener(){
 				@Override

@@ -32,6 +32,7 @@ import io.github.mtrevisan.familylegacy.ui.handlers.HandlerRegistry;
 import io.github.mtrevisan.familylegacy.ui.handlers.RecordTypeHandler;
 import io.github.mtrevisan.familylegacy.ui.helpers.GUIHelper;
 import io.github.mtrevisan.familylegacy.ui.helpers.MessageDialogs;
+import io.github.mtrevisan.familylegacy.ui.helpers.ThemeColors;
 import org.apache.commons.lang3.StringUtils;
 
 import javax.swing.BorderFactory;
@@ -75,15 +76,6 @@ import java.util.function.Supplier;
 public final class ToolDialogs{
 
 	private static final String ACTION_CLOSE = "closeDialog";
-
-
-	/** Color of the verdict line when there is nothing to fix. */
-	public static final Color OK_COLOR = new Color(0x1A7F1A);
-	/** Color of the verdict line when there is something to look at. */
-	public static final Color WARN_COLOR = new Color(0xB06A00);
-	/** Color of the verdict line (and of the cells) that flag an error. */
-	public static final Color ERROR_COLOR = new Color(0xB00020);
-
 
 	private ToolDialogs(){}
 
@@ -147,7 +139,7 @@ public final class ToolDialogs{
 
 	/** Creates a panel whose north is a one-line verdict colored as OK or as a warning; the caller adds the content. */
 	public static JPanel createVerdictPanel(final boolean ok, final String message){
-		return createHeaderPanel(message, (ok? OK_COLOR: WARN_COLOR));
+		return createHeaderPanel(message, (ok? ThemeColors.ok(): ThemeColors.warning()));
 	}
 
 	/**

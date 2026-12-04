@@ -137,8 +137,8 @@ public final class BookmarkMenu extends JMenu{
 			return;
 		}
 
-		final String name = JOptionPane.showInputDialog(this, I18N.l("dialog.bookmark.save.prompt"),
-			I18N.t("dialog.bookmark.save.title"), JOptionPane.PLAIN_MESSAGE);
+		final String name = MessageDialogs.input(this, I18N.l("dialog.bookmark.save.prompt"),
+			I18N.t("dialog.bookmark.save.title"), null);
 		//a name of spaces is no name
 		if(StringUtils.isBlank(name))
 			return;

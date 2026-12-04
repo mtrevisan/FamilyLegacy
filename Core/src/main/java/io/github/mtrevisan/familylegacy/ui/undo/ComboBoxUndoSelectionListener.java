@@ -56,22 +56,17 @@ public class ComboBoxUndoSelectionListener implements ActionListener{
 			return;
 		}
 
-		if(lastValidValue != null && !lastValidValue.equals(currentValue)){
+		//choosing a value in a combo that had none is a change too (undoing it empties the combo)
+		if(lastValidValue == null || !lastValidValue.equals(currentValue)){
 			final Object oldVal = lastValidValue;
 			final Object newVal = currentValue;
 
-			undoController.addEdit(new DirectComboEdit(this, oldVal, newVal));
-			this.lastValidValue = currentValue;
-		}
-		else if(lastValidValue == null){
+			undoController.addEdit(new DirectComboEdit(this, oldVal, newVal), comboBox);
 			this.lastValidValue = currentValue;
 		}
 	}
 
 	public void applyUndoRedo(final Object targetValue){
-		if(targetValue == null){
-			return;
-		}
 		this.isExecuting = true;
 		try{
 			this.lastValidValue = targetValue;

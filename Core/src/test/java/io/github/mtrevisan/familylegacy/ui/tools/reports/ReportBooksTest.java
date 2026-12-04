@@ -26,6 +26,8 @@ package io.github.mtrevisan.familylegacy.ui.tools.reports;
 
 import io.github.mtrevisan.familylegacy.io.FLEFParser;
 import io.github.mtrevisan.familylegacy.io.model.FLEFModel;
+import io.github.mtrevisan.familylegacy.io.model.readers.GroupReader;
+import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecord;
 import io.github.mtrevisan.familylegacy.privacy.LivingPrivacy;
 import io.github.mtrevisan.familylegacy.reports.OptionState;
 import io.github.mtrevisan.familylegacy.reports.PersonOrder;
@@ -188,8 +190,7 @@ class ReportBooksTest{
 	@Test
 	void aFileWithOnlyGroupsStillGivesABook(){
 		final FLEFModel groups = new FLEFModel();
-		groups.addRecord(io.github.mtrevisan.familylegacy.io.model.record.FLEFRecord.createMainRecord("G1",
-			io.github.mtrevisan.familylegacy.io.model.readers.GroupReader.TYPE));
+		groups.addRecord(FLEFRecord.createMainRecord("G1", GroupReader.TYPE));
 
 		Assertions.assertDoesNotThrow(() -> build(ReportType.FAMILY_BOOK, groups, ReportConfig.defaults().withLivingPrivacy(LivingPrivacy.SHOW)));
 	}

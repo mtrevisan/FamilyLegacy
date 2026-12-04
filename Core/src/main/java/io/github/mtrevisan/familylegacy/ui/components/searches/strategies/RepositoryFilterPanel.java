@@ -28,10 +28,10 @@ import io.github.mtrevisan.familylegacy.i18n.I18N;
 import io.github.mtrevisan.familylegacy.io.model.readers.RepositoryReader;
 import io.github.mtrevisan.familylegacy.search.SearchCriteria;
 import io.github.mtrevisan.familylegacy.ui.components.searches.RecordFilterPanel;
+import io.github.mtrevisan.familylegacy.ui.helpers.GUIHelper;
 import net.miginfocom.swing.MigLayout;
 
 import javax.swing.BorderFactory;
-import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JTextField;
 import javax.swing.event.DocumentListener;
@@ -65,11 +65,11 @@ public class RepositoryFilterPanel extends JPanel implements RecordFilterPanel{
 		setLayout(new MigLayout("wrap 2,gap 5", "[][grow,fill]", "[]"));
 		setBorder(BorderFactory.createTitledBorder(I18N.tf("dialog.search_filter.title", I18N.t("dialog.component.repositories"))));
 
-		add(new JLabel(I18N.l("dialog.repository.name")));
+		add(GUIHelper.labelFor(I18N.l("dialog.repository.name"), nameField));
 		add(nameField, "growx");
-		add(new JLabel(I18N.l("dialog.repository.custodian")));
+		add(GUIHelper.labelFor(I18N.l("dialog.repository.custodian"), custodianField));
 		add(custodianField, "growx");
-		add(new JLabel(I18N.l("dialog.repository.place")));
+		add(GUIHelper.labelFor(I18N.l("dialog.repository.place"), placeField));
 		add(placeField, "growx");
 	}
 

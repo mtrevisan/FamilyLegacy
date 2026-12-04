@@ -106,21 +106,7 @@ public final class ImportReportDialog extends JDialog{
 		for(final ImportIssue issue : report.issues())
 			detailModel.addRow(new Object[]{I18N.t(issue.reasonKey()), issue.item(), issue.where()});
 		//a long item or place is cut by the column: the tooltip shows it whole
-		final JTable details = new SortableTable(detailModel){
-			@Override
-			public String getToolTipText(final MouseEvent event){
-				final int row = rowAtPoint(event.getPoint());
-				final int column = columnAtPoint(event.getPoint());
-				if(row < 0 || column < 0)
-					return null;
-
-				final Object value = getValueAt(row, column);
-				return (value != null && !value.toString().isEmpty()? "<html><body style='width: 400px'>" + escapeHtml(value.toString())
-					+ "</body></html>": null);
-			}
-		};
-		details.setAutoCreateRowSorter(true);
-		final JScrollPane detailScroll = new JScrollPane(details);
+		final JScrollPane detailScroll = getDetailScroll(detailModel);
 		detailScroll.setBorder(BorderFactory.createTitledBorder(I18N.t("dialog.import.report.details")));
 		detailScroll.setPreferredSize(new Dimension(640, 260));
 
@@ -161,6 +147,24 @@ public final class ImportReportDialog extends JDialog{
 
 		pack();
 		setLocationRelativeTo(owner);
+	}
+
+	private JScrollPane getDetailScroll(final DefaultTableModel detailModel){
+		final JTable details = new SortableTable(detailModel){
+			@Override
+			public String getToolTipText(final MouseEvent event){
+				final int row = rowAtPoint(event.getPoint());
+				final int column = columnAtPoint(event.getPoint());
+				if(row < 0 || column < 0)
+					return null;
+
+				final Object value = getValueAt(row, column);
+				return (value != null && !value.toString().isEmpty()? "<html><body style='width: 400px'>" + escapeHtml(value.toString())
+					+ "</body></html>": null);
+			}
+		};
+		details.setAutoCreateRowSorter(true);
+		return new JScrollPane(details);
 	}
 
 

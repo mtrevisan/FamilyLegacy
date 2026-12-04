@@ -80,7 +80,7 @@ public class HintTextField extends JTextField{
 			//same text rendering of the text of the field (a bare drawString is not anti-aliased, so the hint looked jagged)
 			TextRendering.apply(g2);
 
-			g2.setColor(color != null? color: Color.GRAY);
+			g2.setColor(color != null? color: ThemeColors.muted());
 			g2.setFont(getFont());
 			final Insets insets = getInsets();
 			final FontMetrics fm = g2.getFontMetrics();

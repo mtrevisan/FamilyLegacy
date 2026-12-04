@@ -24,6 +24,7 @@
  */
 package io.github.mtrevisan.familylegacy.ui.components.projections.temporal;
 
+import io.github.mtrevisan.familylegacy.ui.helpers.ThemedColor;
 import org.apache.commons.lang3.StringUtils;
 
 import java.awt.Color;
@@ -38,7 +39,7 @@ import java.util.Locale;
 public final class TemporalRoleColors{
 
 	/** The color of a membership without a role. */
-	public static final Color NO_ROLE = new Color(140, 140, 140);
+	public static final Color NO_ROLE = ThemedColor.of(140, 140, 140);
 
 	private static final Color[] PALETTE = {
 		new Color(70, 120, 190),

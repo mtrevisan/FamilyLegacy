@@ -197,11 +197,7 @@ public final class LifeFactUpdater{
 			throw re;
 		}
 
-		final List<String> ids = new ArrayList<>(added.size());
-		for(final FLEFRecord record : added){
-			model.addRecord(record);
-			ids.add(record.getId());
-		}
+		List<String> ids = QuickEntryService.commit(model, added);
 		RecordChangeSummary.recordUpdate(before, event);
 		return new Applied(ids, () -> {
 			event.clear();

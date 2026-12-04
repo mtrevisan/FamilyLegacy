@@ -24,6 +24,7 @@
  */
 package io.github.mtrevisan.calendars;
 
+import io.github.mtrevisan.calendars.astronomy.Zenith;
 import io.github.mtrevisan.calendars.spi.CalendarMetadata;
 import io.github.mtrevisan.calendars.text.Ordinals;
 import org.junit.jupiter.api.Assertions;
@@ -213,7 +214,7 @@ class StyleCalendarFixesTest{
 	@Test
 	void sunlightPhaseOfUnknownCalendarIsRejected(){
 		Assertions.assertThrows(IllegalArgumentException.class, () -> CalendarType.getSunlightPhase("klingon", "1 January 2000",
-			45., 10., io.github.mtrevisan.calendars.astronomy.Zenith.OFFICIAL));
+			45., 10., Zenith.OFFICIAL));
 	}
 
 

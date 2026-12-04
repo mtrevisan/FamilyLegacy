@@ -25,6 +25,7 @@
 package io.github.mtrevisan.familylegacy.ui.components;
 
 import io.github.mtrevisan.familylegacy.io.model.readers.ResearchQuestionReader;
+import io.github.mtrevisan.familylegacy.ui.helpers.ThemedColor;
 
 import javax.swing.JLabel;
 import java.awt.BasicStroke;
@@ -84,17 +85,17 @@ class StatusIconLabel extends JLabel{
 				// Red circle
 				g2.setColor(Color.RED);
 				g2.fillOval(drawX, drawY, drawSize, drawSize);
-				g2.setColor(Color.BLACK);
+				g2.setColor(ThemedColor.of(Color.BLACK));
 				g2.drawOval(drawX, drawY, drawSize, drawSize);
 			}
 			case ResearchQuestionReader.ENUM_STATUS_ON_HOLD -> {
 				// Orange/yellow circle
-				g2.setColor(new Color(255, 165, 0)); // Orange
+				g2.setColor(ThemedColor.of(255, 165, 0)); // Orange
 				g2.fillOval(drawX, drawY, drawSize, drawSize);
-				g2.setColor(Color.BLACK);
+				g2.setColor(ThemedColor.of(Color.BLACK));
 				g2.drawOval(drawX, drawY, drawSize, drawSize);
 				// Small horizontal line inside (pause icon)
-				g2.setColor(Color.WHITE);
+				g2.setColor(ThemedColor.of(Color.WHITE));
 				final int lineWidth = drawSize >> 2;
 				final int lineHeight = drawSize >> 1;
 				final int lineX = drawX + ((drawSize - lineWidth) >> 1);
@@ -103,12 +104,12 @@ class StatusIconLabel extends JLabel{
 			}
 			case ResearchQuestionReader.ENUM_STATUS_RESOLVED -> {
 				// Green square
-				g2.setColor(new Color(0, 180, 0));
+				g2.setColor(ThemedColor.of(0, 180, 0));
 				g2.fillRect(drawX, drawY, drawSize, drawSize);
-				g2.setColor(Color.BLACK);
+				g2.setColor(ThemedColor.of(Color.BLACK));
 				g2.drawRect(drawX, drawY, drawSize, drawSize);
 				// White checkmark inside
-				g2.setColor(Color.WHITE);
+				g2.setColor(ThemedColor.of(Color.WHITE));
 				g2.setStroke(new BasicStroke(2.f));
 				final int cx = drawX + (drawSize >> 1);
 				final int cy = drawY + (drawSize >> 1);
@@ -119,9 +120,9 @@ class StatusIconLabel extends JLabel{
 			}
 			case ResearchQuestionReader.ENUM_STATUS_ABANDONED -> {
 				// White square with red X
-				g2.setColor(Color.WHITE);
+				g2.setColor(ThemedColor.of(Color.WHITE));
 				g2.fillRect(drawX, drawY, drawSize, drawSize);
-				g2.setColor(Color.BLACK);
+				g2.setColor(ThemedColor.of(Color.BLACK));
 				g2.drawRect(drawX, drawY, drawSize, drawSize);
 				// Red X
 				g2.setColor(Color.RED);
@@ -134,9 +135,9 @@ class StatusIconLabel extends JLabel{
 			}
 			default -> {
 				// Gray circle for unknown
-				g2.setColor(Color.GRAY);
+				g2.setColor(ThemedColor.of(Color.GRAY));
 				g2.fillOval(drawX, drawY, drawSize, drawSize);
-				g2.setColor(Color.BLACK);
+				g2.setColor(ThemedColor.of(Color.BLACK));
 				g2.drawOval(drawX, drawY, drawSize, drawSize);
 			}
 		}

@@ -45,6 +45,8 @@ import io.github.mtrevisan.familylegacy.ui.components.projections.actions.RowTab
 import io.github.mtrevisan.familylegacy.ui.components.projections.actions.SortableTable;
 import io.github.mtrevisan.familylegacy.ui.components.projections.actions.ToolDialogs;
 import io.github.mtrevisan.familylegacy.ui.dialogs.records.ConclusionRecordDialog;
+import io.github.mtrevisan.familylegacy.ui.helpers.GUIHelper;
+import io.github.mtrevisan.familylegacy.ui.helpers.ThemeColors;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.Strings;
 
@@ -170,7 +172,7 @@ public final class GpsWorkflowDialog extends JDialog{
 		close.addActionListener(e -> dispose());
 
 		final JPanel chooser = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 2));
-		chooser.add(new JLabel(I18N.t("label.gps.question")));
+		chooser.add(GUIHelper.labelFor(I18N.l("label.gps.question"), subjectCombo));
 		chooser.add(subjectCombo);
 
 		final JPanel summary = new JPanel();
@@ -249,7 +251,7 @@ public final class GpsWorkflowDialog extends JDialog{
 		if(subject == null){
 			assessment = null;
 			readiness.setText(I18N.t("text.gps.none"));
-			readiness.setForeground(ToolDialogs.WARN_COLOR);
+			readiness.setForeground(ThemeColors.warning());
 			evidenceLine.setText(StringUtils.SPACE);
 			researchLine.setText(StringUtils.SPACE);
 			show(new Object[0][], stageTable, "column.gps.stage", "column.gps.state", "column.gps.required", "column.gps.recommended");
@@ -262,7 +264,7 @@ public final class GpsWorkflowDialog extends JDialog{
 		assessment = GpsWorkflow.assess(model, subject);
 		readiness.setText(GpsText.readiness(assessment.readiness()));
 		readiness.setForeground(assessment.readiness() == Readiness.REASONABLY_PROVEN || assessment.readiness() == Readiness.COMPLETE
-			? ToolDialogs.OK_COLOR: ToolDialogs.WARN_COLOR);
+			? ThemeColors.ok(): ThemeColors.warning());
 		final GpsWorkflow.EvidenceSummary evidence = assessment.evidence();
 		evidenceLine.setText(I18N.tf("text.gps.evidence", evidence.assertions(), evidence.citations(), evidence.supporting(),
 			evidence.sources().size(), evidence.originals()));

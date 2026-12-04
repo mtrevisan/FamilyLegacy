@@ -31,6 +31,7 @@ import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecordHelper;
 import io.github.mtrevisan.familylegacy.ui.bindings.BindingsHelper;
 import io.github.mtrevisan.familylegacy.ui.helpers.GUIHelper;
 import io.github.mtrevisan.familylegacy.ui.helpers.MessageDialogs;
+import io.github.mtrevisan.familylegacy.ui.undo.UndoController;
 import net.miginfocom.swing.MigLayout;
 import org.apache.commons.lang3.StringUtils;
 
@@ -44,10 +45,14 @@ import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.ListSelectionModel;
 import javax.swing.border.TitledBorder;
+import javax.swing.event.ListDataEvent;
+import javax.swing.event.ListDataListener;
+import javax.swing.undo.AbstractUndoableEdit;
 import java.awt.Component;
 import java.awt.Window;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Consumer;
 import java.util.function.Predicate;
 
 
@@ -315,6 +320,73 @@ public abstract class AbstractListPanel<T> extends JPanel{
 	 */
 	public boolean hasData(){
 		return !isEmpty();
+	}
+
+	/**
+	 * Makes undoable what changes the items of the list (an item added, removed, moved), so that it counts as a change of the tab that
+	 * holds the list.
+	 *
+	 * @param controller	Where the changes are recorded.
+	 */
+	public final void registerUndo(final UndoController controller){
+		final List<List<T>> last = new ArrayList<>(List.of(getItems()));
+		final boolean[] restoring = {false};
+
+		final Consumer<List<T>> restore = items -> {
+			restoring[0] = true;
+			try{
+				listModel.clear();
+				listModel.addAll(items);
+			}
+			finally{
+				restoring[0] = false;
+				last.set(0, items);
+			}
+		};
+
+		listModel.addListDataListener(new ListDataListener(){
+			@Override
+			public void intervalAdded(final ListDataEvent e){
+				changed();
+			}
+
+			@Override
+			public void intervalRemoved(final ListDataEvent e){
+				changed();
+			}
+
+			@Override
+			public void contentsChanged(final ListDataEvent e){
+				changed();
+			}
+
+			private void changed(){
+				if(restoring[0])
+					return;
+
+				final List<T> before = last.get(0);
+				final List<T> after = getItems();
+				last.set(0, after);
+				if(before.equals(after))
+					return;
+
+				controller.addEdit(new AbstractUndoableEdit(){
+					@Override
+					public void undo(){
+						super.undo();
+
+						restore.accept(before);
+					}
+
+					@Override
+					public void redo(){
+						super.redo();
+
+						restore.accept(after);
+					}
+				}, AbstractListPanel.this);
+			}
+		});
 	}
 
 	private void addElement(final T newItem){

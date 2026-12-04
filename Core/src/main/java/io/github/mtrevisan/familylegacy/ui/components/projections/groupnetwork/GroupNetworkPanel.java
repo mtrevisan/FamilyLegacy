@@ -29,6 +29,8 @@ import io.github.mtrevisan.familylegacy.groups.GroupNetworkBuilder;
 import io.github.mtrevisan.familylegacy.i18n.I18N;
 import io.github.mtrevisan.familylegacy.io.model.FLEFModel;
 import io.github.mtrevisan.familylegacy.ui.components.projections.grouptimeline.GroupYearControl;
+import io.github.mtrevisan.familylegacy.ui.helpers.GUIHelper;
+import io.github.mtrevisan.familylegacy.ui.helpers.ThemedColor;
 import io.github.mtrevisan.familylegacy.ui.helpers.ViewportPanSupport;
 import org.apache.commons.lang3.StringUtils;
 
@@ -79,13 +81,13 @@ import java.util.function.Consumer;
  */
 public final class GroupNetworkPanel extends JPanel{
 
-	private static final Color COLOR_NODE = new Color(238, 242, 247);
-	private static final Color COLOR_CENTER = new Color(255, 233, 168);
-	private static final Color COLOR_SELECTED = new Color(207, 227, 255);
-	private static final Color COLOR_BORDER = new Color(90, 100, 115);
-	private static final Color COLOR_TEXT = new Color(40, 40, 40);
-	private static final Color COLOR_BADGE = new Color(40, 110, 120);
-	private static final Color COLOR_EDGE = new Color(90, 100, 115);
+	private static final Color COLOR_NODE = ThemedColor.of(238, 242, 247);
+	private static final Color COLOR_CENTER = ThemedColor.of(255, 233, 168);
+	private static final Color COLOR_SELECTED = ThemedColor.of(207, 227, 255);
+	private static final Color COLOR_BORDER = ThemedColor.of(90, 100, 115);
+	private static final Color COLOR_TEXT = ThemedColor.of(40, 40, 40);
+	private static final Color COLOR_BADGE = ThemedColor.of(40, 110, 120);
+	private static final Color COLOR_EDGE = ThemedColor.of(90, 100, 115);
 	private static final Stroke STROKE_PART_OF = new BasicStroke(3.2f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND);
 	private static final Stroke STROKE_ASSOCIATE = new BasicStroke(1.6f, BasicStroke.CAP_BUTT, BasicStroke.JOIN_ROUND, 10f,
 		new float[]{7f, 5f}, 0f);
@@ -120,7 +122,7 @@ public final class GroupNetworkPanel extends JPanel{
 
 		final JPanel toolbar = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 4));
 		toolbar.add(title);
-		toolbar.add(new JLabel(I18N.t("label.group_network.depth")));
+		toolbar.add(GUIHelper.labelFor(I18N.l("label.group_network.depth"), depthSpinner));
 		toolbar.add(depthSpinner);
 		toolbar.add(partOfBox);
 		toolbar.add(associateBox);
@@ -136,7 +138,7 @@ public final class GroupNetworkPanel extends JPanel{
 		subgroupMembersBox.addActionListener(e -> refresh());
 		yearControl.withListener(this::refresh);
 
-		scrollPane.getViewport().setBackground(Color.WHITE);
+		scrollPane.getViewport().setBackground(ThemedColor.of(Color.WHITE));
 		ViewportPanSupport.install(scrollPane, canvas);
 
 		setLayout(new BorderLayout());
@@ -399,7 +401,7 @@ public final class GroupNetworkPanel extends JPanel{
 	private final class Canvas extends JPanel{
 
 		private Canvas(){
-			setBackground(Color.WHITE);
+			setBackground(ThemedColor.of(Color.WHITE));
 			ToolTipManager.sharedInstance().registerComponent(this);
 			addMouseListener(new MouseAdapter(){
 				@Override
@@ -544,7 +546,7 @@ public final class GroupNetworkPanel extends JPanel{
 	private static void drawBadge(final Graphics2D g, final int centerX, final int centerY, final String text){
 		g.setColor(COLOR_BADGE);
 		g.fillOval(centerX - BADGE_RADIUS, centerY - BADGE_RADIUS, 2 * BADGE_RADIUS, 2 * BADGE_RADIUS);
-		g.setColor(Color.WHITE);
+		g.setColor(ThemedColor.of(Color.WHITE));
 		final Font original = g.getFont();
 		g.setFont(original.deriveFont(Font.BOLD, original.getSize2D() - 1f));
 		final FontMetrics metrics = g.getFontMetrics();
@@ -561,8 +563,8 @@ public final class GroupNetworkPanel extends JPanel{
 
 		private Legend(){
 			setPreferredSize(new Dimension(10, HEIGHT));
-			setBackground(Color.WHITE);
-			setBorder(BorderFactory.createMatteBorder(1, 0, 0, 0, new Color(0xC8C8C8)));
+			setBackground(ThemedColor.of(Color.WHITE));
+			setBorder(BorderFactory.createMatteBorder(1, 0, 0, 0, ThemedColor.of(0xC8C8C8)));
 		}
 
 

@@ -48,6 +48,7 @@ import io.github.mtrevisan.familylegacy.ui.handlers.ResearchQuestionHandler;
 import io.github.mtrevisan.familylegacy.ui.handlers.ResearchTaskHandler;
 import io.github.mtrevisan.familylegacy.ui.helpers.GUIHelper;
 import io.github.mtrevisan.familylegacy.ui.helpers.MessageDialogs;
+import io.github.mtrevisan.familylegacy.util.DateTimes;
 import org.apache.commons.lang3.StringUtils;
 
 import javax.swing.BorderFactory;
@@ -126,7 +127,7 @@ public final class ResearchBoardDialog extends JDialog{
 		final JPanel toolbar = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 6));
 		toolbar.setBorder(BorderFactory.createEmptyBorder(2, 4, 2, 4));
 
-		toolbar.add(new JLabel(I18N.l("label.filter")));
+		toolbar.add(GUIHelper.labelFor(I18N.l("label.filter"), searchBox));
 		toolbar.add(searchBox);
 		searchBox.onChange(this::reload);
 
@@ -426,7 +427,7 @@ public final class ResearchBoardDialog extends JDialog{
 				append(sb, "description", ResearchHelper.taskDescription(record));
 				append(sb, "status", ResearchHelper.status(record));
 				append(sb, "priority", ResearchHelper.taskPriority(record));
-				append(sb, "due", ResearchHelper.firstTextValue(record, ResearchTaskReader.TAG_DUE_DATE));
+				append(sb, "due", DateTimes.dayText(ResearchHelper.firstTextValue(record, ResearchTaskReader.TAG_DUE_DATE)));
 				append(sb, "outcome", ResearchHelper.firstTextValue(record, ResearchTaskReader.TAG_OUTCOME));
 			}
 			case CONCLUSION -> {

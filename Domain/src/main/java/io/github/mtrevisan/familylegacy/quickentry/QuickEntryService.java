@@ -296,12 +296,7 @@ public final class QuickEntryService{
 		addLifeEvent(model, records, individualId, EventReader.ENUM_TYPE_DEATH, deathFact, newPlaces);
 		addLifeEvent(model, records, individualId, EventReader.ENUM_TYPE_BURIAL, burialFact, newPlaces);
 
-		final List<String> ids = new ArrayList<>(records.size());
-		for(final FLEFRecord record : records){
-			model.addRecord(record);
-			ids.add(record.getId());
-		}
-		return ids;
+		return commit(model, records);
 	}
 
 
@@ -421,12 +416,7 @@ public final class QuickEntryService{
 
 		final List<FLEFRecord> records = new ArrayList<>();
 		addEvent(model, records, List.of(firstId, secondId), type, union, new HashMap<>());
-		final List<String> ids = new ArrayList<>(records.size());
-		for(final FLEFRecord record : records){
-			model.addRecord(record);
-			ids.add(record.getId());
-		}
-		return ids;
+		return commit(model, records);
 	}
 
 	/**

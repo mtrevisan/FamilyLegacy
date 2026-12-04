@@ -121,6 +121,18 @@ import java.util.function.Predicate;
 public class SearchService{
 
 	private static final Map<Class<? extends RecordTypeHandler<?>>, SearchStrategy> REGISTRY = new HashMap<>();
+	/** The strategy of the types that have none: every record passes, the display text is the one of the handler. */
+	private static final SearchStrategy TEXT_ONLY_STRATEGY = new SearchStrategy(){
+		@Override
+		public Predicate<FLEFRecord> buildPredicate(final SearchCriteria criteria, final FLEFModel model){
+			return record -> true;
+		}
+
+		@Override
+		public String getDisplayText(final FLEFRecord record, final FLEFModel model){
+			return HandlerRegistry.getHandler(record.getTag()).getDisplayText(record, model);
+		}
+	};
 	static{
 		REGISTRY.put(ConclusionHandler.class, new ConclusionSearchStrategy());
 		REGISTRY.put(CulturalNormHandler.class, new CulturalNormSearchStrategy());
@@ -238,7 +250,8 @@ public class SearchService{
 			return List.of();
 
 		final RecordTypeHandler<?> handler = HandlerRegistry.getHandler(criteria.recordType());
-		final SearchStrategy strategy = REGISTRY.get(handler.getClassType());
+		//a type without a strategy (a context impact, an attribute, ...) has no structural filters: only the text is searched
+		final SearchStrategy strategy = REGISTRY.getOrDefault(handler.getClassType(), TEXT_ONLY_STRATEGY);
 
 		// Stage 1: structural filters (sex, event type, date range, place, ...).
 		final Predicate<FLEFRecord> structuralFilter = withTagFilter(strategy.buildPredicate(criteria, model), criteria);

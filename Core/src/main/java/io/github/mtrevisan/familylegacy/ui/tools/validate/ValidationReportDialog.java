@@ -40,6 +40,7 @@ import io.github.mtrevisan.familylegacy.ui.helpers.GUIHelper;
 import io.github.mtrevisan.familylegacy.ui.helpers.MessageDialogs;
 import io.github.mtrevisan.familylegacy.ui.helpers.SymbolIcon;
 import io.github.mtrevisan.familylegacy.ui.helpers.SymbolIcon.Symbol;
+import io.github.mtrevisan.familylegacy.ui.helpers.ThemeColors;
 import org.apache.commons.lang3.StringUtils;
 
 import javax.swing.AbstractAction;
@@ -64,7 +65,6 @@ import javax.swing.table.AbstractTableModel;
 import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.TableColumnModel;
 import java.awt.BorderLayout;
-import java.awt.Color;
 import java.awt.Component;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
@@ -260,7 +260,7 @@ public final class ValidationReportDialog extends JDialog{
 		detail.setEditable(false);
 		detail.setLineWrap(true);
 		detail.setWrapStyleWord(true);
-		detail.setFont(new Font(Font.MONOSPACED, Font.PLAIN, 12));
+		detail.setFont(ThemeColors.monospaced());
 		detail.setRows(4);
 		detail.setBorder(BorderFactory.createEmptyBorder(4, 6, 4, 6));
 
@@ -269,7 +269,7 @@ public final class ValidationReportDialog extends JDialog{
 			detail.setText(StringUtils.EMPTY);
 		});
 		final JPanel filterBar = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 4));
-		filterBar.add(new JLabel(I18N.t("text.validate.filter")));
+		filterBar.add(GUIHelper.labelFor(I18N.l("text.validate.filter"), filter));
 		filterBar.add(filter);
 
 		copy.addActionListener(e -> copyToClipboard());
@@ -767,8 +767,6 @@ public final class ValidationReportDialog extends JDialog{
 
 	private final class ErrorRenderer extends DefaultTableCellRenderer{
 
-		private static final Color LINK_COLOR = new Color(0x1565C0);
-		private static final Color HEADER_BACKGROUND = new Color(0xE8EAF0);
 
 
 		@Override
@@ -790,11 +788,14 @@ public final class ValidationReportDialog extends JDialog{
 				setBackground(table.getSelectionBackground());
 			}
 			else{
-				setBackground(header? HEADER_BACKGROUND: table.getBackground());
+				setBackground(header? ThemeColors.header(): table.getBackground());
 				if(column == 0)
-					setForeground(I18N.t("text.validate.warning").equals(value)? ToolDialogs.WARN_COLOR: ToolDialogs.ERROR_COLOR);
-				else if(column == 2 && value != null && !"\u2014".equals(value))
-					setForeground(LINK_COLOR);
+					setForeground(I18N.t("text.validate.warning").equals(value)? ThemeColors.warning(): ThemeColors.error());
+				else if(column == 2 && value != null && !"\u2014".equals(value)){
+					//a link is underlined as well as coloured
+					setForeground(ThemeColors.link());
+					setFont(ThemeColors.underlined(getFont()));
+				}
 				else
 					setForeground(table.getForeground());
 			}

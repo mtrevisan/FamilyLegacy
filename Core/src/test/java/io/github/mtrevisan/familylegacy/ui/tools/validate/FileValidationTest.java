@@ -47,6 +47,7 @@ import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecord;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecordHelper;
 import io.github.mtrevisan.familylegacy.quality.ConsistencyService;
 import io.github.mtrevisan.familylegacy.quality.FileValidation;
+import io.github.mtrevisan.familylegacy.quality.MediaFiles;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -879,7 +880,7 @@ class FileValidationTest{
 		model.addRecord(media("M5", "scans/page1.png"));
 		model.addRecord(media("M6", "scans/page2.png"));
 
-		final List<String> missing = io.github.mtrevisan.familylegacy.quality.MediaFiles.missing(model, directory.toString()).stream()
+		final List<String> missing = MediaFiles.missing(model, directory.toString()).stream()
 			.map(ConsistencyService.Issue::recordId)
 			.toList();
 
@@ -911,7 +912,7 @@ class FileValidationTest{
 		model.addRecord(FLEFRecord.createMainRecord("M6", MediaReader.TYPE)
 			.addChild(FLEFRecord.createChildWithTagAndValue(MediaReader.TAG_URI, directory.resolve("wrong.pdf").toString())));
 
-		final List<ConsistencyService.Issue> issues = io.github.mtrevisan.familylegacy.quality.MediaFiles.missing(model, directory.toString());
+		final List<ConsistencyService.Issue> issues = MediaFiles.missing(model, directory.toString());
 
 		Assertions.assertEquals(List.of("M1", "M6"), issues.stream()
 			.map(ConsistencyService.Issue::recordId)
@@ -942,9 +943,9 @@ class FileValidationTest{
 		model.addRecord(media("M2", "scans/page1.png"));
 		model.addRecord(media("M3", "not a valid path <>|?*"));
 
-		Assertions.assertTrue(io.github.mtrevisan.familylegacy.quality.MediaFiles.missing(model, null).isEmpty());
+		Assertions.assertTrue(MediaFiles.missing(model, null).isEmpty());
 		//with a base directory the relative one is looked for, and is not there
-		Assertions.assertEquals(List.of("M2"), io.github.mtrevisan.familylegacy.quality.MediaFiles.missing(model, directory.toString()).stream()
+		Assertions.assertEquals(List.of("M2"), MediaFiles.missing(model, directory.toString()).stream()
 			.map(ConsistencyService.Issue::recordId)
 			.filter("M2"::equals)
 			.toList());

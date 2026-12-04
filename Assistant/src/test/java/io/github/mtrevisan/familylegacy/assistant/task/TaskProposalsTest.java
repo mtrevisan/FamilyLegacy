@@ -110,7 +110,7 @@ class TaskProposalsTest{
 		Assertions.assertTrue(proposal.description().contains("Title of identity.possible_duplicate"), proposal.description());
 		Assertions.assertEquals("Why identity.possible_duplicate", proposal.rationale());
 		Assertions.assertEquals("high", proposal.priority());
-		Assertions.assertEquals("2026-12-08", proposal.dueDate());
+		Assertions.assertTrue(proposal.dueDate().startsWith("2026-12-08T23:59:59"));
 		Assertions.assertEquals(List.of("I1", "I2"), proposal.relatedIds());
 		Assertions.assertTrue(proposal.origin().startsWith("identity.possible_duplicate|I1,I2|"), proposal.origin());
 	}

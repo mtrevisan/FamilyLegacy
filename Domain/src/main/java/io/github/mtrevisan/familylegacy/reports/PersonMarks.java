@@ -24,9 +24,11 @@
  */
 package io.github.mtrevisan.familylegacy.reports;
 
+import io.github.mtrevisan.familylegacy.io.model.FLEFModel;
 import io.github.mtrevisan.familylegacy.io.model.readers.PreferredSex;
 import io.github.mtrevisan.familylegacy.io.model.readers.SexType;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecord;
+import io.github.mtrevisan.familylegacy.reports.index.RelationIndex;
 
 import java.math.BigInteger;
 import java.util.ArrayDeque;
@@ -120,7 +122,7 @@ final class PersonMarks{
 			if(generations > 0 && depth >= generations)
 				continue;
 
-			final FLEFRecord[] parents = fatherAndMother(ctx, current);
+			final FLEFRecord[] parents = fatherAndMother(ctx.index, ctx.model, current);
 			for(int slot = 0; slot < parents.length; slot ++){
 				final FLEFRecord parent = parents[slot];
 				if(parent == null || out.containsKey(parent.getId()))
@@ -139,13 +141,14 @@ final class PersonMarks{
 	/**
 	 * @return	The father (the first male parent) and the mother (the first female one) of the person; a parent of unknown sex, or a second
 	 * 	one of the same sex, takes the place that is left free (the father's first).
+	 * 	The numbers of the Ahnentafel of the reports and the positions of {@link PedigreeCompleteness} come from here, so they agree.
 	 */
-	private static FLEFRecord[] fatherAndMother(final ReportContext ctx, final FLEFRecord person){
+	static FLEFRecord[] fatherAndMother(final RelationIndex index, final FLEFModel model, final FLEFRecord person){
 		final List<FLEFRecord> males = new ArrayList<>(2);
 		final List<FLEFRecord> females = new ArrayList<>(2);
 		final List<FLEFRecord> others = new ArrayList<>(2);
-		for(final FLEFRecord parent : ctx.index.parentsOf(person)){
-			final SexType sex = PreferredSex.of(parent, ctx.model);
+		for(final FLEFRecord parent : index.parentsOf(person)){
+			final SexType sex = PreferredSex.of(parent, model);
 			(sex == SexType.MALE? males: (sex == SexType.FEMALE? females: others)).add(parent);
 		}
 

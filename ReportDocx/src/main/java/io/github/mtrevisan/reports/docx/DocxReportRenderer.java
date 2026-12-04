@@ -893,10 +893,6 @@ public final class DocxReportRenderer implements ReportRenderer{
 			return (column < row.size()? row.get(column): StringUtils.EMPTY);
 		}
 
-		/**
-		 * Prepares the default paragraph of a table cell: removes the built-in
-		 * spacing and returns it so runs can be appended.
-		 */
 		/** The alignment of a column ({@code left}, {@code center}, {@code right}) for the paragraph of a cell; the one of the format if it has none. */
 		private static XWPFParagraph aligned(final XWPFParagraph p, final String alignment){
 			switch(alignment){

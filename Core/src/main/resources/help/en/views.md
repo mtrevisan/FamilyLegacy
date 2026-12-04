@@ -47,7 +47,7 @@ At the bottom there is a collapsed bar called **Lifespans**. Click it, or press 
 - thin coloured bands above the bar for the attributes that have a validity interval (residence, occupation, title...);
 - a background banded by century.
 
-**Hover** a row to see the type, date and place of an event; the rows whose life overlaps the hovered one get a blue strip, and the others are dimmed. **Click an attribute band** to edit the attribute; **double-click an event marker** to edit the event. `Ctrl` + the wheel zooms at the cursor, the plain wheel scrolls the rows, a drag moves along the axis, and a click on the axis resets the zoom.
+**Hover** a row to see the type, date and place of an event; the rows whose life overlaps the hovered one get a blue strip, and the others are dimmed. **Click an attribute band** to edit the attribute; **double-click an event marker** to edit the event. `Ctrl` + the wheel zooms at the cursor, the plain wheel scrolls the rows, a drag moves along the axis, and a click on the axis resets the zoom. An event or an attribute backed by **negative evidence** (the sources attest its absence) is drawn faded: a cross over the marker, a diagonal hatch over the band, as in the group views; its tooltip says so.
 
 ## Sugiyama graph
 

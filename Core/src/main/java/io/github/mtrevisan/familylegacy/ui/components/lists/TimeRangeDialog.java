@@ -25,8 +25,11 @@
 package io.github.mtrevisan.familylegacy.ui.components.lists;
 
 import io.github.mtrevisan.familylegacy.i18n.I18N;
+import io.github.mtrevisan.familylegacy.ui.helpers.DialogChangeGuard;
 import io.github.mtrevisan.familylegacy.ui.helpers.GUIHelper;
+import io.github.mtrevisan.familylegacy.ui.helpers.MessageDialogs;
 import io.github.mtrevisan.familylegacy.ui.helpers.TextRendering;
+import io.github.mtrevisan.familylegacy.ui.helpers.ThemeColors;
 import net.miginfocom.swing.MigLayout;
 import org.apache.commons.lang3.StringUtils;
 import org.slf4j.Logger;
@@ -37,7 +40,7 @@ import javax.sound.sampled.AudioInputStream;
 import javax.sound.sampled.AudioSystem;
 import javax.swing.BorderFactory;
 import javax.swing.JDialog;
-import javax.swing.JLabel;
+import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTextField;
@@ -53,6 +56,8 @@ import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.io.File;
 import java.util.concurrent.ExecutionException;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 
 // TODO test
@@ -62,6 +67,9 @@ import java.util.concurrent.ExecutionException;
 public class TimeRangeDialog extends JDialog{
 
 	private static final Logger LOGGER = LoggerFactory.getLogger(TimeRangeDialog.class);
+
+	/** {@code [[hh:]mm:]ss[.fff]}. */
+	private static final Pattern TIME = Pattern.compile("(?:(?:(\\d{1,3}):)?(\\d{1,2}):)?(\\d{1,6})(?:\\.(\\d{1,3}))?");
 
 
 	private JTextField startField;
@@ -114,15 +122,15 @@ public class TimeRangeDialog extends JDialog{
 		add(waveformScrollPane, "grow,push");
 
 		final JPanel contentPanel = GUIHelper.createLabelFieldPanel(0, "[grow,fill]");
-		GUIHelper.addComponent(contentPanel, new JLabel(I18N.t("dialog.preferred.time_range.start")));
+		GUIHelper.addComponent(contentPanel, GUIHelper.labelFor(I18N.l("dialog.preferred.time_range.start"), startField));
 		GUIHelper.addComponent(contentPanel, startField);
-		GUIHelper.addComponent(contentPanel, new JLabel(I18N.t("dialog.preferred.time_range.end")));
+		GUIHelper.addComponent(contentPanel, GUIHelper.labelFor(I18N.l("dialog.preferred.time_range.end"), endField));
 		GUIHelper.addComponent(contentPanel, endField);
 		add(contentPanel, "growx");
 
 		final JPanel buttonPanel = GUIHelper.createButtonPanel(this,
 			this::save,
-			() -> setVisible(false));
+			DialogChangeGuard.guard(this, () -> setVisible(false)));
 		add(buttonPanel, "growx");
 	}
 
@@ -183,9 +191,72 @@ public class TimeRangeDialog extends JDialog{
 	}
 
 	public void save(){
+		final Problem problem = validate(startField.getText(), endField.getText());
+		if(problem != null){
+			final JTextField field = (problem == Problem.INVALID_END? endField: startField);
+			final String message = (problem == Problem.START_AFTER_END
+				? I18N.t("validation.time_range.order")
+				: I18N.tf("validation.time_range.invalid",
+					I18N.t(problem == Problem.INVALID_END? "dialog.preferred.time_range.end": "dialog.preferred.time_range.start")));
+			MessageDialogs.show(this, message, I18N.t("validation.title"), JOptionPane.ERROR_MESSAGE);
+			field.requestFocusInWindow();
+			return;
+		}
+
 		isSaved = true;
 
 		setVisible(false);
+	}
+
+	/** What is wrong with a time range. */
+	enum Problem{INVALID_START, INVALID_END, START_AFTER_END}
+
+	/**
+	 * Checks the times of a range: each one is empty (no limit) or a time as {@code hh:mm:ss}, {@code mm:ss} or seconds, with an
+	 * optional fraction of a second ({@code .fff}); the start must not be after the end.
+	 *
+	 * @param start	The start time as typed.
+	 * @param end	The end time as typed.
+	 * @return	The first problem found, or {@code null} if the range is acceptable.
+	 */
+	static Problem validate(final String start, final String end){
+		final double startSeconds = parseSeconds(start);
+		if(Double.isNaN(startSeconds))
+			return Problem.INVALID_START;
+		final double endSeconds = parseSeconds(end);
+		if(Double.isNaN(endSeconds))
+			return Problem.INVALID_END;
+		if(!Double.isInfinite(startSeconds) && !Double.isInfinite(endSeconds) && startSeconds > endSeconds)
+			return Problem.START_AFTER_END;
+
+		return null;
+	}
+
+	/**
+	 * @param time	A time as {@code hh:mm:ss[.fff]}, {@code mm:ss[.fff]} or {@code ss[.fff]}, or blank.
+	 * @return	The time in seconds, {@link Double#POSITIVE_INFINITY} if blank (no limit, to be compared as no limit), or
+	 * 	{@link Double#NaN} if it is not a valid time.
+	 */
+	static double parseSeconds(final String time){
+		if(StringUtils.isBlank(time))
+			return Double.POSITIVE_INFINITY;
+
+		final Matcher matcher = TIME.matcher(time.trim());
+		if(!matcher.matches())
+			return Double.NaN;
+
+		final String hours = matcher.group(1);
+		final String minutes = matcher.group(2);
+		final long seconds = Long.parseLong(matcher.group(3));
+		//with hours or minutes written, minutes and seconds are sexagesimal digits
+		if(minutes != null && (seconds > 59 || (hours != null && Long.parseLong(minutes) > 59)))
+			return Double.NaN;
+
+		final String fraction = matcher.group(4);
+		return (hours != null? Long.parseLong(hours) * 3600.: 0.)
+			+ (minutes != null? Long.parseLong(minutes) * 60.: 0.)
+			+ seconds
+			+ (fraction != null? Double.parseDouble("0." + fraction): 0.);
 	}
 
 	public boolean isSaved(){
@@ -210,8 +281,15 @@ public class TimeRangeDialog extends JDialog{
 		private Point startDrag;
 		private Point endDrag;
 
+		/** The background follows the theme, also when it is changed while the window is open. */
+		@Override
+		public void updateUI(){
+			super.updateUI();
+			setBackground(ThemeColors.field());
+		}
+
 		public WaveformPanel(){
-			setBackground(Color.WHITE);
+			setBackground(ThemeColors.field());
 
 			final MouseAdapter mouseAdapter = new MouseAdapter(){
 				@Override
@@ -246,7 +324,7 @@ public class TimeRangeDialog extends JDialog{
 			if(audioData == null || audioData.length == 0){
 				final Graphics2D g2 = TextRendering.apply((Graphics2D)g.create());
 				try{
-					g2.setColor(Color.GRAY);
+					g2.setColor(ThemeColors.muted());
 					g2.drawString(I18N.t("text.time_range.no_waveform"), 20, 30);
 				}
 				finally{

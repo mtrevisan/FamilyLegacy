@@ -32,6 +32,7 @@ import javax.swing.JComboBox;
 import javax.swing.JComponent;
 import javax.swing.JLabel;
 import javax.swing.JList;
+import javax.swing.ListCellRenderer;
 import java.awt.AWTEvent;
 import java.awt.Component;
 import java.awt.Point;
@@ -126,7 +127,7 @@ public final class ClippedTextTooltips{
 
 	private static Component rendered(final JList<?> list, final int index){
 		@SuppressWarnings("unchecked")
-		final javax.swing.ListCellRenderer<Object> renderer = (javax.swing.ListCellRenderer<Object>)list.getCellRenderer();
+		final ListCellRenderer<Object> renderer = (ListCellRenderer<Object>)list.getCellRenderer();
 		return (renderer != null? renderer.getListCellRendererComponent(list, list.getModel().getElementAt(index), index, false, false): null);
 	}
 
@@ -155,7 +156,7 @@ public final class ClippedTextTooltips{
 
 	private static Component renderedSelection(final JComboBox<?> combo){
 		@SuppressWarnings("unchecked")
-		final javax.swing.ListCellRenderer<Object> renderer = (javax.swing.ListCellRenderer<Object>)combo.getRenderer();
+		final ListCellRenderer<Object> renderer = (ListCellRenderer<Object>)combo.getRenderer();
 		return (renderer != null
 			? renderer.getListCellRendererComponent(new JList<>(), combo.getSelectedItem(), -1, false, false): null);
 	}

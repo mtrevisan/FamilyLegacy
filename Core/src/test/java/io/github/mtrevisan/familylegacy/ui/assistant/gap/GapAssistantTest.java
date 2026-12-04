@@ -24,6 +24,7 @@
  */
 package io.github.mtrevisan.familylegacy.ui.assistant.gap;
 
+import io.github.mtrevisan.familylegacy.assistant.AssistantCategory;
 import io.github.mtrevisan.familylegacy.assistant.Diagnostic;
 import io.github.mtrevisan.familylegacy.assistant.gap.GapChecker;
 import io.github.mtrevisan.familylegacy.assistant.gap.GapData;
@@ -46,6 +47,7 @@ import io.github.mtrevisan.familylegacy.ui.assistant.DiagnosticActions;
 import io.github.mtrevisan.familylegacy.ui.assistant.SwingAssistantContext;
 import io.github.mtrevisan.familylegacy.ui.dialogs.records.ResearchQuestionRecordDialog;
 import io.github.mtrevisan.familylegacy.ui.dialogs.records.ResearchTaskRecordDialog;
+import io.github.mtrevisan.familylegacy.ui.helpers.GUIHelper;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
@@ -288,7 +290,7 @@ class GapAssistantTest{
 		for(final Diagnostic finding : found){
 			Assertions.assertTrue(finding.isIgnorable(), finding.title());
 			Assertions.assertFalse(DiagnosticActions.of(finding).isEmpty(), finding.title());
-			Assertions.assertEquals(io.github.mtrevisan.familylegacy.assistant.AssistantCategory.RESEARCH, finding.category());
+			Assertions.assertEquals(AssistantCategory.RESEARCH, finding.category());
 			Assertions.assertNotNull(finding.action(), finding.title());
 		}
 		//a gap about a death starts a question, the one about a question without activities starts a task
@@ -374,7 +376,7 @@ class GapAssistantTest{
 			.withDraft("title", "question", List.of(model.getRecordById(id(model, "Anna"))));
 		//ESC, which is Cancel
 		final Object binding = dialog.getRootPane().getInputMap(JComponent.WHEN_IN_FOCUSED_WINDOW)
-			.get(io.github.mtrevisan.familylegacy.ui.helpers.GUIHelper.ESCAPE_STROKE);
+			.get(GUIHelper.ESCAPE_STROKE);
 		dialog.getRootPane().getActionMap().get(binding)
 			.actionPerformed(new ActionEvent(dialog, ActionEvent.ACTION_PERFORMED, "escape"));
 

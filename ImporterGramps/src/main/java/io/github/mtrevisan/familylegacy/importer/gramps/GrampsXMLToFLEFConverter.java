@@ -256,6 +256,7 @@ public final class GrampsXMLToFLEFConverter{
 	private final FLEFModel model = new FLEFModel();
 	private final Element root;
 	private final Map<String, Element> handles = new HashMap<>();
+	private Map<String, Set<String>> citedPages;
 	private final Map<String, String> ids = new HashMap<>();
 	private final Set<String> usedIds = new HashSet<>();
 	private final Map<String, FLEFRecord> individuals = new HashMap<>();
@@ -418,6 +419,22 @@ public final class GrampsXMLToFLEFConverter{
 		mediaPath = GrampsXML.childText(GrampsXML.child(root, "header"), "mediapath");
 		for(final Element tag : items("tags", "tag"))
 			tagNames.put(GrampsXML.attribute(tag, GRAMPS_HANDLE), GrampsXML.attribute(tag, GRAMPS_NAME));
+	}
+
+	/** The pages (lower case) the citations give, by the handle of the source cited. */
+	private Map<String, Set<String>> citedPages(){
+		if(citedPages == null){
+			citedPages = new HashMap<>(0);
+			for(final Element element : handles.values())
+				if("citation".equals(GrampsXML.name(element))){
+					final String page = GrampsXML.childText(element, "page");
+					final Element cited = target(GrampsXML.child(element, "sourceref"), GRAMPS_SOURCE);
+					if(page != null && cited != null)
+						citedPages.computeIfAbsent(GrampsXML.attribute(cited, GRAMPS_HANDLE), k -> new HashSet<>(1))
+							.add(page.trim().toLowerCase());
+				}
+		}
+		return citedPages;
 	}
 
 	/** The element a reference points to, if it is of the kind. */
@@ -1459,7 +1476,11 @@ public final class GrampsXMLToFLEFConverter{
 		source.addChild(FLEFRecord.createChildWithTag(SourceReader.TAG_TITLE)
 			.addChild(child(NameReader.TAG_VALUE, title != null? title: tf("name.source", id(element)))));
 		final String abbreviation = GrampsXML.childText(element, "sabbrev");
-		if(abbreviation != null)
+		//an abbreviation that is also the page of the citations ('busta 48/2') is where the source is found in the repository, not a name
+		final String shelfMark = (abbreviation != null && title != null
+			&& citedPages().getOrDefault(GrampsXML.attribute(element, GRAMPS_HANDLE), Set.of()).contains(abbreviation.trim().toLowerCase())
+				? abbreviation.trim(): null);
+		if(abbreviation != null && shelfMark == null)
 			source.addChild(FLEFRecord.createChildWithTag(SourceReader.TAG_TITLE)
 				.addChild(child(NameReader.TAG_TYPE, NameReader.ENUM_TYPE_ABBREVIATED))
 				.addChild(child(NameReader.TAG_VALUE, abbreviation)));
@@ -1518,6 +1539,11 @@ public final class GrampsXMLToFLEFConverter{
 				if(written.add(IdentifierReader.normalizedKey(scheme, value)))
 					source.addChild(IdentifierReader.create(scheme, value));
 			}
+		}
+		if(shelfMark != null){
+			final boolean placed = IdentifierReader.addCallNumber(repositories, shelfMark);
+			if(!placed)
+				source.addChild(IdentifierReader.create(IdentifierReader.ENUM_SCHEME_CALL_NUMBER, shelfMark));
 		}
 		for(final FLEFRecord repository : repositories)
 			source.addChild(repository);

@@ -35,6 +35,7 @@ import io.github.mtrevisan.familylegacy.ui.components.lists.EntityListPanel;
 import io.github.mtrevisan.familylegacy.ui.handlers.ConclusionHandler;
 import io.github.mtrevisan.familylegacy.ui.handlers.ContextImpactHandler;
 import io.github.mtrevisan.familylegacy.ui.handlers.EventParticipationHandler;
+import io.github.mtrevisan.familylegacy.ui.handlers.ExtractHandler;
 import io.github.mtrevisan.familylegacy.ui.handlers.GroupAttributeHandler;
 import io.github.mtrevisan.familylegacy.ui.handlers.IdentityHypothesisHandler;
 import io.github.mtrevisan.familylegacy.ui.handlers.IndividualAttributeHandler;
@@ -171,6 +172,10 @@ public enum PanelKey{
 	// ResearchTaskRecord (question contains this question)
 	RESEARCH_TASK_ON_QUESTION((owner, cfg, model, record) ->
 		createOneOfReferencePanel(owner, cfg, model, null, record, ResearchTaskHandler.class)),
+
+	// ExtractRecord (source = this source)
+	EXTRACT_ON_SOURCE((owner, cfg, model, record) ->
+		createOneOfReferencePanel(owner, cfg, model, null, record, ExtractHandler.class)),
 
 	// SourceRecord (repository references this repository)
 	SOURCE_ON_REPOSITORY((owner, cfg, model, record) ->

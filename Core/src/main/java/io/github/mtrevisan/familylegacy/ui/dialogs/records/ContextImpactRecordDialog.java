@@ -232,7 +232,7 @@ public class ContextImpactRecordDialog extends BaseRecordDialog{
 
 	@Override
 	protected boolean validData(){
-		if(contextField.isEmpty()){
+		if(!contextField.hasData()){
 			GUIHelper.showValidationErrorAndFocus(this,
 				I18N.tf("validation.required", I18N.t("dialog.context_impact.context")),
 				tabbedPane, propertiesPanel, contextField);
@@ -240,7 +240,7 @@ public class ContextImpactRecordDialog extends BaseRecordDialog{
 			return false;
 		}
 
-		if(targetField.isEmpty()){
+		if(!targetField.hasData()){
 			GUIHelper.showValidationErrorAndFocus(this,
 				I18N.tf("validation.required", I18N.t("dialog.context_impact.target")),
 				tabbedPane, propertiesPanel, targetField);

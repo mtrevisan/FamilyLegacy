@@ -31,12 +31,12 @@ import io.github.mtrevisan.familylegacy.search.SearchCriteria;
 import io.github.mtrevisan.familylegacy.ui.bindings.BoundComboBox;
 import io.github.mtrevisan.familylegacy.ui.bindings.ComboBoxSearch;
 import io.github.mtrevisan.familylegacy.ui.components.searches.RecordFilterPanel;
+import io.github.mtrevisan.familylegacy.ui.helpers.DateFieldMessage;
 import io.github.mtrevisan.familylegacy.ui.helpers.GUIHelper;
 import net.miginfocom.swing.MigLayout;
 
 import javax.swing.BorderFactory;
 import javax.swing.JComboBox;
-import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JTextField;
 import javax.swing.event.DocumentListener;
@@ -74,15 +74,16 @@ public class HistoricEventFilterPanel extends JPanel implements RecordFilterPane
 
 		calendarCombo.setI18NPrefix("enum.date.calendar");
 
-		add(new JLabel(I18N.l("dialog.historic_event.type")));
+		add(GUIHelper.labelFor(I18N.l("dialog.historic_event.type"), typeCombo));
 		add(typeCombo, "growx");
-		add(new JLabel(I18N.l("dialog.historic_event.title")));
+		add(GUIHelper.labelFor(I18N.l("dialog.historic_event.title"), titleField));
 		add(titleField, "growx");
-		add(new JLabel(I18N.l("dialog.historic_event.date")));
+		add(GUIHelper.labelFor(I18N.l("dialog.historic_event.date"), dateField));
 		add(dateField, "growx");
-		add(new JLabel(I18N.l("search.date.calendar.from")));
+		add(new DateFieldMessage(dateField, () -> (String)calendarCombo.getSelectedItem(), true).followCalendar(calendarCombo), "span 2,growx,hidemode 3");
+		add(GUIHelper.labelFor(I18N.l("search.date.calendar.from"), calendarCombo));
 		add(calendarCombo, "growx");
-		add(new JLabel(I18N.l("dialog.place")));
+		add(GUIHelper.labelFor(I18N.l("dialog.place"), locationField));
 		add(locationField, "growx");
 	}
 
@@ -96,6 +97,8 @@ public class HistoricEventFilterPanel extends JPanel implements RecordFilterPane
 			.addDocumentListener(docListener);
 		dateField.getDocument()
 			.addDocumentListener(docListener);
+		//the calendar has a meaning only for a date that is written
+		DateFieldMessage.enableCalendarWithDate(calendarCombo, () -> !dateField.getText().isBlank(), dateField);
 		locationField.getDocument()
 			.addDocumentListener(docListener);
 	}

@@ -27,6 +27,7 @@ package io.github.mtrevisan.familylegacy.ui.components.quickentry;
 import io.github.mtrevisan.familylegacy.io.model.FLEFModel;
 import io.github.mtrevisan.familylegacy.io.model.readers.NameReader;
 import io.github.mtrevisan.familylegacy.io.model.readers.PlaceReader;
+import io.github.mtrevisan.familylegacy.io.model.readers.PlaceRelationshipReader;
 import io.github.mtrevisan.familylegacy.io.model.readers.SexType;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecord;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecordHelper;
@@ -116,7 +117,7 @@ class IndividualQuickPanelTest{
 	}
 
 	private void partOf(final String id, final String subject, final String target){
-		model.addRecord(FLEFRecord.createMainRecord(id, io.github.mtrevisan.familylegacy.io.model.readers.PlaceRelationshipReader.TYPE)
+		model.addRecord(FLEFRecord.createMainRecord(id, PlaceRelationshipReader.TYPE)
 			.addChild(FLEFRecord.createChildWithTag("subject")
 				.addChild(FLEFRecord.createChildWithTagAndValue("place", subject)))
 			.addChild(FLEFRecord.createChildWithTag("target")
@@ -338,7 +339,7 @@ class IndividualQuickPanelTest{
 
 		Assertions.assertTrue(panel.prepare());
 
-		Assertions.assertEquals("33 Foo 1850", io.github.mtrevisan.familylegacy.io.model.record.FLEFRecordHelper.getChildValue(panel.birth().date(),
+		Assertions.assertEquals("33 Foo 1850", FLEFRecordHelper.getChildValue(panel.birth().date(),
 			"value.point.value.full_date"));
 	}
 
@@ -362,8 +363,7 @@ class IndividualQuickPanelTest{
 		Assertions.assertTrue(panel.prepare());
 
 		Assertions.assertEquals(1, asked.size());
-		final String written = io.github.mtrevisan.familylegacy.io.model.record.FLEFRecordHelper.getChildValue(panel.birth().date(),
-			"value.point.value.full_date");
+		final String written = FLEFRecordHelper.getChildValue(panel.birth().date(), "value.point.value.full_date");
 		Assertions.assertTrue(written.startsWith("est 1850 ("), written);
 	}
 
@@ -381,9 +381,9 @@ class IndividualQuickPanelTest{
 		Assertions.assertTrue(panel.prepare());
 
 		final FLEFRecord date = panel.birth().date();
-		Assertions.assertEquals("29 February 1700", io.github.mtrevisan.familylegacy.io.model.record.FLEFRecordHelper.getChildValue(date,
+		Assertions.assertEquals("29 February 1700", FLEFRecordHelper.getChildValue(date,
 			"value.point.value.full_date"));
-		Assertions.assertEquals("julian", io.github.mtrevisan.familylegacy.io.model.record.FLEFRecordHelper.getChildValue(date,
+		Assertions.assertEquals("julian", FLEFRecordHelper.getChildValue(date,
 			"value.point.calendar"));
 	}
 
@@ -394,7 +394,7 @@ class IndividualQuickPanelTest{
 		type(1, "12 March 1850");
 		Assertions.assertTrue(panel.prepare());
 
-		Assertions.assertEquals("gregorian", io.github.mtrevisan.familylegacy.io.model.record.FLEFRecordHelper.getChildValue(panel.birth().date(),
+		Assertions.assertEquals("gregorian", FLEFRecordHelper.getChildValue(panel.birth().date(),
 			"value.point.calendar"));
 	}
 

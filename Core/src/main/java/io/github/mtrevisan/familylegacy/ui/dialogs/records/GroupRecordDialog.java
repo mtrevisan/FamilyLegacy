@@ -152,20 +152,20 @@ public class GroupRecordDialog extends BaseRecordDialog{
 
 	@Override
 	protected JPanel createPropertiesPanel(){
-		final JPanel panel = GUIHelper.createLabelFieldPanel(10, "[]20[]10[]");
+		final JPanel propertiesPanel = GUIHelper.createLabelFieldPanel(10, "[]20[]10[]");
 
 		// preferred image
-		panel.add(preferredImagePanel, "span 2,growx,align center");
+		propertiesPanel.add(preferredImagePanel, "span 2,growx,align center");
 
 		// names
-		GUIHelper.addComponent(panel, namePanel);
+		GUIHelper.addComponent(propertiesPanel, namePanel);
 
 		// type
 		final JPanel typePanel = GUIHelper.createLabelFieldPanel(0, "[]");
 		GUIHelper.addLabeledComponent(typePanel, I18N.l("dialog.group.type"), typeCombo);
-		GUIHelper.addComponent(panel, typePanel);
+		GUIHelper.addComponent(propertiesPanel, typePanel);
 
-		return panel;
+		return propertiesPanel;
 	}
 
 	@Override

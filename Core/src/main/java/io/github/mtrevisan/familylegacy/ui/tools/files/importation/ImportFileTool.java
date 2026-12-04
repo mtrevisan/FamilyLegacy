@@ -159,6 +159,9 @@ public final class ImportFileTool implements ToolOperation{
 			protected void done(){
 				//we are on the EDT here: close the dialog first, then save the imported model and open the saved file
 				progress.close();
+				//the user abandoned the operation (ESC): its result is thrown away
+				if(isCancelled())
+					return;
 
 				try{
 					final FLEFModel imported = get();
@@ -188,6 +191,7 @@ public final class ImportFileTool implements ToolOperation{
 			}
 		};
 
+		progress.onCancel(() -> worker.cancel(true));
 		worker.execute();
 		//modal: it blocks the caller until done() disposes the dialog
 		progress.setVisible(true);
@@ -226,8 +230,8 @@ public final class ImportFileTool implements ToolOperation{
 		final String[] names = candidates.stream()
 			.map(FileImporter::menuLabel)
 			.toArray(String[]::new);
-		final Object choice = JOptionPane.showInputDialog(context.owner(), I18N.t("import.format.choose.message"),
-			I18N.t("import.format.choose.title"), JOptionPane.QUESTION_MESSAGE, null, names, names[0]);
+		final Object choice = MessageDialogs.choose(context.owner(), I18N.t("import.format.choose.message"),
+			I18N.t("import.format.choose.title"), names, names[0]);
 		if(choice == null)
 			return null;
 		return candidates.get(Arrays.asList(names)

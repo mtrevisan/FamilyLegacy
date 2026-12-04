@@ -270,13 +270,7 @@ public final class RelationshipChecker{
 
 			//an association with a role is not symmetric: the role is the one of the subject, so the same two written from both sides
 				//with different roles (e.g. "witness" and "newborn") are different relationships
-         final boolean hasRole = (ASSOCIATE.equals(relationship.type()) && relationship.role() != null
-            && !relationship.role().isBlank());
-         final boolean symmetric = (SYMMETRIC_TYPES.contains(relationship.type()) && !hasRole);
-			final String key = (symmetric
-				? pair(relationship.subjectId(), relationship.targetId())
-				: relationship.subjectId() + ">" + relationship.targetId()) + "|" + relationship.type()
-					+ (hasRole? "|" + relationship.role().strip().toLowerCase(Locale.ROOT): "");
+			final String key = getKey(relationship);
 			same.computeIfAbsent(key, k -> new ArrayList<>())
 				.add(relationship);
 		}
@@ -291,6 +285,16 @@ public final class RelationshipChecker{
 			findings.add(finding(Diagnostic.Severity.WARNING, "duplicate_relationship", ids, null, name(data, first.subjectId()),
 				name(data, first.targetId()), type(first.type()), duplicates.size(), idsOf(duplicates)));
 		}
+	}
+
+	private static String getKey(final RelationshipData.Relationship relationship){
+		final boolean hasRole = (ASSOCIATE.equals(relationship.type()) && relationship.role() != null
+			&& !relationship.role().isBlank());
+		final boolean symmetric = (SYMMETRIC_TYPES.contains(relationship.type()) && !hasRole);
+		return (symmetric
+			? pair(relationship.subjectId(), relationship.targetId())
+			: relationship.subjectId() + ">" + relationship.targetId()) + "|" + relationship.type()
+				+ (hasRole? "|" + relationship.role().strip().toLowerCase(Locale.ROOT): "");
 	}
 
 	private static void checkDates(final RelationshipData data, final List<RelationshipFinding> findings){

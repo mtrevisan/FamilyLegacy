@@ -24,6 +24,7 @@
  */
 package io.github.mtrevisan.familylegacy.quality;
 
+import com.ibm.icu.text.MessageFormat;
 import io.github.mtrevisan.familylegacy.i18n.I18N;
 import io.github.mtrevisan.familylegacy.io.model.FLEFModel;
 import io.github.mtrevisan.familylegacy.io.model.readers.EventParticipationReader;
@@ -38,6 +39,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.Locale;
 
 
 /** What the duplicate finder knows that two records of one person cannot be, and what it takes points away for. */
@@ -136,7 +138,7 @@ class DuplicateFinderRulesTest{
 		//a year is not a quantity: the messages that give one format it as a number with no grouping, or English would write 1,850
 		for(final String key : List.of("text.duplicates.diff.birth_year", "text.duplicates.diff.death_year",
 				"text.duplicates.penalty.birth_year", "text.duplicates.penalty.death_year")){
-			final String text = new com.ibm.icu.text.MessageFormat(I18N.t(key), java.util.Locale.ENGLISH).format(new Object[]{1850, 1862, 20});
+			final String text = new MessageFormat(I18N.t(key), Locale.ENGLISH).format(new Object[]{1850, 1862, 20});
 
 			Assertions.assertTrue(text.contains("1850") && text.contains("1862"), key + ": " + text);
 			Assertions.assertFalse(text.contains("1,850") || text.contains("1,862"), key + ": " + text);

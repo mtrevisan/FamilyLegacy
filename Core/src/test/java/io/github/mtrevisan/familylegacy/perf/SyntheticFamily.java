@@ -26,6 +26,7 @@ package io.github.mtrevisan.familylegacy.perf;
 
 import io.github.mtrevisan.familylegacy.io.FLEFParser;
 import io.github.mtrevisan.familylegacy.io.model.FLEFModel;
+import io.github.mtrevisan.familylegacy.io.model.readers.AuditStamp;
 import io.github.mtrevisan.familylegacy.io.model.readers.EventParticipationReader;
 import io.github.mtrevisan.familylegacy.io.model.readers.EventReader;
 import io.github.mtrevisan.familylegacy.io.model.readers.IndividualAttributeReader;
@@ -113,7 +114,7 @@ public class SyntheticFamily{
 	}
 
 	static FLEFRecord mk(final String id, final String type){
-		return FLEFRecord.createMainRecord(id, type).addChild(io.github.mtrevisan.familylegacy.io.model.readers.AuditStamp.now());
+		return FLEFRecord.createMainRecord(id, type).addChild(AuditStamp.now());
 	}
 
 	void addEvent(final String type, final int year, final Person... who){

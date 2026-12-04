@@ -34,6 +34,9 @@ import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecordHelper;
 import io.github.mtrevisan.familylegacy.ui.api.LinkRole;
 import io.github.mtrevisan.familylegacy.ui.bindings.BoundComboBox;
 import io.github.mtrevisan.familylegacy.ui.bindings.BoundTextArea;
+import io.github.mtrevisan.familylegacy.ui.components.fields.FlefLinkAssistant;
+import io.github.mtrevisan.familylegacy.ui.components.fields.NoteCitationSources;
+import io.github.mtrevisan.familylegacy.ui.components.markdown.MarkdownEditorPanel;
 import io.github.mtrevisan.familylegacy.ui.bindings.BoundTextField;
 import io.github.mtrevisan.familylegacy.ui.components.lists.EntityListPanel;
 import io.github.mtrevisan.familylegacy.ui.dialogs.BaseRecordDialog;
@@ -67,6 +70,7 @@ import javax.swing.JPanel;
 import java.awt.Component;
 import java.awt.Window;
 import java.io.IOException;
+import java.util.ArrayList;
 import java.util.List;
 
 
@@ -111,6 +115,7 @@ public class ConclusionRecordDialog extends BaseRecordDialog{
 	private final BoundComboBox<FLEFRecord> preferredCombo;
 	private final BoundComboBox<String> proofStatusCombo;
 	private final BoundTextArea narrativeArea;
+	private final MarkdownEditorPanel narrativeEditor;
 
 
 	public static ConclusionRecordDialog createNew(final Window parent, final FLEFModel model){
@@ -154,6 +159,10 @@ public class ConclusionRecordDialog extends BaseRecordDialog{
 		proofStatusCombo = new BoundComboBox<>(ConclusionReader.TAG_PROOF_STATUS, ConclusionReader.PROOF_STATUSES);
 		proofStatusCombo.setI18NPrefix("enum.proof_status");
 		narrativeArea = new BoundTextArea(ConclusionReader.TAG_NARRATIVE, 5, 30);
+		narrativeArea.setToolTipText(I18N.t("tooltip.conclusion.narrative"));
+		//the narrative is written in Markdown (typing flef: offers to choose the record to link; a source can be cited)
+		narrativeEditor = new MarkdownEditorPanel(narrativeArea, FlefLinkAssistant.install(narrativeArea, this, model)::offer,
+			new NoteCitationSources(this, model));
 
 		// Build common panels using the builder
 		components = new RecordDialogBuilder(this, model, this.record)
@@ -247,7 +256,7 @@ public class ConclusionRecordDialog extends BaseRecordDialog{
 		GUIHelper.addLabeledComponent(propertiesPanel, GUIHelper.requiredLabel("dialog.conclusion.proof_status"), GUIHelper.withTooltip(proofStatusCombo, "tooltip.conclusion.proof_status"));
 
 		// narrative
-		GUIHelper.addLabeledComponent(propertiesPanel, I18N.l("dialog.conclusion.narrative"), GUIHelper.withTooltip(narrativeArea, "tooltip.conclusion.narrative"));
+		GUIHelper.addLabeledComponent(propertiesPanel, I18N.l("dialog.conclusion.narrative"), narrativeEditor);
 
 		// resolves
 		GUIHelper.addComponent(propertiesPanel, GUIHelper.withTooltip(resolvesPanel, "tooltip.conclusion.resolves"));
@@ -314,7 +323,11 @@ public class ConclusionRecordDialog extends BaseRecordDialog{
 	}
 
 	private void updatePreferredCombo(){
-		preferredCombo.updateItems(resolvesPanel.getItems());
+		//(preferred is optional in the protocol: the combo always has the null element first)
+		final List<FLEFRecord> choices = new ArrayList<>();
+		choices.add(null);
+		choices.addAll(resolvesPanel.getItems());
+		preferredCombo.updateItems(choices);
 	}
 
 	@Override

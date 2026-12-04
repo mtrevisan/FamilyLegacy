@@ -246,7 +246,7 @@ public class PlaceRecordDialog extends BaseRecordDialog{
 	protected JPanel createLocationPanel(){
 		final JPanel panel = GUIHelper.createLabelFieldPanel(5, "[]2[]5[]5[]");
 
-		GUIHelper.addLabeledComponent(panel, I18N.l("dialog.place.location.coordinates"), locationCoordinatesRow);
+		GUIHelper.addLabeledComponent(panel, GUIHelper.requiredLabel("dialog.place.location.coordinates"), locationCoordinatesRow);
 		panel.add(locationCoordinatesHint, "skip 1");
 
 		final JPanel sourcePanel = components.getPanel(PanelKey.SOURCE_FOR_LOCATION);
@@ -446,8 +446,18 @@ public class PlaceRecordDialog extends BaseRecordDialog{
 
 		if(!namePanel.hasData()){
 			GUIHelper.showValidationErrorAndFocus(this,
-				I18N.tf("validation.required", I18N.t("dialog.place.names")),
+				I18N.tf("validation.at_least_one", I18N.t("dialog.place.names")),
 				tabbedPane, propertiesPanel, namePanel);
+
+			return false;
+		}
+
+		//the coordinates are required only when a location is given (its sources or its confidence)
+		final EntityListPanel locationSourcePanel = (EntityListPanel)components.getPanel(PanelKey.SOURCE_FOR_LOCATION);
+		if(StringUtils.isBlank(coordinates) && (locationConfidenceCombo.isValued() || (locationSourcePanel != null && locationSourcePanel.hasData()))){
+			GUIHelper.showValidationErrorAndFocus(this,
+				I18N.tf("validation.required", I18N.t("dialog.place.location.coordinates")),
+				tabbedPane, (locationCoordinatesRow.getParent() instanceof JPanel locationPanel? locationPanel: null), locationCoordinatesField);
 
 			return false;
 		}

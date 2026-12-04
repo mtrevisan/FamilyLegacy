@@ -145,7 +145,7 @@ public final class SymbolIcon implements Icon{
 		if(color != null)
 			return color;
 		if(c == null)
-			return Color.BLACK;
+			return ThemeColors.text();
 		if(!c.isEnabled()){
 			final Color disabled = UIManager.getColor("Label.disabledForeground");
 			if(disabled != null)

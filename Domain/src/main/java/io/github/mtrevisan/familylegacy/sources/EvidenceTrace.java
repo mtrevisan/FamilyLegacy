@@ -44,6 +44,7 @@ import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.Strings;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -242,12 +243,31 @@ public record EvidenceTrace(Assertion subject, List<Assertion> alternatives, Lis
 	 * @return	The traces, the individual's own first; empty if the individual is missing or hidden.
 	 */
 	public static List<EvidenceTrace> ofIndividual(final FLEFModel model, final String individualId){
+		return ofIndividual(model, individualId, new Index(model));
+	}
+
+	/**
+	 * The same as {@link #ofIndividual(FLEFModel, String)} for many individuals, reading the model once: what an analysis of a whole
+	 * pedigree needs.
+	 *
+	 * @param model	The model.
+	 * @param individualIds	The identifiers of the individuals.
+	 * @return	The traces of each individual, by identifier (see {@link #ofIndividual(FLEFModel, String)}).
+	 */
+	public static Map<String, List<EvidenceTrace>> ofIndividuals(final FLEFModel model, final Collection<String> individualIds){
+		final Index index = new Index(model);
+		final Map<String, List<EvidenceTrace>> traces = new LinkedHashMap<>();
+		for(final String individualId : individualIds)
+			traces.put(individualId, ofIndividual(model, individualId, index));
+		return traces;
+	}
+
+	private static List<EvidenceTrace> ofIndividual(final FLEFModel model, final String individualId, final Index index){
 		final FLEFRecord individual = (individualId != null? model.getRecordById(individualId): null);
 		final List<EvidenceTrace> traces = new ArrayList<>();
 		if(!IndividualReader.isOfType(individual) || PrivacyService.isHidden(model, individual))
 			return traces;
 
-		final Index index = new Index(model);
 		final Set<String> ids = new LinkedHashSet<>();
 		ids.add(individualId);
 		ids.addAll(index.eventsOfIndividual.getOrDefault(individualId, List.of()));

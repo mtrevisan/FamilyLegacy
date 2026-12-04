@@ -94,6 +94,7 @@ public final class AppearanceMenu{
 		menu.setMnemonic(KeyEvent.VK_A);
 		menu.add(createLanguageMenu(owner, saveBeforeRestart, openFile));
 		menu.add(createFontMenu(owner));
+		menu.add(createThemeMenu(owner, saveBeforeRestart, openFile));
 		menu.add(createMediaPathsMenu(owner));
 		return menu;
 	}
@@ -228,6 +229,44 @@ public final class AppearanceMenu{
 			AppPreferences.getInstance().setMediaBaseDirectory(chooser.getSelectedFile().getAbsolutePath());
 	}
 
+
+	/* ======================================================================
+	 *                          Theme submenu
+	 * ====================================================================== */
+
+	private static JMenu createThemeMenu(final Window owner, final BooleanSupplier saveBeforeRestart, final Supplier<File> openFile){
+		final JMenu menu = new JMenu(I18N.t("menu.appearance.theme"));
+		final ButtonGroup group = new ButtonGroup();
+		final Map<ThemeMode, JRadioButtonMenuItem> items = new LinkedHashMap<>();
+		for(final ThemeMode mode : ThemeMode.values()){
+			final JRadioButtonMenuItem item = new JRadioButtonMenuItem(I18N.t("menu.appearance.theme." + mode.name().toLowerCase(Locale.ROOT)),
+				mode == ThemeManager.savedMode());
+			item.addActionListener(a -> onThemeSelected(owner, mode, saveBeforeRestart, openFile));
+			group.add(item);
+			menu.add(item);
+			items.put(mode, item);
+		}
+		//the system mode follows the operating system as it is when it is chosen: say so
+		items.get(ThemeMode.SYSTEM)
+			.setToolTipText(I18N.t("menu.appearance.theme.system.tooltip"));
+		return menu;
+	}
+
+
+	private static void onThemeSelected(final Window owner, final ThemeMode mode, final BooleanSupplier saveBeforeRestart,
+			final Supplier<File> openFile){
+		if(mode == ThemeManager.savedMode())
+			return;
+
+		//the views keep the colours they were built with: the theme is applied by starting the application again, and what the document
+		//has still to write is written before (if that cannot be done the theme is left as it is)
+		if(!saveBeforeRestart.getAsBoolean())
+			return;
+
+		ThemeManager.save(mode);
+		ApplicationRestarter.restart(owner, I18N.tf("dialog.restart.theme_changed",
+			I18N.t("menu.appearance.theme." + mode.name().toLowerCase(Locale.ROOT))), openFile.get());
+	}
 
 	private static JMenuItem createFontMenu(final Window owner){
 		final JMenuItem item = new JMenuItem(I18N.t("menu.appearance.font.dialog"));

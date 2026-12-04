@@ -88,7 +88,7 @@ public final class DateField extends StructureField{
 		if(!dialog.isSaved())
 			return null;
 
-		// an emptied date is saved as no data: the structure is cleared
+		// an emptied date has no data: StructureField.save() then writes no node at all
 		return (dialog.getRecord() != null? dialog.getRecord(): FLEFRecord.createEmpty());
 	}
 

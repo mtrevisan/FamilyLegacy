@@ -114,10 +114,10 @@ public final class QueryEdit{
 
 		final List<Integer> parentPath = path.subList(0, path.size() - 1);
 		final QueryNode parent = at(root, parentPath);
-		if(parent instanceof QueryNode.Group group){
-			final List<QueryNode> items = new ArrayList<>(group.items());
+		if(parent instanceof QueryNode.Group(QueryNode.Operator operator, List<QueryNode> items1)){
+			final List<QueryNode> items = new ArrayList<>(items1);
 			items.remove(path.getLast().intValue());
-			return replace(root, parentPath, new QueryNode.Group(group.operator(), items));
+			return replace(root, parentPath, new QueryNode.Group(operator, items));
 		}
 		return remove(root, parentPath);
 	}
@@ -158,10 +158,10 @@ public final class QueryEdit{
 	 */
 	public static QueryNode add(final QueryNode root, final List<Integer> groupPath, final QueryNode node){
 		final QueryNode target = at(root, groupPath);
-		if(target instanceof QueryNode.Group group){
-			final List<QueryNode> items = new ArrayList<>(group.items());
+		if(target instanceof QueryNode.Group(QueryNode.Operator operator, List<QueryNode> items1)){
+			final List<QueryNode> items = new ArrayList<>(items1);
 			items.add(node);
-			return replace(root, groupPath, new QueryNode.Group(group.operator(), items));
+			return replace(root, groupPath, new QueryNode.Group(operator, items));
 		}
 		if(target == null)
 			throw new IllegalArgumentException("No such place in the query: " + groupPath);
@@ -174,11 +174,11 @@ public final class QueryEdit{
 	 * 	as it is if there is no group there.
 	 */
 	public static QueryNode toggleOperator(final QueryNode root, final List<Integer> path){
-		if(!(at(root, path) instanceof QueryNode.Group group))
+		if(!(at(root, path) instanceof QueryNode.Group(QueryNode.Operator operator, List<QueryNode> items)))
 			return root;
 
-		return replace(root, path, new QueryNode.Group(group.operator() == QueryNode.Operator.AND? QueryNode.Operator.OR: QueryNode.Operator.AND,
-			group.items()));
+		return replace(root, path, new QueryNode.Group(operator == QueryNode.Operator.AND? QueryNode.Operator.OR: QueryNode.Operator.AND,
+			items));
 	}
 
 	/** @return	The query with the node at the place negated, or no longer negated if it was. */
@@ -187,7 +187,7 @@ public final class QueryEdit{
 		if(node == null)
 			throw new IllegalArgumentException("No such place in the query: " + path);
 
-		return replace(root, path, (node instanceof QueryNode.Not not? not.item(): new QueryNode.Not(node)));
+		return replace(root, path, (node instanceof QueryNode.Not(QueryNode item) ? item : new QueryNode.Not(node)));
 	}
 
 }

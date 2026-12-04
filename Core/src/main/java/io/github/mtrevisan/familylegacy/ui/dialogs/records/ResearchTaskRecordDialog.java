@@ -33,7 +33,6 @@ import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecordHelper;
 import io.github.mtrevisan.familylegacy.ui.bindings.BoundComboBox;
 import io.github.mtrevisan.familylegacy.ui.bindings.BoundTextArea;
 import io.github.mtrevisan.familylegacy.ui.bindings.BoundTextField;
-import io.github.mtrevisan.familylegacy.ui.components.dates.DatePicker;
 import io.github.mtrevisan.familylegacy.ui.components.fields.EntityField;
 import io.github.mtrevisan.familylegacy.ui.components.lists.EntityListPanel;
 import io.github.mtrevisan.familylegacy.ui.components.lists.MediaPartListPanel;
@@ -58,14 +57,15 @@ import io.github.mtrevisan.familylegacy.ui.handlers.RepositoryHandler;
 import io.github.mtrevisan.familylegacy.ui.handlers.ResearchActivityHandler;
 import io.github.mtrevisan.familylegacy.ui.handlers.ResearchTaskHandler;
 import io.github.mtrevisan.familylegacy.ui.handlers.SourceHandler;
+import io.github.mtrevisan.familylegacy.ui.helpers.DatePicker;
 import io.github.mtrevisan.familylegacy.ui.helpers.GUIHelper;
+import io.github.mtrevisan.familylegacy.util.DateTimes;
 import org.apache.commons.lang3.StringUtils;
 
 import javax.swing.JPanel;
 import java.awt.Window;
 import java.io.IOException;
 import java.time.LocalDate;
-import java.time.format.DateTimeParseException;
 import java.util.List;
 
 
@@ -188,7 +188,7 @@ public class ResearchTaskRecordDialog extends BaseRecordDialog{
 		GUIHelper.addLabeledComponent(propertiesPanel, I18N.l("dialog.research_task.priority"), GUIHelper.withTooltip(priorityCombo, "tooltip.research_task.priority"));
 
 		// due date
-		GUIHelper.addLabeledComponent(propertiesPanel, I18N.l("dialog.research_task.due_date"), DatePicker.withPicker(dueDateField));
+		GUIHelper.addLabeledComponent(propertiesPanel, I18N.l("dialog.research_task.due_date"), DatePicker.withDateTimePicker(dueDateField));
 
 		// outcome
 		GUIHelper.addLabeledComponent(propertiesPanel, I18N.l("dialog.research_task.outcome"), GUIHelper.withTooltip(outcomeArea, "tooltip.research_task.outcome"));
@@ -228,7 +228,7 @@ public class ResearchTaskRecordDialog extends BaseRecordDialog{
 	 * @return	This dialog.
 	 */
 	public ResearchTaskRecordDialog withQuestion(final FLEFRecord question){
-		((io.github.mtrevisan.familylegacy.ui.components.lists.EntityListPanel)components.getPanel(PanelKey.RESEARCH_QUESTION))
+		((EntityListPanel)components.getPanel(PanelKey.RESEARCH_QUESTION))
 			.addItemDirectly(question);
 
 		return this;
@@ -251,8 +251,7 @@ public class ResearchTaskRecordDialog extends BaseRecordDialog{
 		if(priority != null)
 			priorityCombo.setSelectedItem(priority);
 
-		final io.github.mtrevisan.familylegacy.ui.components.lists.EntityListPanel questionsPanel
-			= (io.github.mtrevisan.familylegacy.ui.components.lists.EntityListPanel)components.getPanel(PanelKey.RESEARCH_QUESTION);
+		final EntityListPanel questionsPanel = (EntityListPanel)components.getPanel(PanelKey.RESEARCH_QUESTION);
 		for(final FLEFRecord question : questions)
 			questionsPanel.addItemDirectly(question);
 
@@ -262,12 +261,12 @@ public class ResearchTaskRecordDialog extends BaseRecordDialog{
 	/**
 	 * Proposes a due date for the new task, used only where still empty.
 	 *
-	 * @param dueDate	The due date (an ISO date), or {@code null}.
+	 * @param dueDate	The due date (a {@code DateTime}, or an ISO date), or {@code null}.
 	 * @return	This dialog.
 	 */
 	public ResearchTaskRecordDialog withDueDate(final String dueDate){
 		if(dueDateField.isEmpty() && dueDate != null && !dueDate.isBlank())
-			dueDateField.setText(dueDate);
+			dueDateField.setText(asDateTime(dueDate));
 
 		return this;
 	}
@@ -279,6 +278,16 @@ public class ResearchTaskRecordDialog extends BaseRecordDialog{
 
 		relatedPanel.load(record);
 		createdByField.load(record);
+
+		//a date alone, as the files written before the protocol type was enforced have it, becomes the end of that day
+		final String due = dueDateField.getText();
+		if(!asDateTime(due).equals(due))
+			dueDateField.setText(asDateTime(due));
+	}
+
+	private static String asDateTime(final String text){
+		final LocalDate day = DateTimes.dayOf(text);
+		return (day != null && !DateTimes.isDateTime(text)? DateTimes.endOfDay(day): StringUtils.defaultString(text));
 	}
 
 	@Override
@@ -299,27 +308,16 @@ public class ResearchTaskRecordDialog extends BaseRecordDialog{
 			return false;
 		}
 
-		//the due date is optional, but when given it must be a date (YYYY-MM-DD, as read everywhere else, e.g. by the gap finder)
-		final String dueDate = StringUtils.strip(dueDateField.getText());
-		if(StringUtils.isNotEmpty(dueDate) && !isIsoDate(dueDate)){
+		//the due date is optional, but when given it must be a DateTime of the protocol (date, time and offset from UTC)
+		if(!DateTimes.isDateTime(dueDateField.getText())){
 			GUIHelper.showValidationErrorAndFocus(this,
-				I18N.tf("text.date_calculator.invalid_date", dueDate),
+				I18N.tf("validation.date_time", I18N.t("dialog.research_task.due_date")),
 				tabbedPane, propertiesPanel, dueDateField);
 
 			return false;
 		}
 
 		return true;
-	}
-
-	private static boolean isIsoDate(final String text){
-		try{
-			LocalDate.parse(text.substring(0, Math.min(10, text.length())));
-			return true;
-		}
-		catch(final DateTimeParseException ignored){
-			return false;
-		}
 	}
 
 	@Override

@@ -64,6 +64,8 @@ class TreeLayoutWidthTest{
 		father.setMother(node("FM", 2));
 		mother.setFather(node("MF", 2));
 		mother.setMother(node("MM", 2));
+		for(final TreeNode last : new TreeNode[]{father.getFather(), father.getMother(), mother.getFather(), mother.getMother()})
+			last.setFather(node("X" + last.getIndividualId(), 3));
 
 		Assertions.assertEquals(4, width(root, 2));
 	}
@@ -77,9 +79,11 @@ class TreeLayoutWidthTest{
 		root.setFather(father);
 		root.setMother(mother);
 		father.setFather(node("FF", 2));
+		father.getFather()
+			.setFather(node("FFF", 3));
 
-		//the father takes the column of his father; the mother, with no ancestors, one: two columns, not four
-		Assertions.assertEquals(2, width(root, 2));
+		//the mother has no ancestors: her empty couple is not drawn and takes no column: one column, not four
+		Assertions.assertEquals(1, width(root, 2));
 	}
 
 	@Test
@@ -89,6 +93,10 @@ class TreeLayoutWidthTest{
 		root.setFather(father);
 		father.setFather(node("FF", 2));
 		father.setMother(node("FM", 2));
+		father.getFather()
+			.setFather(node("FFF", 3));
+		father.getMother()
+			.setFather(node("FMF", 3));
 
 		//nothing is drawn beyond the last generation
 		Assertions.assertEquals(1, width(root, 1));
@@ -105,8 +113,26 @@ class TreeLayoutWidthTest{
 		father.getFather()
 			.setFather(node("FFF", 3));
 
-		//the lone root takes the columns of its only parent: two (FF takes the column of FFF, FM one)
-		Assertions.assertEquals(2, width(root, 3));
+		//the lone root takes the columns of its only parent: one (FF takes the column of FFF, FM has no ancestors and takes none)
+		Assertions.assertEquals(1, width(root, 3));
+	}
+
+	@Test
+	void aParentWithNoAncestorsLeavesNoHoleBesideTheOtherBranch(){
+		//Angelo <- (Adamo <- Antonio, Rosa), Angela <- Giovanni: Rosa and Giovanni have no ancestors
+		final TreeNode root = node("I1", 0);
+		final TreeNode angelo = node("A", 1);
+		final TreeNode angela = node("B", 1);
+		root.setFather(angelo);
+		root.setMother(angela);
+		angelo.setFather(node("Adamo", 2));
+		angelo.setMother(node("Rosa", 2));
+		angelo.getFather()
+			.setFather(node("Antonio", 3));
+		angela.setFather(node("Giovanni", 2));
+
+		//one column for each of the two branches, so that each couple sits over its own child
+		Assertions.assertEquals(2, width(root, 2));
 	}
 
 }

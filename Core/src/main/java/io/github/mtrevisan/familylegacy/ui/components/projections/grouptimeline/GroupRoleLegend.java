@@ -32,6 +32,7 @@ import io.github.mtrevisan.familylegacy.temporal.TemporalRow;
 import io.github.mtrevisan.familylegacy.temporal.TemporalTrack;
 import io.github.mtrevisan.familylegacy.temporal.TemporalTrackType;
 import io.github.mtrevisan.familylegacy.ui.components.projections.temporal.TemporalRoleColors;
+import io.github.mtrevisan.familylegacy.ui.helpers.ThemedColor;
 import net.miginfocom.swing.MigLayout;
 import org.apache.commons.lang3.StringUtils;
 
@@ -72,7 +73,7 @@ public final class GroupRoleLegend extends JPanel{
 
 	private static final int SWATCH_SIZE = 12;
 	private static final int COLUMNS = 8;
-	private static final Color COLOR_HIDDEN_TEXT = new Color(0x909090);
+	private static final Color COLOR_HIDDEN_TEXT = ThemedColor.of(0x909090);
 
 	private final Set<String> hidden = new LinkedHashSet<>();
 	private final Map<String, JCheckBox> boxes = new HashMap<>();
@@ -102,7 +103,7 @@ public final class GroupRoleLegend extends JPanel{
 	public GroupRoleLegend(){
 		super(new MigLayout("ins 2 6 2 6,gapx 14,gapy 2,wrap " + COLUMNS));
 
-		setBorder(BorderFactory.createMatteBorder(1, 0, 0, 0, new Color(0xC8C8C8)));
+		setBorder(BorderFactory.createMatteBorder(1, 0, 0, 0, ThemedColor.of(0xC8C8C8)));
 		setVisible(false);
 
 		showAllButton.setMargin(new Insets(0, 6, 0, 6));

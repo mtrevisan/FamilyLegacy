@@ -131,8 +131,13 @@ public final class DateNormalizer{
 			return Problem.NONE;
 
 		final String calendar = defaultCalendar(FLEFRecordHelper.getChildValue(singleDate, DateReader.TAG_CALENDAR));
+		//a custom calendar has no parser: its dates are free text, there is nothing to check
+		final CalendarType type = CalendarType.findByCode(calendar)
+			.orElse(null);
+		if(type == null)
+			return Problem.NONE;
+
 		try{
-			final CalendarType type = CalendarType.fromCode(calendar);
 			final FLEFRecord fullDate = FLEFRecordHelper.findChild(container, DateReader.TAG_FULL_DATE);
 			if(fullDate != null && StringUtils.isNotBlank(fullDate.getValue()))
 				type.parseToJdn(fullDate.getValue());
@@ -220,7 +225,12 @@ public final class DateNormalizer{
 
 		// The full date is expressed in the notation of its calendar: its parser gives both the JDN and the components
 		// actually present, from which the precision follows
-		final CalendarType type = CalendarType.fromCode(calendar);
+		//a custom calendar has no parser: its dates are free text and have no JDN
+		final CalendarType type = CalendarType.findByCode(calendar)
+			.orElse(null);
+		if(type == null)
+			return null;
+
 		try{
 			final long jdn = type.parseToJdn(raw);
 			final CalendarMetadata metadata = type.getMetadata(raw);
@@ -263,8 +273,9 @@ public final class DateNormalizer{
 	 */
 	private static Long startOfYearJdn(final String calendar, final int year){
 		try{
-			return CalendarType.fromCode(calendar)
-				.parseToJdn(Integer.toString(year));
+			final CalendarType type = CalendarType.findByCode(calendar)
+				.orElse(null);
+			return (type != null? type.parseToJdn(Integer.toString(year)): null);
 		}
 		catch(final IllegalArgumentException | UnsupportedOperationException ignored){
 			return null;

@@ -31,7 +31,9 @@ import io.github.mtrevisan.familylegacy.io.model.FLEFModel;
 import io.github.mtrevisan.familylegacy.io.model.RecordDisplay;
 import io.github.mtrevisan.familylegacy.io.model.readers.date.JulianDay;
 import io.github.mtrevisan.familylegacy.io.model.readers.date.NormalizedDate;
+import io.github.mtrevisan.familylegacy.io.model.readers.EvidenceQualifiersReader;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecord;
+import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecordHelper;
 import io.github.mtrevisan.familylegacy.privacy.PrivacyService;
 import io.github.mtrevisan.familylegacy.temporal.TemporalContextBand;
 import io.github.mtrevisan.familylegacy.tree.EventIndex;
@@ -40,12 +42,14 @@ import io.github.mtrevisan.familylegacy.ui.components.ReportDialog;
 import io.github.mtrevisan.familylegacy.ui.components.lists.PrivacyBadge;
 import io.github.mtrevisan.familylegacy.ui.components.projections.temporal.TemporalAxis;
 import io.github.mtrevisan.familylegacy.ui.components.projections.temporal.TemporalContextRenderer;
+import io.github.mtrevisan.familylegacy.ui.components.projections.temporal.TemporalSpanRenderer;
 import io.github.mtrevisan.familylegacy.ui.handlers.EventHandler;
 import io.github.mtrevisan.familylegacy.ui.handlers.HandlerRegistry;
 import io.github.mtrevisan.familylegacy.ui.handlers.IndividualHandler;
 import io.github.mtrevisan.familylegacy.ui.handlers.RecordTypeHandler;
 import io.github.mtrevisan.familylegacy.ui.helpers.GUIHelper;
-import io.github.mtrevisan.familylegacy.ui.helpers.TimeLabels;
+import io.github.mtrevisan.familylegacy.ui.helpers.ThemedColor;
+import io.github.mtrevisan.familylegacy.temporal.TimeLabels;
 import org.apache.commons.lang3.StringUtils;
 
 import javax.swing.JPanel;
@@ -74,9 +78,11 @@ import java.awt.event.MouseWheelEvent;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 
 
 /**
@@ -147,23 +153,23 @@ public final class MultiLifespanStripPanel extends JPanel{
 	private static final Font AXIS_FONT = new Font("Tahoma", Font.PLAIN, 10);
 	private static final Font EMPTY_FONT = new Font("Tahoma", Font.ITALIC, 12);
 
-	private static final Color BACKGROUND = new Color(248, 246, 240);
-	private static final Color NAME_COLOR = new Color(50, 40, 30);
-	private static final Color AXIS_BACKGROUND = new Color(242, 240, 234);
-	private static final Color AXIS_LINE = new Color(140, 130, 110);
-	private static final Color AXIS_LABEL = new Color(80, 70, 50);
-	private static final Color GRID = new Color(228, 225, 218);
-	private static final Color BAR_COLOR = new Color(180, 178, 170, 200);
-	private static final Color BAR_BORDER = new Color(120, 118, 110);
-	private static final Color EMPTY_MESSAGE = new Color(140, 130, 120);
-	private static final Color ROW_HIGHLIGHT = new Color(240, 236, 226);
+	private static final Color BACKGROUND = ThemedColor.of(248, 246, 240);
+	private static final Color NAME_COLOR = ThemedColor.of(50, 40, 30);
+	private static final Color AXIS_BACKGROUND = ThemedColor.of(242, 240, 234);
+	private static final Color AXIS_LINE = ThemedColor.of(140, 130, 110);
+	private static final Color AXIS_LABEL = ThemedColor.of(80, 70, 50);
+	private static final Color GRID = ThemedColor.of(228, 225, 218);
+	private static final Color BAR_COLOR = ThemedColor.of(180, 178, 170, 200);
+	private static final Color BAR_BORDER = ThemedColor.of(120, 118, 110);
+	private static final Color EMPTY_MESSAGE = ThemedColor.of(140, 130, 120);
+	private static final Color ROW_HIGHLIGHT = ThemedColor.of(240, 236, 226);
 
 	/** Faint shade used to band odd centuries in the content area. */
-	private static final Color ERA_BAND = new Color(232, 228, 220, 200);
+	private static final Color ERA_BAND = ThemedColor.of(232, 228, 220, 200);
 	/** Blue strip drawn on the left edge of rows that overlap the hovered row. */
-	private static final Color OVERLAP_STRIP = new Color(90, 140, 210, 220);
+	private static final Color OVERLAP_STRIP = ThemedColor.of(90, 140, 210, 220);
 	/** White overlay used to dim rows that do not overlap the hovered row. */
-	private static final Color DIM_OVERLAY = new Color(252, 250, 245, 200);
+	private static final Color DIM_OVERLAY = ThemedColor.of(252, 250, 245, 200);
 
 
 	/**
@@ -178,7 +184,13 @@ public final class MultiLifespanStripPanel extends JPanel{
 	 * @param maxJdn     the JDN of the latest dated item
 	 */
 	private record Row(String id, String name, List<EventIndex.EventDatum> events,
-							 List<TemporalAttributeIndex.AttributeDatum> attributes, long minJdn, long maxJdn){}
+							 List<TemporalAttributeIndex.AttributeDatum> attributes, long minJdn, long maxJdn, Set<String> negativeIds){
+
+		/** @return	{@code true} if the event or attribute with the given id is backed by negative evidence. */
+		boolean isNegative(final String recordId){
+			return negativeIds.contains(recordId);
+		}
+	}
 
 
 	private final FLEFModel model;
@@ -307,7 +319,14 @@ public final class MultiLifespanStripPanel extends JPanel{
 			dated.sort(Comparator.comparing(EventIndex.EventDatum::date));
 
 			final String name = resolveName(id);
-			newRows.add(new Row(id, name, dated, attributes, rowMin, rowMax));
+			final Set<String> negativeIds = new HashSet<>();
+			for(final EventIndex.EventDatum e : dated)
+				if(hasNegativeEvidence(e.id()))
+					negativeIds.add(e.id());
+			for(final TemporalAttributeIndex.AttributeDatum a : attributes)
+				if(hasNegativeEvidence(a.id()))
+					negativeIds.add(a.id());
+			newRows.add(new Row(id, name, dated, attributes, rowMin, rowMax, negativeIds));
 		}
 
 		// Sort by earliest date, then by name, to give a stable display
@@ -775,6 +794,8 @@ public final class MultiLifespanStripPanel extends JPanel{
 							sb.append(I18N.tf("text.tip.until", escape(formatDate(a.toJdn()))));
 						}
 					}
+					if(rows.get(row).isNegative(a.id()))
+						sb.append("<br><i>").append(I18N.t("text.tip.negative_evidence")).append("</i>");
 					sb.append("<br><i>").append(I18N.t("text.tip.edit_click")).append("</i></html>");
 					return sb.toString();
 				}
@@ -796,6 +817,8 @@ public final class MultiLifespanStripPanel extends JPanel{
 				.describe(model.getRecordById(e.id())));
 			if(privacy != null)
 				sb.append("<br>").append(I18N.l("tooltip.field.privacy")).append(StringUtils.SPACE).append(escape(privacy));
+			if(rows.get(row).isNegative(e.id()))
+				sb.append("<br><i>").append(I18N.t("text.tip.negative_evidence")).append("</i>");
 			sb.append("<br><i>").append(I18N.t("text.tip.edit_double")).append("</i></html>");
 			return sb.toString();
 		}
@@ -996,10 +1019,14 @@ public final class MultiLifespanStripPanel extends JPanel{
 					final int ax2 = contentBounds.x + axis.jdnToX(aTo);
 					final int aw = Math.max(2, ax2 - ax1);
 					final int by = y + BAND_Y_OFFSET;
-					g2.setColor(attributeColor(a.type()));
+					final boolean negative = row.isNegative(a.id());
+					final Color attributeColor = attributeColor(a.type());
+					g2.setColor(negative? TemporalSpanRenderer.negativeBody(attributeColor): attributeColor);
 					g2.fillRoundRect(ax1, by, aw, BAND_HEIGHT, BAND_HEIGHT, BAND_HEIGHT);
 					g2.setColor(attributeBorderColor(a.type()));
 					g2.drawRoundRect(ax1, by, aw, BAND_HEIGHT, BAND_HEIGHT, BAND_HEIGHT);
+					if(negative)
+						TemporalSpanRenderer.drawNegativeHatch(g2, new Rectangle(ax1, by, aw, BAND_HEIGHT), attributeColor);
 				}
 
 				// Lifespan bar.
@@ -1018,10 +1045,14 @@ public final class MultiLifespanStripPanel extends JPanel{
 					final int ex = contentBounds.x + axis.jdnToX(e.date().jdn());
 					final boolean isHovered = (hoveredEvent != null && hoveredEvent.id().equals(e.id()));
 					final int r = MARKER_RADIUS + (isHovered? 2: 0);
-					g2.setColor(typeColor(e.type()));
+					final boolean negative = row.isNegative(e.id());
+					final Color markerColor = typeColor(e.type());
+					g2.setColor(negative? TemporalSpanRenderer.negativeBody(markerColor): markerColor);
 					g2.fillOval(ex - r, centerY - r, 2 * r, 2 * r);
-					g2.setColor(Color.WHITE);
+					g2.setColor(ThemedColor.of(Color.WHITE));
 					g2.drawOval(ex - r, centerY - r, 2 * r, 2 * r);
+					if(negative)
+						TemporalSpanRenderer.drawNegativeCross(g2, ex, centerY, r + 1, markerColor);
 					//a ring signals a restricted or confidential event
 					PrivacyBadge.paintRing(g2, PrivacyService.resolver(model)
 						.describe(model.getRecordById(e.id())), ex, centerY, r);
@@ -1067,9 +1098,16 @@ public final class MultiLifespanStripPanel extends JPanel{
 		}
 	}
 
+	/** @return	{@code true} if the record has an evidence qualifier with {@code evidence_type = negative}. */
+	private boolean hasNegativeEvidence(final String recordId){
+		final FLEFRecord record = (recordId != null && !recordId.isEmpty()? model.getRecordById(recordId): null);
+		return (record != null
+			&& EvidenceQualifiersReader.isNegative(FLEFRecordHelper.findChild(record, EvidenceQualifiersReader.TAG_EVIDENCE)));
+	}
+
 	private static Color typeColor(final String type){
 		if(type == null)
-			return new Color(120, 120, 120);
+			return ThemedColor.of(120, 120, 120);
 
 		final int h = Math.floorMod(type.hashCode(), 360);
 		return Color.getHSBColor(h / 360f, 0.55f, 0.80f);
@@ -1077,20 +1115,20 @@ public final class MultiLifespanStripPanel extends JPanel{
 
 	private static Color attributeColor(final String type){
 		if(type == null)
-			return new Color(180, 180, 180, 200);
+			return ThemedColor.of(180, 180, 180, 200);
 
 		final String t = type.toLowerCase(Locale.ROOT);
 		if(t.contains("residence") || t.contains("citizenship") || t.contains("nationality"))
-			return new Color(120, 170, 220, 200);
+			return ThemedColor.of(120, 170, 220, 200);
 		if(t.contains("occupation") || t.contains("education") || t.contains("literacy") || t.contains("apprenticeship") || t.contains("title")
 			|| t.contains("military"))
-			return new Color(140, 200, 140, 200);
+			return ThemedColor.of(140, 200, 140, 200);
 		if(t.contains("religion") || t.contains("caste") || t.contains("ethnicity") || t.contains("social"))
-			return new Color(210, 180, 120, 200);
+			return ThemedColor.of(210, 180, 120, 200);
 		if(t.contains("characteristic") || t.contains("language") || t.contains("children") || t.contains("marriages")
 			|| t.contains("possession") || t.contains("national_id"))
-			return new Color(200, 150, 200, 200);
-		return new Color(180, 180, 180, 200);
+			return ThemedColor.of(200, 150, 200, 200);
+		return ThemedColor.of(180, 180, 180, 200);
 	}
 
 	private static Color attributeBorderColor(final String type){
@@ -1103,22 +1141,11 @@ public final class MultiLifespanStripPanel extends JPanel{
 	}
 
 	private static String formatDate(final NormalizedDate date){
-		if(date == null)
-			return "?";
-
-		final int[] ymd = JulianDay.toGregorian(date.jdn());
-		return switch(date.precision()){
-			case DAY -> ymd[2] + StringUtils.SPACE + TimeLabels.monthShort(ymd[1]) + StringUtils.SPACE + ymd[0];
-			case MONTH -> TimeLabels.monthShort(ymd[1]) + StringUtils.SPACE + ymd[0];
-			case YEAR -> Integer.toString(ymd[0]);
-			case DECADE -> (ymd[0] / 10 * 10) + "s";
-			case CENTURY -> TimeLabels.centuryShort(ymd[0] / 100 + 1);
-		};
+		return TimeLabels.dateCompact(date);
 	}
 
 	private static String formatDate(final long jdn){
-		final int[] ymd = JulianDay.toGregorian(jdn);
-		return ymd[2] + StringUtils.SPACE + TimeLabels.monthShort(ymd[1]) + StringUtils.SPACE + ymd[0];
+		return TimeLabels.day(jdn);
 	}
 
 	private static String truncate(final FontMetrics fm, final String text, final int maxWidth){

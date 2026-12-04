@@ -3689,12 +3689,14 @@ media M67 {
 source S109 {
 	title.value deed 15231123 Trivisanus Melchior
 	author.text nodaro Sermazia Giovanni Antonio
-	repository.repository R2
-	media M67
-	note {
-		text busta 884
-		audit.creation.date 2026-07-05T09:08:34Z
+	repository {
+		repository R2
+		identifier {
+			scheme call_number
+			value busta 884
+		}
 	}
+	media M67
 	audit.creation.date 2026-07-05T09:08:34Z
 	date.value.point {
 		value.full_date 23 NOV 1523
@@ -3755,12 +3757,14 @@ media M68 {
 source S110 {
 	title.value dowry 15041125 Trivisan Benvegnua
 	author.text nodaro Perazzo Andrea
-	repository.repository R2
-	media M68
-	note {
-		text busta 384
-		audit.creation.date 2026-07-04T13:19:39Z
+	repository {
+		repository R2
+		identifier {
+			scheme call_number
+			value busta 384
+		}
 	}
+	media M68
 	audit.creation.date 2026-07-04T13:19:39Z
 	date.value.point {
 		value.full_date 25 NOV 1504
@@ -4631,17 +4635,19 @@ media M87 {
 source S117 {
 	title.value deed 15600220 Trivisanus Bernardinus
 	author.text nodaro Istrana Francesco
-	repository.repository R2
+	repository {
+		repository R2
+		identifier {
+			scheme call_number
+			value busta 579
+		}
+	}
 	media M82
 	media M83
 	media M84
 	media M85
 	media M86
 	media M87
-	note {
-		text busta 579
-		audit.creation.date 2026-07-05T22:53:32Z
-	}
 	audit.creation.date 2026-07-05T22:53:32Z
 	date.value.point {
 		value.full_date 20 FEB 1560
@@ -5596,13 +5602,15 @@ media M107 {
 source S124 {
 	title.value deed 15600605 Trivisanus Franciscus
 	author.text nodaro da Sermacia Cipriani
-	repository.repository R2
+	repository {
+		repository R2
+		identifier {
+			scheme call_number
+			value busta 846
+		}
+	}
 	media M106
 	media M107
-	note {
-		text busta 846
-		audit.creation.date 2026-07-06T09:44:40Z
-	}
 	audit.creation.date 2026-07-06T09:44:40Z
 	date.value.point {
 		value.full_date 5 JUN 1560
@@ -7503,12 +7511,14 @@ media M148 {
 source S139 {
 	title.value deed 15910326 Joppatus Sancta
 	author.text nodaro Sermacia Cypriani
-	repository.repository R2
-	media M148
-	note {
-		text busta 852
-		audit.creation.date 2026-07-06T14:23:17Z
+	repository {
+		repository R2
+		identifier {
+			scheme call_number
+			value busta 852
+		}
 	}
+	media M148
 	audit.creation.date 2026-07-06T14:23:17Z
 	date.value.point {
 		value.full_date 26 MAR 1591
@@ -7836,14 +7846,16 @@ media M157 {
 source S143 {
 	title.value deed 16960604 Trevisan Zanetto
 	author.text nodaro Bacco Giovanni Marco da Levada
-	repository.repository R27
+	repository {
+		repository R27
+		identifier {
+			scheme call_number
+			value busta 606
+		}
+	}
 	media M155
 	media M156
 	media M157
-	note {
-		text busta 606
-		audit.creation.date 2021-08-16T18:56:33Z
-	}
 	audit.creation.date 2021-08-16T18:56:33Z
 	date.value.point {
 		value.full_date 4 JUN 1696
@@ -8702,15 +8714,17 @@ media M178 {
 source S151 {
 	title.value deed 15571204 Trivisani Bernardino
 	author.text nodaro Mianis Liberale
-	repository.repository R2
+	repository {
+		repository R2
+		identifier {
+			scheme call_number
+			value busta 654
+		}
+	}
 	media M175
 	media M176
 	media M177
 	media M178
-	note {
-		text busta 654
-		audit.creation.date 2026-07-05T21:53:32Z
-	}
 	audit.creation.date 2026-07-05T21:53:32Z
 	date.value.point {
 		value.full_date 4 DEC 1557
@@ -8920,13 +8934,15 @@ media M180 {
 source S152 {
 	title.value deed 15591222 Trivisanus Bernardus + Magdalena + Trivisanus Catharina
 	author.text nodaro Istrana Francesco
-	repository.repository R2
+	repository {
+		repository R2
+		identifier {
+			scheme call_number
+			value busta 579
+		}
+	}
 	media M179
 	media M180
-	note {
-		text busta 579
-		audit.creation.date 2026-07-05T22:07:35Z
-	}
 	audit.creation.date 2026-07-05T22:07:35Z
 	date.value.point {
 		value.full_date 22 DEC 1559
@@ -10479,12 +10495,14 @@ media M212 {
 source S169 {
 	title.value deed 15500508 Trivisano Angelo
 	author.text nodaro Bolognato Antonio
-	repository.repository R2
-	media M212
-	note {
-		text busta 725
-		audit.creation.date 2026-07-05T16:48:57Z
+	repository {
+		repository R2
+		identifier {
+			scheme call_number
+			value busta 725
+		}
 	}
+	media M212
 	audit.creation.date 2026-07-05T16:48:57Z
 	date.value.point {
 		value.full_date 8 MAY 1550
@@ -10824,13 +10842,15 @@ media M220 {
 source S171 {
 	title.value deed 15870906 Trivisani Andrea
 	author.text nodaro Sermacia Cypriani
-	repository.repository R2
+	repository {
+		repository R2
+		identifier {
+			scheme call_number
+			value busta 852
+		}
+	}
 	media M219
 	media M220
-	note {
-		text busta 852
-		audit.creation.date 2026-07-06T13:46:46Z
-	}
 	audit.creation.date 2026-07-06T13:46:46Z
 	date.value.point {
 		value.full_date 8 JUN 1578
@@ -11557,14 +11577,16 @@ media M236 {
 source S177 {
 	title.value deed 15710313 de Trivisanis Melchior + de Trivisanis Trivisanus
 	author.text nodaro Sermacia Cypriani
-	repository.repository R2
+	repository {
+		repository R2
+		identifier {
+			scheme call_number
+			value busta 847
+		}
+	}
 	media M234
 	media M235
 	media M236
-	note {
-		text busta 847
-		audit.creation.date 2026-07-06T11:54:02Z
-	}
 	audit.creation.date 2026-07-06T11:54:02Z
 	date.value.point {
 		value.full_date 13 MAR 1571
@@ -11735,15 +11757,17 @@ media M241 {
 source S179 {
 	title.value deed 15861108 Trivisano Melchiore
 	author.text nodaro Sermacia Cypriani
-	repository.repository R2
+	repository {
+		repository R2
+		identifier {
+			scheme call_number
+			value busta 852
+		}
+	}
 	media M238
 	media M239
 	media M240
 	media M241
-	note {
-		text busta 852
-		audit.creation.date 2026-07-06T13:42:26Z
-	}
 	audit.creation.date 2026-07-06T13:42:26Z
 	date.value.point {
 		value.full_date 8 NOV 1586
@@ -11961,13 +11985,15 @@ media M245 {
 source S182 {
 	title.value deed 17390203 Trivisan Maria
 	author.text nodaro Casellati Giovanni Egidio
-	repository.repository R2
+	repository {
+		repository R2
+		identifier {
+			scheme call_number
+			value busta 3526
+		}
+	}
 	media M244
 	media M245
-	note {
-		text busta 3526
-		audit.creation.date 2020-11-04T19:16:31Z
-	}
 	audit.creation.date 2020-11-04T19:16:31Z
 	date.value.point {
 		value.full_date 3 FEB 1739
@@ -20353,13 +20379,15 @@ media M544 {
 source S458 {
 	title.value deed 15230526 Trivisan Bortolomio
 	author.text nodaro Sermazia Giovanni Antonio
-	repository.repository R2
+	repository {
+		repository R2
+		identifier {
+			scheme call_number
+			value busta 884
+		}
+	}
 	media M543
 	media M544
-	note {
-		text busta 884
-		audit.creation.date 2026-07-04T22:57:43Z
-	}
 	audit.creation.date 2026-07-04T22:57:43Z
 	date.value.point {
 		value.full_date 26 MAY 1523
@@ -36024,12 +36052,14 @@ media M1170 {
 source S908 {
 	title.value deed 15640228 Trivisan Domenego
 	author.text nodaro da Sermazza Ciprian
-	repository.repository R2
-	media M1170
-	note {
-		text busta 851
-		audit.creation.date 2021-08-16T12:36:22Z
+	repository {
+		repository R2
+		identifier {
+			scheme call_number
+			value busta 851
+		}
 	}
+	media M1170
 	audit.creation.date 2021-08-16T12:36:22Z
 	date.value.point {
 		value.full_date 28 FEB 1564
@@ -56891,12 +56921,14 @@ media M1975 {
 source S1530 {
 	title.value deed 15600605 Trivisan Francisco
 	author.text nodaro da Sermazza Ciprian
-	repository.repository R2
-	media M1975
-	note {
-		text busta 851
-		audit.creation.date 2026-07-06T09:39:22Z
+	repository {
+		repository R2
+		identifier {
+			scheme call_number
+			value busta 851
+		}
 	}
+	media M1975
 	audit.creation.date 2026-07-06T09:39:22Z
 	date.value.point {
 		value.full_date 5 JUN 1560
@@ -57038,12 +57070,14 @@ media M1979 {
 source S1533 {
 	title.value dowry 15281121 Trivisani Marieta
 	author.text nodaro Sermazia Giovanni Antonio
-	repository.repository R2
-	media M1979
-	note {
-		text busta 884
-		audit.creation.date 2026-07-05T16:26:21Z
+	repository {
+		repository R2
+		identifier {
+			scheme call_number
+			value busta 884
+		}
 	}
+	media M1979
 	audit.creation.date 2026-07-05T16:26:21Z
 	date.value.point {
 		value.full_date 21 NOV 1528
@@ -57125,13 +57159,15 @@ media M1981 {
 source S1534 {
 	title.value dowry 15280525 Trivisano Benevenuta
 	author.text nodaro Sermazia Giovanni Antonio
-	repository.repository R2
+	repository {
+		repository R2
+		identifier {
+			scheme call_number
+			value busta 884
+		}
+	}
 	media M1980
 	media M1981
-	note {
-		text busta 884
-		audit.creation.date 2026-07-05T16:19:50Z
-	}
 	audit.creation.date 2026-07-05T16:19:50Z
 	date.value.point {
 		value.full_date 25 MAY 1528
@@ -57212,12 +57248,14 @@ media M1982 {
 source S1535 {
 	title.value deed 15280429 Trivisanus Cechus
 	author.text nodaro Sermazia Giovanni Antonio
-	repository.repository R2
-	media M1982
-	note {
-		text busta 884
-		audit.creation.date 2026-07-05T16:02:40Z
+	repository {
+		repository R2
+		identifier {
+			scheme call_number
+			value busta 884
+		}
 	}
+	media M1982
 	audit.creation.date 2026-07-05T16:02:40Z
 	date.value.point {
 		value.full_date 29 APR 1528
@@ -57343,12 +57381,14 @@ media M1985 {
 source S1538 {
 	title.value deed 15280423 Trivisani Dominicus
 	author.text nodaro Sermazia Giovanni Antonio
-	repository.repository R2
-	media M1985
-	note {
-		text busta 884
-		audit.creation.date 2026-07-05T15:56:20Z
+	repository {
+		repository R2
+		identifier {
+			scheme call_number
+			value busta 884
+		}
 	}
+	media M1985
 	audit.creation.date 2026-07-05T15:56:20Z
 	date.value.point {
 		value.full_date 23 APR 1528
@@ -57432,12 +57472,14 @@ media M1987 {
 source S1540 {
 	title.value deed 15280325 Trivisanus Cechus
 	author.text nodaro Sermazia Giovanni Antonio
-	repository.repository R2
-	media M1987
-	note {
-		text busta 884
-		audit.creation.date 2026-07-05T15:42:54Z
+	repository {
+		repository R2
+		identifier {
+			scheme call_number
+			value busta 884
+		}
 	}
+	media M1987
 	audit.creation.date 2026-07-05T15:42:54Z
 	date.value.point {
 		value.full_date 25 MAR 1528
@@ -58224,12 +58266,14 @@ media M2015 {
 source S1565 {
 	title.value deed 15280323 Trivisani Menegus + Trivisani Trivisanis
 	author.text nodaro Sermazia Giovanni Antonio
-	repository.repository R2
-	media M2015
-	note {
-		text busta 884
-		audit.creation.date 2026-07-05T15:25:45Z
+	repository {
+		repository R2
+		identifier {
+			scheme call_number
+			value busta 884
+		}
 	}
+	media M2015
 	audit.creation.date 2026-07-05T15:25:45Z
 	date.value.point {
 		value.full_date 23 MAR 1528
@@ -58340,15 +58384,17 @@ media M2019 {
 source S1566 {
 	title.value deed 15271103 Pilizatus Michaeles + Trivisan Magdalena
 	author.text nodaro Sermazia Giovanni Antonio
-	repository.repository R2
+	repository {
+		repository R2
+		identifier {
+			scheme call_number
+			value busta 884
+		}
+	}
 	media M2016
 	media M2017
 	media M2018
 	media M2019
-	note {
-		text busta 884
-		audit.creation.date 2026-07-05T15:09:09Z
-	}
 	audit.creation.date 2026-07-05T15:09:09Z
 	date.value.point {
 		value.full_date 3 NOV 1527
@@ -58404,12 +58450,14 @@ media M2020 {
 source S1567 {
 	title.value dowry 15271103 Trivisan Magdalena
 	author.text nodaro Sermazia Giovanni Antonio
-	repository.repository R2
-	media M2020
-	note {
-		text busta 884
-		audit.creation.date 2021-08-15T17:18:38Z
+	repository {
+		repository R2
+		identifier {
+			scheme call_number
+			value busta 884
+		}
 	}
+	media M2020
 	audit.creation.date 2021-08-15T17:18:38Z
 	date.value.point {
 		value.full_date 3 NOV 1527
@@ -58555,12 +58603,14 @@ media M2024 {
 source S1571 {
 	title.value deed 15270211 Trevisanus Sebastianus + Vendramineto Francescina
 	author.text nodaro Sermazia Giovanni Antonio
-	repository.repository R2
-	media M2024
-	note {
-		text busta 884
-		audit.creation.date 2022-02-17T22:09:33Z
+	repository {
+		repository R2
+		identifier {
+			scheme call_number
+			value busta 884
+		}
 	}
+	media M2024
 	audit.creation.date 2022-02-17T22:09:33Z
 	date.value.point {
 		value.full_date 11 FEB 1527
@@ -68540,12 +68590,14 @@ media M2403 {
 source S1900 {
 	title.value dowry 15260521 Favro Fiorenza
 	author.text nodaro Sermazia Giovanni Antonio
-	repository.repository R2
-	media M2403
-	note {
-		text busta 884
-		audit.creation.date 2021-06-22T22:51:19Z
+	repository {
+		repository R2
+		identifier {
+			scheme call_number
+			value busta 884
+		}
 	}
+	media M2403
 	audit.creation.date 2021-06-22T22:51:19Z
 	date.value.point {
 		value.full_date 21 MAY 1526
@@ -68604,12 +68656,14 @@ media M2404 {
 source S1901 {
 	title.value deed 15251015 Trivisani Sebastianus + Trivisanus Menegus
 	author.text nodaro Sermazia Giovanni Antonio
-	repository.repository R2
-	media M2404
-	note {
-		text busta 884
-		audit.creation.date 2021-08-15T16:24:31Z
+	repository {
+		repository R2
+		identifier {
+			scheme call_number
+			value busta 884
+		}
 	}
+	media M2404
 	audit.creation.date 2021-08-15T16:24:31Z
 	date.value.point {
 		value.full_date 15 OCT 1525
@@ -68657,12 +68711,14 @@ media M2405 {
 source S1902 {
 	title.value dowry 15250205 Trivisani Oliva
 	author.text nodaro Sermazia Giovanni Antonio
-	repository.repository R2
-	media M2405
-	note {
-		text busta 884
-		audit.creation.date 2021-06-26T08:44:01Z
+	repository {
+		repository R2
+		identifier {
+			scheme call_number
+			value busta 884
+		}
 	}
+	media M2405
 	audit.creation.date 2021-06-26T08:44:01Z
 	date.value.point {
 		value.full_date 5 FEB 1525
@@ -68807,13 +68863,15 @@ media M2410 {
 source S1904 {
 	title.value dowry 15260423 Vendramineto Francescina
 	author.text nodaro Sermazia Giovanni Antonio
-	repository.repository R2
+	repository {
+		repository R2
+		identifier {
+			scheme call_number
+			value busta 884
+		}
+	}
 	media M2409
 	media M2410
-	note {
-		text busta 884
-		audit.creation.date 2026-07-05T10:33:50Z
-	}
 	audit.creation.date 2026-07-05T10:33:50Z
 	date.value.point {
 		value.full_date 23 APR 1526
@@ -69029,15 +69087,17 @@ media M2416 {
 source S1906 {
 	title.value deed 15261030 Miatus Nascimbenus
 	author.text nodaro Sermazia Giovanni Antonio
-	repository.repository R2
+	repository {
+		repository R2
+		identifier {
+			scheme call_number
+			value busta 884
+		}
+	}
 	media M2413
 	media M2414
 	media M2415
 	media M2416
-	note {
-		text busta 884
-		audit.creation.date 2026-07-05T10:48:42Z
-	}
 	audit.creation.date 2026-07-05T10:48:42Z
 	date.value.point {
 		value.full_date 13 OCT 1526
@@ -69195,14 +69255,16 @@ media M2419 {
 source S1907 {
 	title.value deed 15240905 Trivisani Melchiore
 	author.text nodaro Sermazia Giovanni Antonio
-	repository.repository R2
+	repository {
+		repository R2
+		identifier {
+			scheme call_number
+			value busta 884
+		}
+	}
 	media M2417
 	media M2418
 	media M2419
-	note {
-		text busta 884
-		audit.creation.date 2026-07-05T09:21:23Z
-	}
 	audit.creation.date 2026-07-05T09:21:23Z
 	date.value.point {
 		value.full_date 5 SEP 1524
@@ -69331,12 +69393,14 @@ media M2420 {
 source S1908 {
 	title.value deed 15211221 Melchioris + Cechus + Menegus + Trivisanus
 	author.text nodaro Sermazia Giovanni Antonio
-	repository.repository R2
-	media M2420
-	note {
-		text busta 884
-		audit.creation.date 2022-02-17T22:06:03Z
+	repository {
+		repository R2
+		identifier {
+			scheme call_number
+			value busta 884
+		}
 	}
+	media M2420
 	audit.creation.date 2022-02-17T22:06:03Z
 	date.value.point {
 		value.full_date 21 DEC 1521
@@ -69674,13 +69738,15 @@ media M2427 {
 source S1911 {
 	title.value deed 15770929 Scandolaria
 	author.text nodaro Sovernigo Antonio
-	repository.repository R2
+	repository {
+		repository R2
+		identifier {
+			scheme call_number
+			value busta 835
+		}
+	}
 	media M2426
 	media M2427
-	note {
-		text busta 835
-		audit.creation.date 2026-07-06T12:33:58Z
-	}
 	audit.creation.date 2026-07-06T12:33:58Z
 	date.value.point {
 		value.full_date 29 SEP 1577
@@ -69775,12 +69841,14 @@ media M2428 {
 source S1912 {
 	title.value deed 15281121 Chacus Jacobus + de Trivisanis Maria
 	author.text nodaro Sermazia Giovanni Antonio
-	repository.repository R2
-	media M2428
-	note {
-		text busta 884
-		audit.creation.date 2026-07-05T16:34:04Z
+	repository {
+		repository R2
+		identifier {
+			scheme call_number
+			value busta 884
+		}
 	}
+	media M2428
 	audit.creation.date 2026-07-05T16:34:04Z
 	date.value.point {
 		value.full_date 21 NOV 1528
@@ -71044,12 +71112,14 @@ media M2459 {
 source S1931 {
 	title.value deed 15280515 Trivisanus Dominicus
 	author.text nodaro Sermazia Giovanni Antonio
-	repository.repository R2
-	media M2459
-	note {
-		text busta 884
-		audit.creation.date 2026-07-05T16:10:02Z
+	repository {
+		repository R2
+		identifier {
+			scheme call_number
+			value busta 884
+		}
 	}
+	media M2459
 	audit.creation.date 2026-07-05T16:10:02Z
 	date.value.point {
 		value.full_date 15 MAY 1528
@@ -74190,15 +74260,17 @@ media M2585 {
 
 source S1984 {
 	title.value municipal Canizzano - tassa sui cani 18620125
-	repository.repository R2
+	repository {
+		repository R2
+		identifier {
+			scheme call_number
+			value busta 2845
+		}
+	}
 	media M2584
 	media M2585
 	note {
 		text Archivio Comunale di Canizzano
-		audit.creation.date 2021-11-06T17:53:24Z
-	}
-	note {
-		text busta 2845
 		audit.creation.date 2021-11-06T17:53:24Z
 	}
 	audit.creation.date 2021-11-06T17:53:24Z
@@ -75834,7 +75906,13 @@ media M2646 {
 source S2035 {
 	title.value deed 15230622 Trivisanus Bartholomeus
 	author.text nodaro Sermazia Giovanni Antonio
-	repository.repository R2
+	repository {
+		repository R2
+		identifier {
+			scheme call_number
+			value busta 884
+		}
+	}
 	media M2640
 	media M2641
 	media M2642
@@ -75842,10 +75920,6 @@ source S2035 {
 	media M2644
 	media M2645
 	media M2646
-	note {
-		text busta 884
-		audit.creation.date 2026-07-09T16:58:03Z
-	}
 	audit.creation.date 2026-07-09T16:58:03Z
 	date.value.point {
 		value.full_date 22 JUN 1523
@@ -76586,7 +76660,13 @@ media M2670 {
 source S2043 {
 	title.value deed 15520910 Trivisanis Angelus
 	author.text nodaro Sermacia Giovanni Antonio
-	repository.repository R2
+	repository {
+		repository R2
+		identifier {
+			scheme call_number
+			value busta 887
+		}
+	}
 	media M2660
 	media M2661
 	media M2662
@@ -76598,10 +76678,6 @@ source S2043 {
 	media M2668
 	media M2669
 	media M2670
-	note {
-		text busta 887
-		audit.creation.date 2026-07-05T17:31:19Z
-	}
 	audit.creation.date 2026-07-05T17:31:19Z
 	date.value.point {
 		value.full_date 10 SEP 1552
@@ -76976,13 +77052,15 @@ media M2678 {
 source S2046 {
 	title.value dowry 15520624 Trivisani Magdalena
 	author.text nodaro Sermazia Giovanni Antonio
-	repository.repository R2
+	repository {
+		repository R2
+		identifier {
+			scheme call_number
+			value busta 884
+		}
+	}
 	media M2677
 	media M2678
-	note {
-		text busta 884
-		audit.creation.date 2026-07-05T17:17:15Z
-	}
 	audit.creation.date 2026-07-05T17:17:15Z
 	date.value.point {
 		value.full_date 24 JUN 1524
@@ -77096,12 +77174,14 @@ media M2680 {
 source S2048 {
 	title.value deed 15280227 Trivisanus Franciscus
 	author.text nodaro Sermazia Giovanni Antonio
-	repository.repository R2
-	media M2680
-	note {
-		text busta 884
-		audit.creation.date 2026-07-05T15:14:17Z
+	repository {
+		repository R2
+		identifier {
+			scheme call_number
+			value busta 884
+		}
 	}
+	media M2680
 	audit.creation.date 2026-07-05T15:14:17Z
 	date.value.point {
 		value.full_date 27 FEB 1528
@@ -77626,11 +77706,13 @@ media M2698 {
 
 source S2053 {
 	title.value appraisal 144805 Trivisan
-	title {
-		type abbreviated
-		value busta 48/2
+	repository {
+		repository R2
+		identifier {
+			scheme call_number
+			value busta 48/2
+		}
 	}
-	repository.repository R2
 	media M2690
 	media M2691
 	media M2692
@@ -77714,12 +77796,14 @@ media M2699 {
 source S2054 {
 	title.value deed 15261017 Trivisanus Sebastianus
 	author.text nodaro Sermazia Giovanni Antonio
-	repository.repository R2
-	media M2699
-	note {
-		text busta 383
-		audit.creation.date 2026-07-05T10:40:16Z
+	repository {
+		repository R2
+		identifier {
+			scheme call_number
+			value busta 383
+		}
 	}
+	media M2699
 	audit.creation.date 2026-07-05T10:40:16Z
 	date.value.point {
 		value.full_date 17 OCT 1526
@@ -85168,14 +85252,16 @@ media M2963 {
 source S2286 {
 	title.value deed 14961217 Bartholomeus
 	author.text nodaro Spilimbergo Giovanni Matteo
-	repository.repository R2
+	repository {
+		repository R2
+		identifier {
+			scheme call_number
+			value busta 428
+		}
+	}
 	media M2961
 	media M2962
 	media M2963
-	note {
-		text busta 428
-		audit.creation.date 2026-09-20T16:59:30Z
-	}
 	audit.creation.date 2026-09-20T16:59:30Z
 	date.value.point {
 		value.full_date 17 DEC 1496
@@ -103042,7 +103128,13 @@ media M3618 {
 source S2837 {
 	title.value appraisal 14740829 Guarnerius Trivisani
 	author.text estimi
-	repository.repository R2
+	repository {
+		repository R2
+		identifier {
+			scheme call_number
+			value busta 96
+		}
+	}
 	media M3600
 	media M3601
 	media M3602
@@ -103062,10 +103154,6 @@ source S2837 {
 	media M3616
 	media M3617
 	media M3618
-	note {
-		text busta 96
-		audit.creation.date 2026-07-07T22:58:26Z
-	}
 	audit.creation.date 2026-07-07T22:58:26Z
 	date.value.point {
 		value.full_date 29 AUG 1474
@@ -103591,16 +103679,18 @@ media M3628 {
 
 source S2841 {
 	title.value appraisal 14560110 Trivisani
-	repository.repository R2
+	repository {
+		repository R2
+		identifier {
+			scheme call_number
+			value busta 57
+		}
+	}
 	media M3624
 	media M3625
 	media M3626
 	media M3627
 	media M3628
-	note {
-		text busta 57
-		audit.creation.date 2026-07-08T19:31:31Z
-	}
 	audit.creation.date 2026-07-08T19:31:31Z
 	date.value.point {
 		value.full_date 10 JAN 1456
@@ -103798,12 +103888,14 @@ media M3631 {
 source S2843 {
 	title.value deed 15241013-1 de Trivisanis Marieta
 	author.text nodaro Sermazia Giovanni Antonio
-	repository.repository R2
-	media M3631
-	note {
-		text busta 884
-		audit.creation.date 2026-07-09T17:50:29Z
+	repository {
+		repository R2
+		identifier {
+			scheme call_number
+			value busta 884
+		}
 	}
+	media M3631
 	audit.creation.date 2026-07-09T17:50:29Z
 	date.value.point {
 		value.full_date 13 OCT 1524

@@ -33,6 +33,7 @@ module io.github.mtrevisan.familylegacy.core {
 	requires org.apache.commons.lang3;
 	requires java.desktop;
 	requires com.miglayout.swing;
+	requires com.formdev.flatlaf;
 	requires org.slf4j;
 	requires org.apache.commons.text;
 	requires org.apache.commons.io;

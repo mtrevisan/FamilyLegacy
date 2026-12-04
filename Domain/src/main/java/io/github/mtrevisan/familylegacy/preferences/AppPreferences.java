@@ -75,6 +75,7 @@ public final class AppPreferences{
 	public static final String KEY_LANGUAGE = "ui.language";
 	public static final String KEY_FONT_FAMILY = "ui.font.family";
 	public static final String KEY_FONT_SIZE = "ui.font.size";
+	public static final String KEY_THEME = "ui.theme";
 	public static final String KEY_PRIVACY_POLICY = "privacy.policy";
 	// view preferences: how the views order children and partners (presentation only, never genealogical data)
 	public static final String KEY_CHILDREN_ORDER = "view.order.children";
@@ -141,6 +142,11 @@ public final class AppPreferences{
 		return properties.getProperty(KEY_LANGUAGE, DEFAULT_LANGUAGE);
 	}
 
+	/** Returns the name of the persisted theme (light, dark or system), {@code null} when the user never chose one. */
+	public String themeName(){
+		return properties.getProperty(KEY_THEME);
+	}
+
 	/** Returns the persisted UI font family, or {@code null} for the system default. */
 	public String fontFamily(){
 		final String v = properties.getProperty(KEY_FONT_FAMILY);
@@ -168,6 +174,11 @@ public final class AppPreferences{
 	/** Persists the UI language tag. */
 	public void setLanguageTag(final String tag){
 		put(KEY_LANGUAGE, Objects.requireNonNull(tag, "tag"));
+	}
+
+	/** Persists the name of the theme (light, dark or system). */
+	public void setThemeName(final String name){
+		put(KEY_THEME, Objects.requireNonNull(name, "name"));
 	}
 
 	/** Persists the UI font family. Passing {@code null} resets to system default. */
