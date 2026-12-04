@@ -21,8 +21,11 @@ Every major feature should reinforce those capabilities.
 
 ### HIGH
 
-- una nota di un birth, death, o marriage che contiene una data e un'ora, o un'ora (anche "1774-02-24T00:10 (06:00 italiche)", o "ore 20:00+00:49"), fanno riferimento al'ora di birth/death/marriage
-- se un attributo ha un source, la confidence si può dedurre automaticamente? (high)
+- una nota di un birth, death, o marriage che contiene una data e un'ora, o un'ora (anche "1774-02-24T00:10 (06:00 italiche)", o "ore 20:00+00:49"), fanno riferimento all'ora di birth/death/marriage
+- se un attributo ha un source, la confidence si può dedurre automaticamente?
+- quando aggiungo un partner questo non si vede nell'albero, come mai? è possibile risolverlo?
+- event | historical timeline è lento
+- advanced search, se saved searches non ha salvataggi, la combo deve essere disabilitata
 
 ### MEDIUM
 

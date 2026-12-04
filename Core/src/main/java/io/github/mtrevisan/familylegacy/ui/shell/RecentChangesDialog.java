@@ -158,15 +158,13 @@ final class RecentChangesDialog extends JDialog{
 			onlyRecord.setSelected(historyOfId != null);
 			applyFilter();
 		});
-		final JButton refresh = new JButton(I18N.t("recent_changes.refresh"));
-		refresh.addActionListener(e -> refresh());
 
 		final JPanel filterPanel = new JPanel(new FlowLayout(FlowLayout.LEFT));
 		filterPanel.add(GUIHelper.labelFor(I18N.l("recent_changes.filter.type"), typeFilter));
 		filterPanel.add(typeFilter);
 		filterPanel.add(onlyRecord);
 
-		final JPanel south = GUIHelper.createStatusFooter(summary, revert, showDiff, refresh);
+		final JPanel south = GUIHelper.createStatusFooter(summary, revert, showDiff);
 
 		setLayout(new BorderLayout(8, 8));
 		add(filterPanel, BorderLayout.NORTH);
