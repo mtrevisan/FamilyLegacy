@@ -63,6 +63,7 @@ import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JSplitPane;
 import javax.swing.JTable;
+import javax.swing.JTextArea;
 import javax.swing.ListSelectionModel;
 import javax.swing.SwingUtilities;
 import java.awt.BorderLayout;
@@ -166,10 +167,6 @@ public final class GpsWorkflowDialog extends JDialog{
 					.setVisible(true);
 			reload();
 		});
-		final JButton refresh = new JButton(I18N.t("button.gps.refresh"));
-		refresh.addActionListener(e -> reload());
-		final JButton close = new JButton(I18N.t("button.close"));
-		close.addActionListener(e -> dispose());
 
 		final JPanel chooser = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 2));
 		chooser.add(GUIHelper.labelFor(I18N.l("label.gps.question"), subjectCombo));
@@ -180,8 +177,18 @@ public final class GpsWorkflowDialog extends JDialog{
 		summary.setBorder(BorderFactory.createEmptyBorder(0, 8, 4, 8));
 		for(final JLabel label : List.of(readiness, evidenceLine, researchLine))
 			summary.add(label);
+		final JTextArea intro = new JTextArea(I18N.t("text.gps.intro"));
+		intro.setEditable(false);
+		intro.setFocusable(false);
+		intro.setLineWrap(true);
+		intro.setWrapStyleWord(true);
+		intro.setOpaque(false);
+		intro.setBorder(BorderFactory.createEmptyBorder(4, 8, 4, 8));
+		final JPanel head = new JPanel(new BorderLayout());
+		head.add(intro, BorderLayout.NORTH);
+		head.add(chooser, BorderLayout.CENTER);
 		final JPanel north = new JPanel(new BorderLayout());
-		north.add(chooser, BorderLayout.NORTH);
+		north.add(head, BorderLayout.NORTH);
 		north.add(summary, BorderLayout.CENTER);
 
 		final JPanel overview = new JPanel(new GridLayout(1, 2, 8, 0));
@@ -196,7 +203,7 @@ public final class GpsWorkflowDialog extends JDialog{
 		setLayout(new BorderLayout(8, 8));
 		add(north, BorderLayout.NORTH);
 		add(split, BorderLayout.CENTER);
-		add(ToolDialogs.createFooter(StringUtils.SPACE, openRecord, createConclusion, statement, refresh, close), BorderLayout.SOUTH);
+		add(ToolDialogs.createFooter(StringUtils.SPACE, openRecord, createConclusion, statement), BorderLayout.SOUTH);
 
 		reload();
 
@@ -309,7 +316,9 @@ public final class GpsWorkflowDialog extends JDialog{
 				final Gap gap = assessment.gaps().get(row);
 				if(gap.kind() == selected.kind() && Strings.CS.equals(gap.subjectId(), selected.subjectId())){
 					final int viewRow = gapTable.convertRowIndexToView(row);
-					gapTable.setRowSelectionInterval(viewRow, viewRow);
+					//a row hidden by a filter has no view row
+					if(viewRow >= 0)
+						gapTable.setRowSelectionInterval(viewRow, viewRow);
 					break;
 				}
 			}

@@ -38,6 +38,7 @@ import net.miginfocom.swing.MigLayout;
 
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
+import javax.swing.JCheckBox;
 import javax.swing.JComboBox;
 import javax.swing.JDialog;
 import javax.swing.JLabel;
@@ -109,7 +110,21 @@ public class RelationshipTypeSelectionDialog extends JDialog{
 	 * @param type	the type of the relationship chosen.
 	 * @param fact	when and where the union began (nothing if the type has no event to tell it, or nothing was typed).
 	 */
-	public record UnionChoice(String type, QuickEntryService.LifeFact fact){}
+	public record UnionChoice(String type, QuickEntryService.LifeFact fact, List<ChildLink> children){
+
+		public UnionChoice(final String type, final QuickEntryService.LifeFact fact){
+			this(type, fact, List.of());
+		}
+
+	}
+
+	/**
+	 * A child of the individual that the user also made a child of the new partner.
+	 *
+	 * @param childId	the id of the child.
+	 * @param type	the type of the link of the child to the new partner.
+	 */
+	public record ChildLink(String childId, String type){}
 
 	/** An entry of the "other parent" combo: an individual, or one of the two commands. */
 	private record Choice(Item item, String text){
@@ -129,6 +144,11 @@ public class RelationshipTypeSelectionDialog extends JDialog{
 	private final OtherParentRow otherParentRow;
 	/** Whether the dialog also asks when and where the union began (for the partners). */
 	private final boolean withUnion;
+	/** The children of the individual that have no other parent: each can also be made a child of the new partner (with a type). */
+	private final List<Item> soleChildren;
+	private final List<JCheckBox> childChecks = new ArrayList<>();
+	private final List<JComboBox<String>> childTypeCombos = new ArrayList<>();
+	private List<ChildLink> selectedChildren = List.of();
 	private LifeFactRow unionRow;
 	private boolean unionApplies;
 	private QuickEntryService.LifeFact selectedUnion = QuickEntryService.LifeFact.NONE;
@@ -158,12 +178,12 @@ public class RelationshipTypeSelectionDialog extends JDialog{
 	 */
 	public RelationshipTypeSelectionDialog(final Window owner, final List<Item> items,
 			final String[] allowedTypes, final IndividualListener listener, final FLEFModel model){
-		this(owner, items, allowedTypes, listener, model, null, false);
+		this(owner, items, allowedTypes, listener, model, null, false, List.of());
 	}
 
 	private RelationshipTypeSelectionDialog(final Window owner, final List<Item> items,
 			final String[] allowedTypes, final IndividualListener listener, final FLEFModel model, final OtherParentRow otherParentRow,
-			final boolean withUnion){
+			final boolean withUnion, final List<Item> soleChildren){
 		super(owner, I18N.t("dialog.relationship_types.title"), ModalityType.APPLICATION_MODAL);
 
 		if(items == null || items.isEmpty())
@@ -177,6 +197,7 @@ public class RelationshipTypeSelectionDialog extends JDialog{
 		this.listener = listener;
 		this.otherParentRow = otherParentRow;
 		this.withUnion = withUnion;
+		this.soleChildren = soleChildren;
 
 		initComponents();
 
@@ -226,7 +247,7 @@ public class RelationshipTypeSelectionDialog extends JDialog{
 	public static ParentsChoice selectParents(final Window owner, final Item parent, final OtherParentRow otherParent,
 			final String[] allowedTypes, final FLEFModel model){
 		final RelationshipTypeSelectionDialog dialog = new RelationshipTypeSelectionDialog(owner, List.of(parent), allowedTypes, null, model,
-			otherParent, false);
+			otherParent, false, List.of());
 		dialog.setVisible(true);
 
 		final List<String> types = dialog.getSelectedTypes();
@@ -248,12 +269,23 @@ public class RelationshipTypeSelectionDialog extends JDialog{
 	 * @return	The choice, or {@code null} if cancelled.
 	 */
 	public static UnionChoice selectUnion(final Window owner, final Item partner, final String[] allowedTypes, final FLEFModel model){
+		return selectUnion(owner, partner, allowedTypes, model, List.of());
+	}
+
+	/**
+	 * Same as {@link #selectUnion(Window, Item, String[], FLEFModel)}, and for each child of the individual who has no other parent the
+	 * user can also say that the new partner is a parent of it, and of which type.
+	 *
+	 * @param soleChildren	the children with a single parent (the default type of each is the type of its link to that parent).
+	 */
+	public static UnionChoice selectUnion(final Window owner, final Item partner, final String[] allowedTypes, final FLEFModel model,
+			final List<Item> soleChildren){
 		final RelationshipTypeSelectionDialog dialog = new RelationshipTypeSelectionDialog(owner, List.of(partner), allowedTypes, null, model,
-			null, true);
+			null, true, soleChildren);
 		dialog.setVisible(true);
 
 		final List<String> types = dialog.getSelectedTypes();
-		return (types != null? new UnionChoice(types.getFirst(), dialog.selectedUnion): null);
+		return (types != null? new UnionChoice(types.getFirst(), dialog.selectedUnion, dialog.selectedChildren): null);
 	}
 
 
@@ -309,6 +341,8 @@ public class RelationshipTypeSelectionDialog extends JDialog{
 
 		if(withUnion)
 			add(createUnionPanel(), "growx,wrap,gapbottom 10");
+		if(withUnion && !soleChildren.isEmpty())
+			add(createChildrenPanel(), "growx,wrap,gapbottom 10");
 
 		final JPanel buttonPanel = GUIHelper.createButtonPanel(this,
 			I18N.t("button.ok"), this::onOk,
@@ -390,6 +424,32 @@ public class RelationshipTypeSelectionDialog extends JDialog{
 		return panel;
 	}
 
+	/** The panel where the user says which of the children that have a single parent are also children of the new partner. */
+	private JPanel createChildrenPanel(){
+		final JPanel rows = new JPanel(new MigLayout("ins 5,fillx,gapy 5", "[grow,fill]rel[]"));
+		for(final Item child : soleChildren){
+			final JCheckBox check = new JCheckBox(child.label());
+			final BoundComboBox<String> typeCombo = new BoundComboBox<>(null, RelationshipReader.INDIVIDUAL_TO_INDIVIDUAL_CHILD_TYPES);
+			typeCombo.setI18NPrefix("enum.relationship.type");
+			typeCombo.setSelectedItem(child.defaultType() != null? child.defaultType(): RelationshipReader.ENUM_TYPE_BIOLOGICAL_CHILD);
+			typeCombo.setEnabled(false);
+			check.addActionListener(e -> typeCombo.setEnabled(check.isSelected()));
+			childChecks.add(check);
+			childTypeCombos.add(typeCombo);
+			rows.add(check);
+			rows.add(typeCombo, "wrap");
+		}
+
+		final JScrollPane scroll = new JScrollPane(rows);
+		scroll.setBorder(BorderFactory.createEmptyBorder());
+		scroll.setPreferredSize(new Dimension(450, Math.min(150, soleChildren.size() * 34 + 10)));
+
+		final JPanel panel = new JPanel(new BorderLayout());
+		panel.setBorder(new TitledBorder(I18N.t("dialog.union.children")));
+		panel.add(scroll, BorderLayout.CENTER);
+		return panel;
+	}
+
 	/** A type that has no event to tell when it began (the cohabiting partners) has no date and no place to ask. */
 	private void updateUnionApplies(){
 		unionApplies = (QuickEntryService.unionEventType((String)comboBoxes.getFirst().getSelectedItem()) != null);
@@ -457,6 +517,13 @@ public class RelationshipTypeSelectionDialog extends JDialog{
 		}
 		if(withUnion && unionApplies)
 			selectedUnion = unionRow.fact();
+		final List<ChildLink> children = new ArrayList<>();
+		for(int i = 0, size = childChecks.size(); i < size; i ++)
+			if(childChecks.get(i).isSelected()){
+				final String type = (String)childTypeCombos.get(i).getSelectedItem();
+				children.add(new ChildLink(soleChildren.get(i).id(), (type != null? type: RelationshipReader.ENUM_TYPE_BIOLOGICAL_CHILD)));
+			}
+		selectedChildren = children;
 		canceled = false;
 
 		dispose();

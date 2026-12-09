@@ -330,10 +330,9 @@ public final class SourceWorkspaceDialog extends JDialog{
 
 		final List<Object[]> rows = new ArrayList<>(peopleRecords.size());
 		for(final FLEFRecord person : peopleRecords)
-			rows.add(new Object[]{person.getId(), RecordDisplay.describe(person, model)});
-		peopleTable.setModel(new RowTableModel(new String[]{I18N.t("column.id"), I18N.t("column.record")}, rows));
-		peopleTable.getColumnModel().getColumn(0).setPreferredWidth(110);
-		peopleTable.getColumnModel().getColumn(1).setPreferredWidth(600);
+			rows.add(new Object[]{RecordDisplay.describe(person, model)});
+		peopleTable.setModel(new RowTableModel(new String[]{I18N.t("column.record")}, rows));
+		peopleTable.getColumnModel().getColumn(0).setPreferredWidth(600);
 	}
 
 	/** A tab with the id and the description of the records. */
@@ -341,11 +340,10 @@ public final class SourceWorkspaceDialog extends JDialog{
 		final List<FLEFRecord> opened = List.copyOf(records);
 		final List<Object[]> rows = new ArrayList<>(opened.size());
 		for(final FLEFRecord record : opened)
-			rows.add(new Object[]{record.getId(), RecordDisplay.describe(record, model)});
-		final JTable table = ToolDialogs.createTable(new RowTableModel(new String[]{I18N.t("column.id"), I18N.t("column.record")}, rows),
+			rows.add(new Object[]{RecordDisplay.describe(record, model)});
+		final JTable table = ToolDialogs.createTable(new RowTableModel(new String[]{I18N.t("column.record")}, rows),
 			row -> open(opened, row));
-		table.getColumnModel().getColumn(0).setPreferredWidth(110);
-		table.getColumnModel().getColumn(1).setPreferredWidth(600);
+		table.getColumnModel().getColumn(0).setPreferredWidth(600);
 
 		final JPanel tab = new JPanel(new BorderLayout());
 		tab.add(new JScrollPane(table), BorderLayout.CENTER);
@@ -360,11 +358,10 @@ public final class SourceWorkspaceDialog extends JDialog{
 		final List<FLEFRecord> extracts = List.copyOf(records);
 		final List<Object[]> rows = new ArrayList<>(extracts.size());
 		for(final FLEFRecord extract : extracts)
-			rows.add(new Object[]{extract.getId(), RecordDisplay.describe(extract, model)});
-		final JTable table = ToolDialogs.createTable(new RowTableModel(new String[]{I18N.t("column.id"), I18N.t("column.record")}, rows),
+			rows.add(new Object[]{RecordDisplay.describe(extract, model)});
+		final JTable table = ToolDialogs.createTable(new RowTableModel(new String[]{I18N.t("column.record")}, rows),
 			row -> open(extracts, row));
-		table.getColumnModel().getColumn(0).setPreferredWidth(110);
-		table.getColumnModel().getColumn(1).setPreferredWidth(600);
+		table.getColumnModel().getColumn(0).setPreferredWidth(600);
 		table.getSelectionModel()
 			.addListSelectionListener(e -> {
 				if(!e.getValueIsAdjusting()){
@@ -415,7 +412,7 @@ public final class SourceWorkspaceDialog extends JDialog{
 
 	/** A table whose model is replaced as the selection changes: the table creates its row sorter again at each replacement. */
 	private static JTable createPlainTable(final List<Object[]> rows, final IntConsumer onOpen){
-		return ToolDialogs.createTable(new RowTableModel(new String[]{I18N.t("column.id"), I18N.t("column.record")}, rows), onOpen);
+		return ToolDialogs.createTable(new RowTableModel(new String[]{I18N.t("column.record")}, rows), onOpen);
 	}
 
 	private void open(final List<FLEFRecord> records, final int row){

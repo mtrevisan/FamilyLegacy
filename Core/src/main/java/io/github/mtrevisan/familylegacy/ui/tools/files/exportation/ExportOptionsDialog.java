@@ -70,6 +70,7 @@ final class ExportOptionsDialog extends JDialog{
 	private final JRadioButton whole = new JRadioButton(I18N.t("export.wizard.scope.whole"), true);
 	private final JRadioButton tagged = new JRadioButton(I18N.t("export.wizard.scope.tagged"));
 	private final JRadioButton person = new JRadioButton();
+	private final JRadioButton marked = new JRadioButton();
 	private final JRadioButton grouped = new JRadioButton(I18N.t("export.wizard.scope.group"));
 	private final JComboBox<String> groups = new JComboBox<>();
 	private final JComboBox<String> tags = new JComboBox<>();
@@ -101,7 +102,7 @@ final class ExportOptionsDialog extends JDialog{
 			.values()
 			.forEach(tagNames::addAll);
 		tagNames.forEach(tags::addItem);
-		for(final JRadioButton radio : List.of(whole, tagged, person, grouped))
+		for(final JRadioButton radio : List.of(whole, tagged, person, grouped, marked))
 			radio.addActionListener(e -> updateScope());
 
 		final FLEFRecord focus = (focusId != null && model.hasRecord(focusId)? model.getRecordById(focusId): null);
@@ -113,6 +114,7 @@ final class ExportOptionsDialog extends JDialog{
 		group.add(tagged);
 		group.add(person);
 		group.add(grouped);
+		group.add(marked);
 
 		for(final PrivacyPolicy policy : PrivacyPolicy.values())
 			privacy.addItem(I18N.t("menu.view.privacy." + policy.name().toLowerCase(Locale.ROOT)));
@@ -135,11 +137,14 @@ final class ExportOptionsDialog extends JDialog{
 		groupRow.add(groups);
 		scope.add(left(groupRow));
 		scope.add(left(person));
+		scope.add(left(marked));
 
 		//what cannot be chosen is not shown (no tag, no saved search, no person in focus), and a list only when its option is chosen
 		taggedRow.setVisible(!tagNames.isEmpty());
 		groupRow.setVisible(groups.getItemCount() > 0);
 		person.setVisible(focus != null);
+		marked.setText(I18N.tf("export.wizard.scope.marked", model.marks().size()));
+		marked.setVisible(!model.marks().isEmpty());
 		updateScope();
 
 		final JPanel details = new JPanel();
@@ -187,7 +192,8 @@ final class ExportOptionsDialog extends JDialog{
 	private void accept(){
 		final ExportScope scope = (tagged.isSelected()? ExportScope.TAGGED
 			: (grouped.isSelected()? ExportScope.GROUP
-			: (person.isSelected()? ExportScope.PERSON_AND_RELATIVES: ExportScope.WHOLE_TREE)));
+			: (marked.isSelected()? ExportScope.MARKED
+			: (person.isSelected()? ExportScope.PERSON_AND_RELATIVES: ExportScope.WHOLE_TREE))));
 		final String tag = (scope == ExportScope.TAGGED? (String)tags.getSelectedItem(): null);
 		final SavedSearchStore.SavedSearch search = (scope == ExportScope.GROUP? searches.get((String)groups.getSelectedItem()): null);
 		result = new ExportOptions(scope, (scope == ExportScope.PERSON_AND_RELATIVES? focusId: null), tag,

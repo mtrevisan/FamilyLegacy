@@ -158,8 +158,6 @@ public final class ConflictDashboardDialog extends JDialog{
 		openRecord.addActionListener(e -> openSelectedRecord());
 		explain.addActionListener(e -> explainSelected());
 		resolve.addActionListener(e -> resolveSelected());
-		final JButton close = new JButton(I18N.t("button.close"));
-		close.addActionListener(e -> dispose());
 
 		final JPanel filters = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 2));
 		filters.add(GUIHelper.labelFor(I18N.l("label.conflict_filter"), statusFilter));
@@ -186,7 +184,7 @@ public final class ConflictDashboardDialog extends JDialog{
 		setLayout(new BorderLayout(8, 8));
 		add(north, BorderLayout.NORTH);
 		add(split, BorderLayout.CENTER);
-		add(ToolDialogs.createFooter(StringUtils.SPACE, openRecord, explain, resolve, close), BorderLayout.SOUTH);
+		add(ToolDialogs.createFooter(StringUtils.SPACE, openRecord, explain, resolve), BorderLayout.SOUTH);
 
 		showEntries();
 
@@ -263,7 +261,9 @@ public final class ConflictDashboardDialog extends JDialog{
 						|| selectedFirst != null && !entry.assertions().isEmpty()
 						&& selectedFirst.equals(entry.assertions().getFirst().recordId()))){
 					final int viewRow = entryTable.convertRowIndexToView(row);
-					entryTable.setRowSelectionInterval(viewRow, viewRow);
+					//a row hidden by a filter has no view row
+					if(viewRow >= 0)
+						entryTable.setRowSelectionInterval(viewRow, viewRow);
 					break;
 				}
 			}

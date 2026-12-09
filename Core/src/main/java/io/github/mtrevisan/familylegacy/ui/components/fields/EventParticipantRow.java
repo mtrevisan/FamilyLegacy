@@ -89,7 +89,7 @@ public final class EventParticipantRow extends JPanel{
 		//the person is chosen with the right button of the mouse, as every reference
 		personField = EntityField.createForRecordFromReference(null, owner, model, IndividualHandler.class);
 		personField.setToolTipText(I18N.t("dialog.event.add_person.tooltip"));
-		personField.addPropertyChangeListener(EntityField.PROPERTY_ENTITY_CHANGED, e -> addButton.setEnabled(personField.hasData()));
+		personField.addPropertyChangeListener(EntityField.PROPERTY_ENTITY_CHANGED, e -> updateEnabled());
 		roleCombo.setRenderer(new DefaultListCellRenderer(){
 			@Override
 			public Component getListCellRendererComponent(final JList<?> list, final Object value, final int index,
@@ -99,13 +99,20 @@ public final class EventParticipantRow extends JPanel{
 		});
 		roleCombo.setToolTipText(I18N.t("dialog.event.add_person.role.tooltip"));
 		addButton.addActionListener(e -> add());
-		addButton.setEnabled(false);
+		updateEnabled();
 
 		add(personField);
 		add(roleCombo);
 		add(addButton);
 	}
 
+
+	/** The role and the button wait for an individual. */
+	private void updateEnabled(){
+		final boolean hasIndividual = personField.hasData();
+		roleCombo.setEnabled(hasIndividual);
+		addButton.setEnabled(hasIndividual);
+	}
 
 	/** @return	The roles offered, the ones of a family event first, then the other roles a person can have. */
 	static List<String> roles(){

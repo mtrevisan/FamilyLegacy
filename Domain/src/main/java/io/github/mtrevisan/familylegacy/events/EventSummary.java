@@ -177,7 +177,8 @@ public final class EventSummary{
 		return (participation.role() == null || EventParticipationReader.ROLES[0].equalsIgnoreCase(participation.role()));
 	}
 
-	private static String participantName(final EventHelper.Participation participation, final FLEFModel model){
+	/** @return	The name of the participant as the lists show it (the id if it has none, {@code ?} if it has no id). */
+	public static String participantName(final EventHelper.Participation participation, final FLEFModel model){
 		final String id = participation.participantId();
 		final FLEFRecord record = model.getRecordById(id);
 		if(record == null)

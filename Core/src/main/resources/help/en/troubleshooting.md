@@ -119,7 +119,7 @@ In the folder `.familylegacy` of your home directory:
 
 | File | What it is for |
 |---|---|
-| `preferences.properties` | Language, font, privacy policy, order of children and partners, how media paths are shown. **Deleting it restores every default.** *Settings > Open preferences folder...* opens its folder (if the system cannot open it from here, a message gives its path). |
+| `preferences.properties` | Language, font, privacy policy, order of children and partners, what a box of the tree shows, how media paths are shown. **Deleting it restores every default.** *Settings > Open preferences folder...* opens its folder (if the system cannot open it from here, a message gives its path). |
 | `bookmarks.properties` | Only the bookmarks of older versions, read once to bring them next to their file (see below). |
 | `geocoding.properties` | The coordinates already found for places, for the [Chronomap](chronomap.md). |
 | `historical-maps.properties` | The catalogue of historical maps found for each area, valid for 30 days. |

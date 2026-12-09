@@ -277,10 +277,13 @@ public final class HistoricalTimeline{
 			return null;
 
 		final String impact = linked.get(record.getId());
+		//what is not linked has to be in the time of the individual (the cheap test first) and not too far from it
+		if(impact == null && !lifetime.overlaps(span))
+			return null;
+
 		final String placeId = EventHelper.eventPlaceId(record);
 		final HistoricalScope scope = placeScope.scopeOf(placeId);
-		//what is not linked has to be in the time of the individual and not too far from it
-		if(impact == null && (!lifetime.overlaps(span) || !options.scopes().contains(scope)))
+		if(impact == null && !options.scopes().contains(scope))
 			return null;
 
 		final boolean historic = (kind == Kind.HISTORIC_EVENT);

@@ -49,6 +49,7 @@ import javax.swing.SwingUtilities;
 import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
 import javax.swing.event.TableModelListener;
+import javax.swing.table.TableColumn;
 import javax.swing.table.TableModel;
 import javax.swing.table.TableRowSorter;
 import javax.swing.text.JTextComponent;
@@ -100,6 +101,33 @@ public final class ToolDialogs{
 				}
 			});
 		return table;
+	}
+
+	/**
+	 * Gives the columns the narrowest width that shows their header and their values, and keeps it when the table or the other columns
+	 * are resized (the user can still drag their own border). Meant for the small numbers, that do not need more room. To be called
+	 * after the model is set, as the columns belong to it (a table whose model is replaced creates them again). Only the first rows are
+	 * measured.
+	 *
+	 * @param table	The table.
+	 * @param columns	The model indices of the columns.
+	 */
+	public static void fixColumnWidth(final JTable table, final int... columns){
+		final int sampled = Math.min(table.getRowCount(), 200);
+		for(final int column : columns){
+			final TableColumn tableColumn = table.getColumnModel().getColumn(column);
+			//the header has room for the sort arrow
+			int width = table.getTableHeader().getDefaultRenderer()
+				.getTableCellRendererComponent(table, tableColumn.getHeaderValue(), false, false, -1, column)
+				.getPreferredSize().width + 20;
+			for(int row = 0; row < sampled; row ++)
+				width = Math.max(width, table.prepareRenderer(table.getCellRenderer(row, column), row, column).getPreferredSize().width
+					+ table.getIntercellSpacing().width);
+			tableColumn.setWidth(width);
+			tableColumn.setPreferredWidth(width);
+			if(table instanceof SortableTable sortable)
+				sortable.keepWidth(tableColumn);
+		}
 	}
 
 	/**

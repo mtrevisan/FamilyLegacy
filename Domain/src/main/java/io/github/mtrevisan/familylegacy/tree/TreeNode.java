@@ -38,10 +38,10 @@ public final class TreeNode{
 
 	private TreeNode father;
 	private TreeNode mother;
-	/** Whether the father is not a biological parent of this individual (adoptive, foster, guardian, step...). */
-	private boolean fatherNonBiological;
-	/** Whether the mother is not a biological parent of this individual (adoptive, foster, guardian, step...). */
-	private boolean motherNonBiological;
+	/** How the father is linked to this individual (by birth, unknown, adoptive, foster, guardian, step...). */
+	private ParentLink fatherLink = ParentLink.BIOLOGICAL;
+	/** How the mother is linked to this individual (by birth, unknown, adoptive, foster, guardian, step...). */
+	private ParentLink motherLink = ParentLink.BIOLOGICAL;
 
 	private FLEFRecord partner;
 	private IndividualSummary partnerData;
@@ -105,17 +105,25 @@ public final class TreeNode{
 		mother = treeNode;
 	}
 
+	public ParentLink getFatherLink(){
+		return fatherLink;
+	}
+
+	public ParentLink getMotherLink(){
+		return motherLink;
+	}
+
 	public boolean isFatherNonBiological(){
-		return fatherNonBiological;
+		return (fatherLink == ParentLink.NON_BIOLOGICAL);
 	}
 
 	public boolean isMotherNonBiological(){
-		return motherNonBiological;
+		return (motherLink == ParentLink.NON_BIOLOGICAL);
 	}
 
-	public void setParentsNonBiological(final boolean fatherNonBiological, final boolean motherNonBiological){
-		this.fatherNonBiological = fatherNonBiological;
-		this.motherNonBiological = motherNonBiological;
+	public void setParentLinks(final ParentLink fatherLink, final ParentLink motherLink){
+		this.fatherLink = fatherLink;
+		this.motherLink = motherLink;
 	}
 
 	public FLEFRecord getPartner(){

@@ -45,6 +45,18 @@ public interface ProjectionMutator{
 	void createRelationship(String subjectId, String targetId, String type);
 
 	/**
+	 * Creates a relationship between two entities, with other structures in it (a citation of the source that proves it).
+	 *
+	 * @param subjectId the subject entity id
+	 * @param targetId  the target entity id
+	 * @param type      the relationship type
+	 * @param extras    the structures to add to the relationship, before its audit (each is a new one: it is not copied)
+	 */
+	default void createRelationship(final String subjectId, final String targetId, final String type, final List<FLEFRecord> extras){
+		createRelationship(subjectId, targetId, type);
+	}
+
+	/**
 	 * Removes a list of relationship records by their IDs.
 	 *
 	 * @param relationshipIds list of relationship record IDs to remove

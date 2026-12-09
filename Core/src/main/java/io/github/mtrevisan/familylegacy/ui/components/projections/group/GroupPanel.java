@@ -27,6 +27,7 @@ package io.github.mtrevisan.familylegacy.ui.components.projections.group;
 import io.github.mtrevisan.familylegacy.io.FLEFParser;
 import io.github.mtrevisan.familylegacy.io.model.FLEFModel;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecord;
+import io.github.mtrevisan.familylegacy.preferences.BoxAppearance;
 import io.github.mtrevisan.familylegacy.ui.components.MultiLineLabel;
 import io.github.mtrevisan.familylegacy.ui.components.lists.PrivacyBadge;
 import io.github.mtrevisan.familylegacy.ui.components.projections.common.BoxPanelType;
@@ -85,8 +86,8 @@ public class GroupPanel extends JPanel{
 	// Colors
 	private static final Color BACKGROUND_COLOR_NO_ENTITY = ThemedColor.of(Color.WHITE);
 	private static final Color BACKGROUND_COLOR_FADE_TO = ThemedColor.of(Color.WHITE);
-	private static final Color BACKGROUND_COLOR = ThemedColor.of(225, 230, 240);
-	private static final Color BORDER_COLOR = ThemedColor.of(150, 160, 180);
+	private static final Color BACKGROUND_COLOR = ThemedColor.of(221, 221, 221);
+	private static final Color BORDER_COLOR = ThemedColor.of(165, 165, 165);
 	private static final Color BORDER_COLOR_SELECTED = ThemedColor.of(220, 100, 60);
 	private static final Color TYPE_COLOR = ThemedColor.of(100, 100, 110);
 	private static final Color IMAGE_LABEL_BORDER_COLOR = ThemedColor.of(Color.WHITE);
@@ -122,6 +123,8 @@ public class GroupPanel extends JPanel{
 	private final FLEFModel model;
 
 	private GroupData data;
+	/** What the box shows; {@code null} for what the user chose (the preview of the settings dialog sets its own). */
+	private BoxAppearance appearance;
 
 	private String preferredImageKey;
 
@@ -166,8 +169,8 @@ public class GroupPanel extends JPanel{
 
 		final int imageWidth = (int)(PREFERRED_IMAGE_WIDTH / shrinkFactor);
 		add(nameLabel, "cell 0 0,aligny center,growx,width ::100%-" + imageWidth + ",hidemode 3");
-		add(imageLabel, (isPrimaryBox()? "cell 1 0 1 3,aligny center": "cell 1 0,aligny center"));
-		add(typeLabel, (isPrimaryBox()? "cell 0 2,aligny center,growx": "cell 0 2 2 1,aligny center,growx"));
+		add(imageLabel, (isPrimaryBox()? "cell 1 0 1 3,aligny center,hidemode 3": "cell 1 0,aligny center,hidemode 3"));
+		add(typeLabel, (isPrimaryBox()? "cell 0 2,aligny center,growx,hidemode 3": "cell 0 2 2 1,aligny center,growx,hidemode 3"));
 
 		setOpaque(false);
 	}
@@ -271,6 +274,20 @@ public class GroupPanel extends JPanel{
 	}
 
 	/**
+	 * Sets what this box shows, instead of what the user chose (the preview of the settings dialog does it).
+	 *
+	 * @param appearance	What the box shows.
+	 * @return	This panel, for chaining.
+	 */
+	public GroupPanel withAppearance(final BoxAppearance appearance){
+		this.appearance = appearance;
+
+		updateData();
+
+		return this;
+	}
+
+	/**
 	 * Marks this panel as selected or not. A selected panel is drawn with
 	 * a thicker, reddish border, so that the current focus is visible at a
 	 * glance. The selection state is independent from the view root: a
@@ -308,15 +325,18 @@ public class GroupPanel extends JPanel{
 		nameLabel.setFont(font);
 		typeLabel.setFont(infoFont);
 
+		final BoxAppearance shown = (appearance != null? appearance: BoxAppearance.current());
 		final boolean hasData = (data != null && !data.isEmpty());
+		boolean hasType = false;
 		if(hasData){
 			nameLabel.setFormattedText(data.getNameText());
 			nameLabel.setToolTipText(data.getNameTooltip());
 
-			typeLabel.setText(data.getType());
+			typeLabel.setText(shown.showDates()? data.getType(): StringUtils.EMPTY);
 
 			//the privacy of the group is signaled with a padlock
 			typeLabel.setIcon(PrivacyBadge.of(data.getPrivacy()));
+			hasType = (StringUtils.isNotEmpty(typeLabel.getText()) || typeLabel.getIcon() != null);
 			final String privacyTooltip = PrivacyBadge.tooltip(data.getPrivacy());
 			if(privacyTooltip != null)
 				nameLabel.setToolTipText(Objects.toString(data.getNameTooltip(), "") + StringUtils.SPACE + privacyTooltip);
@@ -329,17 +349,23 @@ public class GroupPanel extends JPanel{
 			// Calculate the maximum width for the text panel
 			final int boxWidth = (isPrimaryBox()? BOX_DIMENSION_PRIMARY.width: BOX_DIMENSION_SECONDARY.width);
 			// gap + insets
-			final int maxTextWidth = Math.max(10, boxWidth - imageLabel.getIcon().getIconWidth() - NAME_IMAGE_GAP - 14);
+			final int photoWidth = (shown.photo()? imageLabel.getIcon().getIconWidth(): 0);
+			final int maxTextWidth = Math.max(10, boxWidth - photoWidth - (shown.photo()? NAME_IMAGE_GAP: 0) - 14);
+
+			//without the photo the name has its room too
+			if(getLayout() instanceof MigLayout layout)
+				layout.setComponentConstraints(nameLabel, "cell 0 0,aligny center,growx,width ::100%-" + photoWidth + ",hidemode 3");
 
 			// Set the maximum width on the TwoLineLabel
 			nameLabel.setMaxWidth(maxTextWidth);
 
 			// Register the current key on the panel and start asynchronous image loading
 			preferredImageKey = data.getPreferredImageKey();
-			data.loadPreferredImageAsync((key, images) -> {
-				if(images != null && Objects.equals(preferredImageKey, key))
-					imageLabel.setIcon(boxType == BoxPanelType.PRIMARY? images[0]: images[1]);
-			});
+			if(shown.photo())
+				data.loadPreferredImageAsync((key, images) -> {
+					if(images != null && Objects.equals(preferredImageKey, key))
+						imageLabel.setIcon(boxType == BoxPanelType.PRIMARY? images[0]: images[1]);
+				});
 		}
 		else{
 			preferredImageKey = null;
@@ -348,8 +374,10 @@ public class GroupPanel extends JPanel{
 		}
 
 		nameLabel.setVisible(hasData);
-		typeLabel.setVisible(hasData);
-		imageLabel.setVisible(hasData);
+		typeLabel.setVisible(hasType);
+		imageLabel.setVisible(hasData && shown.photo());
+		revalidate();
+		repaint();
 	}
 
 	private static Font deriveInfoFont(final Font baseFont){

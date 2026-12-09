@@ -109,6 +109,9 @@ public final class MediaManagementDialog extends JDialog{
 	private final JLabel previewLabel = new JLabel(I18N.t("label.select_document"), JLabel.CENTER);
 	private final JLabel ownerLabel = new JLabel();
 	private final JButton clearOwnerButton = new JButton(I18N.t("button.show_all"));
+	private final JButton editButton = new JButton(I18N.t("button.edit"));
+	private final JButton deleteButton = new JButton(I18N.t("button.delete"));
+	private final JButton viewButton = new JButton(I18N.t("dialog.media.view"));
 
 	/** The individual or group whose media are shown ({@code null} for all the media). */
 	private String ownerId;
@@ -149,16 +152,13 @@ public final class MediaManagementDialog extends JDialog{
 		newButton.addActionListener(e -> openEditor(null));
 		toolbar.add(newButton);
 
-		final JButton editButton = new JButton(I18N.t("button.edit"));
 		editButton.addActionListener(e -> openEditor(selectedDocument()));
 		toolbar.add(editButton);
 
-		final JButton deleteButton = new JButton(I18N.t("button.delete"));
 		deleteButton.addActionListener(e -> deleteSelected());
 		toolbar.add(deleteButton);
 
 		//the image at full size, with who is tagged in it
-		final JButton viewButton = new JButton(I18N.t("dialog.media.view"));
 		viewButton.addActionListener(e -> viewSelected());
 		toolbar.add(viewButton);
 
@@ -460,6 +460,10 @@ public final class MediaManagementDialog extends JDialog{
 
 	private void updateStatus(final int count){
 		statusLabel.setText(I18N.tf("text.media.documents", count));
+		//the buttons act on a document of the table: without documents there is nothing to act on
+		editButton.setEnabled(count > 0);
+		deleteButton.setEnabled(count > 0);
+		viewButton.setEnabled(count > 0);
 	}
 
 	private static String escape(final String s){

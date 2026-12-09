@@ -95,6 +95,9 @@ public final class AppearanceMenu{
 		menu.add(createLanguageMenu(owner, saveBeforeRestart, openFile));
 		menu.add(createFontMenu(owner));
 		menu.add(createThemeMenu(owner, saveBeforeRestart, openFile));
+		final JMenuItem boxesItem = new JMenuItem(I18N.t("menu.appearance.boxes"));
+		boxesItem.addActionListener(a -> BoxAppearanceDialog.show(owner));
+		menu.add(boxesItem);
 		menu.add(createMediaPathsMenu(owner));
 		return menu;
 	}

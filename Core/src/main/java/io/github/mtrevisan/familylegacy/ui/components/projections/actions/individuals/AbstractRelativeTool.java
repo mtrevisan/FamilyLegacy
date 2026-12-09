@@ -52,8 +52,12 @@ import java.awt.Window;
 import java.awt.event.ActionEvent;
 import java.awt.event.InputEvent;
 import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
 
 
 /**
@@ -118,6 +122,8 @@ abstract class AbstractRelativeTool implements ToolOperation{
 		QuickEntryService.LifeFact union = QuickEntryService.LifeFact.NONE;
 		String otherParentId = null;
 		String otherParentType = null;
+		//the children with a single parent that the user also made children of the new partner
+		List<RelationshipTypeSelectionDialog.ChildLink> partnerChildren = List.of();
 		if(!partners.isEmpty()){
 			final RelationshipTypeSelectionDialog.Item parent = new RelationshipTypeSelectionDialog.Item(selectedId,
 				handler.getDisplayText(model.getRecordById(selectedId), model), allowedTypes[0]);
@@ -148,7 +154,8 @@ abstract class AbstractRelativeTool implements ToolOperation{
 		}
 		else if(role == Role.PARTNER){
 			final RelationshipTypeSelectionDialog.UnionChoice choice = RelationshipTypeSelectionDialog.selectUnion(owner,
-				new RelationshipTypeSelectionDialog.Item(other.getId(), label, allowedTypes[0]), allowedTypes, model);
+				new RelationshipTypeSelectionDialog.Item(other.getId(), label, allowedTypes[0]), allowedTypes, model,
+				(source != Source.CLIPBOARD? soleChildrenOf(selectedId, other.getId(), model): List.of()));
 			if(choice == null){
 				discardUnlinked(owner, model, other, label);
 				mutator.invalidateAndNotifyTreeChanged(selectedId);
@@ -158,6 +165,7 @@ abstract class AbstractRelativeTool implements ToolOperation{
 
 			type = choice.type();
 			union = choice.fact();
+			partnerChildren = choice.children();
 		}
 		else if(role == Role.PARENT && source == Source.CREATE && !typeRequested()){
 			//almost every parent is a biological one: the type is asked only on request (Shift), and can be changed in the relationship
@@ -198,6 +206,10 @@ abstract class AbstractRelativeTool implements ToolOperation{
 		//the relationship and the event that began it are different records: the event is added to the relationship, not instead of it
 		if(role == Role.PARTNER)
 			QuickEntryService.addUnionEvent(model, selectedId, other.getId(), type, union);
+		for(final RelationshipTypeSelectionDialog.ChildLink child : partnerChildren)
+			if(ParentSexGuard.confirm(owner, CoParentSex.findClashingParent(child.childId(), other.getId(), child.type(), null, model),
+					other.getId(), model))
+				mutator.createRelationship(child.childId(), other.getId(), child.type());
 		if(otherParentId != null && ParentSexGuard.confirm(owner,
 				CoParentSex.findClashingParent(subjectId, otherParentId, otherParentType, null, model), otherParentId, model))
 			mutator.createRelationship(subjectId, otherParentId, otherParentType);
@@ -256,6 +268,41 @@ abstract class AbstractRelativeTool implements ToolOperation{
 				partners.add(partner);
 		}
 		return partners;
+	}
+
+	/**
+	 * @return	The children of the individual that have no other parent (the new partner, or the other individual, excluded), as rows of
+	 * 	the dialog: the default type is the one of the link of the child to the individual.
+	 */
+	static List<RelationshipTypeSelectionDialog.Item> soleChildrenOf(final String individualId, final String otherId,
+			final FLEFModel model){
+		final IndividualHandler handler = IndividualHandler.getInstance();
+		final Map<String, String> typeByChild = new LinkedHashMap<>();
+		final Set<String> withOtherParent = new HashSet<>();
+		for(final FLEFRecord relationship : model.getRecordsByType(RelationshipReader.TYPE)){
+			final String type = RelationshipReader.extractType(relationship);
+			if(!RelationshipReader.isTypeChild(type))
+				continue;
+
+			final String childId = relationship.extractReferencedId(RelationshipReader.TAG_SUBJECT, IndividualReader.TYPE);
+			final String parentId = relationship.extractReferencedId(RelationshipReader.TAG_TARGET, IndividualReader.TYPE);
+			if(childId == null || parentId == null)
+				continue;
+
+			if(individualId.equals(parentId))
+				typeByChild.putIfAbsent(childId, type);
+			else
+				withOtherParent.add(childId);
+		}
+
+		final List<RelationshipTypeSelectionDialog.Item> children = new ArrayList<>();
+		for(final Map.Entry<String, String> entry : typeByChild.entrySet()){
+			final String childId = entry.getKey();
+			final FLEFRecord child = model.getRecordById(childId);
+			if(child != null && !childId.equals(otherId) && !withOtherParent.contains(childId))
+				children.add(new RelationshipTypeSelectionDialog.Item(childId, handler.getDisplayText(child, model), entry.getValue()));
+		}
+		return children;
 	}
 
 	/**

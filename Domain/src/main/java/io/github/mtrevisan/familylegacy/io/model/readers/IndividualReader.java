@@ -31,6 +31,7 @@ import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.Strings;
 
 import java.awt.Rectangle;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import java.util.StringJoiner;
@@ -174,6 +175,28 @@ public final class IndividualReader{
 			.map(IndividualReader::parsePersonalName)
 			.filter(StringUtils::isNotEmpty)
 			.toList();
+	}
+
+	/**
+	 * Every name of the individual as text to search in, with <em>all</em> its parts: the nicknames, the titles and the other additional
+	 * parts too, which {@link #extractFullNames(FLEFRecord)} leaves out. A person is found by any of these.
+	 *
+	 * @param individual	The individual.
+	 * @return	One text for each name that has something in it.
+	 */
+	public static List<String> extractSearchableNames(final FLEFRecord individual){
+		final List<String> texts = new ArrayList<>();
+		for(final Name name : NameAnatomyService.extractForIndividual(individual)){
+			final StringJoiner text = new StringJoiner(StringUtils.SPACE);
+			for(final NamePart part : name.parts())
+				if(StringUtils.isNotBlank(part.value()))
+					text.add(part.value().strip());
+			if(!name.hasParts() && StringUtils.isNotBlank(name.value()))
+				text.add(name.value().strip());
+			if(text.length() > 0)
+				texts.add(text.toString());
+		}
+		return texts;
 	}
 
 	/**

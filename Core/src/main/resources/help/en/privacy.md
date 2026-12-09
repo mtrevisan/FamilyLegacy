@@ -29,7 +29,7 @@ An individual is **not** considered living only if one of these is true:
 - they are the *principal* of a death event (even with no date);
 - they are the *principal* of a birth event dated more than **110 years** ago (the latest day the date allows is used).
 
-Everyone else is **possibly living** and therefore restricted: a person with no events, with a birth date that cannot be read, or born less than 110 years ago. Other events (baptism, burial, marriage, census) are not looked at. No other age rule exists. To open up an individual who is certainly dead, add a death event, or give them an explicit *public* privacy block.
+Everyone else is **possibly living** and therefore restricted: a person with no events, with a birth date that cannot be read, or born less than 110 years ago. Other events (burial, marriage, census) are not looked at. No other age rule exists. To open up an individual who is certainly dead, add a death event, or give them an explicit *public* privacy block.
 
 ## The privacy policy of the views
 

@@ -356,6 +356,8 @@ public class EntityListPanel extends AbstractListPanel<FLEFRecord>{
 			//the short way to cite a source that is not in the file yet: only its title and where in it
 			if(isSourceCitationList()){
 				builder.item(I18N.t("popupmenu.cite_new_source"), this::citeNewSource);
+				builder.selectionSensitiveItem(I18N.t("popupmenu.copy_citation"), this::copyCitation);
+				builder.item(I18N.t("popupmenu.paste_citation"), this::pasteCitation);
 				builder.separator();
 			}
 			builder.item(I18N.t("popupmenu.create_new"), this::createNewItem);
@@ -502,6 +504,30 @@ public class EntityListPanel extends AbstractListPanel<FLEFRecord>{
 	/** @return	Whether the items are citations of sources. */
 	private boolean isSourceCitationList(){
 		return (type == ListType.CITATION_WRAPPER && handlerTypes.size() == 1 && SourceCitationHandler.class.equals(handlerTypes.getFirst()));
+	}
+
+	/** The citation that was copied, to be pasted on another record (the media and the notes have no such menu). */
+	private static FLEFRecord copiedCitation;
+
+	/** Keeps a copy of the selected citation (the source, the locator, the extracts, the evidence qualifiers). */
+	private void copyCitation(){
+		final int index = list.getSelectedIndex();
+		if(index < 0)
+			return;
+
+		final FLEFRecord copy = FLEFRecord.createEmpty();
+		listModel.get(index).deepCopyTo(copy);
+		copiedCitation = copy;
+	}
+
+	/** Adds a copy of the citation that was copied (it is as editable as any other once it is here). */
+	private void pasteCitation(){
+		if(copiedCitation == null)
+			return;
+
+		final FLEFRecord copy = FLEFRecord.createEmpty();
+		copiedCitation.deepCopyTo(copy);
+		addItemDirectly(copy);
 	}
 
 	/**

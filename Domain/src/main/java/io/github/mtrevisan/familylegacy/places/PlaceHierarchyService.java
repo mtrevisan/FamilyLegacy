@@ -156,11 +156,23 @@ public final class PlaceHierarchyService{
 	 * @return the hierarchy, never {@code null}
 	 */
 	public static Hierarchy load(final FLEFModel model){
+		return load(model, true);
+	}
+
+	/**
+	 * Reads the place hierarchy, optionally without the display text of the places (their name is used instead): describing every place is
+	 * what costs most, and who only needs the structure (types, relations) does not need it.
+	 *
+	 * @param model	The model.
+	 * @param describe	Whether the display text of each place is built.
+	 * @return	The hierarchy.
+	 */
+	public static Hierarchy load(final FLEFModel model, final boolean describe){
 		// --- 1. Index every place ---
 		final Map<String, PlaceReference> places = new LinkedHashMap<>();
 		final List<FLEFRecord> placeRecords = PrivacyService.visible(model, model.getRecordsByType(PlaceReader.TYPE));
 		for(final FLEFRecord place : placeRecords){
-			final String displayText = RecordDisplay.describe(place, model);
+			final String displayText = (describe? RecordDisplay.describe(place, model): null);
 			final PlaceReference ref = toPlaceReference(place, displayText);
 			if(ref != null)
 				places.put(ref.id(), ref);
@@ -237,7 +249,7 @@ public final class PlaceHierarchyService{
 		final String type = PlaceReader.extractType(record);
 		final String coordinates = PlaceReader.extractCoordinates(record);
 		final List<String> notes = extractNotes(record);
-		return new PlaceReference(id, (name != null? name: record.getId()), type, coordinates, notes, displayText);
+		return new PlaceReference(id, (name != null? name: record.getId()), type, coordinates, notes, (displayText != null? displayText: (name != null? name: id)));
 	}
 
 	/**

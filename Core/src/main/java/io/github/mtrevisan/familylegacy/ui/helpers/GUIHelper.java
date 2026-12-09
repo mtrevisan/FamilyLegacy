@@ -252,6 +252,46 @@ public final class GUIHelper{
 		return footer;
 	}
 
+	/**
+	 * Keeps the buttons that act on the items of a list enabled only while the list has items (the buttons that do not need an item,
+	 * as New or Close, are not to be passed here).
+	 */
+	public static void enableWhenNotEmpty(final javax.swing.ListModel<?> model, final AbstractButton... buttons){
+		final Runnable update = () -> {
+			final boolean enabled = (model.getSize() > 0);
+			for(final AbstractButton button : buttons)
+				button.setEnabled(enabled);
+		};
+		model.addListDataListener(new javax.swing.event.ListDataListener(){
+			@Override
+			public void intervalAdded(final javax.swing.event.ListDataEvent e){
+				update.run();
+			}
+
+			@Override
+			public void intervalRemoved(final javax.swing.event.ListDataEvent e){
+				update.run();
+			}
+
+			@Override
+			public void contentsChanged(final javax.swing.event.ListDataEvent e){
+				update.run();
+			}
+		});
+		update.run();
+	}
+
+	/** Same as {@link #enableWhenNotEmpty(javax.swing.ListModel, AbstractButton...)}, for a table (a row is an item). */
+	public static void enableWhenNotEmpty(final javax.swing.table.TableModel model, final AbstractButton... buttons){
+		final Runnable update = () -> {
+			final boolean enabled = (model.getRowCount() > 0);
+			for(final AbstractButton button : buttons)
+				button.setEnabled(enabled);
+		};
+		model.addTableModelListener(e -> update.run());
+		update.run();
+	}
+
 	public static String formatDouble(final double value, final int decimals, final boolean grouping){
 		final StringBuilder pattern = new StringBuilder(grouping? "#,##0": "0");
 		if(decimals > 0)

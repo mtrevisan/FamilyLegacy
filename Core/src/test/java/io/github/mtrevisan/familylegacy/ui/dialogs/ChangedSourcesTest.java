@@ -24,8 +24,8 @@
  */
 package io.github.mtrevisan.familylegacy.ui.dialogs;
 
-import io.github.mtrevisan.familylegacy.ui.undo.UndoController;
 import io.github.mtrevisan.familylegacy.ui.components.lists.AbstractListPanel;
+import io.github.mtrevisan.familylegacy.ui.undo.UndoController;
 import org.junit.jupiter.api.Test;
 
 import javax.swing.JPanel;

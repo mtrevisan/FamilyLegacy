@@ -41,6 +41,7 @@ import io.github.mtrevisan.familylegacy.tree.TreeService;
 import io.github.mtrevisan.familylegacy.ui.components.projections.common.SpatialNavigation;
 import io.github.mtrevisan.familylegacy.ui.components.projections.common.TreeLayout;
 import io.github.mtrevisan.familylegacy.ui.components.projections.dialogs.KinshipDialog;
+import io.github.mtrevisan.familylegacy.tree.layout.CoupleGrouper;
 import io.github.mtrevisan.familylegacy.ui.components.projections.individual.EntityPopupMenuFactory;
 import io.github.mtrevisan.familylegacy.ui.components.projections.individual.IndividualListener;
 import io.github.mtrevisan.familylegacy.ui.components.projections.individual.IndividualPanel;
@@ -61,6 +62,7 @@ import io.github.mtrevisan.familylegacy.ui.helpers.StatusMessages;
 import io.github.mtrevisan.familylegacy.ui.helpers.ThemedColor;
 import io.github.mtrevisan.familylegacy.ui.helpers.ViewportCentering;
 import io.github.mtrevisan.familylegacy.ui.helpers.ViewportPanSupport;
+import org.apache.commons.lang3.StringUtils;
 
 import javax.swing.JFrame;
 import javax.swing.JPanel;
@@ -309,9 +311,9 @@ public class IndividualTreeGraphPanel extends JPanel implements TreeChangeListen
 		SwingUtilities.invokeLater(() -> SwingUtilities.invokeLater(() -> treeScroll.getVerticalScrollBar()
 			.setValue(0)));
 		//a number that adds nothing is told, so that the change does not seem to do nothing
-		if(!hasMoreAncestors())
-			StatusMessages.shared()
-				.show(I18N.t("view.generations.none"));
+		//(otherwise a previous message of this kind is taken away: it is not true anymore)
+		StatusMessages.shared()
+			.show(hasMoreAncestors()? StringUtils.EMPTY: I18N.t("view.generations.none"));
 	}
 
 	/** @return whether a person of the tree has parents that the tree does not show (the generation limit cut them) */
@@ -519,9 +521,11 @@ public class IndividualTreeGraphPanel extends JPanel implements TreeChangeListen
 					? treeService.buildTree(partnerId, null, false, currentMaxAncestors)
 					: null);
 				final SexType sex = rootIndividualNode.getIndividualData().getSex();
+				final SexType partnerSex = (partnerData != null? partnerData.getSex(): SexType.UNKNOWN);
 
 				rootNode = new TreeNode(rootIndividualNode.getBiologicalChildrenData());
-				if(sex == SexType.FEMALE){
+				//the man is on the left and the woman on the right, whichever of the two the view is about
+				if(CoupleGrouper.firstGoesRight(sex, partnerSex)){
 					rootNode.setFather(partnerNode);
 					rootNode.setMother(rootIndividualNode);
 				}

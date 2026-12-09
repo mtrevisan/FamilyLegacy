@@ -691,10 +691,14 @@ public final class ChronomapOverlayPainter implements ChronomapLayer{
 		if(omega < 1.e-9)
 			return new double[]{lat1, lon1};
 
+		if(Math.abs(lon2 - lon1) > 180.)
+			//the shortest arc crosses the antimeridian: on a flat map the marker would vanish on one edge and reappear on the opposite
+			//one, so it goes straight across the map (the same way the line is drawn)
+			return new double[]{lat1 + (lat2 - lat1) * t, lon1 + (lon2 - lon1) * t};
+
 		final double sinOmega = Math.sin(omega);
 		final double a = Math.sin((1. - t) * omega) / sinOmega;
 		final double b = Math.sin(t * omega) / sinOmega;
-
 		final double x = a * x1 + b * x2;
 		final double y = a * y1 + b * y2;
 		final double z = a * z1 + b * z2;

@@ -38,7 +38,7 @@ The words of Family Legacy that are not everyday language, in alphabetical order
 
 **Locator.** The part of a citation that says where to look inside the source: volume, page, entry. The [Source Citation Assistant](citation-assistant.md) can build it.
 
-**Participation.** The link between an individual (or group, or place) and an event, with a **role** (*principal*, *witness*, *officiant*, *informant*...). To say that Giovanni was born in an event, he takes part in it as *principal*: the person the event is about (the one baptized, buried, married). A *sponsor* is the godparent of a baptism or confirmation. See [Event participation](editors-events-places.md#event-participation).
+**Participation.** The link between an individual (or group, or place) and an event, with a **role** (*principal*, *witness*, *officiant*, *informant*...). To say that Giovanni was born in an event, he takes part in it as *principal*: the person the event is about (the one born, buried, married). A *sponsor* is a person who vouches for the principal in the event. See [Event participation](editors-events-places.md#event-participation).
 
 **Privacy level.** *public*, *restricted* or *confidential*, set on a record and applied by the views, the reports and the exports according to the policy chosen. See [Privacy](privacy.md).
 
@@ -48,7 +48,7 @@ The words of Family Legacy that are not everyday language, in alphabetical order
 
 **Relationship.** A link between two records (the *subject* and the *target*) with a type: parent and child, spouses, group member, associate. For parents, the subject is the *child* and the target is the parent. See [Relationships](relationships.md).
 
-**Repository.** The place that keeps a source: an archive, a library, a parish office. See [Repository](editors-sources.md#repository).
+**Repository.** The place that keeps a source: an archive, a library, a municipal office. See [Repository](editors-sources.md#repository).
 
 **Research question, activity, task.** A question you want to answer; a piece of work done or planned to answer it (what was searched, and what was found, even nothing); a to-do item that follows. See [Research records](editors-research.md).
 

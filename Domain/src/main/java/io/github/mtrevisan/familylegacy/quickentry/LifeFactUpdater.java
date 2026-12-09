@@ -136,8 +136,8 @@ public final class LifeFactUpdater{
 	/** @return	Whether the date of the event can be replaced: there is none, or it has neither a source nor evidence. */
 	public static boolean isDateEditable(final FLEFRecord event){
 		final FLEFRecord date = FLEFRecordHelper.findChild(event, EventReader.TAG_DATE);
-		return (date == null || FLEFRecordHelper.findChild(date, DateReader.TAG_SOURCE) == null
-			&& FLEFRecordHelper.findChild(date, EvidenceQualifiersReader.TAG_EVIDENCE) == null);
+		return (date == null || FLEFRecordHelper.findChildren(date, DateReader.TAG_SOURCE).isEmpty()
+			&& FLEFRecordHelper.findChildren(date, EvidenceQualifiersReader.TAG_EVIDENCE).isEmpty());
 	}
 
 	/** @return	Whether the place of the event can be replaced: there is none, or it is only the reference to a place. */

@@ -192,6 +192,8 @@ public final class BookBuilderDialog extends JDialog{
 		save.addActionListener(e -> onSave());
 		final JButton generate = new JButton(I18N.t("button.generate"));
 		generate.addActionListener(e -> onGenerate());
+		//an empty book has nothing to save or generate (loading is how it gets filled)
+		GUIHelper.enableWhenNotEmpty(items, save, generate);
 		buttons.add(load);
 		buttons.add(save);
 		buttons.add(generate);

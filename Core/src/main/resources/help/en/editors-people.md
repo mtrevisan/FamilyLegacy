@@ -72,7 +72,7 @@ The **Relationships** tab shows *Group Memberships* (who belongs to the group) a
 
 ## Group attribute
 
-The same as an individual attribute, for a group (a family, a parish, a confraternity...). Open it from the **Attributes** tab of the group.
+The same as an individual attribute, for a group (a family, a club, an association...). Open it from the **Attributes** tab of the group.
 
 | Field | Meaning |
 |---|---|

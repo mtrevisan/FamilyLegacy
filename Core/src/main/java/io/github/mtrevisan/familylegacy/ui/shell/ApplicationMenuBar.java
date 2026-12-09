@@ -40,6 +40,7 @@ import io.github.mtrevisan.familylegacy.ui.components.projections.bookmarks.Book
 import io.github.mtrevisan.familylegacy.ui.components.projections.common.ProjectionType;
 import io.github.mtrevisan.familylegacy.ui.components.searches.service.JumpToIndividualDialog;
 import io.github.mtrevisan.familylegacy.ui.features.FeatureVisibilityService;
+import io.github.mtrevisan.familylegacy.ui.helpers.MessageDialogs;
 import io.github.mtrevisan.familylegacy.ui.helpers.ShortcutRegistry;
 import io.github.mtrevisan.familylegacy.ui.preferences.AppearanceMenu;
 import io.github.mtrevisan.familylegacy.ui.preferences.SettingsMenu;
@@ -47,6 +48,7 @@ import io.github.mtrevisan.familylegacy.ui.tools.dates.DateToolRegistry;
 import io.github.mtrevisan.familylegacy.ui.tools.events.EventToolRegistry;
 import io.github.mtrevisan.familylegacy.ui.tools.files.FileMenuController;
 import io.github.mtrevisan.familylegacy.ui.tools.files.FileToolRegistry;
+import io.github.mtrevisan.familylegacy.ui.tools.files.exportation.SaveTreeDialog;
 import io.github.mtrevisan.familylegacy.ui.tools.files.RecentFilesManager;
 import io.github.mtrevisan.familylegacy.ui.tools.maintenance.MaintenanceToolRegistry;
 import io.github.mtrevisan.familylegacy.ui.tools.places.PlaceToolRegistry;
@@ -82,6 +84,7 @@ import javax.swing.ButtonGroup;
 import javax.swing.JCheckBoxMenuItem;
 import javax.swing.JMenu;
 import javax.swing.JMenuBar;
+import javax.swing.JOptionPane;
 import javax.swing.JMenuItem;
 import javax.swing.JRadioButtonMenuItem;
 import javax.swing.JSeparator;
@@ -217,6 +220,11 @@ final class ApplicationMenuBar{
 		saveAs.addActionListener(e -> fileController.saveAs());
 		menu.add(saveAs);
 
+		//the family around the selected person, drawn on a page of its own (not what is on the screen)
+		final JMenuItem saveTree = new JMenuItem(I18N.t("menu.file.save_tree"));
+		saveTree.addActionListener(e -> saveTree());
+		menu.add(saveTree);
+
 		//enabled when the document has a file on the disk, checked each time the menu is opened
 		final List<ToolItemBinding> folderBindings = new ArrayList<>();
 		final JMenuItem showInFolder = toolItem(FileToolRegistry.showInFolderTool(), 0);
@@ -262,6 +270,14 @@ final class ApplicationMenuBar{
 		menu.add(exit);
 
 		return menu;
+	}
+
+	private void saveTree(){
+		final ProjectionSwitcherPanel switcher = frame.switcher();
+		final String selected = switcher.getSelectedEntityId();
+		final String person = (selected != null? switcher.getEgoPanel().resolveIndividualId(selected): null);
+		if(!SaveTreeDialog.show(frame, switcher.getRepository(), frame.model(), (frame.fileController().currentFile() != null? frame.fileController().currentFile().getAbsolutePath(): null), person))
+			MessageDialogs.show(frame, I18N.t("dialog.save_tree.no_person"), I18N.t("dialog.save_tree.title"), JOptionPane.INFORMATION_MESSAGE);
 	}
 
 	/**
@@ -806,6 +822,11 @@ final class ApplicationMenuBar{
 		goToRecord.setAccelerator(ShortcutRegistry.NAV_GO_TO_RECORD.keyStroke());
 		goToRecord.addActionListener(e -> frame.openGoToRecordDialog());
 		menu.add(goToRecord);
+
+		final JMenuItem peopleList = new JMenuItem(ShortcutRegistry.NAV_PEOPLE_LIST.action(), KeyEvent.VK_P);
+		peopleList.setAccelerator(ShortcutRegistry.NAV_PEOPLE_LIST.keyStroke());
+		peopleList.addActionListener(e -> frame.openPeopleList());
+		menu.add(peopleList);
 
 		menu.add(new JSeparator());
 

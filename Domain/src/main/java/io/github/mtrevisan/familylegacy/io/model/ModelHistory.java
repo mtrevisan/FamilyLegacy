@@ -223,6 +223,7 @@ public final class ModelHistory{
 		final FLEFModel copy = new FLEFModel();
 		copy.setHeader(current.header());
 		copy.shareTags(model.tags());
+		copy.shareMarks(model.marks());
 		for(final FLEFRecord record : current.records())
 			copy.addRecord(record);
 		//filling the copy counts as a change for whoever watches the counter, and it is not one of the model

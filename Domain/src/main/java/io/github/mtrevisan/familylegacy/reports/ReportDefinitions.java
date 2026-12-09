@@ -33,7 +33,36 @@ import java.util.Map;
 import java.util.Set;
 import java.util.function.UnaryOperator;
 
-import static io.github.mtrevisan.familylegacy.reports.ReportOption.*;
+import static io.github.mtrevisan.familylegacy.reports.ReportOption.AUDIT;
+import static io.github.mtrevisan.familylegacy.reports.ReportOption.BOLD_DIRECT_ANCESTORS;
+import static io.github.mtrevisan.familylegacy.reports.ReportOption.CONFLICT_CONFIDENCE;
+import static io.github.mtrevisan.familylegacy.reports.ReportOption.CONFLICT_FILTER;
+import static io.github.mtrevisan.familylegacy.reports.ReportOption.CONFLICT_RECORD_TYPE;
+import static io.github.mtrevisan.familylegacy.reports.ReportOption.CONTEXT_AND_RESEARCH;
+import static io.github.mtrevisan.familylegacy.reports.ReportOption.DATE_FORMAT;
+import static io.github.mtrevisan.familylegacy.reports.ReportOption.DIRECT_RELATIONS;
+import static io.github.mtrevisan.familylegacy.reports.ReportOption.EVIDENCE;
+import static io.github.mtrevisan.familylegacy.reports.ReportOption.GENERATIONS;
+import static io.github.mtrevisan.familylegacy.reports.ReportOption.GIVEN_NAMES;
+import static io.github.mtrevisan.familylegacy.reports.ReportOption.GROUP_SOURCES_BY_KIND;
+import static io.github.mtrevisan.familylegacy.reports.ReportOption.HEADER;
+import static io.github.mtrevisan.familylegacy.reports.ReportOption.HYPOTHESIS_FILTER;
+import static io.github.mtrevisan.familylegacy.reports.ReportOption.HYPOTHESIS_RECORD_TYPE;
+import static io.github.mtrevisan.familylegacy.reports.ReportOption.INDEX_INDIVIDUALS;
+import static io.github.mtrevisan.familylegacy.reports.ReportOption.INDEX_PLACES;
+import static io.github.mtrevisan.familylegacy.reports.ReportOption.INDEX_YEARS;
+import static io.github.mtrevisan.familylegacy.reports.ReportOption.INDIRECT_RELATIONS;
+import static io.github.mtrevisan.familylegacy.reports.ReportOption.INTRODUCTION;
+import static io.github.mtrevisan.familylegacy.reports.ReportOption.NOTES;
+import static io.github.mtrevisan.familylegacy.reports.ReportOption.RESEARCH_NOTES;
+import static io.github.mtrevisan.familylegacy.reports.ReportOption.SHOW_PRIVACY_DETAILS;
+import static io.github.mtrevisan.familylegacy.reports.ReportOption.SOURCES;
+import static io.github.mtrevisan.familylegacy.reports.ReportOption.STORIES;
+import static io.github.mtrevisan.familylegacy.reports.ReportOption.SURNAME_ALL_NAMES;
+import static io.github.mtrevisan.familylegacy.reports.ReportOption.SURNAME_PERIOD;
+import static io.github.mtrevisan.familylegacy.reports.ReportOption.SURNAME_PLACE_LEVEL;
+import static io.github.mtrevisan.familylegacy.reports.ReportOption.SURNAME_SIMILAR;
+import static io.github.mtrevisan.familylegacy.reports.ReportOption.UNKNOWN_NAME;
 
 
 /**

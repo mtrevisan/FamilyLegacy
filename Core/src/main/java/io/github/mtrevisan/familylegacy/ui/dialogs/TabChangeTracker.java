@@ -33,13 +33,15 @@ import javax.swing.JList;
 import javax.swing.JSlider;
 import javax.swing.JSpinner;
 import javax.swing.JTabbedPane;
+import javax.swing.JTable;
+import javax.swing.JTextArea;
 import javax.swing.JTextField;
 import javax.swing.JToggleButton;
 import javax.swing.text.JTextComponent;
-import javax.swing.JTextArea;
 import java.awt.Component;
 import java.awt.Container;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.IdentityHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -82,6 +84,55 @@ final class TabChangeTracker{
 				changed.add(tab);
 		}
 		return changed;
+	}
+
+	/**
+	 * @param component	The content of a tab.
+	 * @return	Whether the tab holds data the user (or the file) put there: a text that is not blank, an item in a list, a tag, a structure, a
+	 * 	preferred image. A choice counts when one is made (a combo with a value, a check box ticked); a spinner does not: it always has a value, and a tab
+	 * 	that is always marked tells nothing.
+	 */
+	static boolean hasContent(final Component component){
+		if(component instanceof ImageCarouselPanel)
+			return false;
+
+		if(component instanceof ChangeStateHolder holder)
+			return !isBlank(holder.changeState());
+		if(component instanceof JTextComponent text){
+			final String value = text.getText();
+			return (value != null && !value.isBlank());
+		}
+		if(component instanceof JList<?> list)
+			return (list.getModel().getSize() > 0);
+		if(component instanceof JTable table)
+			return (table.getRowCount() > 0);
+		//(a combo and a spinner hold a text field, that is their value and not a text)
+		if(component instanceof JComboBox<?> combo)
+			return !isBlank(combo.isEditable()? combo.getEditor().getItem(): combo.getSelectedItem());
+		if(component instanceof JSpinner)
+			return false;
+		if(component instanceof JToggleButton toggle)
+			return toggle.isSelected();
+		if(component instanceof Container container && !(component instanceof AbstractButton))
+			for(final Component child : container.getComponents())
+				if(hasContent(child))
+					return true;
+		return false;
+	}
+
+	/** @return	Whether what a component holds is nothing: no value, a blank text, a collection of nothing. */
+	private static boolean isBlank(final Object state){
+		if(state == null)
+			return true;
+		if(state instanceof CharSequence text)
+			return text.toString().isBlank();
+		if(state instanceof Collection<?> items){
+			for(final Object item : items)
+				if(!isBlank(item))
+					return false;
+			return true;
+		}
+		return false;
 	}
 
 	static List<Object> stateOf(final Component component){

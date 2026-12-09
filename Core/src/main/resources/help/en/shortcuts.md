@@ -1,3 +1,4 @@
+| `Ctrl+Shift+L` | People list (everybody in a table, with filters) |
 # Keyboard shortcuts
 
 The same list, always up to date, is in **Help > Keyboard Shortcuts...**.

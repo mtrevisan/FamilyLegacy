@@ -40,6 +40,7 @@ import io.github.mtrevisan.familylegacy.privacy.PrivacyService;
 import io.github.mtrevisan.familylegacy.search.AttachedTextExtractor;
 import io.github.mtrevisan.familylegacy.search.Bm25;
 import io.github.mtrevisan.familylegacy.search.GroupMemberNames;
+import io.github.mtrevisan.familylegacy.search.InvolvedPeopleNames;
 import io.github.mtrevisan.familylegacy.search.ReferencedPlaceNames;
 import io.github.mtrevisan.familylegacy.search.SearchCriteria;
 import io.github.mtrevisan.familylegacy.search.SearchField;
@@ -286,6 +287,8 @@ public class SearchService{
 		final ReferencedPlaceNames referencedPlaces = (placeNames == null && !PlaceRelationshipReader.TYPE.equals(handler.getType())
 			? new ReferencedPlaceNames(model, new PlaceNameResolver(model))
 			: null);
+		//an event, a participation or a relationship is found by any name of the individuals it is about, not only by the one its text shows
+		final InvolvedPeopleNames involvedPeople = (InvolvedPeopleNames.appliesTo(handler.getType()) ? new InvolvedPeopleNames(model): null);
 		final List<FLEFRecord> corpusRecords = new ArrayList<>();
 		final List<String> displayTexts = new ArrayList<>();
 		final List<SearchMatcher.Analysis> analyses = new ArrayList<>();
@@ -304,6 +307,11 @@ public class SearchService{
 				final List<String> names = allNames(handler.getType(), record);
 				if(!names.isEmpty())
 					segments.add(new SearchMatcher.Segment(SearchField.OTHER_NAMES, String.join("\n", names)));
+				if(involvedPeople != null){
+					final List<String> involved = involvedPeople.names(record);
+					if(!involved.isEmpty())
+						segments.add(new SearchMatcher.Segment(SearchField.OTHER_NAMES, String.join("\n", involved)));
+				}
 				if(placeNames != null)
 					segments.add(new SearchMatcher.Segment(SearchField.CONTAINING_PLACES,
 						String.join("\n", placeNames.containerNames(record.getId()))));
@@ -477,7 +485,7 @@ public class SearchService{
 	/** @return	All the names (titles for a source) of a record that can have several of them, otherwise an empty list. */
 	private static List<String> allNames(final String type, final FLEFRecord record){
 		return switch(type){
-			case IndividualReader.TYPE -> IndividualReader.extractFullNames(record);
+			case IndividualReader.TYPE -> IndividualReader.extractSearchableNames(record);
 			case GroupReader.TYPE -> GroupReader.extractNames(record);
 			case PlaceReader.TYPE -> PlaceReader.extractNames(record);
 			case RepositoryReader.TYPE -> RepositoryReader.extractNames(record);

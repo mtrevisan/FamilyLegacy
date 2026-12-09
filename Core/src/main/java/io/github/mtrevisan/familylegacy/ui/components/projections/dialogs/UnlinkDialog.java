@@ -299,6 +299,8 @@ public class UnlinkDialog extends JDialog implements UnlinkPrompt{
 				? I18N.t("button.deselect_all", "Deselect all")
 				: I18N.t("button.select_all", "Select all"));
 		});
+		//without links there is nothing to select
+		selectAllButton.setEnabled(!checkboxes.isEmpty());
 		buttonPanel.add(selectAllButton);
 
 		final JPanel confirmCancelPanel = GUIHelper.createButtonPanel(this,

@@ -24,6 +24,7 @@ In the tree, `Ctrl+L` toggles the layout between vertical and horizontal, and `C
 - **Navigate > Jump to individual...** (`Ctrl+J`) searches people by name; in views that also show groups it reads *Jump to individual/Group...*.
 - **Navigate > Find record...** (`Ctrl+F`) finds any record, not only people. Both are explained in [Jump to, Find record and bookmarks](searching.md).
 - **Navigate > Advanced search...** (`Ctrl+Shift+F`) finds people with conditions that can be combined and saved, and **Navigate > Go to record...** (`Ctrl+G`) goes to a record from its address (`flef:I12`); both are explained in [Jump to, Find record and bookmarks](searching.md#advanced-search-ctrlshiftf).
+- **Navigate > People list...** (`Ctrl+Shift+L`) lists everybody in a table you can sort and filter (for example the people with no parents or no source); selecting a row shows that person. See [People list](searching.md#people-list-ctrlshiftl).
 - **Back** and **Forward** (`Ctrl+Left`, `Ctrl+Right`; `Alt+Left` and `Alt+Right` too, as in a browser) walk through the roots you have visited. **Clear History** forgets them.
 - **Right-click** a box to open a context menu with the commands that apply to it.
 

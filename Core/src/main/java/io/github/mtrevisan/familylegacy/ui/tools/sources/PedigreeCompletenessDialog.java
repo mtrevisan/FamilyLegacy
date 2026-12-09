@@ -282,10 +282,10 @@ final class PedigreeCompletenessDialog extends JDialog{
 		syncing = true;
 		try{
 			final int index = workNumbers.indexOf(number);
-			if(index < 0)
+			final int row = (index >= 0? workTable.convertRowIndexToView(index): -1);
+			if(row < 0)
 				workTable.clearSelection();
 			else{
-				final int row = workTable.convertRowIndexToView(index);
 				workTable.setRowSelectionInterval(row, row);
 				workTable.scrollRectToVisible(workTable.getCellRect(row, 0, true));
 			}

@@ -152,7 +152,7 @@ public final class GroupMemberNames{
 		for(final String id : ids){
 			final FLEFRecord individual = model.getRecordById(id);
 			if(individual != null && PrivacyService.isVisible(model, individual))
-				names.addAll(IndividualReader.extractFullNames(individual));
+				names.addAll(IndividualReader.extractSearchableNames(individual));
 		}
 		return names;
 	}

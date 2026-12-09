@@ -197,7 +197,7 @@ public record DocumentationCoverage(List<KindCoverage> byKind, List<PlaceHotspot
 	}
 
 	/** The ids of the individuals that have a supporting citation on themselves or on one of their facts. */
-	private static Set<String> documentedIndividuals(final List<FLEFRecord> individuals, final RelationIndex index){
+	static Set<String> documentedIndividuals(final List<FLEFRecord> individuals, final RelationIndex index){
 		final Set<String> documented = new HashSet<>();
 		for(final FLEFRecord individual : individuals)
 			if(isDocumented(individual) || anyDocumented(index.eventsOf(individual)) || anyDocumented(index.attributesOf(individual))

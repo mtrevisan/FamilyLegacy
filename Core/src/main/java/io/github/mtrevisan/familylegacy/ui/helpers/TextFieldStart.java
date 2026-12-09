@@ -25,10 +25,12 @@
 package io.github.mtrevisan.familylegacy.ui.helpers;
 
 import javax.swing.JPasswordField;
+import javax.swing.JTextArea;
 import javax.swing.JTextField;
 import javax.swing.SwingUtilities;
 import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
+import javax.swing.text.JTextComponent;
 import java.awt.AWTEvent;
 import java.awt.Toolkit;
 import java.awt.event.FocusAdapter;
@@ -54,7 +56,7 @@ public final class TextFieldStart{
 	private TextFieldStart(){}
 
 
-	/** Does it for every text field of the application, when it is shown (once: calling it again does nothing). */
+	/** Does it for every text field and text area (and derived) of the application, when it is shown (once: calling it again does nothing). */
 	public static synchronized void install(){
 		if(installed)
 			return;
@@ -66,16 +68,17 @@ public final class TextFieldStart{
 
 	private static void onEvent(final AWTEvent event){
 		if(event instanceof final HierarchyEvent hierarchy && (hierarchy.getChangeFlags() & HierarchyEvent.DISPLAYABILITY_CHANGED) != 0
-				&& hierarchy.getComponent() instanceof final JTextField field && field.isDisplayable())
+				&& hierarchy.getComponent() instanceof final JTextComponent field
+					&& (field instanceof JTextField || field instanceof JTextArea) && field.isDisplayable())
 			attach(field);
 	}
 
 	/**
 	 * Makes the field show the start of its text when it does not have the focus (once for each field).
 	 *
-	 * @param field	The text field (a password field is left as it is).
+	 * @param field	The text field or text area (a password field is left as it is).
 	 */
-	public static void attach(final JTextField field){
+	public static void attach(final JTextComponent field){
 		if(field instanceof JPasswordField || Boolean.TRUE.equals(field.getClientProperty(ATTACHED)))
 			return;
 
@@ -107,12 +110,12 @@ public final class TextFieldStart{
 	}
 
 	/** (the caret moves after the change: it is put back at the start after it) */
-	private static void showStartLater(final JTextField field){
+	private static void showStartLater(final JTextComponent field){
 		if(!field.hasFocus())
 			SwingUtilities.invokeLater(() -> showStart(field));
 	}
 
-	private static void showStart(final JTextField field){
+	private static void showStart(final JTextComponent field){
 		if(!field.hasFocus() && field.getCaretPosition() != 0 && field.getSelectionStart() == field.getSelectionEnd())
 			field.setCaretPosition(0);
 	}

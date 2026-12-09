@@ -103,6 +103,7 @@ public final class ShortcutRegistry{
 	public static final ShortcutDefinition NAV_FIND_RECORD = register(I18N.t("menu.navigate"), I18N.t("menu.navigate.find.record"), KeyStroke.getKeyStroke(KeyEvent.VK_F, MENU_MASK), "Ctrl+F");
 	public static final ShortcutDefinition NAV_ADVANCED_SEARCH = register(I18N.t("menu.navigate"), I18N.t("menu.navigate.advanced.search"), KeyStroke.getKeyStroke(KeyEvent.VK_F, MENU_MASK | InputEvent.SHIFT_DOWN_MASK), "Ctrl+Shift+F");
 	public static final ShortcutDefinition NAV_GO_TO_RECORD = register(I18N.t("menu.navigate"), I18N.t("menu.navigate.go.to.record"), KeyStroke.getKeyStroke(KeyEvent.VK_G, MENU_MASK), "Ctrl+G");
+	public static final ShortcutDefinition NAV_PEOPLE_LIST = register(I18N.t("menu.navigate"), I18N.t("menu.navigate.people.list"), KeyStroke.getKeyStroke(KeyEvent.VK_L, MENU_MASK | InputEvent.SHIFT_DOWN_MASK), "Ctrl+Shift+L");
 
 	public static final ShortcutDefinition TREE_TOGGLE_LAYOUT = register(I18N.t("menu.view.biological_tree"), I18N.t("menu.view.biological_tree.toggle.layout"), KeyStroke.getKeyStroke(KeyEvent.VK_L, MENU_MASK), "Ctrl+L");
 	public static final ShortcutDefinition TREE_TOGGLE_LIFESPAN_EVENTS_STRIP = register(I18N.t("menu.view.biological_tree"), I18N.t("menu.view.biological_tree.toggle.lifespan.strip"), KeyStroke.getKeyStroke(KeyEvent.VK_T, MENU_MASK), "Ctrl+T");

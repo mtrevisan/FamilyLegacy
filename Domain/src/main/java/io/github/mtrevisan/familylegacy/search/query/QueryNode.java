@@ -240,6 +240,21 @@ public sealed interface QueryNode{
 	}
 
 	/**
+	 * The individual cites a source, itself or through one of its events.
+	 *
+	 * @param sourceId	The identifier of the source.
+	 */
+	record Cites(String sourceId) implements QueryNode{
+
+		public Cites{
+			sourceId = StringUtils.trimToNull(sourceId);
+			if(sourceId == null)
+				throw new IllegalArgumentException("A source condition needs the identifier of the source");
+		}
+
+	}
+
+	/**
 	 * At least one of the relatives is an individual that holds a condition ("a spouse born after 1800").
 	 *
 	 * @param relation	Which relatives.

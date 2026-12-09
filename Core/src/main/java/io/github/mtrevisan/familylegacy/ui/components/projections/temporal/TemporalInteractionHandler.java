@@ -35,8 +35,8 @@ import io.github.mtrevisan.familylegacy.temporal.TemporalProjectionModel;
 import io.github.mtrevisan.familylegacy.temporal.TemporalProjectionRef;
 import io.github.mtrevisan.familylegacy.temporal.TemporalRow;
 import io.github.mtrevisan.familylegacy.temporal.TemporalTrackType;
-import io.github.mtrevisan.familylegacy.ui.components.ReportDialog;
 import io.github.mtrevisan.familylegacy.temporal.TimeLabels;
+import io.github.mtrevisan.familylegacy.ui.components.ReportDialog;
 import org.apache.commons.lang3.StringUtils;
 
 import java.awt.Rectangle;

@@ -21,6 +21,8 @@ L'enfasi non è sul memorizzare più dati, ma sull'aiutare i genealogisti a ragi
 
 FamilyLegacy non nasce per sostituire gli strumenti esistenti, ma per affrontare alcuni aspetti della ricerca genealogica che spesso vengono gestiti in modo esterno tramite note, fogli Excel o documenti separati.
 
+Le idee vengono dall'uso di Gramps, RootsMagic, Family Tree Maker, Heredis, Family Tree Builder e RootsFinder; l'enfasi è sul ragionamento e sulle prove, non sul numero di funzioni.
+
 ### Rispetto a GEDCOM
 
 GEDCOM è eccellente come formato di scambio e per rappresentare l'albero genealogico risultante.
@@ -76,6 +78,7 @@ In questo modo la documentazione del lavoro genealogico rimane collegata alle pe
 
 - gestione avanzata di luoghi storici e cambi di giurisdizione
 - supporto a calendari storici
+- scheda di trascrizione di un atto di registro (nascita, matrimonio, morte, sepoltura, censimento con la famiglia intera, e quelle del proprio archivio): data, luogo, persone con il ruolo che hanno nell'atto (testimoni, dichiarante), genitori con età e professione, trascrizione e scansione, scritti con un solo OK; in serie, con il riferimento che avanza di uno a ogni atto e le persone già inserite ricordate
 - gestione delle fonti con estratti e riferimenti ai documenti
 - foto con le persone indicate: il ritaglio di un volto (o di un gruppo) in un'immagine è collegato alla persona, senza copie del file; il visualizzatore disegna i riquadri, mostra i nomi al passaggio del mouse e con un clic apre la scheda della persona
 - "Perché lo crediamo?": per un fatto (una data di nascita, un attributo, una relazione) la catena completa asserzione, citazione, estratto, fonte, con le citazioni a favore e quelle contrarie, la confidenza, le asserzioni concorrenti, le conclusioni collegate e il percorso del ragionamento

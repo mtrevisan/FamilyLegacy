@@ -7,7 +7,7 @@ Each example puts together commands that are explained one by one in the other p
 1. **Make a copy** of what you have open, with **File > Backup...** (the import replaces the open document).
 2. **File > Import**, choose GEDCOM or Gramps XML, confirm, answer the question about the open document, and choose where to save the new `.flef`. The new file opens. See [Importing from GEDCOM and Gramps](import.md).
 3. **Tools > Validate File...** and fix what it lists, validating again (the report refreshes when you save a record opened from it) until it says the file is valid. See [When something goes wrong](troubleshooting.md).
-4. Look for what the conversion could not express. It leaves **notes** on the records: *Date* (a date that was not understood), *TO BE REVISED* on a spouse relationship that came from a GEDCOM family (decide whether it is civil or religious, and replace the generic type), *Additional file* (a media object with more than one file).
+4. Look for what the conversion could not express. It leaves **notes** on the records: *Date* (a date that was not understood), *TO BE REVISED* on a spouse relationship that came from a GEDCOM family (decide which kind of spouse it is, and replace the generic type), *Additional file* (a media object with more than one file).
 5. Check the **media**: the paths are exactly as in the original file. Open **Source > Manage Media...** and see whether the files exist. If they are all under one folder, set **Settings > Appearance > Media paths** to *Relative to the base directory*. See [Preferences](preferences.md#media-paths).
 6. Look for **duplicates**: see example 4.
 7. Open the [Research Assistant](assistant.md) (`Ctrl+Shift+A`) to see what it flags: dates that cannot be right, missing sex, couples with no children.
@@ -16,9 +16,11 @@ Each example puts together commands that are explained one by one in the other p
 
 ## 2. Recording a person from a source
 
-You found the baptism of Giovanni Rossi in a parish register, on a scanned page.
+You found the birth record of Giovanni Rossi in a civil register, on a scanned page.
 
-1. **Source > New Source...**: give it a title (*Parish of San Martino, baptisms 1840-1860*, a plain text box), and, in *Repositories with Citations*, the archive that keeps it (create it with **Source > New Repository...** if needed). In its *Media* list add the scan. See [Sources and media](editors-sources.md).
+**The short way.** **Source > Record Entry Form...** does steps 1 to 6 below in one form: choose *Birth*, type the source, the locator, the date, the place, the child with the father and the mother, the informant, the transcript and the scan, and press **OK**. See [Entering a record of a register](sources-and-media.md#entering-a-record-of-a-register). Keep *Keep the form open for the next record* on to copy the next entries of the same register. The steps that follow are the same work done record by record with the full editors.
+
+1. **Source > New Source...**: give it a title (*Civil register of Padova, births 1840-1860*, a plain text box), and, in *Repositories with Citations*, the archive that keeps it (create it with **Source > New Repository...** if needed). In its *Media* list add the scan. See [Sources and media](editors-sources.md).
 2. **Individual > Add Individual...**: in the Quick entry type the name (*Giovanni Rossi*, then `Enter`), choose the sex, and save. Open the name in the *Personal Names* list if you want to set its type (*birth*) or correct its parts.
 3. **Event > New Event...**: type *birth* (or *adoption*, *burial*...), the description, the **date** as the register writes it (see [Entering dates](dates.md); put the register's wording in *Original Text*), the place, and in the *Sources* tab the citation of the register.
 4. **Link the person to the event.** Open the person (`F2`), tab **Participations**, *Create New...*: the participant is already the person, choose the event, and the role *principal*. See [Events, places and context](editors-events-places.md).
@@ -28,12 +30,12 @@ You found the baptism of Giovanni Rossi in a parish register, on a scanned page.
 
 ## 3. Two sources disagree
 
-The baptism says 12 March 1841, the military record says 1842.
+The birth record says 12 March 1841, the military record says 1842.
 
 1. **Do not overwrite** one with the other. Record each statement as it is, each with its own source: two birth events (or two dates of the same event, as you prefer), each cited by its source. Mark the reliability with the evidence qualifiers (*original* and *primary* for the register, *derived* for a copy).
 2. The [Research Assistant](assistant.md) reports **conflicting events**: open its finding, which lists the records involved.
 3. Open a **research question** with **Research > Research Questions...** (*When was Giovanni born?*), with the person as the *Target*.
-4. Record your **activities** (**Research > Research Activities...**): *search* of the baptism index (*Result*: *positive*), *review* of the military register. For a search that found nothing, say how much of the source you covered (*Search Scope*).
+4. Record your **activities** (**Research > Research Activities...**): *search* of the birth index (*Result*: *positive*), *review* of the military register. For a search that found nothing, say how much of the source you covered (*Search Scope*).
 5. Write the **conclusion**: from the finding use **Create Conclusion Draft...**, or **Research > Conclusions...**. The *Issue* is `birth_date`, **Resolves** lists the two competing assertions, **Preferred** is the one you judge right, the **Proof Status** is *supported* (or *proven*, if the standard is met) and the **Narrative** explains why. Nothing is deleted: both assertions stay. See [Research records](editors-research.md#conclusion).
 6. Use **Research > Research Board...** to see the question, its activities, tasks and conclusions together, and **Research > Proof Summary...** to see how solid your conclusions are.
 

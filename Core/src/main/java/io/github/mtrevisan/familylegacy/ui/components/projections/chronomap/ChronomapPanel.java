@@ -770,6 +770,7 @@ public class ChronomapPanel extends JPanel{
 
 		final double now = timeline.getCurrentTime();
 		final List<Pseudo3DGlobePanel.GlobeMarker> markers = new ArrayList<>();
+		final List<Pseudo3DGlobePanel.GlobeRoute> routes = new ArrayList<>();
 
 		for(final String id : markerLayer.getVisibleIndividuals()){
 			final List<ChronomapIndex.GeoAnchor> anchors = markerLayer.anchorsOf(id);
@@ -783,6 +784,10 @@ public class ChronomapPanel extends JPanel{
 			if(state == null)
 				continue;
 
+			if(state.isMoving())
+				routes.add(new Pseudo3DGlobePanel.GlobeRoute(state.fromCoordinate().latitude(), state.fromCoordinate().longitude(),
+					state.toCoordinate().latitude(), state.toCoordinate().longitude(), markerLayer.colorFor(id)));
+
 			final GeoCoordinate pos = state.coordinate();
 			markers.add(new Pseudo3DGlobePanel.GlobeMarker(
 				pos.latitude(), pos.longitude(),
@@ -791,6 +796,7 @@ public class ChronomapPanel extends JPanel{
 				markerLayer.labelFor(id)));
 		}
 
+		globePanel.setRoutes(routes);
 		globePanel.setMarkers(markers);
 	}
 

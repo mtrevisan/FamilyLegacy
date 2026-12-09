@@ -80,7 +80,8 @@ public final class IndividualToolRegistry{
 			new SetAsRootTool(),
 			new KinshipCalculatorTool(repository),
 			new IndividualCareerTool(),
-			new ConsanguinityLoopsTool()
+			new ConsanguinityLoopsTool(),
+			new RelativesTool()
 		);
 	}
 

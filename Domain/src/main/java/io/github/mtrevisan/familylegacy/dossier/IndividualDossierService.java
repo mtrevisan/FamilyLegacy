@@ -24,6 +24,8 @@
  */
 package io.github.mtrevisan.familylegacy.dossier;
 
+import io.github.mtrevisan.familylegacy.events.EventHelper;
+import io.github.mtrevisan.familylegacy.events.EventSummary;
 import io.github.mtrevisan.familylegacy.i18n.I18N;
 import io.github.mtrevisan.familylegacy.individual.IndividualSummary;
 import io.github.mtrevisan.familylegacy.io.model.FLEFModel;
@@ -59,8 +61,10 @@ import io.github.mtrevisan.familylegacy.privacy.PrivacyService;
 import io.github.mtrevisan.familylegacy.tree.OrderPreferences;
 import io.github.mtrevisan.familylegacy.tree.PresentationOrder;
 import org.apache.commons.lang3.StringUtils;
+import org.apache.commons.lang3.Strings;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -170,10 +174,16 @@ public final class IndividualDossierService{
 				.withFocus(EditorTab.PROPERTIES, nameRecord));
 
 			if(name.hasParts()){
-				for(final NamePart part : name.parts())
+				//(the parts are read from the structures in their order: the n-th part is the n-th structure)
+				final List<FLEFRecord> partRecords = FLEFRecordHelper.findChildren(nameRecord, NameReader.TAG_PART);
+				int index = 0;
+				for(final NamePart part : name.parts()){
 					if(StringUtils.isNotEmpty(part.value()))
 						entries.add(DossierEntry.namePart(part.displayType(), part.value(), individual)
-							.withFocus(EditorTab.PROPERTIES, nameRecord));
+							.withFocus(EditorTab.PROPERTIES, nameRecord)
+							.withPart(index < partRecords.size()? partRecords.get(index): null));
+					index ++;
+				}
 			}
 			else if(StringUtils.isNotEmpty(name.value())){
 				entries.add(DossierEntry.namePart(NameReader.TAG_PART_VALUE, name.value(), individual)
@@ -249,12 +259,14 @@ public final class IndividualDossierService{
 	private List<DossierEntry> buildEvents(final String individualId){
 		final List<DossierEntry> entries = new ArrayList<>();
 		final List<FLEFRecord> eventParticipations = PrivacyService.visible(model, model.getRecordsByType(EventParticipationReader.TYPE));
+		//who else took part in each event (made once: it is what turns a list of participations into shared events)
+		final Map<String, List<EventHelper.Participation>> byEvent = EventHelper.participationsByEvent(model);
 		for(final FLEFRecord eventParticipation : eventParticipations){
 			final String participantId = EventParticipationReader.extractParticipantRef(eventParticipation);
 			if(!individualId.equals(participantId))
 				continue;
 
-			final DossierEntry entry = buildEventEntry(eventParticipation);
+			final DossierEntry entry = buildEventEntry(eventParticipation, byEvent);
 			if(entry != null)
 				entries.add(entry);
 		}
@@ -278,7 +290,7 @@ public final class IndividualDossierService{
 		});
 	}
 
-	private DossierEntry buildEventEntry(final FLEFRecord eventParticipation){
+	private DossierEntry buildEventEntry(final FLEFRecord eventParticipation, final Map<String, List<EventHelper.Participation>> byEvent){
 		final String eventId = FLEFRecordHelper.getChildValue(eventParticipation, EventParticipationReader.TAG_EVENT);
 		if(eventId == null)
 			return null;
@@ -305,8 +317,15 @@ public final class IndividualDossierService{
 
 		final StringBuilder subtitle = new StringBuilder();
 		final String role = FLEFRecordHelper.getChildValue(eventParticipation, EventParticipationReader.TAG_ROLE);
-		if(StringUtils.isNotEmpty(role))
-			subtitle.append(I18N.tf("text.dossier.role", enumLabel("enum.event_participation.role", role)));
+		//a role that is not the main one tells what the person was in the event ("as godfather")
+		if(StringUtils.isNotEmpty(role) && !EventParticipationReader.ENUM_ROLE_PRINCIPAL.equalsIgnoreCase(role))
+			subtitle.append(I18N.tf("text.dossier.role.as", enumLabel("enum.event_participation.role", role)));
+		final String others = otherParticipants(event, eventParticipation, byEvent);
+		if(!others.isEmpty()){
+			if(!subtitle.isEmpty())
+				subtitle.append(", ");
+			subtitle.append(I18N.tf("text.dossier.with", others));
+		}
 		final String description = FLEFRecordHelper.getChildValue(event, EventReader.TAG_DESCRIPTION);
 		if(StringUtils.isNotEmpty(description)){
 			if(!subtitle.isEmpty())
@@ -317,6 +336,37 @@ public final class IndividualDossierService{
 		return new DossierEntry(label, value.toString(), subtitle.toString(),
 			buildEvidenceBadge(event), event, DossierEntry.Kind.NORMAL,
 			proofStatusFor(event));
+	}
+
+
+	/** How many of the others are named in the line of an event: the rest is counted. */
+	private static final int MAX_OTHER_PARTICIPANTS = 4;
+
+	/**
+	 * The others who took part in the event, as one text: a name, followed by the role in brackets when it is not the main one
+	 * ({@code Anna Rossi, Mario Bianchi (witness)}). The ones hidden by the privacy policy are left out.
+	 */
+	private String otherParticipants(final FLEFRecord event, final FLEFRecord own, final Map<String, List<EventHelper.Participation>> byEvent){
+		final List<String> names = new ArrayList<>();
+		for(final EventHelper.Participation other : byEvent.getOrDefault(event.getId(), List.of())){
+			if(Strings.CS.equals(other.participationId(), own.getId()))
+				continue;
+
+			final FLEFRecord participant = (other.participantId() != null? model.getRecordById(other.participantId()): null);
+			if(participant != null && !PrivacyService.isVisible(model, participant))
+				continue;
+
+			final String personName = (participant != null && IndividualReader.isOfType(participant)
+				? IndividualReader.extractPrimaryFullname(participant): null);
+			final String name = (StringUtils.isNotBlank(personName)? personName: EventSummary.participantName(other, model));
+			final String role = other.role();
+			names.add(StringUtils.isNotEmpty(role) && !EventParticipationReader.ENUM_ROLE_PRINCIPAL.equalsIgnoreCase(role)
+				? name + " (" + enumLabel("enum.event_participation.role", role) + ")"
+				: name);
+		}
+		final int shown = Math.min(names.size(), MAX_OTHER_PARTICIPANTS);
+		final String text = String.join(", ", names.subList(0, shown));
+		return (names.size() > shown? text + " +" + (names.size() - shown): text);
 	}
 
 
@@ -369,9 +419,18 @@ public final class IndividualDossierService{
 	private List<DossierEntry> buildRelationships(final String individualId){
 		final List<DossierEntry> entries = new ArrayList<>();
 		final List<FLEFRecord> relationships = PrivacyService.visible(model, model.getRecordsByType(RelationshipReader.TYPE));
+		//the parents of the individual, and the relationships that make somebody a child of somebody (to find the siblings)
+		final Set<String> parents = new HashSet<>();
+		final List<FLEFRecord> childRelationships = new ArrayList<>();
 		for(final FLEFRecord relationship : relationships){
-			final String subjectId = EventParticipationReader.extractParticipantRef(relationship, RelationshipReader.TAG_SUBJECT);
-			final String objectId = EventParticipationReader.extractParticipantRef(relationship, RelationshipReader.TAG_TARGET);
+			final String subjectId = relationshipEnd(relationship, RelationshipReader.TAG_SUBJECT);
+			final String objectId = relationshipEnd(relationship, RelationshipReader.TAG_TARGET);
+			if(isSiblingType(RelationshipReader.extractType(relationship))){
+				childRelationships.add(relationship);
+				if(individualId.equals(subjectId) && objectId != null)
+					parents.add(objectId);
+			}
+
 			final boolean isSubject = individualId.equals(subjectId);
 			final boolean isTarget = individualId.equals(objectId);
 			if(!isSubject && !isTarget)
@@ -379,7 +438,71 @@ public final class IndividualDossierService{
 
 			entries.add(buildRelationshipEntry(relationship, isSubject));
 		}
-		return ordered(entries, DossierOrder.CHRONOLOGICAL, RelationshipReader.TAG_VALID_FROM);
+
+		final List<DossierEntry> result = new ArrayList<>(ordered(entries, DossierOrder.CHRONOLOGICAL, RelationshipReader.TAG_VALID_FROM));
+		result.addAll(buildSiblings(individualId, parents, childRelationships));
+		return result;
+	}
+
+	/** @return	Whether a relationship of the type makes the subject a brother or a sister of the other children of the target (not a step child). */
+	private static boolean isSiblingType(final String type){
+		return (type != null && RelationshipReader.CHILD_TYPES.contains(type)
+			&& !RelationshipReader.ENUM_TYPE_STEP_CHILD.equals(type) && !RelationshipReader.ENUM_TYPE_GUARDED_CHILD.equals(type));
+	}
+
+	/**
+	 * The brothers and sisters of the individual: the other children of its parents, each once, by name. A sibling that has two known
+	 * parents, when the individual has two too, and not the same ones, is a half-sibling.
+	 */
+	private List<DossierEntry> buildSiblings(final String individualId, final Set<String> parents,
+			final List<FLEFRecord> childRelationships){
+		if(parents.isEmpty())
+			return List.of();
+
+		//the parents of each sibling candidate
+		final Map<String, Set<String>> siblings = new HashMap<>();
+		for(final FLEFRecord relationship : childRelationships){
+			final String childId = relationshipEnd(relationship, RelationshipReader.TAG_SUBJECT);
+			final String parentId = relationshipEnd(relationship, RelationshipReader.TAG_TARGET);
+			if(childId != null && parentId != null && !individualId.equals(childId) && parents.contains(parentId))
+				siblings.computeIfAbsent(childId, id -> new HashSet<>())
+					.add(parentId);
+		}
+		//(all the parents of a sibling, also the ones the individual does not have)
+		final Map<String, Set<String>> allParents = new HashMap<>();
+		for(final FLEFRecord relationship : childRelationships){
+			final String childId = relationshipEnd(relationship, RelationshipReader.TAG_SUBJECT);
+			final String parentId = relationshipEnd(relationship, RelationshipReader.TAG_TARGET);
+			if(childId != null && parentId != null && siblings.containsKey(childId))
+				allParents.computeIfAbsent(childId, id -> new HashSet<>())
+					.add(parentId);
+		}
+
+		final List<DossierEntry> entries = new ArrayList<>(siblings.size());
+		for(final String siblingId : siblings.keySet()){
+			final FLEFRecord sibling = model.getRecordById(siblingId);
+			if(sibling == null || !IndividualReader.isOfType(sibling) || !PrivacyService.isVisible(model, sibling))
+				continue;
+
+			final Set<String> theirs = allParents.get(siblingId);
+			final boolean half = (parents.size() > 1 && theirs.size() > 1 && !parents.equals(theirs));
+			entries.add(new DossierEntry(I18N.t(half? "text.dossier.half_sibling": "text.dossier.sibling"),
+				resolveParticipantName(siblingId), StringUtils.EMPTY, StringUtils.EMPTY, null, DossierEntry.Kind.NORMAL, null)
+				.withLink(siblingId));
+		}
+		entries.sort(Comparator.comparing(DossierEntry::value, String.CASE_INSENSITIVE_ORDER)
+			.thenComparing(DossierEntry::label));
+		return entries;
+	}
+
+	/** @return	The id of the individual (or group) at an end of a relationship ({@code subject} or {@code target}), {@code null} if none. */
+	private static String relationshipEnd(final FLEFRecord relationship, final String end){
+		final FLEFRecord side = FLEFRecordHelper.findChild(relationship, end);
+		if(side == null)
+			return null;
+
+		final String individual = FLEFRecordHelper.getChildValue(side, RelationshipReader.TAG_INDIVIDUAL);
+		return (individual != null? individual: FLEFRecordHelper.getChildValue(side, RelationshipReader.TAG_GROUP));
 	}
 
 	private DossierEntry buildRelationshipEntry(final FLEFRecord relationship, final boolean isSubject){
@@ -389,8 +512,8 @@ public final class IndividualDossierService{
 			: I18N.t("text.dossier.relationship"));
 
 		final String otherId = (isSubject
-			? EventParticipationReader.extractParticipantRef(relationship, RelationshipReader.TAG_TARGET)
-			: EventParticipationReader.extractParticipantRef(relationship, RelationshipReader.TAG_SUBJECT));
+			? relationshipEnd(relationship, RelationshipReader.TAG_TARGET)
+			: relationshipEnd(relationship, RelationshipReader.TAG_SUBJECT));
 		final String otherName = resolveParticipantName(otherId);
 
 		final String direction = (isSubject? "→ ": "← ");
@@ -409,9 +532,12 @@ public final class IndividualDossierService{
 			subtitle.append(validity);
 		}
 
-		return new DossierEntry(label, value, subtitle.toString(),
+		final DossierEntry entry = new DossierEntry(label, value, subtitle.toString(),
 			buildEvidenceBadge(relationship), relationship, DossierEntry.Kind.NORMAL,
 			proofStatusFor(relationship));
+		//the other end is a link when it is an individual (a group is not shown as a root of the individual views)
+		final FLEFRecord other = (otherId != null? model.getRecordById(otherId): null);
+		return (other != null && IndividualReader.isOfType(other)? entry.withLink(otherId): entry);
 	}
 
 
@@ -437,8 +563,8 @@ public final class IndividualDossierService{
 
 		final List<FLEFRecord> relationships = PrivacyService.visible(model, model.getRecordsByType(RelationshipReader.TYPE));
 		for(final FLEFRecord relationship : relationships){
-			final String subjectId = EventParticipationReader.extractParticipantRef(relationship, RelationshipReader.TAG_SUBJECT);
-			final String objectId = EventParticipationReader.extractParticipantRef(relationship, RelationshipReader.TAG_TARGET);
+			final String subjectId = relationshipEnd(relationship, RelationshipReader.TAG_SUBJECT);
+			final String objectId = relationshipEnd(relationship, RelationshipReader.TAG_TARGET);
 			if(individualId.equals(subjectId) || individualId.equals(objectId))
 				collectSources(relationship, I18N.t("text.dossier.relationship"), entries, seenSourceIds);
 		}
@@ -659,8 +785,8 @@ public final class IndividualDossierService{
 
 		final List<FLEFRecord> relationships = PrivacyService.visible(model, model.getRecordsByType(RelationshipReader.TYPE));
 		for(final FLEFRecord relationship : relationships){
-			final String subjectId = EventParticipationReader.extractParticipantRef(relationship, RelationshipReader.TAG_SUBJECT);
-			final String objectId = EventParticipationReader.extractParticipantRef(relationship, RelationshipReader.TAG_TARGET);
+			final String subjectId = relationshipEnd(relationship, RelationshipReader.TAG_SUBJECT);
+			final String objectId = relationshipEnd(relationship, RelationshipReader.TAG_TARGET);
 			if(individualId.equals(subjectId) || individualId.equals(objectId))
 				collectNotes(relationship, I18N.t("text.dossier.relationship"), entries, stories);
 		}

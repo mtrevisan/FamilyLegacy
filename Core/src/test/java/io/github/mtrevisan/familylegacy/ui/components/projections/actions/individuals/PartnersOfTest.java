@@ -82,4 +82,15 @@ class PartnersOfTest{
 		Assertions.assertEquals(List.of("D"), ids);
 	}
 
+	@Test
+	void childrenWithASingleParentAreOffered(){
+		final FLEFModel model = model(rel("R1", "biological_child", "K", "A") + rel("R2", "biological_child", "D", "A")
+			+ rel("R3", "biological_child", "D", "B"));
+
+		final List<String> ids = AbstractRelativeTool.soleChildrenOf("A", "C", model).stream()
+			.map(io.github.mtrevisan.familylegacy.ui.components.projections.dialogs.RelationshipTypeSelectionDialog.Item::id).toList();
+
+		Assertions.assertEquals(List.of("K"), ids);
+	}
+
 }

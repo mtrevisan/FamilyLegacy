@@ -36,6 +36,7 @@ import java.util.HashSet;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 
 
 /**
@@ -69,6 +70,8 @@ public final class HistoricalPlaceScope{
 	private final Set<String> personPlaces;
 	/** The places of the person and the ones that contain them, with the number of steps up from the nearest place of the person. */
 	private final Map<String, Integer> depths;
+	/** The scopes already computed, by place (a file has few places and many historic events). */
+	private final Map<String, HistoricalScope> cache = new ConcurrentHashMap<>();
 
 
 	/**
@@ -76,7 +79,7 @@ public final class HistoricalPlaceScope{
 	 * @param personPlaceIds	The identifiers of the places of the person.
 	 */
 	public HistoricalPlaceScope(final FLEFModel model, final Set<String> personPlaceIds){
-		this(PlaceHierarchyService.load(model), personPlaceIds);
+		this(PlaceHierarchyService.load(model, false), personPlaceIds);
 	}
 
 	/**
@@ -98,6 +101,10 @@ public final class HistoricalPlaceScope{
 		if(StringUtils.isBlank(placeId))
 			return HistoricalScope.WORLD;
 
+		return cache.computeIfAbsent(placeId, this::computeScope);
+	}
+
+	private HistoricalScope computeScope(final String placeId){
 		final PlaceHierarchyService.PlaceReference place = hierarchy.places()
 			.get(placeId);
 		if(place == null)

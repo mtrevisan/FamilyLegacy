@@ -24,7 +24,6 @@
  */
 package io.github.mtrevisan.familylegacy.ui.dialogs;
 
-import io.github.mtrevisan.familylegacy.importer.gedcom.GEDCOMNode;
 import io.github.mtrevisan.familylegacy.importer.gedcom.GEDCOMParser;
 import io.github.mtrevisan.familylegacy.importer.gedcom.converters.GEDCOMToFLEFConverter;
 import io.github.mtrevisan.familylegacy.io.model.FLEFModel;
@@ -43,7 +42,6 @@ import java.awt.Container;
 import java.awt.GraphicsEnvironment;
 import java.io.IOException;
 import java.io.StringReader;
-import java.util.List;
 
 
 /**

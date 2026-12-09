@@ -45,6 +45,7 @@ import io.github.mtrevisan.familylegacy.ui.components.projections.actions.indivi
 import io.github.mtrevisan.familylegacy.ui.components.projections.actions.individuals.PasteAsParentTool;
 import io.github.mtrevisan.familylegacy.ui.components.projections.actions.individuals.PasteAsPartnerTool;
 import io.github.mtrevisan.familylegacy.ui.components.projections.actions.individuals.PasteIndividualTool;
+import io.github.mtrevisan.familylegacy.ui.components.projections.actions.individuals.RelativesTool;
 import io.github.mtrevisan.familylegacy.ui.components.projections.actions.individuals.UnlinkIndividualRelationshipsTool;
 import io.github.mtrevisan.familylegacy.ui.components.projections.actions.provenance.EvidenceTraceTool;
 import io.github.mtrevisan.familylegacy.ui.components.projections.actions.provenance.ProvenanceTool;
@@ -117,7 +118,9 @@ public class EgoNetworkIndividualPopupMenuFactory implements EntityPopupMenuFact
 		final JMenuItem provenanceItem = new JMenuItem(I18N.t("menu.source_citation.provenance"));
 		final JMenuItem explainItem = new JMenuItem(I18N.t("menu.individual.explain"));
 		final JMenuItem loopsItem = new JMenuItem(I18N.t("menu.individual.consanguinity_loops"));
+		final JMenuItem relativesItem = new JMenuItem(I18N.t("menu.individual.relatives"));
 		final JMenuItem timelineItem = new JMenuItem(I18N.t("menu.event.historical_timeline"));
+		final QuickViewsMenu relatedMenu = new QuickViewsMenu(panel, listener, model);
 
 		// Evaluate item states right before display
 		final JPopupMenu popup = new JPopupMenu();
@@ -153,6 +156,7 @@ public class EgoNetworkIndividualPopupMenuFactory implements EntityPopupMenuFact
 				provenanceItem.setEnabled(hasData);
 				explainItem.setEnabled(hasData);
 				loopsItem.setEnabled(hasData);
+				relativesItem.setEnabled(hasData);
 				timelineItem.setEnabled(hasData);
 				if(isEgo){
 					addPartnerItem.setEnabled(hasData);
@@ -172,6 +176,7 @@ public class EgoNetworkIndividualPopupMenuFactory implements EntityPopupMenuFact
 				}
 				deleteItem.setEnabled(hasData);
 				PopupMenuHelper.syncSubmenuState(analyzeMenu);
+				relatedMenu.update(model, listener, panel, (hasData? data.getId(): null));
 			}
 		});
 
@@ -265,12 +270,18 @@ public class EgoNetworkIndividualPopupMenuFactory implements EntityPopupMenuFact
 			new ConsanguinityLoopsTool()
 				.run(context);
 		});
+		PopupMenuHelper.addMenuItem(analyzeMenu, relativesItem, panel, record -> {
+			final ToolContext context = ToolContexts.withMutator(model, listener, panel, record.getId());
+			new RelativesTool()
+				.run(context);
+		});
 		PopupMenuHelper.addMenuItem(analyzeMenu, timelineItem, panel, record -> {
 			final ToolContext context = ToolContexts.withMutator(model, listener, panel, record.getId());
 			new HistoricalTimelineTool()
 				.run(context);
 		});
 		popup.add(analyzeMenu);
+		relatedMenu.addTo(popup);
 		popup.addSeparator();
 		PopupMenuHelper.addMenuItem(popup, deleteItem, panel, record -> {
 			final ToolContext context = ToolContexts.withMutator(model, listener, panel, record.getId());

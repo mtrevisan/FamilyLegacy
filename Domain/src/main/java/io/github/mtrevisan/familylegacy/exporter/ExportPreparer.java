@@ -90,6 +90,7 @@ public final class ExportPreparer{
 		final Set<String> individuals = switch(options.scope()){
 			case TAGGED -> taggedIndividuals(model, visible, options.tag());
 			case GROUP -> groupIndividuals(model, visible, options.group());
+			case MARKED -> markedIndividuals(model, visible);
 			default -> relatives(visible, options.focusId());
 		};
 		return new Prepared(subset(visible, individuals), filtered.omittedRecords(), filtered.omittedNodes());
@@ -99,7 +100,7 @@ public final class ExportPreparer{
 	 * The individuals that hold the query now. The query is asked of the whole model (a condition can look at what the privacy policy
 	 * hides, as the tags do), and only the individuals that survive the privacy policy are kept.
 	 */
-	private static Set<String> groupIndividuals(final FLEFModel source, final FLEFModel visible, final QueryNode group){
+	public static Set<String> groupIndividuals(final FLEFModel source, final FLEFModel visible, final QueryNode group){
 		final Set<String> ids = new HashSet<>();
 		if(group == null)
 			return ids;
@@ -110,7 +111,16 @@ public final class ExportPreparer{
 		return ids;
 	}
 
-	private static Set<String> taggedIndividuals(final FLEFModel source, final FLEFModel visible, final String tag){
+	/** The marked individuals that are in the file and survive the privacy policy. */
+	public static Set<String> markedIndividuals(final FLEFModel source, final FLEFModel visible){
+		final Set<String> ids = new HashSet<>();
+		for(final String id : source.marks().ids())
+			if(visible.hasRecord(id))
+				ids.add(id);
+		return ids;
+	}
+
+	public static Set<String> taggedIndividuals(final FLEFModel source, final FLEFModel visible, final String tag){
 		final Set<String> ids = new HashSet<>();
 		if(tag != null)
 			for(final FLEFRecord individual : visible.getRecordsByType(IndividualReader.TYPE))

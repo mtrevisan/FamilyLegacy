@@ -22,13 +22,25 @@ None of these preferences is stored in the genealogy: they change how the data i
 - The preview at the bottom shows a sample sentence in the chosen font and size.
 - **Select** applies and saves the choice; `Esc` closes the dialog and leaves things as they are; **Default** goes back to the font of the look-and-feel.
 
+## Boxes
+
+**Settings > Appearance > Boxes...** decides what the boxes of the tree show. On the right the dialog draws the four kinds of box as they are in the tree (an individual and a group, primary and secondary) and follows every choice at once. It uses made-up people (a man and a woman with their dates, two occupations and an identifier) and not the ones of your file, so that every choice has something to show.
+
+- **Content**: *Compact* is the name only; *Standard* adds the years of life (the type, for a group) and what is ticked below; *Detailed* shows everything below.
+- **Show the photo** turns the photo (or the placeholder) off, and the name has the room.
+- **Color by sex** paints the box of a man light blue and the one of a woman pink; a box whose sex is not known stays grey, and so do the boxes of the groups. It is independent from the content (it works with the compact one too).
+- **Show the age** (on by default, as it always was), **Show the occupation**, **Show the identifier** and **Show the sex** (♂ ♀; nothing when the sex is not known) can be ticked by themselves with the standard content; the compact content never shows them and the detailed one always does, so under those two they are not available. The identifier is in bold before the name; the symbol of the sex comes first on the line of the dates.
+- The occupation is in the primary box only, on a line of its own (a secondary box has no room for it). Occupations can be many: the box shows the first, followed by how many others there are (*Farmer +2*), and the tooltip has all of them.
+
+**OK** applies the choice and builds the views again; `Esc` closes the dialog and leaves things as they are. The choice is kept in your preferences, never in the file, and it is for all the boxes of the tree. The size of the boxes does not change. The chart of **File > Save Tree as...** has its own choice of content.
+
 ## Media paths
 
 A media record points to a file (see [Sources and media](sources-and-media.md#media)). Full paths are long, and mostly the same at the beginning, so **Settings > Appearance > Media paths** decides how a location is *shown* wherever the application lists media:
 
 - **Full path**: exactly as stored (the default).
 - **File name only**: just the name of the file. Short, but two files with the same name in different folders look alike.
-- **Relative to the base directory**: the path without the base directory, so `parish\1633\birth.jpg` instead of `C:\Archive\parish\1633\birth.jpg`.
+- **Relative to the base directory**: the path without the base directory, so `register\1633\birth.jpg` instead of `C:\Archive\register\1633\birth.jpg`.
 
 Details:
 
@@ -45,7 +57,7 @@ Details:
 | Level | For | The Research menu and the reports show |
 |---|---|---|
 | **Basic** (the default) | Building a family tree, as in a traditional genealogy program. | Nothing: no Research menu. People, groups, events, places, sources and media are all there. |
-| **Standard** | Active research. | The Research Board, Research Questions, Activities and Tasks, Identity Hypotheses, the GPS Workflow, the Research Log, the Research Timeline, the tasks panel (**View > Show Tasks Panel**), and the research question and research progress reports. |
+| **Standard** | Active research. | The Research Board, Research Questions, Activities and Tasks, Identity Hypotheses, the Proof Workflow (GPS), the Research Log, the Research Timeline, the tasks panel (**View > Show Tasks Panel**), and the research question and research progress reports. |
 | **Advanced** | Evidence-based research. | Everything: also Conclusions, the Context Board (historic events, cultural norms, context impacts), Evidence Qualifiers and the Proof Summary. |
 
 The **Research** tab of the record editors (individual, group, event, place, source, media) is shown from the *Standard* level, and the **Context** tab from the *Advanced* level; the editors of the research and context records themselves always show all their tabs. Inside the Research tab each panel has its own level: research questions, activities, tasks and identity hypotheses are from *Standard*, **Conclusions** (and the conclusion badge in the lists of attributes, relationships and sources) and the **Evidence** qualifiers of a source citation only from *Advanced*.

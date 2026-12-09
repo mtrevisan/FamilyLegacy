@@ -27,8 +27,8 @@ package io.github.mtrevisan.familylegacy.ui.components.projections.individual;
 import io.github.mtrevisan.familylegacy.individual.IndividualSummary;
 import io.github.mtrevisan.familylegacy.io.FLEFParser;
 import io.github.mtrevisan.familylegacy.io.model.FLEFModel;
-import io.github.mtrevisan.familylegacy.io.model.readers.RelationshipReader;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecord;
+import io.github.mtrevisan.familylegacy.tree.ParentLink;
 import io.github.mtrevisan.familylegacy.tree.SiblingsData;
 import io.github.mtrevisan.familylegacy.ui.components.projections.common.BoxPanelType;
 import io.github.mtrevisan.familylegacy.ui.components.projections.common.ConnectionStrokes;
@@ -145,14 +145,15 @@ public class SiblingsPanel extends JPanel{
 					// Draw vertical stem entering each child box
 					for(int i = 0, length = enterPoints.length; i < length; i ++){
 						final Point point = enterPoints[i];
-						final boolean[] nonBiological = nonBiologicalParents(i);
-						if(nonBiological != null){
-							//biological child of one parent and not of the other: one line for each, the father on the left
-							drawStem(g2, point.x - PARALLEL_OFFSET, 1, point.x - PARALLEL_OFFSET, point.y + 2, nonBiological[0]);
-							drawStem(g2, point.x + PARALLEL_OFFSET, 1, point.x + PARALLEL_OFFSET, point.y + 2, nonBiological[1]);
+						final ParentLink[] links = parentLinks(i);
+						if(links != null){
+							//linked in a different way to each parent (by birth to one and adopted by the other...): one line for each,
+							//the father on the left
+							drawStem(g2, point.x - PARALLEL_OFFSET, 1, point.x - PARALLEL_OFFSET, point.y + 2, links[0]);
+							drawStem(g2, point.x + PARALLEL_OFFSET, 1, point.x + PARALLEL_OFFSET, point.y + 2, links[1]);
 						}
 						else
-							drawStem(g2, point.x, 1, point.x, point.y + 2, !isBiologicalChild(i));
+							drawStem(g2, point.x, 1, point.x, point.y + 2, coupleLink(i));
 					}
 				}
 				else{
@@ -172,13 +173,13 @@ public class SiblingsPanel extends JPanel{
 						final Point point = enterPoints[i];
 						Point p = new Point(comp.getWidth(), (comp.getHeight() + TreeIcons.ARROW_HEIGHT - 1) / 2);
 						p = SwingUtilities.convertPoint(comp, p, this);
-						final boolean[] nonBiological = nonBiologicalParents(i);
-						if(nonBiological != null){
-							drawStem(g2, point.x, point.y - PARALLEL_OFFSET, p.x, point.y - PARALLEL_OFFSET, nonBiological[0]);
-							drawStem(g2, point.x, point.y + PARALLEL_OFFSET, p.x, point.y + PARALLEL_OFFSET, nonBiological[1]);
+						final ParentLink[] links = parentLinks(i);
+						if(links != null){
+							drawStem(g2, point.x, point.y - PARALLEL_OFFSET, p.x, point.y - PARALLEL_OFFSET, links[0]);
+							drawStem(g2, point.x, point.y + PARALLEL_OFFSET, p.x, point.y + PARALLEL_OFFSET, links[1]);
 						}
 						else
-							drawStem(g2, point.x, point.y, p.x, point.y, !isBiologicalChild(i));
+							drawStem(g2, point.x, point.y, p.x, point.y, coupleLink(i));
 					}
 				}
 			}
@@ -187,20 +188,18 @@ public class SiblingsPanel extends JPanel{
 		}
 	}
 
-	private static void drawStem(final Graphics2D g2, final int x1, final int y1, final int x2, final int y2, final boolean dashed){
-		if(dashed)
-			g2.setStroke(ConnectionStrokes.CONNECTION_STROKE_ADOPTED);
+	private static void drawStem(final Graphics2D g2, final int x1, final int y1, final int x2, final int y2, final ParentLink link){
+		g2.setStroke(ConnectionStrokes.of(link));
 		g2.drawLine(x1, y1, x2, y2);
-		if(dashed)
-			g2.setStroke(ConnectionStrokes.CONNECTION_STROKE);
+		g2.setStroke(ConnectionStrokes.CONNECTION_STROKE);
 	}
 
 	/**
-	 * @return	Whether the child at position {@code idx} is not a biological child of the father and of the mother ({@code [father, mother]}),
-	 * 	when the two differ (a biological child of one, adopted by the other): then each parent has a line of its own. {@code null} when
-	 * 	there is one line only (the same kind of link to both, or a parent missing or not known).
+	 * @return	How the child at position {@code idx} is linked to the father and to the mother ({@code [father, mother]}), when the two
+	 * 	differ (a biological child of one, adopted by the other): then each parent has a line of its own. {@code null} when there is one
+	 * 	line only (the same kind of link to both, or a parent missing or not known).
 	 */
-	private boolean[] nonBiologicalParents(final int idx){
+	private ParentLink[] parentLinks(final int idx){
 		if(data == null || father == null || mother == null)
 			return null;
 
@@ -214,31 +213,30 @@ public class SiblingsPanel extends JPanel{
 		if(fatherType == null || motherType == null)
 			return null;
 
-		final boolean fatherNonBiological = !RelationshipReader.isTypeBiologicalChild(fatherType);
-		final boolean motherNonBiological = !RelationshipReader.isTypeBiologicalChild(motherType);
-		return (fatherNonBiological != motherNonBiological? new boolean[]{fatherNonBiological, motherNonBiological}: null);
+		final ParentLink fatherLink = ParentLink.of(fatherType);
+		final ParentLink motherLink = ParentLink.of(motherType);
+		return (fatherLink != motherLink? new ParentLink[]{fatherLink, motherLink}: null);
 	}
 
 	/**
-	 * Returns whether the child at position {@code idx} is a biological
-	 * child of the couple that owns this panel.
+	 * Returns how the child at position {@code idx} is linked to the couple
+	 * that owns this panel (by birth, unknown, not by birth).
 	 * <p>
 	 * The relationship type is read from {@link SiblingsData} (per-couple),
 	 * not from {@link IndividualSummary} (per-individual flyweight), because the
 	 * same individual can be a biological child in one couple and an adopted
 	 * child in another.
 	 */
-	private boolean isBiologicalChild(final int idx){
+	private ParentLink coupleLink(final int idx){
 		if(data == null)
-			return true;
+			return ParentLink.BIOLOGICAL;
 
 		final List<IndividualSummary> siblings = data.getSiblings();
 		if(idx >= siblings.size())
-			return false;
+			return ParentLink.NON_BIOLOGICAL;
 
 		final IndividualSummary child = siblings.get(idx);
-		final String relType = data.getRelationshipType(child.getId());
-		return RelationshipReader.isTypeBiologicalChild(relType);
+		return ParentLink.of(data.getRelationshipType(child.getId()));
 	}
 
 	private void pointTest(final Graphics2D g2){

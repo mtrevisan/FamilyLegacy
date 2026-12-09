@@ -68,6 +68,7 @@ class QueryLabelsTest{
 			new QueryNode.Has(QueryNode.Fact.BIRTH_SOURCE),
 			new QueryNode.Attribute("occupation", null),
 			new QueryNode.Attribute("occupation", "soldier"),
+			new QueryNode.Cites("S1"),
 			new QueryNode.Relative(QueryNode.Relation.PARTNER, new QueryNode.Name("x")));
 
 		for(final QueryNode node : nodes)

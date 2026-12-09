@@ -430,6 +430,7 @@ public final class AdvancedSearchDialog extends JDialog{
 				names.addElement(search.name());
 			savedCombo.setModel(names);
 			savedCombo.setSelectedItem(select != null? select: UNSAVED);
+			savedCombo.setEnabled(names.getSize() > 1);
 		}
 		finally{
 			loadingSaved = false;
@@ -489,6 +490,15 @@ public final class AdvancedSearchDialog extends JDialog{
 		}
 	}
 
+
+	/**
+	 * Puts a search in the dialog and runs it (the answer of a quick view).
+	 *
+	 * @param loaded	The search.
+	 */
+	public void preload(final QueryNode loaded){
+		load(loaded);
+	}
 
 	/** @return	The search the dialog holds now. */
 	QueryNode query(){

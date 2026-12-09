@@ -36,7 +36,7 @@ Both open the same dialog, *Select Record*:
 
 The search starts by itself about 0.4 seconds after you stop typing or change a filter, and runs in the background. `Esc` stops a search in progress and, if none is running, closes the dialog. A double-click on a result is **Select** (in the *Manage* dialogs it is **Edit**: see [Manage dialogs](#manage-dialogs)). Records hidden by the [privacy](privacy.md) policy are not found.
 
-**What the text is matched against.** The *display text* of the record. For an individual it is the **first name** and the identifier, such as `Bortolo Gallinaro [I12]`: other names, dates and places are not searched by the text (use the filters for them). The text is split into words; each word is looked for in the words of the record, in any order (`gall bor` finds `Bortolo Gallinaro`). A record qualifies if **at least one** word matches, and the records that match more words come first, then by relevance (BM25: a rare word counts more than a common one, a short text more than a long one, a typo less than an exact word), then alphabetically. Hover a result to see which words were found, in what (text, other names, containing places, members of a group, notes and citations, stories) and the relevance.
+**What the text is matched against.** The *display text* of the record. For an individual it is the **first name** and the identifier, such as `Bortolo Gallinaro [I12]`; **every other name** of the person is searched too, with all its parts, nicknames included (a person is found by any of their names), while dates and places are not (use the filters for them). The text is split into words; each word is looked for in the words of the record, in any order (`gall bor` finds `Bortolo Gallinaro`). A record qualifies if **at least one** word matches, and the records that match more words come first, then by relevance (BM25: a rare word counts more than a common one, a short text more than a long one, a typo less than an exact word), then alphabetically. Hover a result to see which words were found, in what (text, other names, containing places, members of a group, notes and citations, stories) and the relevance.
 
 **Places** are also found by the places that contain them: the text (and the *Name* filter) of a *place* search is matched against the names of the place and against the names of every place it is part of, through any relationship (administrative, ecclesiastical, ...), so `Treviso Veneto` finds Treviso, which is part of Veneto, and `Veneto` finds every place in Veneto. The same holds for the other records that point to a place (events, historic events, sources, repositories, cultural norms): their text is also matched against the names of their place and of every place that contains it, through every relationship and so every jurisdiction chain, so `Veneto` finds a birth that took place in a village of Veneto. The explanation of a result calls these names *places*.
 
@@ -60,7 +60,7 @@ The search starts by itself about 0.4 seconds after you stop typing or change a 
 
 The result list shows, for individuals, the sex (`[M]`, `[F]`, `[U]`), the name, the identifier, and the birth and death date and place.
 
-**Events and participations.** The text of an event is its type, its date, its complete place and the people who took part, so the text finds an event by any of them (see [Events and dates](events-and-dates.md#events)). The text of a participation is the participant, the role and the event (type, date and place).
+**Events and participations.** The text of an event is its type, its date, its complete place and the people who took part, so the text finds an event by any of them (a participant is found by any of their names, not only the one shown; the same for a participation and for the two people of a *relationship*) (see [Events and dates](events-and-dates.md#events)). The text of a participation is the participant, the role and the event (type, date and place).
 
 ## Manage dialogs
 
@@ -84,7 +84,7 @@ The conditions are a tree. The first line says **All of these hold** (every cond
 
 The kinds of condition:
 
-- **Name**: every word is in one of the names of the person; capitals and accents do not matter (*perez* finds *Pérez*).
+- **Name**: every word is in one of the names of the person (every name, with its nicknames); capitals and accents do not matter (*perez* finds *Pérez*).
 - **Sex**.
 - **Tag**: a free tag of the person (see [Editors](editors.md)); a saved search keeps the tags it asks for.
 - **Date of an event**: the type of the event (or any), and the first and last year (either can be left empty). *The date is entirely within the years* finds the people whose date cannot fall outside them: "born before 1800" finds the ones that cannot have been born in 1800 or later. *The date may fall in the years* also finds the ones whose date is known only as *between 1795 and 1805*. An event without a usable date matches neither.
@@ -115,9 +115,42 @@ How it counts: an event is the event of a person only when the person is its mai
 
 **Find the people that are either sailors or fishermen:** put the dropdown of the first line on *At least one of these holds*, and add two **Attribute** conditions (*occupation*, value `sailor` and value `fisherman`).
 
+### Quick views
+
+The **Related** submenu of the right-click menu of a person (in the tree and in the Ego Network) answers "who else...?" in one click. It opens the advanced search with the condition already filled in and run, so you can refine it, save it or double-click a result:
+
+- **Same Surname**: a *Name* condition with the family name of the person.
+- **Born in the Same Place**: a *Place of an event* condition (birth) with the place of the birth.
+- **Born in the Same Year**: a *Date of an event* condition (birth) on the year of the birth; if the date is only known as a range, the years it spans.
+- **Cited in the Same Source**: the person, or one of their events, cites one of the sources that the person (or one of their events) cites. The condition reads *Cites the source S1*.
+
+An entry is grey when the person has nothing to ask it with (no family name, no birth place, no birth date with a year, no source). The person is in the answer too. The events that took place on the same day are not a quick view: use a *Date of an event* condition.
+
 ## Go to record (`Ctrl+G`)
 
 Every record has an **address**: `flef:` and its identifier, such as `flef:I12`. It is the one that the links of the notes use (`[Giovanni](flef:I12)`, see [Editors](editors-sources.md#note)). **Navigate > Go to record...** asks for an address and goes to the record: a person is shown in the views (and a group in the ego network), any other record is opened in its editor, as *Find record* does. You can type the identifier alone (`I12`, in any case), the address, or paste a whole link copied from a note. If the file has no such record the dialog says so.
+
+## People list (`Ctrl+Shift+L`)
+
+**Navigate > People list...** opens a window with everybody in the file, one person to a row: *Name*, *Birth* (date), *Birth place*, *Death* (date), *Citations* (how many citations the person, their events, attributes and relationships carry) and *Parents* (*Yes* if at least one parent is known) and *Tags* (the free tags of the person, separated by commas). Click a header to sort (a second click reverses, a third restores the order of the file); the dates are sorted by the day they are, and the people with no date come last.
+
+- **Filter** keeps the rows where every word you type is in **any name of the person** (also the other names and the nicknames, even if the column shows only the first), a date or the birth place (capitals do not matter). It works as you type, and the **funnel** at the end of the field has the options of every search box of the lists: **Whole word**, **Fuzzy** and **All terms** (see *Search fields in the lists and boards* above).
+- **No birth date**, **No parents** and **No source** keep the people that lack it; they combine with each other and with the text. *No source* uses the rules of the [Documentation coverage](sources-and-media.md#documentation-coverage) dashboard: a person is documented when they, or one of their events, attributes or relationships, has a supporting citation (a contradicting one does not count).
+- **Selecting a row** shows the person in the active view and in the sidebar (a moment after you stop, so that the arrow keys can run down the list). The window stays open beside the views; `Esc` closes it.
+- **Marked only** keeps the people ticked in the first column (see *Marked people* below); it combines with the others.
+- **Tag** shows only the people with that tag (the dropdown lists the tags that people have; the first entry is everybody). It combines with the others.
+- The list is read again every time the window is activated; the filters, the sorting and the selected person are kept.
+
+### Marked people
+
+The first column is a **tick box**: it **marks** the person. The marks are a set of people that lives for the session (they are not written to the file, and are forgotten when another file is opened), that you build in the list and that some commands then take as their input. The buttons at the foot of the window:
+
+- **Mark Shown** marks everybody the filters show, and **Invert** marks the ones shown that are not marked and unmarks the ones that are (so *Mark Shown* with a filter, then *Invert*, marks the rest). **Clear** takes every mark off. The status line says how many are marked, also the ones the filters hide.
+- **Mark Branch** marks, around the selected person: the **ancestors**, the **descendants**, or the **family** (the person, the partners and the children).
+- **Tag Marked...** gives one or more tags (separated by commas) to every marked person. A tag stays in the file's `.meta` folder, so the commands that take a tag take them: **Tagged records** in the reports and the export of the records with a tag.
+- In the export wizard, **Only the marked people** exports them and what they are linked to (offered only if somebody is marked; see [Files](files.md)).
+
+The list shows and marks; except for *Tag Marked...* it never changes the data. People hidden by the privacy policy are not listed.
 
 ## Bookmarks
 

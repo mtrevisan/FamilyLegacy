@@ -34,6 +34,7 @@ import io.github.mtrevisan.familylegacy.io.model.readers.GeoCoordinate;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecord;
 import io.github.mtrevisan.familylegacy.privacy.PrivacyService;
 import io.github.mtrevisan.familylegacy.search.SearchMode;
+import io.github.mtrevisan.familylegacy.temporal.TimeLabels;
 import io.github.mtrevisan.familylegacy.ui.api.RecordDialog;
 import io.github.mtrevisan.familylegacy.ui.components.projections.actions.CyclingRowSorter;
 import io.github.mtrevisan.familylegacy.ui.components.projections.actions.SortableTable;
@@ -43,7 +44,6 @@ import io.github.mtrevisan.familylegacy.ui.handlers.IndividualHandler;
 import io.github.mtrevisan.familylegacy.ui.handlers.RecordTypeHandler;
 import io.github.mtrevisan.familylegacy.ui.helpers.GUIHelper;
 import io.github.mtrevisan.familylegacy.ui.helpers.ThemedColor;
-import io.github.mtrevisan.familylegacy.temporal.TimeLabels;
 import net.miginfocom.swing.MigLayout;
 import org.apache.commons.lang3.StringUtils;
 
@@ -322,6 +322,12 @@ public final class AgoraPanel extends JPanel{
 			final AgoraRow row = tableModel.getRow(modelRow);
 			if(row != null && id.equals(row.id())){
 				final int viewRow = table.convertRowIndexToView(modelRow);
+				if(viewRow < 0){
+					//the person is in the model but the filter of the list hides them: nothing to select
+					table.clearSelection();
+
+					return;
+				}
 				table.setRowSelectionInterval(viewRow, viewRow);
 				scrollToRow(viewRow, toTop);
 

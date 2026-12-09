@@ -115,6 +115,7 @@ final class FanSectionPanel extends JPanel{
 		headerBar.setBorder(BorderFactory.createMatteBorder(1, 0, 1, 0, IndividualDossierPanel.HEADER_BORDER));
 		headerBar.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
 		final JLabel title = new JLabel(I18N.t("enum.dossier.section.fan") + " (" + fan.entries().size() + ")");
+		title.setToolTipText(I18N.t("text.fan.section.tooltip"));
 		title.setFont(IndividualDossierPanel.HEADER_FONT);
 		title.setForeground(IndividualDossierPanel.HEADER_TEXT);
 		headerBar.add(arrowIndicator);

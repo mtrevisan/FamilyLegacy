@@ -32,6 +32,7 @@ import io.github.mtrevisan.familylegacy.ui.handlers.GroupHandler;
 
 import javax.swing.JComponent;
 import javax.swing.JSplitPane;
+import java.util.function.Consumer;
 
 
 /**
@@ -48,6 +49,8 @@ public final class DossierManager{
 	private boolean sidebarVisible = true;
 	/** What is done after a record was edited from a dossier (the views must show it). */
 	private Runnable onRecordEdited = () -> {};
+	/** Shows an individual in the views (the names of the relatives in the dossier are links). */
+	private Consumer<String> onNavigate = id -> {};
 
 
 	public DossierManager(final JSplitPane splitPane, final FLEFModel model, final int defaultDividerLocation){
@@ -63,10 +66,16 @@ public final class DossierManager{
 		groupDossier.setOnRecordEdited(onRecordEdited);
 	}
 
+	public void setOnNavigate(final Consumer<String> onNavigate){
+		this.onNavigate = onNavigate;
+		individualDossier.setOnNavigate(onNavigate);
+	}
+
 	public void rebuild(final FLEFModel model){
 		this.individualDossier = new IndividualDossierPanel(model);
 		this.groupDossier = new GroupDossierPanel(model);
 		individualDossier.setOnRecordEdited(onRecordEdited);
+		individualDossier.setOnNavigate(onNavigate);
 		groupDossier.setOnRecordEdited(onRecordEdited);
 		this.currentDossier = individualDossier;
 

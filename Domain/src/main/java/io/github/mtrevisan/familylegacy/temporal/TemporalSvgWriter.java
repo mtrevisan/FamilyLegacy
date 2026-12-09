@@ -54,7 +54,14 @@ public final class TemporalSvgWriter{
 	 */
 	public static String write(final TemporalProjectionModel model, final int width){
 		final TemporalDrawing.Drawing drawing = TemporalDrawing.of(model, width);
+		return write(drawing);
+	}
 
+	/**
+	 * @param drawing	The drawing to write.
+	 * @return	The SVG document.
+	 */
+	public static String write(final TemporalDrawing.Drawing drawing){
 		final StringBuilder svg = new StringBuilder(8192)
 			.append("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n")
 			.append("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"").append(drawing.width()).append("\" height=\"")

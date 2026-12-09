@@ -75,14 +75,12 @@ final class GpsProofStatementDialog extends JDialog{
 		final JButton save = new JButton(I18N.t("button.gps.save_statement"));
 		save.setEnabled(ResearchQuestionReader.isOfType(question));
 		save.addActionListener(e -> save());
-		final JButton close = new JButton(I18N.t("button.close"));
-		close.addActionListener(e -> dispose());
 
 		setLayout(new BorderLayout(8, 8));
 		final JScrollPane scroll = new JScrollPane(text);
 		scroll.setPreferredSize(new Dimension(820, 520));
 		add(scroll, BorderLayout.CENTER);
-		add(ToolDialogs.createFooter(" ", save, ToolDialogs.createCopyButton(text), close), BorderLayout.SOUTH);
+		add(ToolDialogs.createFooter(" ", save, ToolDialogs.createCopyButton(text)), BorderLayout.SOUTH);
 
 		pack();
 		setLocationRelativeTo(owner);

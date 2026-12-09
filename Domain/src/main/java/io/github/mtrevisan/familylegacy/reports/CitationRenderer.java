@@ -632,11 +632,14 @@ public final class CitationRenderer{
 			final StringBuilder sb = new StringBuilder();
 			if(SourceCitationReader.isContradicting(c))
 				sb.append("**[").append(ctx.labels.sections().stanceContradicts()).append("]** ");
-			sb.append(ReportFormatters.escape(ctx.sourceTitle(sid)));
+			final String locator = FLEFRecordHelper.getChildValue(c, SourceCitationReader.TAG_LOCATOR);
+			//the form of the citation for the kind of the source, if it has one; the title and the locator as always otherwise
+			final String form = CitationForms.current()
+				.render(ctx.model.getRecordById(sid), CitationForms.Form.FOOTNOTE, (ctx.config.sourceLocator()? locator: null), ctx.model);
+			sb.append(form != null? form: ReportFormatters.escape(ctx.sourceTitle(sid)));
 
 			final String title = sb.toString();
-			final String locator = FLEFRecordHelper.getChildValue(c, SourceCitationReader.TAG_LOCATOR);
-			if(locator != null && ctx.config.sourceLocator())
+			if(form == null && locator != null && ctx.config.sourceLocator())
 				sb.append(" — *").append(ctx.labels.sections().sourceLocator()).append(":* ").append(ReportFormatters.escape(locator));
 
 			//what the source says (the text of the extract, its note, its crop): it may go to the section of the citations

@@ -50,7 +50,7 @@ Two cautions:
 - **Unlink Relationships...** opens a dialog that lists the relationships of the selected individual or group and removes the ones you choose, without deleting the people.
 - **Set as Root** makes the selected individual the root of the current view.
 
-A tab where you changed something is marked with a red dot (●) in its title; the dot goes away if you undo the change. Every change can be undone with `Ctrl+Z`; **Edit > Recent Changes...** lists what changed.
+A tab that holds data (a text, an item in a list, a tag, a structure, a preferred image) has its title in **bold**, so you see at a glance where the data of a record is; a dropdown or a check box counts when a value is chosen, while a number box does not, and neither does the *Audit* tab. A tab where you changed something is marked with a red dot (●) in its title; the dot goes away if you undo the change. Every change can be undone with `Ctrl+Z`; **Edit > Recent Changes...** lists what changed.
 
 ## Groups
 

@@ -367,6 +367,11 @@ final class CitedBibliography{
 
 	/** @return	The entry of a source in the numbered style: {@code Author. *Title*. Publisher. Date.} (what the source has). */
 	static String entryOf(final FLEFRecord source){
+		final String form = CitationForms.current()
+			.render(source, CitationForms.Form.BIBLIOGRAPHY, null, null);
+		if(form != null)
+			return form;
+
 		final List<String> parts = new ArrayList<>(4);
 		addIfPresent(parts, ReportFormatters.firstValue(source, SourceReader.TAG_AUTHOR), false);
 		final String title = SourceReader.extractPrimaryTitle(source);
@@ -378,6 +383,11 @@ final class CitedBibliography{
 
 	/** @return	The entry of a source in the author and year style: {@code Author. 1850a. *Title*. Publisher.} (what the source has). */
 	private static String entryOf(final Entry entry){
+		final String form = CitationForms.current()
+			.render(entry.source(), CitationForms.Form.BIBLIOGRAPHY, null, null, entry.year());
+		if(form != null)
+			return form;
+
 		final List<String> parts = new ArrayList<>(4);
 		addIfPresent(parts, entry.author(), false);
 		addIfPresent(parts, entry.year(), false);

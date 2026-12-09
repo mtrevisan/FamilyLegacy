@@ -29,6 +29,7 @@ import io.github.mtrevisan.familylegacy.io.model.FLEFModel;
 import io.github.mtrevisan.familylegacy.io.model.readers.SourceReader;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecord;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecordHelper;
+import io.github.mtrevisan.familylegacy.reports.CitationForms;
 import io.github.mtrevisan.familylegacy.sources.SourceHelper;
 import io.github.mtrevisan.familylegacy.ui.bindings.BoundComboBox;
 import io.github.mtrevisan.familylegacy.ui.bindings.BoundTextField;
@@ -56,8 +57,11 @@ import org.apache.commons.lang3.Strings;
 import javax.swing.JButton;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
+import javax.swing.JTextArea;
 import javax.swing.JTextField;
 import javax.swing.ListModel;
+import javax.swing.event.DocumentEvent;
+import javax.swing.event.DocumentListener;
 import java.awt.Window;
 import java.io.IOException;
 import java.util.List;
@@ -120,6 +124,8 @@ public class SourceRecordDialog extends BaseRecordDialog{
 	private final JButton severalTitlesButton = new JButton(I18N.t("dialog.source.title.several"));
 	private final JPanel titleRow = new JPanel(new MigLayout("ins 0,fillx", "[grow,fill]rel[]"));
 	private boolean plainTitle = true;
+	/** How the citations of the source are written by the template of its kind (see {@link CitationForms}), as the fields now are. */
+	private final JTextArea citationPreview = new JTextArea(3, 40);
 	private JPanel propertiesPanel;
 	private JPanel sourcesPanel;
 	/** The tree of the derivations, shown only when there are enough related sources. */
@@ -181,13 +187,85 @@ public class SourceRecordDialog extends BaseRecordDialog{
 		components.bind(kindCombo);
 		components.bind(mediaTypeCombo);
 
+		setUpCitationPreview();
+
 		finalizeDialog(parent);
+	}
+
+
+	private void setUpCitationPreview(){
+		citationPreview.setEditable(false);
+		citationPreview.setLineWrap(true);
+		citationPreview.setWrapStyleWord(true);
+		citationPreview.setOpaque(false);
+		citationPreview.setToolTipText(I18N.t("dialog.source.citation_preview.tooltip"));
+
+		final DocumentListener refresh = new DocumentListener(){
+			@Override
+			public void insertUpdate(final DocumentEvent e){
+				refreshCitationPreview();
+			}
+
+			@Override
+			public void removeUpdate(final DocumentEvent e){
+				refreshCitationPreview();
+			}
+
+			@Override
+			public void changedUpdate(final DocumentEvent e){
+				refreshCitationPreview();
+			}
+		};
+		titleField.getDocument().addDocumentListener(refresh);
+		publisherField.getDocument().addDocumentListener(refresh);
+		kindCombo.addActionListener(e -> refreshCitationPreview());
+		mediaTypeCombo.addActionListener(e -> refreshCitationPreview());
+		if(kindCombo.getEditor().getEditorComponent() instanceof JTextField editor)
+			editor.getDocument().addDocumentListener(refresh);
+		if(mediaTypeCombo.getEditor().getEditorComponent() instanceof JTextField editor)
+			editor.getDocument().addDocumentListener(refresh);
+	}
+
+	/** Writes the footnote, the short footnote and the bibliography entry of the source as the fields are now (the others are the saved ones). */
+	private void refreshCitationPreview(){
+		final FLEFRecord scratch = FLEFRecord.createMainRecord(record.getId(), SourceReader.TYPE);
+		record.deepCopyTo(scratch);
+		if(plainTitle && StringUtils.isNotBlank(titleField.getText()))
+			FLEFRecordHelper.updateChildValue(scratch, SourceReader.TAG_TITLE + "." + SourceReader.TAG_TITLE_VALUE,
+				StringUtils.normalizeSpace(titleField.getText()));
+		FLEFRecordHelper.updateChildValue(scratch, SourceReader.TAG_PUBLISHER, StringUtils.trimToNull(publisherField.getText()));
+		FLEFRecordHelper.updateChildValue(scratch, SourceReader.TAG_KIND, comboText(kindCombo));
+		FLEFRecordHelper.updateChildValue(scratch, SourceReader.TAG_MEDIA_TYPE, comboText(mediaTypeCombo));
+
+		final CitationForms forms = CitationForms.current();
+		final String locator = I18N.t("dialog.source.citation_preview.locator");
+		final String footnote = forms.render(scratch, CitationForms.Form.FOOTNOTE, locator, model);
+		if(footnote == null){
+			citationPreview.setText(I18N.t("dialog.source.citation_preview.none"));
+			return;
+		}
+
+		citationPreview.setText(I18N.t("dialog.source.citation_preview.footnote") + ": " + plain(footnote)
+			+ "\n" + I18N.t("dialog.source.citation_preview.short") + ": "
+			+ plain(forms.render(scratch, CitationForms.Form.SHORT_FOOTNOTE, locator, model))
+			+ "\n" + I18N.t("dialog.source.citation_preview.bibliography") + ": "
+			+ plain(forms.render(scratch, CitationForms.Form.BIBLIOGRAPHY, null, model)));
+	}
+
+	private static String comboText(final BoundComboBox<String> combo){
+		final Object item = combo.getEditor().getItem();
+		return (item != null? StringUtils.trimToNull(item.toString()): null);
+	}
+
+	/** @return	The text without the marks of the italics. */
+	private static String plain(final String text){
+		return (text != null? Strings.CS.remove(text, "*"): StringUtils.EMPTY);
 	}
 
 
 	@Override
 	protected JPanel createPropertiesPanel(){
-		final JPanel panel = GUIHelper.createLabelFieldPanel(10, "[]5[]5[]5[]5[]5[]5[]5[]10[]");
+		final JPanel panel = GUIHelper.createLabelFieldPanel(10, "[]5[]5[]5[]5[]5[]5[]5[]5[]10[]");
 		propertiesPanel = panel;
 
 		// title: a text, or the list of the titles
@@ -211,6 +289,9 @@ public class SourceRecordDialog extends BaseRecordDialog{
 
 		// media type
 		GUIHelper.addLabeledComponent(panel, I18N.l("dialog.source.media_type"), mediaTypeCombo);
+
+		// how the citations of the source are written
+		GUIHelper.addLabeledComponent(panel, I18N.l("dialog.source.citation_preview"), citationPreview);
 
 		// identifiers of the source itself (ISBN, DOI, ...)
 		GUIHelper.addComponent(panel, identifierPanel);
@@ -353,6 +434,7 @@ public class SourceRecordDialog extends BaseRecordDialog{
 
 		components.load(record);
 		derivationPanel.load(record.getId());
+		refreshCitationPreview();
 	}
 
 	/** A source cannot be derived from itself, directly or through other sources (the derivations MUST be acyclic). */

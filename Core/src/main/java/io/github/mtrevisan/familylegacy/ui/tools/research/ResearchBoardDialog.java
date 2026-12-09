@@ -97,6 +97,10 @@ public final class ResearchBoardDialog extends JDialog{
 
 	private final ToolContext context;
 	private final JTree tree = new JTree(new DefaultTreeModel(new DefaultMutableTreeNode()));
+	private final JButton editButton = new JButton(I18N.t("button.edit"));
+	private final JButton deleteButton = new JButton(I18N.t("button.delete"));
+	private final JButton expandButton = new JButton(I18N.t("button.expand_all"));
+	private final JButton collapseButton = new JButton(I18N.t("button.collapse_all"));
 	private final JTextArea details = new JTextArea();
 	private final SearchBox searchBox = new SearchBox(24, false);
 	private final JLabel statusLabel = new JLabel(StringUtils.SPACE);
@@ -152,19 +156,15 @@ public final class ResearchBoardDialog extends JDialog{
 		});
 		toolbar.add(newButton);
 
-		final JButton editButton = new JButton(I18N.t("button.edit"));
 		editButton.addActionListener(e -> openEditor(selectedNode()));
 		toolbar.add(editButton);
 
-		final JButton deleteButton = new JButton(I18N.t("button.delete"));
 		deleteButton.addActionListener(e -> deleteSelected());
 		toolbar.add(deleteButton);
 
-		final JButton expandButton = new JButton(I18N.t("button.expand_all"));
 		expandButton.addActionListener(e -> expandAll());
 		toolbar.add(expandButton);
 
-		final JButton collapseButton = new JButton(I18N.t("button.collapse_all"));
 		collapseButton.addActionListener(e -> collapseAll());
 		toolbar.add(collapseButton);
 
@@ -241,6 +241,12 @@ public final class ResearchBoardDialog extends JDialog{
 				questions ++;
 		}
 		tree.setModel(new DefaultTreeModel(root));
+		//the buttons act on an item of the tree: without items there is nothing to act on
+		final boolean any = (root.getChildCount() > 0);
+		editButton.setEnabled(any);
+		deleteButton.setEnabled(any);
+		expandButton.setEnabled(any);
+		collapseButton.setEnabled(any);
 		expandAll();
 		if(selectedId != null)
 			select(root, selectedId);

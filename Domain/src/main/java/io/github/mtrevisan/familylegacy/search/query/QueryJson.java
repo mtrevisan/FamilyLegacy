@@ -47,6 +47,7 @@ import java.util.Map;
  * {"type":"event_place","event":"death","place":"treviso"}                           (event is optional)
  * {"type":"has","fact":"birth_source"}
  * {"type":"attribute","attribute":"occupation","value":"soldier"}                    (value is optional)
+ * {"type":"cites","source":"SOU1"}
  * {"type":"relative","relation":"partner","item":{...}}
  * </pre>
  * What is not valid (an unknown type, a missing field, a year out of range) is an {@link IllegalArgumentException} that says what and where.
@@ -123,6 +124,10 @@ public final class QueryJson{
 				value.put("attribute", attribute.attribute());
 				putIfPresent(value, "value", attribute.value());
 			}
+			case QueryNode.Cites cites -> {
+				value.put("type", "cites");
+				value.put("source", cites.sourceId());
+			}
 			case QueryNode.Relative relative -> {
 				value.put("type", "relative");
 				value.put("relation", relative.relation().name().toLowerCase(Locale.ROOT));
@@ -167,6 +172,7 @@ public final class QueryJson{
 				case "event_place" -> new QueryNode.EventPlace(text(map, "event", false), text(map, "place", true));
 				case "has" -> new QueryNode.Has(enumOf(QueryNode.Fact.class, text(map, "fact", true)));
 				case "attribute" -> new QueryNode.Attribute(text(map, "attribute", true), text(map, "value", false));
+				case "cites" -> new QueryNode.Cites(text(map, "source", true));
 				case "relative" -> new QueryNode.Relative(enumOf(QueryNode.Relation.class, text(map, "relation", true)),
 					fromValue(map.get("item"), depth + 1));
 				default -> throw new IllegalArgumentException("Unknown type of condition: " + type);

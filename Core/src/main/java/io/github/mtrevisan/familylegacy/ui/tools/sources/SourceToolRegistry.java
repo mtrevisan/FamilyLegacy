@@ -48,7 +48,9 @@ public final class SourceToolRegistry{
 		return List.of(
 			new NewSourceTool(),
 			new SourceManagerTool(),
-			new SourceWorkspaceTool()
+			new RecordEntryTool(),
+			new SourceWorkspaceTool(),
+			new SourceSupportTool()
 		);
 	}
 

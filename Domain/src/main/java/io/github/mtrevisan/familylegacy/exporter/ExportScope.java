@@ -34,6 +34,8 @@ public enum ExportScope{
 	TAGGED,
 	/** Only the individuals that hold a query now (a saved search, which is a dynamic group), and what they are linked to. */
 	GROUP,
+	/** Only the individuals the user marked (see {@code MarkedPeople}), and what they are linked to. */
+	MARKED,
 	/** The current individual, with the ancestors, the descendants, the siblings and the spouses. */
 	PERSON_AND_RELATIVES
 

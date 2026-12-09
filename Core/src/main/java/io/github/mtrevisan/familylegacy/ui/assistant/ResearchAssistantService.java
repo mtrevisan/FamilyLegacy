@@ -106,6 +106,8 @@ public final class ResearchAssistantService{
 
 	private final IgnoredFindings ignoredFindings;
 	private final AssistantSettings settings;
+	/** Where the palette was when it was closed last (the tree of the findings as the user left it), or {@code null}. */
+	private volatile ResearchAssistantPalette.State lastState;
 	private final AssistantStatistics statistics;
 	/** How long each assistant took the last time (see {@link #lastDurationsMillis()}); by identifier. */
 	private final Map<String, Long> durations = new ConcurrentHashMap<>();
@@ -637,6 +639,15 @@ public final class ResearchAssistantService{
 			? editor.getRecord().getId()
 			: (inEditor? null: selectionSupplier.get()));
 		open(new SwingAssistantContext(window, focusOwner, modelSupplier.get(), scopeSupplier.get(), snapshotSupplier, selected));
+	}
+
+	/** @return where the palette was when it was closed last, to open it again in the same state ({@code null} if it was never closed) */
+	ResearchAssistantPalette.State lastState(){
+		return lastState;
+	}
+
+	void rememberState(final ResearchAssistantPalette.State state){
+		lastState = state;
 	}
 
 	public void open(final AssistantContext context){

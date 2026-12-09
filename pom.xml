@@ -162,7 +162,7 @@
 		<!-- https://mvnrepository.com/artifact/org.scilab.forge/jlatexmath -->
 		<scilab.jlatexmath.version>1.0.7</scilab.jlatexmath.version>
 		<!-- https://mvnrepository.com/artifact/com.github.librepdf/openpdf -->
-		<librepdf.openpdf.version>3.0.7</librepdf.openpdf.version>
+		<librepdf.openpdf.version>4.0.0</librepdf.openpdf.version>
 		<!-- DOCX support -->
 		<!-- https://mvnrepository.com/artifact/org.apache.poi/poi-ooxml -->
 		<apache.poi-ooxml.version>6.0.0</apache.poi-ooxml.version>

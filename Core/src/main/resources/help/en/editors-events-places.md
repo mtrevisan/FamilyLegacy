@@ -10,13 +10,13 @@ Open it with **Event > New Event...**, or from **Event > Manage Events...**, or 
 
 | Field | Meaning |
 |---|---|
-| **Type** | Editable: the kind of event (see the list below). The list opens with the common ones (birth, marriage, death, burial, divorce, adoption, education, emigration, immigration, census, will), then all the others. |
+| **Type** | Editable: the kind of event (see the list below). The list opens with the common ones (birth, marriage, death, burial, divorce, adoption, education, emigration, immigration, census, will), then all the others. The field is editable: type any text of your own for a kind of event that is not in the list (a ceremony of your tradition, a local custom), and use the role field of the participations in the same way. |
 | **Description** | A free description of what happened (optional). |
 | **Date** | A [date field](dates.md). |
 | **Place** | Where it happened (a place with its citations). |
 | **Confidence** | See [The record editors](editors.md#confidence). |
 
-**Cause** (for an event that has one, such as a death): **Reason** (text; required as soon as sources or an evidence rating are given for the cause), the **Sources with Citations** that support the cause, and **Evidence**, a rating of low, medium or high for the cause. **Participations** has, above the list of the *Event Participations*, the row **Add person**: a person (**right-click** the field and choose **Set...**: pick one of the file, or create a new one from the list), the role in plain words (*witness*, *godparent*, *officiant*, *informant*, *midwife*, *principal*, then the other roles) and press **Add**. The participation is made at once, without opening the participation editor, and the role stays for the next person, so the witnesses of a baptism are added one after the other. The same person with the same role is not added twice. If the event is cancelled, what was added goes with it. *Godparent* is the role *sponsor* of the file, and *principal* is the person the event is about. **Research** lists the conclusions and questions.
+**Cause** (for an event that has one, such as a death): **Reason** (text; required as soon as sources or an evidence rating are given for the cause), the **Sources with Citations** that support the cause, and **Evidence**, a rating of low, medium or high for the cause. **Participations** has, above the list of the *Event Participations*, the row **Add individual**: an individual (**right-click** the field and choose **Set...**: pick one of the file, or create a new one from the list), the role in plain words (*witness*, *godparent*, *officiant*, *informant*, *midwife*, *principal*, then the other roles) and press **Add**. The participation is made at once, without opening the participation editor, and the role stays for the next person, so the witnesses of a marriage are added one after the other. The same person with the same role is not added twice. If the event is cancelled, what was added goes with it. *Godparent* is the role *sponsor* of the file, and *principal* is the person the event is about. **Research** lists the conclusions and questions.
 
 On OK, the type is required (and the reason of the cause, when a cause is given, see above).
 
@@ -84,7 +84,7 @@ A broad event that shaped many lives (a war, an epidemic), not an event of one p
 
 | Field | Meaning |
 |---|---|
-| **Type** | Editable. *war* (conscription, deaths, displacement, missing records), *epidemic* (a local outbreak), *pandemic* (an outbreak over several regions or countries), *famine*, *migration*, *legal reform*, *political change*, *territorial change*, *natural disaster*, *economic crisis*, *scientific discovery*, *religious reform*, *social movement*. |
+| **Type** | Editable. *war* (conscription, deaths, displacement, missing records), *epidemic* (a local outbreak), *pandemic* (an outbreak over several regions or countries), *famine*, *migration*, *legal reform*, *political change*, *territorial change*, *natural disaster*, *economic crisis*, *scientific discovery*, *social movement*. |
 | **Title**, **Date**, **Place**, **Confidence** | As for an event. |
 
 ## Cultural norm

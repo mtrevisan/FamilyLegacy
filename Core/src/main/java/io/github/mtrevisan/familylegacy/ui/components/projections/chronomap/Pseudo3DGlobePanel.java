@@ -120,6 +120,9 @@ public final class Pseudo3DGlobePanel extends JPanel{
 	 */
 	public record GlobeMarker(double latitude, double longitude, Color color, String label, String tooltip){}
 
+	/** The route of a person who is travelling, from where they left to where they are going, in decimal degrees. */
+	public record GlobeRoute(double fromLatitude, double fromLongitude, double toLatitude, double toLongitude, Color color){}
+
 	/** A bubble drawn by the last paint: where it is on the screen, where it stands on the globe, and how many people it holds. */
 	private record GlobeBubble(int x, int y, int radius, double latitude, double longitude, int count){}
 
@@ -141,6 +144,7 @@ public final class Pseudo3DGlobePanel extends JPanel{
 	private double dragStartLon;
 
 	private List<GlobeMarker> markers = List.of();
+	private List<GlobeRoute> routes = List.of();
 	private List<GlobeBubble> lastBubbles = List.of();
 	private List<DrawnMarker> lastMarkers = List.of();
 
@@ -179,6 +183,12 @@ public final class Pseudo3DGlobePanel extends JPanel{
 
 	public void setMarkers(final List<GlobeMarker> markers){
 		this.markers = (markers != null? List.copyOf(markers): List.of());
+
+		repaint();
+	}
+
+	public void setRoutes(final List<GlobeRoute> routes){
+		this.routes = (routes != null? List.copyOf(routes): List.of());
 
 		repaint();
 	}
@@ -514,6 +524,8 @@ public final class Pseudo3DGlobePanel extends JPanel{
 
 	private void drawMarkers(final Graphics2D g2, final double cosL, final double sinL,
 		final double cosP, final double sinP, final double cx, final double cy){
+		drawRoutes(g2, cosL, sinL, cosP, sinP, cx, cy);
+
 		//only the near hemisphere
 		final List<GlobeMarker> shown = new ArrayList<>(markers.size());
 		final List<double[]> positions = new ArrayList<>(markers.size());
@@ -581,6 +593,45 @@ public final class Pseudo3DGlobePanel extends JPanel{
 		for(final GlobeBubble b : bubbles)
 			occupied.add(new Rectangle(b.x - b.radius, b.y - b.radius, b.radius * 2, b.radius * 2));
 		ChronomapOverlayPainter.placeLabels(g2, labels, occupied, getWidth(), getHeight(), MARKER_LABEL, MARKER_LABEL_SHADOW);
+	}
+
+	/** Draws the great-circle arc of each travelling person, dashed, only where it lies on the near hemisphere. */
+	private void drawRoutes(final Graphics2D g2, final double cosL, final double sinL,
+			final double cosP, final double sinP, final double cx, final double cy){
+		if(routes.isEmpty())
+			return;
+
+		final Graphics2D g = (Graphics2D)g2.create();
+		g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+		g.setStroke(new BasicStroke(1.5f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND, 10.f, new float[]{5.f, 5.f}, 0.f));
+		final int steps = 40;
+		for(final GlobeRoute r : routes){
+			final double phi1 = Math.toRadians(r.fromLatitude()), lam1 = Math.toRadians(r.fromLongitude());
+			final double phi2 = Math.toRadians(r.toLatitude()), lam2 = Math.toRadians(r.toLongitude());
+			final double x1 = Math.cos(phi1) * Math.cos(lam1), y1 = Math.cos(phi1) * Math.sin(lam1), z1 = Math.sin(phi1);
+			final double x2 = Math.cos(phi2) * Math.cos(lam2), y2 = Math.cos(phi2) * Math.sin(lam2), z2 = Math.sin(phi2);
+			final double omega = Math.acos(Math.clamp(x1 * x2 + y1 * y2 + z1 * z2, -1., 1.));
+			if(omega < 1.e-9)
+				continue;
+
+			final Color c = r.color();
+			g.setColor(new Color(c.getRed(), c.getGreen(), c.getBlue(), 160));
+			final double sinOmega = Math.sin(omega);
+			double[] prev = null;
+			for(int i = 0; i <= steps; i ++){
+				final double t = i / (double)steps;
+				final double a = Math.sin((1. - t) * omega) / sinOmega;
+				final double b = Math.sin(t * omega) / sinOmega;
+				final double x = a * x1 + b * x2, y = a * y1 + b * y2, z = a * z1 + b * z2;
+				final double lat = Math.toDegrees(Math.atan2(z, Math.hypot(x, y)));
+				final double lon = Math.toDegrees(Math.atan2(y, x));
+				final double[] p = projectToScreen(lat, lon, cosL, sinL, cosP, sinP, cx, cy, radiusPx);
+				if(p != null && prev != null)
+					g.draw(new java.awt.geom.Line2D.Double(prev[0], prev[1], p[0], p[1]));
+				prev = p;
+			}
+		}
+		g.dispose();
 	}
 
 	/** @return	The tooltip of the bubble or of the marker at the point, or {@code null} when there is none. */

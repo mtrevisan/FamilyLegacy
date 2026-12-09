@@ -42,6 +42,9 @@ module io.github.mtrevisan.familylegacy.core {
 	requires org.jxmapviewer.jxmapviewer2;
 	requires net.coobird.thumbnailator;
 	requires org.apache.pdfbox;
+	requires org.apache.fontbox;
+	// PDFBox frees its memory-mapped buffers through sun.misc.Unsafe: without it, it logs an error at the first PDF
+	requires jdk.unsupported;
 	requires java.management;
 
 	// Assistants that plug into the Research Assistant

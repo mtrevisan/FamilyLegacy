@@ -24,10 +24,13 @@
  */
 package io.github.mtrevisan.familylegacy.ui.components.projections.individual;
 
+import io.github.mtrevisan.familylegacy.i18n.I18N;
 import io.github.mtrevisan.familylegacy.individual.IndividualSummary;
 import io.github.mtrevisan.familylegacy.io.FLEFParser;
 import io.github.mtrevisan.familylegacy.io.model.FLEFModel;
+import io.github.mtrevisan.familylegacy.io.model.readers.SexType;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecord;
+import io.github.mtrevisan.familylegacy.preferences.BoxAppearance;
 import io.github.mtrevisan.familylegacy.ui.components.MultiLineLabel;
 import io.github.mtrevisan.familylegacy.ui.components.lists.PrivacyBadge;
 import io.github.mtrevisan.familylegacy.ui.components.projections.common.BoxPanelType;
@@ -64,7 +67,9 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.Map;
+import java.util.List;
 import java.util.Objects;
+import java.util.StringJoiner;
 import java.util.function.Consumer;
 
 
@@ -77,6 +82,9 @@ public class IndividualPanel extends JPanel{
 	private static final Color BACKGROUND_COLOR_NO_ENTITY = ThemedColor.of(Color.WHITE);
 	private static final Color BACKGROUND_COLOR_FADE_TO = ThemedColor.of(Color.WHITE);
 	private static final Color BACKGROUND_COLOR = ThemedColor.of(221, 221, 221);
+	/** The background of a man's box and of a woman's, when the user asks for the colour of the sex. */
+	private static final Color BACKGROUND_COLOR_MALE = ThemedColor.of(190, 215, 240);
+	private static final Color BACKGROUND_COLOR_FEMALE = ThemedColor.of(245, 200, 220);
 	private static final Color BORDER_COLOR = ThemedColor.of(165, 165, 165);
 	private static final Color BORDER_COLOR_SELECTED = ThemedColor.of(220, 100, 60);
 	private static final Color BORDER_COLOR_SHADOW = ThemedColor.of(131, 131, 131, 130);
@@ -113,7 +121,14 @@ public class IndividualPanel extends JPanel{
 	// UI components
 	private final MultiLineLabel nameLabel = new MultiLineLabel(2);
 	private final JLabel infoLabel = new JLabel();
+	/** The occupation, on a line of its own (in a primary box). */
+	private final JLabel occupationLabel = new JLabel();
+	/** The identifier, in bold, before the name. */
+	private final JLabel idLabel = new JLabel();
+	private final JPanel details = new JPanel(new MigLayout("ins 0,gap 0,fillx", "[grow,fill]", "[]0[]"));
 	private final JLabel imageLabel = new JLabel();
+	/** What the box shows; {@code null} for what the user chose (the preview of the settings dialog sets its own). */
+	private BoxAppearance appearance;
 
 
 	// State
@@ -176,6 +191,8 @@ public class IndividualPanel extends JPanel{
 
 	private void initComponents(){
 		infoLabel.setForeground(BIRTH_DEATH_AGE_COLOR);
+		occupationLabel.setForeground(BIRTH_DEATH_AGE_COLOR);
+		details.setOpaque(false);
 
 		imageLabel.setBorder(BorderFactory.createLineBorder(IMAGE_LABEL_BORDER_COLOR));
 		final double shrinkFactor = (isPrimaryBox()? 1.: 2.);
@@ -190,11 +207,15 @@ public class IndividualPanel extends JPanel{
 
 		final int imageWidth = (int)(PREFERRED_IMAGE_WIDTH / shrinkFactor);
 		final int reservedRight = imageWidth + badgeWidth + 5;
+		//the identifier takes its own width, the name the rest of the cell
+		add(idLabel, "cell 0 0,split 2,top,gapright 4,width pref!,hidemode 3");
 		add(nameLabel, "cell 0 0,top,growx,width ::100%-" + reservedRight + ",hidemode 3");
-		add(imageLabel, (isPrimaryBox()? "cell 1 0 1 3,top": "cell 1 0,top"));
+		add(imageLabel, (isPrimaryBox()? "cell 1 0 1 3,top,hidemode 3": "cell 1 0,top,hidemode 3"));
 		//the preferred and minimum widths of the info text are zero: it fills the room left by the others and is truncated at the end,
 		//instead of pushing the image away
-		add(infoLabel, (isPrimaryBox()? "cell 0 2,growx,width 0:0:": "cell 0 2 2 1,growx,width 0:0:"));
+		details.add(occupationLabel, "cell 0 0,growx,width 0:0:,hidemode 3");
+		details.add(infoLabel, "cell 0 1,growx,width 0:0:,hidemode 3");
+		add(details, (isPrimaryBox()? "cell 0 2,growx,width 0:0:,hidemode 3": "cell 0 2 2 1,growx,width 0:0:,hidemode 3"));
 		add(collapseBadge, "pos 0 0 0 0");
 
 		// Force the badge to the top of the Z-order, so that it receives
@@ -304,7 +325,17 @@ public class IndividualPanel extends JPanel{
 	}
 
 	private Color getBackgroundColor(){
-		return (data == null? BACKGROUND_COLOR_NO_ENTITY: BACKGROUND_COLOR);
+		if(data == null)
+			return BACKGROUND_COLOR_NO_ENTITY;
+
+		final BoxAppearance shown = (appearance != null? appearance: BoxAppearance.current());
+		if(shown.sexColor() && !data.isHidden())
+			return switch(data.getSex()){
+				case MALE -> BACKGROUND_COLOR_MALE;
+				case FEMALE -> BACKGROUND_COLOR_FEMALE;
+				default -> BACKGROUND_COLOR;
+			};
+		return BACKGROUND_COLOR;
 	}
 
 	private static void setPreferredSize(final JComponent component, final double baseWidth, final double aspectRatio,
@@ -357,6 +388,21 @@ public class IndividualPanel extends JPanel{
 		setBoxPreferredSize();
 
 		updateData();
+
+		return this;
+	}
+
+	/**
+	 * Sets what this box shows, instead of what the user chose (the preview of the settings dialog does it).
+	 *
+	 * @param appearance	What the box shows.
+	 * @return	This panel, for chaining.
+	 */
+	public IndividualPanel withAppearance(final BoxAppearance appearance){
+		this.appearance = appearance;
+
+		if(model != null)
+			updateData();
 
 		return this;
 	}
@@ -453,17 +499,45 @@ public class IndividualPanel extends JPanel{
 		}
 		nameLabel.setFont(font);
 		infoLabel.setFont(infoFont);
+		occupationLabel.setFont(infoFont);
 
+		final BoxAppearance shown = (appearance != null? appearance: BoxAppearance.current());
 		final boolean hasData = (data != null && !data.isEmpty());
+		boolean hasInfo = false;
+		boolean hasOccupation = false;
+		boolean hasId = false;
 		if(hasData){
 			nameLabel.setFormattedText(data.getNameText());
 			nameLabel.setToolTipText(data.getNameTooltip());
 
-			infoLabel.setText(data.getInfoText());
-			infoLabel.setToolTipText(data.getInfoTooltip());
+			//the years of life with the age; the occupation is for the primary box only (a secondary one has no room for it)
+			final List<String> occupations = (shown.showOccupation() && !data.isHidden()? data.getOccupations(): List.of());
+			final String occupation = occupationText(occupations);
+			final StringJoiner line = new StringJoiner(" \u00b7 ");
+			//the symbol of the sex comes first (an unknown sex says nothing)
+			final String sexSymbol = (shown.showSex() && !data.isHidden()? sexSymbol(data.getSex()): null);
+			final String prefix = (sexSymbol != null? sexSymbol: StringUtils.EMPTY);
+			//the identifier is in bold before the name
+			hasId = (shown.showId() && data.getId() != null);
+			idLabel.setText(hasId? data.getId(): StringUtils.EMPTY);
+			idLabel.setFont(new Font(font.getFamily(), Font.BOLD, font.getSize()));
+			final int idWidth = (hasId? idLabel.getFontMetrics(idLabel.getFont()).stringWidth(data.getId()) + 4: 0);
+			if(shown.showDates() && StringUtils.isNotBlank(data.getLifeText())){
+				final String age = data.getAgeText();
+				line.add(shown.showAge() && age != null? data.getLifeText() + StringUtils.SPACE + age: data.getLifeText());
+			}
+			//the symbol needs no separator from what follows
+			final String text = (prefix.isEmpty() || line.length() == 0? prefix + line: prefix + StringUtils.SPACE + line);
+			infoLabel.setText(text);
+			infoLabel.setToolTipText(shown.showDates()? data.getInfoTooltip(): null);
+			occupationLabel.setText(isPrimaryBox() && occupation != null? occupation: StringUtils.EMPTY);
+			//there can be many: the tooltip has them all
+			occupationLabel.setToolTipText(occupations.isEmpty()? null: String.join(", ", occupations));
+			hasOccupation = (isPrimaryBox() && occupation != null);
 
 			//the privacy of the individual is signaled with a padlock
 			infoLabel.setIcon(PrivacyBadge.of(data.getPrivacy()));
+			hasInfo = (!text.isEmpty() || infoLabel.getIcon() != null);
 			final String privacyTooltip = PrivacyBadge.tooltip(data.getPrivacy());
 			if(privacyTooltip != null)
 				nameLabel.setToolTipText(Objects.toString(data.getNameTooltip(), StringUtils.EMPTY) + StringUtils.SPACE + privacyTooltip);
@@ -475,18 +549,27 @@ public class IndividualPanel extends JPanel{
 
 			// Calculate the maximum width for the text panel
 			final int boxWidth = (isPrimaryBox()? BOX_DIMENSION_PRIMARY.width: BOX_DIMENSION_SECONDARY.width);
+			final int photoWidth = (shown.photo()? imageLabel.getIcon().getIconWidth(): 0);
 			// gap + insets
-			final int maxTextWidth = Math.max(10, boxWidth - imageLabel.getIcon().getIconWidth() - NAME_IMAGE_GAP - 14);
+			final int maxTextWidth = Math.max(10, boxWidth - photoWidth - (shown.photo()? NAME_IMAGE_GAP: 0) - idWidth - 14);
+
+			//without the photo the name has its room too
+			final int badgeWidth = (isPrimaryBox()? BADGE_DIAMETER_PRIMARY: BADGE_DIAMETER_SECONDARY);
+			final int reservedRight = photoWidth + idWidth + badgeWidth + 5;
+			if(getLayout() instanceof MigLayout layout)
+				layout.setComponentConstraints(nameLabel, "cell 0 0,top,growx,width ::100%-" + reservedRight + ",hidemode 3");
 
 			// Set the maximum width on the TwoLineLabel
 			nameLabel.setMaxWidth(maxTextWidth);
 
 			// Register the current key on the panel and start asynchronous image loading
 			preferredImageKey = image.getPreferredImageKey();
-			image.loadPreferredImageAsync((key, images) -> {
-				if(images != null && Objects.equals(preferredImageKey, key))
-					imageLabel.setIcon(boxType == BoxPanelType.PRIMARY? images[0]: images[1]);
-			});
+			//a box without the photo does not load it
+			if(shown.photo())
+				image.loadPreferredImageAsync((key, images) -> {
+					if(images != null && Objects.equals(preferredImageKey, key))
+						imageLabel.setIcon(boxType == BoxPanelType.PRIMARY? images[0]: images[1]);
+				});
 		}
 		else{
 			preferredImageKey = null;
@@ -495,8 +578,30 @@ public class IndividualPanel extends JPanel{
 		}
 
 		nameLabel.setVisible(hasData);
-		infoLabel.setVisible(hasData);
-		imageLabel.setVisible(hasData);
+		idLabel.setVisible(hasData && hasId);
+		infoLabel.setVisible(hasInfo);
+		occupationLabel.setVisible(hasOccupation);
+		details.setVisible(hasInfo || hasOccupation);
+		imageLabel.setVisible(hasData && shown.photo());
+		revalidate();
+		repaint();
+	}
+
+	/** @return	The symbol of the sex, {@code null} when it is not known. */
+	private static String sexSymbol(final SexType sex){
+		return switch(sex){
+			case MALE -> "\u2642";
+			case FEMALE -> "\u2640";
+			default -> null;
+		};
+	}
+
+	/** @return	The first occupation, followed by how many others there are ({@code +2}); {@code null} if there is none. */
+	private static String occupationText(final List<String> occupations){
+		if(occupations.isEmpty())
+			return null;
+
+		return (occupations.size() > 1? occupations.getFirst() + " +" + (occupations.size() - 1): occupations.getFirst());
 	}
 
 	private static Font deriveInfoFont(final Font baseFont){

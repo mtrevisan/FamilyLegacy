@@ -100,6 +100,19 @@ public final class IndividualIndex{
 			return record.getId();
 		}
 
+		/** @return	Its occupations, in the order of the file, without the empty ones and the repeated ones. */
+		public List<String> occupations(){
+			final List<String> occupations = new ArrayList<>(1);
+			for(final AttributeFact attribute : attributes)
+				if(IndividualAttributeReader.ENUM_TYPE_OCCUPATION.equals(attribute.type()) && StringUtils.isNotBlank(attribute.value())){
+					final String value = attribute.value()
+						.strip();
+					if(!occupations.contains(value))
+						occupations.add(value);
+				}
+			return occupations;
+		}
+
 		/** @return	Its events of a type (any case; {@code null} for all of them). */
 		public List<EventFact> eventsOf(final String type){
 			if(type == null)
@@ -170,7 +183,7 @@ public final class IndividualIndex{
 	}
 
 	private static String nameKey(final FLEFRecord individual){
-		final String names = StringUtils.join(IndividualReader.extractFullNames(individual), StringUtils.SPACE);
+		final String names = StringUtils.join(IndividualReader.extractSearchableNames(individual), StringUtils.SPACE);
 		return StringUtils.stripAccents(names)
 			.toLowerCase(Locale.ROOT);
 	}

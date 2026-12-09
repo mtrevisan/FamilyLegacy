@@ -144,7 +144,7 @@ class SourceWindowsTest{
 		final JTable list = tables.stream().filter(table -> table != kinds).findFirst().orElseThrow();
 		SwingUtilities.invokeAndWait(() -> kinds.setRowSelectionInterval(0, 0));
 		Assertions.assertEquals(1, list.getRowCount());
-		Assertions.assertEquals("I1", list.getValueAt(0, 0));
+		Assertions.assertTrue(list.getValueAt(0, 0).toString().contains("I1"));
 	}
 
 	@Test
@@ -164,9 +164,9 @@ class SourceWindowsTest{
 
 			//the individuals tab lists I1; the list of the people of the citation is empty until a citation is selected
 			final JTable citations = tables.stream().filter(table -> table.getColumnCount() == 4).findFirst().orElseThrow();
-			peopleBefore[0] = (int)tables.stream().filter(table -> table.getColumnCount() == 2 && table.getRowCount() == 1).count();
+			peopleBefore[0] = (int)tables.stream().filter(table -> table.getColumnCount() == 1 && table.getRowCount() == 1).count();
 			citations.setRowSelectionInterval(0, 0);
-			peopleAfter[0] = (int)tables.stream().filter(table -> table.getColumnCount() == 2 && table.getRowCount() == 1).count();
+			peopleAfter[0] = (int)tables.stream().filter(table -> table.getColumnCount() == 1 && table.getRowCount() == 1).count();
 			dialog.dispose();
 		});
 

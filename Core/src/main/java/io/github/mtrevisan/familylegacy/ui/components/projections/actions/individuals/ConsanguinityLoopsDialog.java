@@ -81,6 +81,7 @@ final class ConsanguinityLoopsDialog extends JDialog{
 		final int[] widths = {170, 300, 300, 90, 90};
 		for(int column = 0; column < widths.length; column ++)
 			table.getColumnModel().getColumn(column).setPreferredWidth(widths[column]);
+		ToolDialogs.fixColumnWidth(table, 3, 4);
 		table.getSelectionModel()
 			.addListSelectionListener(e -> openAncestor.setEnabled(table.getSelectedRow() >= 0));
 		openAncestor.setEnabled(false);

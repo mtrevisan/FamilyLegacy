@@ -27,7 +27,6 @@ package io.github.mtrevisan.familylegacy.tree;
 import io.github.mtrevisan.familylegacy.individual.IndividualSummary;
 import io.github.mtrevisan.familylegacy.io.model.FLEFModel;
 import io.github.mtrevisan.familylegacy.io.model.readers.PreferredSex;
-import io.github.mtrevisan.familylegacy.io.model.readers.RelationshipReader;
 import io.github.mtrevisan.familylegacy.io.model.readers.SexType;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecord;
 import org.apache.commons.lang3.StringUtils;
@@ -119,11 +118,29 @@ public class TreeService{
 
 			// No preferred partner (or not resolvable): pick the first couple
 			// that has recorded children, if any.
-			if(partnerData == null && !partnerChildrenDataMap.isEmpty()){
-				final Map.Entry<IndividualSummary, SiblingsData> first = partnerChildrenDataMap.entrySet().iterator().next();
-				partnerData = first.getKey();
-				childrenData = first.getValue();
-			}
+			if(partnerData == null)
+				for(final Map.Entry<IndividualSummary, SiblingsData> entry : partnerChildrenDataMap.entrySet())
+					if(entry.getKey() != null){
+						partnerData = entry.getKey();
+						childrenData = entry.getValue();
+
+						break;
+					}
+
+			//a couple without children is not in the children map: the first registered partner is shown all the same (the others can
+			//be reached by cycling); the children of a single parent (null key) stay in the tree, under the couple
+			if(partnerData == null)
+				for(final String registeredPartnerId : repository.getPartnerIds(individualId)){
+					final FLEFRecord partnerRecord = model.getRecordById(registeredPartnerId);
+					if(partnerRecord != null){
+						partnerData = repository.getIndividualData(partnerRecord);
+						childrenData = partnerChildrenDataMap.get(null);
+
+						break;
+					}
+				}
+			if(partnerData == null && childrenData == null)
+				childrenData = partnerChildrenDataMap.get(null);
 
 			//the children of a single parent (unknown other parent) sit under a null partner: they are shown all the same
 			if(partnerData != null || childrenData != null){
@@ -163,8 +180,8 @@ public class TreeService{
 
 				currentNode.setFather(fatherNode);
 				currentNode.setMother(motherNode);
-				currentNode.setParentsNonBiological(isNonBiologicalLink(currentNode.getIndividualId(), preferredFatherRecord),
-					isNonBiologicalLink(currentNode.getIndividualId(), preferredMotherRecord));
+				currentNode.setParentLinks(parentLink(currentNode.getIndividualId(), preferredFatherRecord),
+					parentLink(currentNode.getIndividualId(), preferredMotherRecord));
 				queue.add(fatherNode);
 				queue.add(motherNode);
 				continue;
@@ -191,8 +208,7 @@ public class TreeService{
 			if(!parents.isEmpty() && mother == null)
 				mother = parents.removeFirst();
 
-			currentNode.setParentsNonBiological(isNonBiologicalLink(currentIndividualId, father),
-				isNonBiologicalLink(currentIndividualId, mother));
+			currentNode.setParentLinks(parentLink(currentIndividualId, father), parentLink(currentIndividualId, mother));
 
 			if(father != null){
 				final IndividualSummary fatherData = repository.getIndividualData(father);
@@ -214,18 +230,13 @@ public class TreeService{
 		return rootNode;
 	}
 
-	/** @return whether the parent is linked to the child by something other than a biological relationship */
-	private boolean isNonBiologicalLink(final String childId, final FLEFRecord parent){
+	/** @return how the parent is linked to the child (a missing parent or link is drawn as a biological one) */
+	private ParentLink parentLink(final String childId, final FLEFRecord parent){
 		if(childId == null || parent == null)
-			return false;
+			return ParentLink.BIOLOGICAL;
 
 		final String type = repository.getParentLinkType(childId, parent.getId());
-		if(type == null)
-			return false;
-		for(final String biological : RelationshipReader.BIOLOGICAL)
-			if(biological.equals(type))
-				return false;
-		return true;
+		return (type != null? ParentLink.of(type): ParentLink.BIOLOGICAL);
 	}
 
 	private void setPartnerData(final TreeNode node, final FLEFRecord partner, final IndividualSummary partnerData){
@@ -397,8 +408,8 @@ public class TreeService{
 	 * <p>
 	 * A couple is "biological" only when <b>both</b> parents are biological
 	 * parents of the child. If any parent is adoptive, foster, guarded, or
-	 * step, the whole couple is treated as non-biological and the connection
-	 * is drawn with the dashed stroke.
+	 * step, the whole couple is treated as non-biological (dotted stroke);
+	 * otherwise, if any link is the generic "child", as unknown (dashed stroke).
 	 *
 	 * @param type1 relationship type of the child to the first parent
 	 * @param type2 relationship type of the child to the second parent
@@ -410,14 +421,8 @@ public class TreeService{
 		if(type2 == null)
 			return type1;
 
-		// Prefer the non-biological type: any non-biological link makes the
-		// couple connection dashed.
-		if(!RelationshipReader.isTypeBiologicalChild(type1))
-			return type1;
-		if(!RelationshipReader.isTypeBiologicalChild(type2))
-			return type2;
-
-		return type1;
+		// Prefer the type that says the most against a birth link: a non-biological one, then the generic (unknown) one.
+		return (ParentLink.of(type2).compareTo(ParentLink.of(type1)) > 0? type2: type1);
 	}
 
 	public SiblingsData buildSiblingsData(final String individualId){

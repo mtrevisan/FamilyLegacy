@@ -82,9 +82,35 @@ class TreeSugiyamaUniformityTest{
 
 	@Test
 	void sameGeometry() throws Exception{
+		sameGeometry(FLEF);
+	}
+
+	@Test
+	void sameGeometryWithAnEvenNumberOfChildren() throws Exception{
+		sameGeometry(FLEF + person("C4", "Maria", "female") + rel("R12", "biological_child", "C4", "A") + rel("R13", "biological_child", "C4", "B"));
+	}
+
+	@Test
+	void sameGeometryWithManyChildren() throws Exception{
+		//strip wider than the window (it scrolls): an even and an odd count
+		for(int count = 1; count <= 14; count ++){
+			final StringBuilder extra = new StringBuilder();
+			for(int i = 0; i < count; i ++)
+				extra.append(person("K" + i, "Kid" + i, "male")).append(rel("RK" + i + "a", "biological_child", "K" + i, "A"))
+					.append(rel("RK" + i + "b", "biological_child", "K" + i, "B"));
+			try{
+				sameGeometry(FLEF + extra);
+			}
+			catch(final AssertionError e){
+				throw new AssertionError("children " + count + ": " + e.getMessage(), e);
+			}
+		}
+	}
+
+	private static void sameGeometry(final String flef) throws Exception{
 		Assumptions.assumeFalse(GraphicsEnvironment.isHeadless());
 
-		final FLEFModel model = new FLEFParser().parse(FLEF);
+		final FLEFModel model = new FLEFParser().parse(flef);
 		final GenealogyRepository repository = new GenealogyRepository(RelationshipReader.BIOLOGICAL, model);
 		final IndividualTreeGraphPanel panel = new IndividualTreeGraphPanel(TreeLayout.VERTICAL, new TreeLayoutEngine(), repository, model)
 			.withShowPartner();
@@ -106,7 +132,11 @@ class TreeSugiyamaUniformityTest{
 
 
 
-		Assertions.assertEquals(tree, graph);
+		final StringBuilder diff = new StringBuilder();
+		for(int i = 0; i < Math.min(tree.size(), graph.size()); i ++)
+			if(!tree.get(i).equals(graph.get(i)))
+				diff.append("\n tree ").append(tree.get(i)).append(" graph ").append(graph.get(i));
+		Assertions.assertEquals(tree, graph, "sizes " + tree.size() + "/" + graph.size() + diff);
 	}
 
 

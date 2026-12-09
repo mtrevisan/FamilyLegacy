@@ -9,12 +9,13 @@ Open it with **Source > New Source...** or **Source > Manage Sources...**, or fr
 | Field | Meaning |
 |---|---|
 | **Title** | Required. A text box when the source has one plain title (the usual case: no type, no language, no variants); the **Several titles...** button next to it shows the list of the titles, each one a [name](editors-people.md#name), for a source with more than one title or a title with a type, a language or variants (a source that has them is opened with the list). |
-| **Author** | The person, agency or entity that created the record (author, compiler, transcriber, abstractor, editor, or a church, an agency, a private organization). Each entry is an [agent](#agent). |
+| **Author** | The person, agency or entity that created the record (author, compiler, transcriber, abstractor, editor, or an institution, an agency, a private organization). Each entry is an [agent](#agent). |
 | **Publisher** | Text. |
 | **Date** | A [date field](dates.md). |
 | **Place** | Where the source was made. |
 | **Kind** | Editable. What the source **is**: civil registration, church register, census, deed, will / probate, court record, military record, school record, immigration, tax roll, directory, newspaper, periodical, book, cemetery record, correspondence, diary, oral, website, map, photograph, artwork, audio, video, manuscript, patent, identification, compilation (an index, transcription, abstract or compiled genealogy made from other sources), artifact. Hover over a value for its meaning; any other text is accepted. It is the *genre* of the source, not its physical form (that is the *Media Type*). The [Research Assistant](assistant.md) uses it to say what to look for in the source. |
 | **Media Type** | Editable. The physical form of the source: audio, book, card, electronic, fiche, film, magazine, manuscript, map, newspaper, photo, tombstone, video. |
+| **Citation** | Read only. How the citations of the source are written in the reports by the template of its kind (see [Citation forms](#citation-forms)): the footnote, the short footnote and the bibliography entry, with a locator "p. 12" as an example. It follows what you type (title, publisher, kind, media type; the author, the date, the place and the repository are the saved ones). A kind with no template says so. |
 | **Identifiers** | How the source itself is identified: an ISBN, an ISSN, a DOI, a URL, a microfilm number... A source may have several. Each entry is an [identifier](#identifier). |
 | **Repositories with Citations** | Where the source is kept: each entry is a repository with the [identifiers](#identifier) that say where the source is found in it (shelf mark, call number, classification number), a locator and remarks. See [Repository citation](#repository-citation). |
 | **Media** | The media records (scans, photographs) of the source. |
@@ -23,7 +24,7 @@ Open it with **Source > New Source...** or **Source > Manage Sources...**, or fr
 
 ### Sources made from other sources
 
-An **original** source (the parish register itself, a deed, a tombstone) has nothing in *Derived from*. A source that is a transcription, an abstract, an index, a copy or a compilation of something else lists what it comes from there, so that the chain from the copy back to the original is written down.
+An **original** source (the register itself, a deed, a tombstone) has nothing in *Derived from*. A source that is a transcription, an abstract, an index, a copy or a compilation of something else lists what it comes from there, so that the chain from the copy back to the original is written down.
 
 - In the **Sources** tab, **Derived from** is a list of citations, like the **Sources** tab of any other record: *Create New...* takes an existing source or creates one, and for each entry you fill in the same fields as in any [source citation](#source-citation).
 - The **Locator** says where in the original the content comes from (*page 45, entry 12*) and the **Extract** the passage; both are optional.
@@ -38,7 +39,7 @@ An **original** source (the parish register itself, a deed, a tombstone) has not
 
 ## Repository
 
-An archive, a library, a parish office. Open it with **Source > New Repository...** or **Manage Repositories...**. **Tabs:** Properties, Sources (the sources kept here), Notes, Privacy, Audit.
+An archive, a library, a municipal office. Open it with **Source > New Repository...** or **Manage Repositories...**. **Tabs:** Properties, Sources (the sources kept here), Notes, Privacy, Audit.
 
 | Field | Meaning |
 |---|---|
@@ -67,7 +68,7 @@ How an item is identified. Four things are kept apart, and mixing them makes a s
 
 | What | Where it goes | Examples |
 |---|---|---|
-| **The kind of the source** (its genre) | *Kind* of the source | church register, census, book |
+| **The kind of the source** (its genre) | *Kind* of the source | civil registration, census, book |
 | **The form of the carrier** | *Media Type* of the source | book, film, fiche |
 | **How the source itself is identified**: the same wherever the item is kept | *Identifiers* of the **source** | ISBN, ISSN, DOI, URL, FHL film number |
 | **Where the source is found in one repository**: valid only there | *Identifiers* of the **repository citation** | shelf mark, call number, Dewey number, LCC |
@@ -135,6 +136,29 @@ The short way, from the menu (right-click) of the **Sources** list of any record
 - the **Repository**, where it is kept (optional): a name, or **Choose** one of the file. If the file already has repositories with that name you are asked which one to use, or whether to create a new one; a name is never matched silently.
 
 On **OK** the source is created (with its title, and the repository if it is new) and cited by the record, with the stance *supports*. Nothing is written if you cancel, and if the editor of the record is cancelled afterwards the new source and repository go away with it. The source is an ordinary one: open it later (**Edit Record...**) to add the author, the date, the kind, the media, other titles. Use **Create New...** instead when you need those at once, or the *evidence*, the *extracts* or another stance.
+
+## Cite on several records
+
+The same register often proves the birth, the baptism and the parents of a person: cite it once on all of them.
+
+- In the **dossier** (the sidebar) tick the rows with **Ctrl+click** (a ticked row is blue; Ctrl+click again to clear it; only events, attributes and relationships can be ticked), then right-click one of them and choose **Cite on Several Records...**. With no row ticked the menu on a row starts with that row.
+- The dialog asks for the **Source** (right-click to pick one of the file; a title that is typed is looked for among the sources and you are asked which one is meant, or a new source with only that title is made) and the **Locator**, and lists the events, attributes and relationships of the person with the ticked ones checked (**All** and **None** help). On **OK** one citation is put on each checked record, with the same source and locator and the stance *supports*; it is **one undoable step**, and the status line says how many records got it. A record that already cites the same source with the same locator is left as it is. The copies are independent: edit each one afterwards (extracts, evidence, stance) like any other citation.
+- In the menu of the **Sources** list of a record, **Copy Citation** keeps the selected citation (with its extracts and evidence qualifiers) and **Paste Citation** adds a copy of it to the list of another record, to be saved with that record's editor.
+
+## Citation forms
+
+The reports write a citation of a source of a known kind from its fields, by a template with three forms: the **footnote** (the citation where the fact is told), the **short footnote** and the **bibliography entry**. The common templates are for the families *book* (book, compilation), *register* (church register, civil registration, cemetery record), *census*, *certificate* (deed, will / probate, court record, military record, school record, immigration, identification), *website* and *manuscript* (manuscript, diary, correspondence); a source with no kind takes the family its media type says (book, electronic, manuscript). A source of any other kind is written as the reports always did (its title and the locator).
+
+The **Citation** line of the source editor shows the three forms for the source. To change a template, or to add one for another kind, write the file `citation-forms.properties` in the folder of the preferences (next to `preferences.properties`; it is read again when it changes):
+
+```
+cite.book.footnote=[{author}, ]*{title}*[ ({place}: {publisher}, {year})][, {locator}].
+cite.book.short=[{author}, ]*{title}*[, {locator}].
+cite.book.bibliography=[{author}. ]*{title}*.[ {publisher}.][ {year}.]
+cite.oral.footnote=Told to the family: {title}[, {date}].
+```
+
+The key is `cite.<kind or family>.<form>`, the form is `footnote`, `short` or `bibliography`; a form you do not give is the common one of the family. In a template `{author}`, `{title}`, `{publisher}`, `{date}`, `{year}`, `{place}`, `{repository}` (the first repository of the source) and `{locator}` (only in the two footnotes) are replaced by the fields of the source; `*text*` is italic; **a part between square brackets is written only if the fields in it are known** (a part inside another counts apart), so a source with no publisher has no empty parentheses. In the *Author and year* style the bibliography entry has the year with its letter (`1850a`). There is no editor for the file yet.
 
 ## Source citation
 

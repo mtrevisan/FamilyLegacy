@@ -168,7 +168,7 @@ final class DocumentationCoverageDialog extends JDialog{
 
 		listTitle = new JLabel(I18N.t("text.documentation_coverage.list.hint"));
 		listTitle.setBorder(BorderFactory.createEmptyBorder(4, 8, 4, 8));
-		listTable = createTable(new String[]{I18N.t("column.id"), I18N.t("column.record")}, List.of(), this::openListed);
+		listTable = createTable(new String[]{I18N.t("column.record")}, List.of(), this::openListed);
 		final JPanel list = new JPanel(new BorderLayout());
 		list.add(listTitle, BorderLayout.NORTH);
 		list.add(new JScrollPane(listTable), BorderLayout.CENTER);
@@ -183,8 +183,11 @@ final class DocumentationCoverageDialog extends JDialog{
 
 		//what was listed stays listed after an edit
 		final int index = (selectedKind != null? selectedKind.ordinal(): -1);
-		if(index >= 0)
-			kindTable.setRowSelectionInterval(kindTable.convertRowIndexToView(index), kindTable.convertRowIndexToView(index));
+		if(index >= 0){
+			final int viewRow = kindTable.convertRowIndexToView(index);
+			if(viewRow >= 0)
+				kindTable.setRowSelectionInterval(viewRow, viewRow);
+		}
 		return tab;
 	}
 
@@ -194,7 +197,7 @@ final class DocumentationCoverageDialog extends JDialog{
 		if(row < 0){
 			selectedKind = null;
 			listTitle.setText(I18N.t("text.documentation_coverage.list.hint"));
-			listTable.setModel(new RowTableModel(new String[]{I18N.t("column.id"), I18N.t("column.record")}, List.of()));
+			listTable.setModel(new RowTableModel(new String[]{I18N.t("column.record")}, List.of()));
 			return;
 		}
 
@@ -207,11 +210,10 @@ final class DocumentationCoverageDialog extends JDialog{
 		for(int i = 0; i < shown; i ++){
 			final FLEFRecord record = undocumented.get(i);
 			listedRecords.add(record);
-			rows.add(new Object[]{record.getId(), RecordDisplay.describe(record, model)});
+			rows.add(new Object[]{RecordDisplay.describe(record, model)});
 		}
-		listTable.setModel(new RowTableModel(new String[]{I18N.t("column.id"), I18N.t("column.record")}, rows));
-		listTable.getColumnModel().getColumn(0).setPreferredWidth(110);
-		listTable.getColumnModel().getColumn(1).setPreferredWidth(600);
+		listTable.setModel(new RowTableModel(new String[]{I18N.t("column.record")}, rows));
+		listTable.getColumnModel().getColumn(0).setPreferredWidth(600);
 
 		String title = I18N.tf("text.documentation_coverage.list.title", kindLabel(entry.kind()), undocumented.size());
 		if(undocumented.size() > shown)
@@ -315,6 +317,7 @@ final class DocumentationCoverageDialog extends JDialog{
 		right.setHorizontalAlignment(SwingConstants.RIGHT);
 		for(final int column : columns)
 			table.getColumnModel().getColumn(column).setCellRenderer(right);
+		ToolDialogs.fixColumnWidth(table, columns);
 	}
 
 	private void open(final List<FLEFRecord> records, final int row){

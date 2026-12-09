@@ -73,6 +73,9 @@ public class FLEFModel implements RecordLookup{
 	/** The free tags of the records: of the application, not of the file (see {@link RecordTags}); shared by the read-only views. */
 	private RecordTags tags = new RecordTags();
 
+	/** The individuals the user marked, for the session (see {@link MarkedPeople}); shared by the read-only views. */
+	private MarkedPeople marks = new MarkedPeople();
+
 
 	/**
 	 * An index (or any value) computed from the records of the model, kept until the model changes: it saves the scan of the whole model
@@ -103,6 +106,16 @@ public class FLEFModel implements RecordLookup{
 	/** @return	The free tags attached to the records of this model (they are not written to the file). */
 	public RecordTags tags(){
 		return tags;
+	}
+
+	/** @return	The marked people of this model (they are not written to the file). */
+	public MarkedPeople marks(){
+		return marks;
+	}
+
+	/** NOTE: Used by {@link ModelHistory} only: a read-only view shows the marks of the model it is a copy of. */
+	void shareMarks(final MarkedPeople shared){
+		marks = shared;
 	}
 
 	/**

@@ -29,7 +29,9 @@ import io.github.mtrevisan.familylegacy.individual.IndividualIndex;
 import io.github.mtrevisan.familylegacy.io.model.FLEFModel;
 import io.github.mtrevisan.familylegacy.io.model.readers.EventReader;
 import io.github.mtrevisan.familylegacy.io.model.readers.IndividualAttributeReader;
+import io.github.mtrevisan.familylegacy.io.model.readers.SourceCitationReader;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecord;
+import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecordHelper;
 import io.github.mtrevisan.familylegacy.privacy.PrivacyService;
 import org.apache.commons.lang3.StringUtils;
 
@@ -109,6 +111,7 @@ public final class QueryEvaluator{
 				case QueryNode.EventPlace place -> matchesPlace(entry, place);
 				case QueryNode.Has has -> has(entry, has.fact());
 				case QueryNode.Attribute attribute -> matchesAttribute(entry, attribute);
+				case QueryNode.Cites cites -> cites(entry, cites.sourceId());
 				case QueryNode.Relative relative -> matchesRelative(entry, relative);
 			};
 		}
@@ -159,6 +162,23 @@ public final class QueryEvaluator{
 		private static boolean matchesAttribute(final IndividualIndex.Entry entry, final QueryNode.Attribute query){
 			for(final IndividualIndex.AttributeFact attribute : entry.attributes())
 				if(query.attribute().equals(attribute.type()) && (query.value() == null || containsWords(normalize(attribute.value()), query.value())))
+					return true;
+			return false;
+		}
+
+		/** @return	Whether the individual, or one of its events, cites the source. */
+		private static boolean cites(final IndividualIndex.Entry entry, final String sourceId){
+			if(citesSource(entry.record(), sourceId))
+				return true;
+			for(final IndividualIndex.EventFact event : entry.events())
+				if(citesSource(event.event(), sourceId))
+					return true;
+			return false;
+		}
+
+		private static boolean citesSource(final FLEFRecord record, final String sourceId){
+			for(final FLEFRecord citation : FLEFRecordHelper.findChildren(record, SourceCitationReader.TAG_SOURCE))
+				if(sourceId.equals(SourceCitationReader.extractSource(citation)))
 					return true;
 			return false;
 		}

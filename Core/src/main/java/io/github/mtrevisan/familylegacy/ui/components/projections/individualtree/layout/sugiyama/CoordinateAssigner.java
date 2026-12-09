@@ -89,7 +89,10 @@ public class CoordinateAssigner{
 		final String layoutConstraints = (isVertical
 			? "fillx,ins " + TreeLayoutBuilder.VERTICAL_INSETS + ",gap " + PartnersPanel.GROUP_SEPARATION + StringUtils.SPACE + TreeLayoutBuilder.GENERATION_SEPARATOR_SIZE
 			: "filly,ins " + TreeLayoutBuilder.HORIZONTAL_INSETS + ",gap " + TreeLayoutBuilder.GENERATION_SEPARATOR_SIZE + StringUtils.SPACE + PartnersPanel.GROUP_SEPARATION);
-		canvas.setLayout(new MigLayout(layoutConstraints, StringUtils.EMPTY, StringUtils.EMPTY));
+		//two equal fillers at the sides of the middle column, as the tree layout has: both engines then split the free room in the same way (a
+		//cell centered by itself rounds the half pixel the other way, and the whole tree looked a pixel off when switching view)
+		final String fillers = "[grow,sg pad]0[]0[grow,sg pad]";
+		canvas.setLayout(new MigLayout(layoutConstraints, (isVertical? fillers: StringUtils.EMPTY), (isVertical? StringUtils.EMPTY: fillers)));
 
 		final Map<String, TreeNode> treeNodeById = buildTreeNodeIndex(layers);
 		final List<List<TreeNode[]>> couplesPerLayer = CoupleGrouper.groupAll(layers, treeNodeById, genealogyRepository);
@@ -214,8 +217,8 @@ public class CoordinateAssigner{
 			// in the horizontal orientation, the same value becomes the
 			// column index and rows advance naturally.
 			final String cellConstraints = (isVertical
-				? "cell 0 " + gridRow + ",align center"
-				: "cell " + gridRow + " 0,align center");
+				? "cell 1 " + gridRow + ",align center"
+				: "cell " + gridRow + " 1,align center");
 
 			LOGGER.debug("add layer {} wrapper with constraints {}", layerIndex, cellConstraints);
 
@@ -230,8 +233,8 @@ public class CoordinateAssigner{
 			final int gridRow, final boolean isVertical){
 		//no nested scroll pane: the strip lives on the main canvas, which is the only scrolling/panning surface
 		final String cellConstraints = (isVertical
-			? "cell 0 " + gridRow + ",align center"
-			: "cell " + gridRow + " 0,align center");
+			? "cell 0 " + gridRow + ",span 3,align center"
+			: "cell " + gridRow + " 0,span 1 3,align center");
 
 		LOGGER.debug("add children with constraints {}", cellConstraints);
 

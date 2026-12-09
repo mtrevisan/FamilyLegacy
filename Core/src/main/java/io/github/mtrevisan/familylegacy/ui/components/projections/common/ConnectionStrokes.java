@@ -24,6 +24,8 @@
  */
 package io.github.mtrevisan.familylegacy.ui.components.projections.common;
 
+import io.github.mtrevisan.familylegacy.tree.ParentLink;
+
 import java.awt.BasicStroke;
 import java.awt.Stroke;
 
@@ -31,15 +33,33 @@ import java.awt.Stroke;
 /** The strokes of the lines that connect the boxes of the family tree. */
 public final class ConnectionStrokes{
 
+	/** The length of a dot and of the gap after it (pixels). */
+	public static final float DOT_LENGTH = 2.f;
+	/** The length of a dash of an unknown link (pixels). */
+	public static final float DASH_LENGTH = 6.f;
+	/** The gap after a dash of an unknown link (pixels). */
+	public static final float DASH_GAP = 3.f;
 	/** The space between the arrows of navigation and the box they belong to (pixels). */
 	public static final int NAVIGATION_ARROW_SEPARATION = 2;
 	/** The line of a connection. */
 	public static final Stroke CONNECTION_STROKE = new BasicStroke(1.f, BasicStroke.CAP_BUTT, BasicStroke.JOIN_BEVEL, 0.f);
-	/** The dashed line of a connection that is not by birth (an adoption...). */
+	/** The dotted line of a connection that is not by birth (an adoption...). */
 	public static final Stroke CONNECTION_STROKE_ADOPTED = new BasicStroke(1.f, BasicStroke.CAP_BUTT, BasicStroke.JOIN_BEVEL, 0.f,
-		new float[]{2.f}, 0.f);
+		new float[]{DOT_LENGTH}, 0.f);
+	/** The line of long dashes of a connection that is not known to be by birth or not (the generic child). */
+	public static final Stroke CONNECTION_STROKE_UNKNOWN = new BasicStroke(1.f, BasicStroke.CAP_BUTT, BasicStroke.JOIN_BEVEL, 0.f,
+		new float[]{DASH_LENGTH, DASH_GAP}, 0.f);
 
 
 	private ConnectionStrokes(){}
+
+	/** @return the stroke of a connection of that kind: solid, long dashes or dotted */
+	public static Stroke of(final ParentLink link){
+		return switch(link){
+			case BIOLOGICAL -> CONNECTION_STROKE;
+			case UNKNOWN -> CONNECTION_STROKE_UNKNOWN;
+			case NON_BIOLOGICAL -> CONNECTION_STROKE_ADOPTED;
+		};
+	}
 
 }

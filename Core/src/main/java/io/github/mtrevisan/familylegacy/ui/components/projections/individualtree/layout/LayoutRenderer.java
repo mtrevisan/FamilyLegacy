@@ -24,7 +24,9 @@
  */
 package io.github.mtrevisan.familylegacy.ui.components.projections.individualtree.layout;
 
+import io.github.mtrevisan.familylegacy.tree.ParentLink;
 import io.github.mtrevisan.familylegacy.tree.TreeNode;
+import io.github.mtrevisan.familylegacy.ui.components.projections.common.ConnectionStrokes;
 import io.github.mtrevisan.familylegacy.ui.components.projections.common.TreeLayout;
 import io.github.mtrevisan.familylegacy.ui.components.projections.individual.IndividualPanel;
 import io.github.mtrevisan.familylegacy.ui.components.projections.individual.PartnersPanel;
@@ -45,8 +47,11 @@ import java.util.Map;
 
 public final class LayoutRenderer{
 
-	/** The length of a dash and of a gap (pixels). */
-	private static final double DASH_LENGTH = 2.;
+	/** The length of a dot and of the gap after it (pixels). */
+	private static final double DOT_LENGTH = ConnectionStrokes.DOT_LENGTH;
+	/** The length of a dash of an unknown link, and of the gap after it (pixels). */
+	private static final double DASH_LENGTH = ConnectionStrokes.DASH_LENGTH;
+	private static final double DASH_GAP = ConnectionStrokes.DASH_GAP;
 	/** The distance of each of two side by side connections from the common axis (pixels). */
 	private static final int PARALLEL_OFFSET = 2;
 	/** How far from the border of a box a line enters it, so as not to touch the rounded corner. */
@@ -252,23 +257,23 @@ public final class LayoutRenderer{
 			final Point exit, final Point enter, final int shift){
 		final boolean hasFather = (individual.getFather() != null);
 		final boolean hasMother = (individual.getMother() != null);
-		final boolean fatherNonBiological = (hasFather && individual.isFatherNonBiological());
-		final boolean motherNonBiological = (hasMother && individual.isMotherNonBiological());
-		if(!hasFather || !hasMother || fatherNonBiological == motherNonBiological){
-			connectParentToChild(path, treeLayout, exit, enter, fatherNonBiological || motherNonBiological, shift);
+		final ParentLink fatherLink = (hasFather? individual.getFatherLink(): ParentLink.BIOLOGICAL);
+		final ParentLink motherLink = (hasMother? individual.getMotherLink(): ParentLink.BIOLOGICAL);
+		if(!hasFather || !hasMother || fatherLink == motherLink){
+			connectParentToChild(path, treeLayout, exit, enter, ParentLink.strongest(fatherLink, motherLink), shift);
 			return;
 		}
 
 		final int dx = (treeLayout == TreeLayout.VERTICAL? PARALLEL_OFFSET: 0);
 		final int dy = (treeLayout == TreeLayout.VERTICAL? 0: PARALLEL_OFFSET);
 		connectParentToChild(path, treeLayout, new Point(exit.x - dx, exit.y - dy), new Point(enter.x - dx, enter.y - dy),
-			fatherNonBiological, shift);
+			fatherLink, shift);
 		connectParentToChild(path, treeLayout, new Point(exit.x + dx, exit.y + dy), new Point(enter.x + dx, enter.y + dy),
-			motherNonBiological, shift);
+			motherLink, shift);
 	}
 
 	private static void connectParentToChild(final Path2D path, final TreeLayout treeLayout,
-			final Point parentExitPoint, final Point childEnterPoint, final boolean dashed, final int shift){
+			final Point parentExitPoint, final Point childEnterPoint, final ParentLink link, final int shift){
 		final Point[] points;
 		if(treeLayout == TreeLayout.VERTICAL){
 			final int midY = (childEnterPoint.y + parentExitPoint.y + PartnersPanel.GROUP_EXITING_HEIGHT) / 2 + shift;
@@ -284,18 +289,21 @@ public final class LayoutRenderer{
 		}
 
 		path.moveTo(points[0].x, points[0].y);
-		if(dashed)
-			//a connection that is not by birth is dashed, as in the other views of the tree
-			appendDashed(path, points);
-		else
-			for(int i = 1; i < points.length; i ++)
-				path.lineTo(points[i].x, points[i].y);
+		//as in the other views of the tree: dotted when not by birth, long dashes when not known, solid when by birth
+		switch(link){
+			case NON_BIOLOGICAL -> appendDashed(path, points, DOT_LENGTH, DOT_LENGTH);
+			case UNKNOWN -> appendDashed(path, points, DASH_LENGTH, DASH_GAP);
+			case BIOLOGICAL -> {
+				for(int i = 1; i < points.length; i ++)
+					path.lineTo(points[i].x, points[i].y);
+			}
+		}
 	}
 
-	/** Adds the polyline as a sequence of short segments (the same pattern as {@code ConnectionStrokes.CONNECTION_STROKE_ADOPTED}). */
-	private static void appendDashed(final Path2D path, final Point[] points){
+	/** Adds the polyline as a sequence of segments of the given length, with the given gap between them (same as {@code ConnectionStrokes}). */
+	private static void appendDashed(final Path2D path, final Point[] points, final double dashLength, final double gapLength){
 		boolean on = true;
-		double remaining = DASH_LENGTH;
+		double remaining = dashLength;
 		for(int i = 1; i < points.length; i ++){
 			final double dx = points[i].x - points[i - 1].x;
 			final double dy = points[i].y - points[i - 1].y;
@@ -318,7 +326,7 @@ public final class LayoutRenderer{
 
 				if(remaining <= 0.){
 					on = !on;
-					remaining = DASH_LENGTH;
+					remaining = (on? dashLength: gapLength);
 				}
 			}
 		}

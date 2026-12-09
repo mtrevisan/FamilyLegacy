@@ -68,6 +68,31 @@ class TreeServiceSiblingParentsTest{
 	}
 
 	@Test
+	void aPartnerWithoutChildrenIsInTheTree(){
+		final FLEFModel model = new FLEFModel();
+		for(final String id : new String[]{"A", "B"})
+			model.addRecord(FLEFRecord.createMainRecord(id, IndividualReader.TYPE));
+		model.addRecord(relationship("R1", RelationshipReader.ENUM_TYPE_SPOUSE, "A", "B"));
+
+		Assertions.assertEquals("B", tree(model, "A").getPartnerId());
+		Assertions.assertEquals("A", tree(model, "B").getPartnerId());
+	}
+
+	@Test
+	void aPartnerAddedToAParentOfASingleParentChildIsInTheTree(){
+		final FLEFModel model = new FLEFModel();
+		for(final String id : new String[]{"A", "B", "C"})
+			model.addRecord(FLEFRecord.createMainRecord(id, IndividualReader.TYPE));
+		model.addRecord(relationship("R1", RelationshipReader.ENUM_TYPE_BIOLOGICAL_CHILD, "C", "A"));
+		model.addRecord(relationship("R2", RelationshipReader.ENUM_TYPE_SPOUSE, "A", "B"));
+
+		final TreeNode node = tree(model, "A");
+
+		Assertions.assertEquals("B", node.getPartnerId());
+		Assertions.assertNotNull(node.getBiologicalChildrenData());
+	}
+
+	@Test
 	void unrelatedParentsOfTheSameChildAreACouple(){
 		final TreeNode node = tree(model(false), "A");
 

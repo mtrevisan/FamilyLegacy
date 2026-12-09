@@ -28,6 +28,7 @@ import io.github.mtrevisan.familylegacy.dossier.DossierEntry;
 import io.github.mtrevisan.familylegacy.dossier.DossierSectionType;
 import io.github.mtrevisan.familylegacy.dossier.IndividualDossier;
 import io.github.mtrevisan.familylegacy.dossier.IndividualDossierService;
+import io.github.mtrevisan.familylegacy.dossier.InlineEdits;
 import io.github.mtrevisan.familylegacy.i18n.I18N;
 import io.github.mtrevisan.familylegacy.io.FLEFParser;
 import io.github.mtrevisan.familylegacy.io.model.FLEFModel;
@@ -35,11 +36,13 @@ import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecord;
 import io.github.mtrevisan.familylegacy.preferences.UxLevel;
 import io.github.mtrevisan.familylegacy.privacy.PrivacyResolver;
 import io.github.mtrevisan.familylegacy.privacy.PrivacyService;
+import io.github.mtrevisan.familylegacy.quickentry.CitationBatch;
 import io.github.mtrevisan.familylegacy.social.FanResult;
 import io.github.mtrevisan.familylegacy.social.FanService;
 import io.github.mtrevisan.familylegacy.tree.OrderPreferences;
 import io.github.mtrevisan.familylegacy.ui.api.RecordDialog;
 import io.github.mtrevisan.familylegacy.ui.components.lists.PrivacyBadge;
+import io.github.mtrevisan.familylegacy.ui.components.quickentry.CiteOnSeveralDialog;
 import io.github.mtrevisan.familylegacy.ui.features.FeatureVisibilityService;
 import io.github.mtrevisan.familylegacy.ui.handlers.HandlerRegistry;
 import io.github.mtrevisan.familylegacy.ui.handlers.RecordTypeHandler;
@@ -52,7 +55,9 @@ import javax.swing.BorderFactory;
 import javax.swing.JComponent;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
+import javax.swing.JMenuItem;
 import javax.swing.JPanel;
+import javax.swing.JPopupMenu;
 import javax.swing.JScrollPane;
 import javax.swing.Scrollable;
 import javax.swing.SwingConstants;
@@ -77,9 +82,14 @@ import java.awt.geom.Path2D;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.EnumMap;
+import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.function.Consumer;
 
 
 /**
@@ -111,6 +121,8 @@ public class IndividualDossierPanel extends JPanel{
 	static final Color SECTION_BACKGROUND = ThemedColor.of(250, 249, 245);
 	static final Color ROW_BACKGROUND_ALT = ThemedColor.of(246, 244, 238);
 	static final Color ROW_BACKGROUND_HOVER = ThemedColor.of(238, 232, 218);
+	/** The rows ticked with Ctrl+click, to cite them together. */
+	private static final Color ROW_BACKGROUND_TICKED = ThemedColor.of(214, 226, 244);
 	private static final Color LABEL_COLOR = ThemedColor.of(60, 55, 45);
 	static final Color VALUE_COLOR = ThemedColor.of(30, 30, 30);
 	static final Color SUBTITLE_COLOR = ThemedColor.of(120, 115, 100);
@@ -145,14 +157,22 @@ public class IndividualDossierPanel extends JPanel{
 	private final Map<DossierSectionType, Boolean> expandedState = new EnumMap<>(DossierSectionType.class);
 	/** Whether the FAN table (it is not a section of the dossier) is open: it starts closed. */
 	private boolean fanExpanded;
+	/** The records of the rows ticked with Ctrl+click (events, attributes, relationships), to put one citation on all. */
+	private final Set<FLEFRecord> ticked = Collections.newSetFromMap(new IdentityHashMap<>());
 
 
 	/** Rebuilds the dossier when the user changes the order of its sections. */
 	private final Runnable orderListener = this::refresh;
 
 
+	/** Gives up the row that is being edited in place (puts the row back), if there is one. */
+	private Runnable cancelInlineEdit = () -> {};
+
 	/** What to do after a record was edited from the dossier (the other views show it too). */
 	private Runnable onRecordEdited = () -> {};
+
+	/** Shows an individual in the views (a click on the name of a relative in the relationships). */
+	private Consumer<String> onNavigate = id -> {};
 
 
 	public IndividualDossierPanel(final FLEFModel model){
@@ -168,6 +188,11 @@ public class IndividualDossierPanel extends JPanel{
 	/* ======================================================================
 	 *                          Public API
 	 * ====================================================================== */
+
+	/** Sets what shows an individual in the views, when the user clicks the name of a relative in the relationships. */
+	public void setOnNavigate(final Consumer<String> onNavigate){
+		this.onNavigate = onNavigate;
+	}
 
 	/** Sets what is done after a record was edited and saved from the dossier, so that the other views are refreshed. */
 	public void setOnRecordEdited(final Runnable onRecordEdited){
@@ -269,6 +294,7 @@ public class IndividualDossierPanel extends JPanel{
 	private void showEmpty(){
 		titleLabel.setText(I18N.t("text.dossier"));
 		subtitleLabel.setText(StringUtils.EMPTY);
+		cancelInlineEdit = () -> {};
 		contentPanel.removeAll();
 		final JLabel empty = new JLabel(I18N.t("label.select_individual"));
 		empty.setFont(EMPTY_FONT);
@@ -283,6 +309,9 @@ public class IndividualDossierPanel extends JPanel{
 
 	private void showDossier(final IndividualDossier dossier){
 		putClientProperty(PROPERTY_DOSSIER, dossier);
+		ticked.clear();
+		//(the row that was edited is gone with the rows)
+		cancelInlineEdit = () -> {};
 
 		titleLabel.setText(dossier.displayName());
 		final StringBuilder subtitle = new StringBuilder();
@@ -558,6 +587,8 @@ public class IndividualDossierPanel extends JPanel{
 
 		private final DossierEntry entry;
 		private final Color baseBackground;
+		/** The label that is a link to an individual, {@code null} if the row has none. */
+		private JLabel linkLabel;
 
 
 		EntryRow(final DossierEntry entry, final boolean alternate){
@@ -617,11 +648,29 @@ public class IndividualDossierPanel extends JPanel{
 				add(subtitleLabel, "cell 2 1,growx,wrap");
 			add(evidenceLabel, "cell 3 0 1 2,aligny center");
 
+			if(entry.hasLink()){
+				//the name of a relative: a click on it shows the relative in the views, a click on the rest of the row opens the editor
+				linkLabel = valueLabel;
+				valueLabel.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+				valueLabel.setForeground(LINK_COLOR);
+				valueLabel.setText("<html><u>" + escape(entry.value()) + "</u></html>");
+				final String tip = I18N.tf("tooltip.dossier.go_to", entry.value());
+				valueLabel.setToolTipText(valueLabel.getToolTipText() != null? valueLabel.getToolTipText() + " · " + tip: tip);
+				valueLabel.addMouseListener(new MouseAdapter(){
+					@Override
+					public void mouseClicked(final MouseEvent e){
+						if(SwingUtilities.isLeftMouseButton(e))
+							onNavigate.accept(entry.linkId());
+					}
+				});
+			}
+
 			if(entry.isEditable()){
 				setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
 				//a row that opens the editor on a given tab can also open the record as it is: tell it
-				if(entry.tab() != null){
-					final String hint = I18N.t("tooltip.dossier.open_row");
+				final boolean inline = (InlineEdits.kindOf(entry) != InlineEdits.Kind.NONE);
+				if(entry.tab() != null || inline){
+					final String hint = I18N.t(inline? "tooltip.dossier.edit_inline": "tooltip.dossier.open_row");
 					final String current = valueLabel.getToolTipText();
 					valueLabel.setToolTipText(current != null? current + " · " + hint: hint);
 					labelLabel.setToolTipText(hint);
@@ -631,6 +680,11 @@ public class IndividualDossierPanel extends JPanel{
 			}
 		}
 
+
+		/** @return	The background the row has when the mouse is not on it. */
+		private Color restColor(){
+			return (entry.editRecord() != null && ticked.contains(entry.editRecord())? ROW_BACKGROUND_TICKED: baseBackground);
+		}
 
 		private void highlight(final Color color){
 			setBackground(color);
@@ -651,8 +705,28 @@ public class IndividualDossierPanel extends JPanel{
 			component.addMouseListener(new MouseAdapter(){
 				@Override
 				public void mouseClicked(final MouseEvent e){
-					if(SwingUtilities.isLeftMouseButton(e))
+					//(the click on a link is the one of the link)
+					if(component == linkLabel || !SwingUtilities.isLeftMouseButton(e))
+						return;
+
+					//Ctrl+click ticks the row (to cite several records together) instead of opening it
+					if(e.isControlDown() && CitationBatch.isCitable(entry.editRecord()))
+						toggleTick();
+					//a simple row is edited here, beside the view (Shift+click opens the editor of its record)
+					else if(!e.isShiftDown() && InlineEdits.kindOf(entry) != InlineEdits.Kind.NONE)
+						beginInlineEdit();
+					else
 						openEditDialog(e.isShiftDown());
+				}
+
+				@Override
+				public void mousePressed(final MouseEvent e){
+					showMenu(e);
+				}
+
+				@Override
+				public void mouseReleased(final MouseEvent e){
+					showMenu(e);
 				}
 
 				@Override
@@ -666,12 +740,79 @@ public class IndividualDossierPanel extends JPanel{
 					// whole, not when moving between children.
 					final Point p = SwingUtilities.convertPoint(component, e.getPoint(), row);
 					if(p.x < 0 || p.y < 0 || p.x >= row.getWidth() || p.y >= row.getHeight())
-						highlight(baseBackground);
+						highlight(restColor());
 				}
 			});
 			if(component instanceof Container container)
 				for(final Component child : container.getComponents())
 					attachRecursively(child, row);
+		}
+
+		/** Replaces the row with its editor, until Enter saves or Esc discards. */
+		private void beginInlineEdit(){
+			final Container parent = getParent();
+			final String individualId = getCurrentIndividualId();
+			if(parent == null || individualId == null)
+				return;
+
+			//(the row that was being edited comes back)
+			cancelInlineEdit.run();
+
+			int index = 0;
+			while(index < parent.getComponentCount() && parent.getComponent(index) != this)
+				index ++;
+			final InlineRowEditor[] editor = new InlineRowEditor[1];
+			final Runnable restore = () -> {
+				cancelInlineEdit = () -> {};
+				//(nothing to put back if the dossier was rebuilt meanwhile)
+				int at = 0;
+				while(at < parent.getComponentCount() && parent.getComponent(at) != editor[0])
+					at ++;
+				if(at == parent.getComponentCount())
+					return;
+
+				parent.remove(at);
+				parent.add(this, "growx", at);
+				parent.revalidate();
+				parent.repaint();
+			};
+			editor[0] = new InlineRowEditor(SwingUtilities.getWindowAncestor(IndividualDossierPanel.this), model, entry, individualId,
+				saved -> {
+					if(saved){
+						cancelInlineEdit = () -> {};
+						refresh();
+						onRecordEdited.run();
+					}
+					else
+						restore.run();
+				},
+				() -> openEditDialog(false));
+			parent.remove(this);
+			parent.add(editor[0], "growx", index);
+			cancelInlineEdit = restore;
+			parent.revalidate();
+			parent.repaint();
+			editor[0].focusFirst();
+		}
+
+		private void toggleTick(){
+			final FLEFRecord record = entry.editRecord();
+			if(!ticked.remove(record))
+				ticked.add(record);
+			highlight(ticked.contains(record)? ROW_BACKGROUND_TICKED: ROW_BACKGROUND_HOVER);
+		}
+
+		/** The menu of the row: the citation of the ticked rows (or of this one) on several records. */
+		private void showMenu(final MouseEvent e){
+			if(!e.isPopupTrigger() || !CitationBatch.isCitable(entry.editRecord()))
+				return;
+
+			final JPopupMenu menu = new JPopupMenu();
+			final JMenuItem item = new JMenuItem(I18N.t("popupmenu.cite_on_several"));
+			item.setToolTipText(I18N.t("popupmenu.cite_on_several.tooltip"));
+			item.addActionListener(event -> citeOnSeveral(entry.editRecord()));
+			menu.add(item);
+			menu.show(e.getComponent(), e.getX(), e.getY());
 		}
 
 		/**
@@ -698,6 +839,38 @@ public class IndividualDossierPanel extends JPanel{
 		}
 	}
 
+
+	/**
+	 * Opens the dialog that puts one citation on several records of the dossier: the ticked ones, or the one of the row if none is.
+	 *
+	 * @param clicked	The record of the row of the menu.
+	 */
+	private void citeOnSeveral(final FLEFRecord clicked){
+		final IndividualDossier dossier = (IndividualDossier)getClientProperty(PROPERTY_DOSSIER);
+		if(dossier == null || dossier.isEmpty())
+			return;
+
+		final List<CiteOnSeveralDialog.Candidate> candidates = new ArrayList<>();
+		final Set<FLEFRecord> seen = Collections.newSetFromMap(new IdentityHashMap<>());
+		for(final DossierSectionType type : DossierSectionType.values())
+			for(final DossierEntry entry : dossier.entriesOf(type))
+				if(CitationBatch.isCitable(entry.editRecord()) && seen.add(entry.editRecord()))
+					candidates.add(new CiteOnSeveralDialog.Candidate(entry.editRecord(),
+						entry.label() + (entry.value().isEmpty()? StringUtils.EMPTY: ": " + entry.value())));
+
+		final Set<FLEFRecord> preselected = Collections.newSetFromMap(new IdentityHashMap<>());
+		preselected.addAll(ticked.isEmpty()? List.of(clicked): ticked);
+		final CitationBatch.Applied applied = CiteOnSeveralDialog.show(SwingUtilities.getWindowAncestor(this), model, candidates, preselected);
+		if(applied != null){
+			refresh();
+			onRecordEdited.run();
+		}
+	}
+
+	/** @return	The text as it can be in the HTML of a label. */
+	private static String escape(final String text){
+		return text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
+	}
 
 	static void main(final String[] args) throws IOException{
 		try{

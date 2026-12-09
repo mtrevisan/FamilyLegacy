@@ -132,6 +132,7 @@ public final class HistoricalTimelineDialog extends JDialog{
 	private final JCheckBox placeAwareBox = new JCheckBox(I18N.t("dialog.historical_timeline.place_aware"), true);
 	private final TemporalProjectionPanel comparisonPanel;
 	private TemporalProjectionModel comparisonModel = TemporalProjectionModel.empty();
+	private boolean comparisonStale = true;
 
 
 	/**
@@ -176,7 +177,13 @@ public final class HistoricalTimelineDialog extends JDialog{
 		if(personId != null)
 			individuals.addElement(new IndividualItem(personId, RecordDisplay.describe(individual, model)));
 		reloadPerson();
-		reloadComparison();
+		//the comparison is built when its tab is first shown
+		tabs.addChangeListener(e -> {
+			if(tabs.getSelectedIndex() == 1 && comparisonStale){
+				comparisonStale = false;
+				reloadComparison();
+			}
+		});
 	}
 
 
@@ -231,6 +238,8 @@ public final class HistoricalTimelineDialog extends JDialog{
 		saveSvg.addActionListener(e -> saveSvg(personModel, "historical-timeline.svg"));
 		final JButton savePdf = new JButton(I18N.t("button.save_pdf"));
 		savePdf.addActionListener(e -> savePdf(personModel, "historical-timeline.pdf"));
+		//nothing to draw without rows
+		GUIHelper.enableWhenNotEmpty(tableModel, saveSvg, savePdf);
 
 		final JPanel tab = new JPanel(new BorderLayout(6, 6));
 		tab.add(top, BorderLayout.NORTH);
@@ -363,6 +372,9 @@ public final class HistoricalTimelineDialog extends JDialog{
 			reloadComparison();
 		});
 
+		//they act on the chosen individuals: without any there is nothing to remove
+		GUIHelper.enableWhenNotEmpty(individuals, remove, clear);
+
 		final JPanel buttons = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 4));
 		buttons.add(add);
 		buttons.add(remove);
@@ -390,6 +402,8 @@ public final class HistoricalTimelineDialog extends JDialog{
 		saveSvg.addActionListener(e -> saveSvg(comparisonModel, "lifespan-comparison.svg"));
 		final JButton savePdf = new JButton(I18N.t("button.save_pdf"));
 		savePdf.addActionListener(e -> savePdf(comparisonModel, "lifespan-comparison.pdf"));
+		//nothing to draw without individuals
+		GUIHelper.enableWhenNotEmpty(individuals, saveSvg, savePdf);
 
 		final JPanel tab = new JPanel(new BorderLayout(6, 6));
 		tab.add(top, BorderLayout.NORTH);
@@ -412,6 +426,7 @@ public final class HistoricalTimelineDialog extends JDialog{
 	}
 
 	private void reloadComparison(){
+		comparisonStale = false;
 		comparisonPanel.loadProjection();
 	}
 

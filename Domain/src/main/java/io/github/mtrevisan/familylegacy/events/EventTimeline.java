@@ -95,6 +95,15 @@ public final class EventTimeline{
 	}
 
 	/**
+	 * @param jdn	A Julian Day Number.
+	 * @return	The day (proleptic Gregorian calendar).
+	 * @throws java.time.DateTimeException	If the day is out of the range of the dates.
+	 */
+	public static LocalDate toDate(final long jdn){
+		return LocalDate.ofEpochDay(jdn - EPOCH_DAY_TO_JDN);
+	}
+
+	/**
 	 * @param event	The event.
 	 * @return	The days its date can be, or {@code null} if the event has no date, or its date cannot be read, or it is open at both ends.
 	 */

@@ -27,7 +27,7 @@ To add just one parent, select the person and use **Individual > Add Parent...**
 
 ## 4. Going down and sideways
 
-- **Partners.** Select a person and choose **Add Partner...**: after the new person you are asked the kind of relationship and, for the kinds that begin with an event (a marriage, an engagement), the date and the place; the event is made together with the relationship.
+- **Partners.** Select a person and choose **Add Partner...**: after the new person you are asked the kind of relationship and, for the kinds that begin with an event (a marriage, an engagement), the date and the place; the event is made together with the relationship. If the person already has children with no other parent, a list offers each of them: tick the ones that are also children of the new partner and choose the type of the link (nothing is assumed: they stay unticked).
 - **Children.** **Add Child...** creates the child already linked to the selected person. If that person has partners, the same window asks who the other parent is (the partner is preselected), so that the child has both parents.
 - **Brothers and sisters.** Select one of the parents and add a child to them, or select a child and use **Add Parent...** only if the parents are not there yet.
 - **A person that is already in the file.** Use **Connect Parent...**, **Connect Partner...** or **Connect Child...**: they work like the commands above but pick an existing person from a search instead of creating one. This is what you need when the same person turns up from two sides of the family.
@@ -43,7 +43,7 @@ Click a new person to make them the center of the view and repeat. **Jump To...*
 
 ## 6. Where you read it
 
-When you start to have documents, record them: **Source > Cite a New Source...** is the short way (a plain title, and *supports* by default), and **Source > New Source...** the complete one. Cite the source on the fact it proves, not on the person. See [Sources and media](editors-sources.md), and [Worked examples](workflows.md) for a person recorded from a parish register.
+When you start to have documents, record them: **Source > Cite a New Source...** is the short way (a plain title, and *supports* by default), and **Source > New Source...** the complete one. Cite the source on the fact it proves, not on the person. See [Sources and media](editors-sources.md), and [Worked examples](workflows.md) for a person recorded from a civil register.
 
 ## 7. Looking at what you have
 

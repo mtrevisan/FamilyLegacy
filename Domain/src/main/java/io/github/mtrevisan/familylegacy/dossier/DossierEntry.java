@@ -38,6 +38,8 @@ import org.apache.commons.lang3.StringUtils;
  *   <li>an optional <b>subtitle</b>, used for extra context;</li>
  *   <li>an optional <b>evidence badge</b>, a compact string like
  *       {@code "orig/prim/dir"};</li>
+ *   <li>an optional <b>link</b>: the individual that the value names, shown in the views by a click on the value;</li>
+ *   <li>an optional <b>link</b>: the individual that the value names, shown in the views by a click on the value;</li>
  *   <li>a <b>backing record</b>, opened in the edit dialog on click, on the tab {@link #tab} with the focus on {@link #focus};</li>
  *   <li>a <b>kind</b>, used by the panel to choose the rendering
  *       strategy ({@link Kind#NORMAL}, {@link Kind#NAME_HEADER},
@@ -57,7 +59,9 @@ public record DossierEntry(
 	Kind kind,
 	ProofStatus proofStatus,
 	String tab,
-	FLEFRecord focus
+	FLEFRecord focus,
+	String linkId,
+	FLEFRecord part
 ){
 
 	public enum Kind{
@@ -82,6 +86,19 @@ public record DossierEntry(
 		// formal conclusion about this assertion".
 	}
 
+	/** Backward-compatible constructor: the entry is not a link to another individual. */
+	public DossierEntry(final String label, final String value, final String subtitle, final String evidenceBadge,
+		final FLEFRecord editRecord, final Kind kind, final ProofStatus proofStatus, final String tab, final FLEFRecord focus){
+		this(label, value, subtitle, evidenceBadge, editRecord, kind, proofStatus, tab, focus, null, null);
+	}
+
+	/** Backward-compatible constructor: the entry has no part that is edited in place. */
+	public DossierEntry(final String label, final String value, final String subtitle, final String evidenceBadge,
+		final FLEFRecord editRecord, final Kind kind, final ProofStatus proofStatus, final String tab, final FLEFRecord focus,
+		final String linkId){
+		this(label, value, subtitle, evidenceBadge, editRecord, kind, proofStatus, tab, focus, linkId, null);
+	}
+
 	/** Backward-compatible constructor: the editor is opened as it is (no tab, no focus). */
 	public DossierEntry(final String label, final String value, final String subtitle,
 		final String evidenceBadge, final FLEFRecord editRecord, final Kind kind, final ProofStatus proofStatus){
@@ -94,7 +111,23 @@ public record DossierEntry(
 	 * @return the same entry, that opens the editor on the given tab
 	 */
 	public DossierEntry withFocus(final String tab, final FLEFRecord focus){
-		return new DossierEntry(label, value, subtitle, evidenceBadge, editRecord, kind, proofStatus, tab, focus);
+		return new DossierEntry(label, value, subtitle, evidenceBadge, editRecord, kind, proofStatus, tab, focus, linkId, part);
+	}
+
+	/**
+	 * @param part	The structure of the record of the row that the row is about, and that can be edited in place (a part of a name).
+	 * @return	The same entry, that tells which part of its record it shows.
+	 */
+	public DossierEntry withPart(final FLEFRecord part){
+		return new DossierEntry(label, value, subtitle, evidenceBadge, editRecord, kind, proofStatus, tab, focus, linkId, part);
+	}
+
+	/**
+	 * @param linkId	The id of the individual the value of the row names: a click on the value shows that individual in the views.
+	 * @return	The same entry, whose value is a link to the individual.
+	 */
+	public DossierEntry withLink(final String linkId){
+		return new DossierEntry(label, value, subtitle, evidenceBadge, editRecord, kind, proofStatus, tab, focus, linkId, part);
 	}
 
 	/** Backward-compatible constructor: no kind, no proof status. */
@@ -137,6 +170,11 @@ public record DossierEntry(
 
 	public boolean isEditable(){
 		return (editRecord != null);
+	}
+
+	/** @return	Whether the value names an individual that a click shows in the views. */
+	public boolean hasLink(){
+		return (linkId != null);
 	}
 
 	public boolean hasEvidenceBadge(){

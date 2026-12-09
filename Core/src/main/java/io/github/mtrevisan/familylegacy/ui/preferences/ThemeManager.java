@@ -27,10 +27,15 @@ package io.github.mtrevisan.familylegacy.ui.preferences;
 import com.formdev.flatlaf.FlatDarkLaf;
 import com.formdev.flatlaf.FlatLightLaf;
 import io.github.mtrevisan.familylegacy.preferences.AppPreferences;
+import io.github.mtrevisan.familylegacy.ui.helpers.ComboWidthFitter;
 import io.github.mtrevisan.familylegacy.ui.helpers.ThemeColors;
 
 import javax.swing.UIDefaults;
 import javax.swing.UIManager;
+import javax.swing.border.Border;
+import javax.swing.border.CompoundBorder;
+import javax.swing.border.EmptyBorder;
+import javax.swing.plaf.BorderUIResource;
 import java.util.ArrayList;
 import java.util.Map;
 
@@ -43,6 +48,9 @@ public final class ThemeManager{
 
 	private static final String[] MENU_KEY_PREFIXES = {"MenuBar", "MenuItem", "Menu.", "MenuUI", "CheckBoxMenuItem", "RadioButtonMenuItem",
 		"PopupMenu"};
+
+
+	private static final int CELL_PADDING = 5;
 
 
 	private ThemeManager(){}
@@ -69,6 +77,19 @@ public final class ThemeManager{
 		for(final String name : new ArrayList<>(windows.keySet().stream().filter(String.class::isInstance).map(String.class::cast).toList()))
 			if(name.endsWith(".checkIcon") && isMenuKey(name) && !flat.containsKey(name))
 				windows.put(name, null);
+	}
+
+	/**
+	 * The Windows look and feel gives the cells of a table a one pixel margin, so the text touches the grid lines (and right-aligned
+	 * numbers touch the next column). A horizontal padding is added to the borders every default cell renderer uses (FlatLaf has its own).
+	 */
+	private static void useCellPadding(){
+		final Border padding = new EmptyBorder(0, CELL_PADDING, 0, CELL_PADDING);
+		UIManager.put("Table.cellNoFocusBorder", new BorderUIResource(new EmptyBorder(1, CELL_PADDING + 1, 1, CELL_PADDING + 1)));
+		final Border focus = UIManager.getBorder("Table.focusCellHighlightBorder");
+		UIManager.put("Table.focusCellHighlightBorder", new BorderUIResource(focus != null
+			? new CompoundBorder(focus, padding)
+			: new EmptyBorder(1, CELL_PADDING + 1, 1, CELL_PADDING + 1)));
 	}
 
 	private static boolean isMenuKey(final String name){
@@ -110,6 +131,7 @@ public final class ThemeManager{
 			else{
 				UIManager.setLookAndFeel(UIManager.getSystemLookAndFeelClassName());
 				useConsistentMenus();
+				useCellPadding();
 			}
 		}
 		catch(final Exception ignored){
@@ -117,6 +139,7 @@ public final class ThemeManager{
 		}
 		finally{
 			ThemeColors.refresh();
+			ComboWidthFitter.install();
 		}
 	}
 

@@ -30,7 +30,7 @@ One piece of research work, done or planned. It records the work, and what it fo
 | **Research Questions** | The question the activity belongs to. |
 | **Activity Type** | *search* (a repository, index, catalogue or collection), *review* (a specific source or record), *analysis* (of the evidence, correlating pieces of information), *correspondence* (with archives, institutions or people), *interview*, *hypothesis* (formulating or refining one). |
 | **Status** | *planned* (not started: it has no result), *in progress*, *completed* (record the result, the observations and the sources consulted), *abandoned* (dropped before completion: say why in the observation). |
-| **Action** | What was done or is planned, for example *Searched the baptism index of St. Mary's parish, 1820-1830*. |
+| **Action** | What was done or is planned, for example *Searched the birth index of the town of Treviso, 1820-1830*. |
 
 **Research**
 
@@ -103,7 +103,7 @@ Use it when two records could describe the same real-world entity and you want t
 |---|---|
 | **Identity 1** and **Identity 2** | The two records that may be the same entity. They must be of the same kind (two individuals, two groups or two places) and different from each other. |
 | **Compare Identities...** | A button that opens the two records side by side. |
-| **Rationale** | Why you think they may be the same, for example the same parents and parish in both records. |
+| **Rationale** | Why you think they may be the same, for example the same parents and village in both records. |
 | **Confidence** | How likely you think it is that they are the same. The mere existence of a hypothesis does not mean they are probably identical. |
 
 On OK, both identities are required, they must not be the same record and they must be of the same kind.

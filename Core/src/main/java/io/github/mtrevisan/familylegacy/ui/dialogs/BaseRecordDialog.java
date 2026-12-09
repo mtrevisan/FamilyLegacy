@@ -208,6 +208,7 @@ public abstract class BaseRecordDialog extends JDialog implements RecordDialog{
 		undoController.discardAllEdits();
 		tabChanges = new TabChangeTracker(tabbedPane);
 		tabChanges.capture();
+		refreshChangedTabs();
 		undoController.setChangeListener(this::refreshChangedTabs);
 		changedTabsTimer = new Timer(250, e -> refreshChangedTabs());
 		changedTabsTimer.start();
@@ -482,6 +483,27 @@ public abstract class BaseRecordDialog extends JDialog implements RecordDialog{
 			final Icon icon = (changed.contains(tabbedPane.getComponentAt(i))? ChangedMarkIcon.INSTANCE: null);
 			if(tabbedPane.getIconAt(i) != icon)
 				tabbedPane.setIconAt(i, icon);
+		}
+		markFilledTabs();
+	}
+
+	/** The property of a tab that keeps its title as the translation gives it (the title shown is the same in bold, if the tab holds data). */
+	private static final String PROPERTY_BASE_TITLE = "baseTitle";
+
+	/** Writes in bold the title of the tabs that hold data, so that one sees at a glance where the data of the record is. */
+	private void markFilledTabs(){
+		for(int i = 0, count = tabbedPane.getTabCount(); i < count; i ++){
+			final JComponent tab = (JComponent)tabbedPane.getComponentAt(i);
+			String base = (String)tab.getClientProperty(PROPERTY_BASE_TITLE);
+			if(base == null){
+				base = tabbedPane.getTitleAt(i);
+				tab.putClientProperty(PROPERTY_BASE_TITLE, base);
+			}
+
+			final boolean audit = "audit".equals(tab.getClientProperty(PANEL_PROPERTY_NAME));
+			final String title = (!audit && TabChangeTracker.hasContent(tab)? "<html><b>" + base.replace("&", "&amp;").replace("<", "&lt;") + "</b></html>": base);
+			if(!title.equals(tabbedPane.getTitleAt(i)))
+				tabbedPane.setTitleAt(i, title);
 		}
 	}
 

@@ -93,7 +93,16 @@ public final class IndividualSummary{
 	private boolean hasPartner;
 	private boolean hasChildren;
 
+	private final FLEFModel model;
+	/** The occupations are read when a box asks for them, not for every summary. */
+	private boolean occupationsRead;
+	private List<String> occupations = List.of();
+
 	private final String infoText;
+	/** The years of life, without the age. */
+	private final String lifeText;
+	/** The age at death, in parentheses with the unit ({@code null} if it cannot be told). */
+	private final String ageText;
 	private final String infoTooltip;
 	/** The representative date of the preferred birth, if known (and not hidden): used to order the views, never stored. */
 	private final NormalizedDate birthDate;
@@ -110,6 +119,7 @@ public final class IndividualSummary{
 	private IndividualSummary(final FLEFRecord individual, final Map<String, List<FLEFRecord>> eventsMap,
 			final FLEFModel model){
 		this.individual = individual;
+		this.model = model;
 		id = individual.getId();
 
 		privacy = PrivacyService.resolver(model)
@@ -120,6 +130,8 @@ public final class IndividualSummary{
 			nameText = NO_DATA;
 			nameTooltip = TAG_HTML_OPEN + "[" + id + "]" + TAG_HTML_CLOSE;
 			infoText = StringUtils.EMPTY;
+			lifeText = StringUtils.EMPTY;
+			ageText = null;
 			infoTooltip = StringUtils.EMPTY;
 			birthDate = null;
 			return;
@@ -194,8 +206,10 @@ public final class IndividualSummary{
 		sj.add(birthInfo != null? birthInfo.year(): NO_DATA);
 		sj.add(TAG_FIGURE_DASH);
 		sj.add(deathInfo != null? deathInfo.year(): NO_DATA);
-		if(age != null)
-			sj.add(OPEN_PARENTHESIS + age + StringUtils.SPACE + I18N.t("dialog.individual.years_old.abbreviation") + CLOSE_PARENTHESIS);
+		lifeText = sj.toString();
+		ageText = (age != null? OPEN_PARENTHESIS + age + StringUtils.SPACE + I18N.t("dialog.individual.years_old.abbreviation") + CLOSE_PARENTHESIS: null);
+		if(ageText != null)
+			sj.add(ageText);
 
 		final StringJoiner tooltip = createTooltip(birthInfo, deathInfo);
 		infoText = sj.toString();
@@ -354,6 +368,30 @@ public final class IndividualSummary{
 
 	public String getInfoTooltip(){
 		return infoTooltip;
+	}
+
+	/** @return	The years of life, without the age ({@code ? ‒ ?} when they are not known). */
+	public String getLifeText(){
+		return lifeText;
+	}
+
+	/** @return	The age at death, in parentheses and with the unit, {@code null} if it cannot be told. */
+	public String getAgeText(){
+		return ageText;
+	}
+
+	/** @return	The occupations of the individual, in the order of the file (empty if there is none or the privacy policy hides the individual). */
+	public synchronized List<String> getOccupations(){
+		if(!occupationsRead){
+			occupationsRead = true;
+			if(!isHidden() && model != null){
+				final IndividualIndex.Entry entry = IndividualIndex.of(model)
+					.get(id);
+				if(entry != null)
+					occupations = entry.occupations();
+			}
+		}
+		return occupations;
 	}
 
 	/**

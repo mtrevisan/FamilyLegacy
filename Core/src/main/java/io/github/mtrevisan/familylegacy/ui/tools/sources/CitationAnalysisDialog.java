@@ -304,6 +304,7 @@ final class CitationAnalysisDialog extends JDialog{
 		right.setHorizontalAlignment(SwingConstants.RIGHT);
 		for(int column = 1; column < columns.length; column ++)
 			table.getColumnModel().getColumn(column).setCellRenderer(right);
+		ToolDialogs.fixColumnWidth(table, 1, 2, 3);
 		table.addMouseListener(new MouseAdapter(){
 			@Override
 			public void mouseClicked(final MouseEvent e){

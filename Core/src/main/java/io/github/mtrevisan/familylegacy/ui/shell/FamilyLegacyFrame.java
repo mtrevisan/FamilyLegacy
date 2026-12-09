@@ -33,9 +33,11 @@ import io.github.mtrevisan.familylegacy.io.model.RecordTags;
 import io.github.mtrevisan.familylegacy.io.model.readers.IndividualReader;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecord;
 import io.github.mtrevisan.familylegacy.preferences.AppPreferences;
+import io.github.mtrevisan.familylegacy.preferences.BoxAppearance;
 import io.github.mtrevisan.familylegacy.preferences.TagStore;
 import io.github.mtrevisan.familylegacy.preferences.UxLevel;
 import io.github.mtrevisan.familylegacy.privacy.PrivacyService;
+import io.github.mtrevisan.familylegacy.search.query.QueryNode;
 import io.github.mtrevisan.familylegacy.tree.GenealogyRepository;
 import io.github.mtrevisan.familylegacy.tree.OrderPreferences;
 import io.github.mtrevisan.familylegacy.tree.ProjectionMutator;
@@ -60,11 +62,13 @@ import io.github.mtrevisan.familylegacy.ui.handlers.IndividualHandler;
 import io.github.mtrevisan.familylegacy.ui.handlers.RecordTypeHandler;
 import io.github.mtrevisan.familylegacy.ui.helpers.AppIcon;
 import io.github.mtrevisan.familylegacy.ui.helpers.ClippedTextTooltips;
-import io.github.mtrevisan.familylegacy.ui.helpers.TextFieldStart;
 import io.github.mtrevisan.familylegacy.ui.helpers.DialogEscapeSupport;
 import io.github.mtrevisan.familylegacy.ui.helpers.DialogPlacement;
+import io.github.mtrevisan.familylegacy.ui.helpers.EmptyComboDisabled;
 import io.github.mtrevisan.familylegacy.ui.helpers.MessageDialogs;
+import io.github.mtrevisan.familylegacy.ui.helpers.QuickViewHost;
 import io.github.mtrevisan.familylegacy.ui.helpers.StatusMessages;
+import io.github.mtrevisan.familylegacy.ui.helpers.TextFieldStart;
 import io.github.mtrevisan.familylegacy.ui.helpers.WindowSizing;
 import io.github.mtrevisan.familylegacy.ui.preferences.AppearanceManager;
 import io.github.mtrevisan.familylegacy.ui.preferences.ThemeManager;
@@ -118,7 +122,7 @@ import java.util.function.BooleanSupplier;
 /**
  * Main application frame.
  */
-public class FamilyLegacyFrame extends JFrame{
+public class FamilyLegacyFrame extends JFrame implements QuickViewHost{
 
 	/** Initial width of the switcher side of the split pane. */
 	private static final int SWITCHER_WIDTH = 1000;
@@ -137,6 +141,7 @@ public class FamilyLegacyFrame extends JFrame{
 	private final ResearchAssistantPort assistant = ResearchAssistantPort.find()
 		.orElse(null);
 	private RecentChangesDialog recentChangesDialog;
+	private PeopleListDialog peopleListDialog;
 	private ProjectionSwitcherPanel switcher;
 	private final BookmarkStore bookmarkStore = new BookmarkStore();
 	/** Where the free tags of the records are kept, for each file (they are not in the file: see {@link RecordTags}). */
@@ -188,6 +193,7 @@ public class FamilyLegacyFrame extends JFrame{
 		DialogEscapeSupport.install();
 		ClippedTextTooltips.install();
 		TextFieldStart.install();
+		EmptyComboDisabled.install();
 		DialogPlacement.install();
 		history = new ModelHistory(model);
 		switcher = new ProjectionSwitcherPanel(treeType, model);
@@ -208,6 +214,8 @@ public class FamilyLegacyFrame extends JFrame{
 		dossierManager = new DossierManager(split, model, SWITCHER_WIDTH);
 		//a record edited from the dossier (a name, an event...) may be shown in the views too
 		dossierManager.setOnRecordEdited(() -> SwingUtilities.invokeLater(this::refreshViewsAfterDossierEdit));
+		//the name of a relative in the relationships of the dossier shows the relative in the views (Back brings the user home)
+		dossierManager.setOnNavigate(this::loadRoot);
 
 		tasksPanel = new TasksPanel(this::model, this::currentSelectionId);
 		//a task saved, or its status changed, from the panel is a step of the history (and is written to the file)
@@ -309,6 +317,8 @@ public class FamilyLegacyFrame extends JFrame{
 		PrivacyService.addListener(this::refreshPrivacy);
 		//the order of children and partners is a view preference: changing it only rebuilds the views
 		OrderPreferences.addListener(this::refreshPrivacy);
+		//what a box shows is a view preference too
+		BoxAppearance.addListener(this::refreshPrivacy);
 		installUndoCheckpoints();
 	}
 
@@ -514,12 +524,36 @@ public class FamilyLegacyFrame extends JFrame{
 	}
 
 	/**
+	 * Lists everybody in a table to browse, sort and filter (Ctrl+Shift+L); selecting a row shows the individual in the views and in the
+	 * sidebar. The window stays open beside the views.
+	 */
+	void openPeopleList(){
+		if(peopleListDialog != null && peopleListDialog.isDisplayable()){
+			peopleListDialog.toFront();
+			peopleListDialog.refresh();
+			return;
+		}
+
+		peopleListDialog = new PeopleListDialog(this, this::model, this::loadRoot);
+		peopleListDialog.setVisible(true);
+	}
+
+	/**
 	 * Searches the individuals with conditions that can be combined, and saves the search (Ctrl+Shift+F). An individual chosen in the result
 	 * is shown in the views.
 	 */
 	void openAdvancedSearchDialog(){
 		new AdvancedSearchDialog(this, model, currentFilePath(), record -> showRecord(record, HandlerRegistry.getHandler(record.getTag())))
 			.setVisible(true);
+	}
+
+	/** Opens the advanced search with the question of a quick view filled in and answered. */
+	@Override
+	public void openQuickView(final QueryNode query){
+		final AdvancedSearchDialog dialog = new AdvancedSearchDialog(this, model, currentFilePath(),
+			record -> showRecord(record, HandlerRegistry.getHandler(record.getTag())));
+		dialog.preload(query);
+		dialog.setVisible(true);
 	}
 
 	/**

@@ -54,13 +54,16 @@ import io.github.mtrevisan.familylegacy.ui.helpers.PickMenu;
 import net.miginfocom.swing.MigLayout;
 import org.apache.commons.lang3.StringUtils;
 
+import javax.swing.AbstractAction;
 import javax.swing.DefaultListCellRenderer;
 import javax.swing.JComboBox;
+import javax.swing.JComponent;
 import javax.swing.JLabel;
 import javax.swing.JList;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JTextField;
+import javax.swing.KeyStroke;
 import javax.swing.SwingUtilities;
 import javax.swing.UIManager;
 import javax.swing.event.DocumentEvent;
@@ -70,6 +73,8 @@ import java.awt.Color;
 import java.awt.Component;
 import java.awt.Container;
 import java.awt.Window;
+import java.awt.event.ActionEvent;
+import java.awt.event.KeyEvent;
 import java.lang.reflect.InvocationTargetException;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -155,10 +160,24 @@ public final class LifeFactRow{
 	 * @param titleKey	The key of the title of the fact (e.g. {@code dialog.quick_entry.birth_date}).
 	 */
 	public LifeFactRow(final Window owner, final FLEFModel model, final String titleKey){
+		this(owner, model, new JLabel(I18N.l(titleKey)));
+	}
+
+	/**
+	 * @param owner	The window that owns the dialogs that the panel opens.
+	 * @param model	The model (to look for the places).
+	 * @param title	The title of the fact as it is (e.g. the label of the row of the dossier), shown as the label of a field.
+	 * @return	The row.
+	 */
+	public static LifeFactRow titled(final Window owner, final FLEFModel model, final String title){
+		return new LifeFactRow(owner, model, new JLabel(I18N.al(title)));
+	}
+
+	private LifeFactRow(final Window owner, final FLEFModel model, final JLabel titleLabel){
 		this.owner = owner;
 		this.model = model;
 
-		titleLabel = new JLabel(I18N.l(titleKey));
+		this.titleLabel = titleLabel;
 		titleLabel.setLabelFor(dateField);
 		placeLabel.setLabelFor(placeField);
 		dateField.setToolTipText(I18N.t("dialog.date.quick_entry.tooltip"));
@@ -206,6 +225,26 @@ public final class LifeFactRow{
 		grid.add(datePreview, "skip 1,span 4,wrap");
 		grid.add(moreLabel, "skip 1,span 4,wrap");
 		grid.add(lockedLabel, "skip 1,span 4,wrap");
+	}
+
+	/**
+	 * Adds the cells of the row to a grid of two columns (label, field that grows), for a narrow place such as the sidebar: the date (with
+	 * its calendar), then the place on a line of its own, then the notes.
+	 *
+	 * @param grid	The panel, with a {@code MigLayout} of two columns, whose current row is empty.
+	 */
+	public void addStackedTo(final JPanel grid){
+		grid.add(titleLabel);
+		final JPanel dateCell = new JPanel(new MigLayout("ins 0", "[grow,fill]rel[]"));
+		dateCell.setOpaque(false);
+		dateCell.add(dateField, "growx");
+		dateCell.add(calendarCombo);
+		grid.add(dateCell, "growx,wrap");
+		grid.add(datePreview, "skip 1,wrap");
+		grid.add(placeLabel);
+		grid.add(placeField, "growx,wrap");
+		grid.add(moreLabel, "skip 1,wrap");
+		grid.add(lockedLabel, "skip 1,wrap");
 	}
 
 	/** Makes the notes that point to another tab ("see the Participations tab") lead there when clicked. */
@@ -319,6 +358,28 @@ public final class LifeFactRow{
 		onEventThread(() -> calendarCombo.setSelectedItem(calendar));
 	}
 
+	/**
+	 * Makes the fields of the row end with a key: {@code Enter} accepts what was typed, {@code Esc} gives it up (the row is used beside a
+	 * view, where there is no button to press).
+	 *
+	 * @param accept	What to do on {@code Enter}.
+	 * @param cancel	What to do on {@code Esc}.
+	 */
+	public void setKeys(final Runnable accept, final Runnable cancel){
+		for(final JTextField field : new JTextField[]{dateField, placeField}){
+			field.addActionListener(e -> accept.run());
+			field.getInputMap(JComponent.WHEN_FOCUSED)
+				.put(KeyStroke.getKeyStroke(KeyEvent.VK_ESCAPE, 0), "inline-cancel");
+			field.getActionMap()
+				.put("inline-cancel", new AbstractAction(){
+					@Override
+					public void actionPerformed(final ActionEvent e){
+						cancel.run();
+					}
+				});
+		}
+	}
+
 	/** Runs the action whenever the date or the place change. */
 	public void onChange(final Runnable listener){
 		listen(dateField, listener);
@@ -366,6 +427,21 @@ public final class LifeFactRow{
 	/** @return	What the user changed of the event that is shown, as {@link #prepare()} settled it. */
 	public LifeFactUpdater.Edit edit(){
 		return new LifeFactUpdater.Edit(dateChanged, date, placeChanged, place);
+	}
+
+	/** @return	The date as it was typed. */
+	public String dateText(){
+		return StringUtils.strip(dateField.getText());
+	}
+
+	/** Empties the date, and leaves the place (the next record of a register is about the same place, not about the same day). */
+	public void clearDate(){
+		onEventThread(() -> dateField.setText(StringUtils.EMPTY));
+	}
+
+	/** Puts the focus on the field of the date. */
+	public void focus(){
+		dateField.requestFocusInWindow();
 	}
 
 	/** @return	Whether nothing has been typed. */

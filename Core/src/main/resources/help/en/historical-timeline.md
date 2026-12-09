@@ -22,8 +22,8 @@ Double-click a line to edit it. **Copy all** puts the list in the clipboard; **S
 
 | Scope | What it is |
 |---|---|
-| **Local** | In one of their places, or inside one (a village, a parish, a city). |
-| **Regional** | In an area that contains one of their places (a province, a region, a diocese). |
+| **Local** | In one of their places, or inside one (a village, a district, a city). |
+| **Regional** | In an area that contains one of their places (a province, a region, a county). |
 | **National** | In a country, a state or an empire that contains one of their places. |
 | **World** | With no place at all, or in a continent. |
 | **Elsewhere** | In a place that has no relation to their places. |

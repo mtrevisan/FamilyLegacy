@@ -94,6 +94,8 @@ import javax.swing.SwingWorker;
 import javax.swing.UIManager;
 import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
+import javax.swing.event.ListDataEvent;
+import javax.swing.event.ListDataListener;
 import javax.swing.text.Document;
 import java.awt.BorderLayout;
 import java.awt.CardLayout;
@@ -224,6 +226,8 @@ public class RecordSelectionDialog extends JDialog{
 	private final RecordTypeHandler<?> anyHandler = new AnyTypeHandler();
 	private final List<RecordTypeHandler<?>> typeHandlers = new ArrayList<>();
 	private JButton createButton;
+	/** The buttons that act on the selected result: select, edit, unlink, delete. */
+	private JButton[] actionButtons;
 	// The text and the search modifiers (whole word, fuzzy, notes and citations): independent options, either, both, or neither can be
 	// on. The text is debounced by the dialog itself, so the box is listened to through its document and its option changes.
 	private final SearchBox searchBox = new SearchBox(20, true);
@@ -542,6 +546,26 @@ public class RecordSelectionDialog extends JDialog{
 
 		add(bottomPanel, "growx");
 
+		//the buttons act on a result: without results there is nothing to act on
+		actionButtons = new JButton[]{selectButton, editButton, unlinkButton, deleteButton};
+		listModel.addListDataListener(new ListDataListener(){
+			@Override
+			public void intervalAdded(final ListDataEvent e){
+				updateActionButtons();
+			}
+
+			@Override
+			public void intervalRemoved(final ListDataEvent e){
+				updateActionButtons();
+			}
+
+			@Override
+			public void contentsChanged(final ListDataEvent e){
+				updateActionButtons();
+			}
+		});
+		updateActionButtons();
+
 		// Listeners
 		final Document document = searchBox.field().getDocument();
 		document.addDocumentListener(new DocumentListener(){
@@ -604,6 +628,18 @@ public class RecordSelectionDialog extends JDialog{
 		});
 
 		updateWindowTitle();
+	}
+
+	/** Enables the buttons that act on a result only if the list has one (the tree of places has its own selection). */
+	private void updateActionButtons(){
+		if(actionButtons == null)
+			return;
+
+		boolean enabled = isPlaceRelationshipHandler();
+		for(int i = 0, count = listModel.getSize(); !enabled && i < count; i ++)
+			enabled = (listModel.get(i).record() != null);
+		for(final JButton button : actionButtons)
+			button.setEnabled(enabled);
 	}
 
 	private void showWhereFoundMenu(final MouseEvent e){
@@ -812,6 +848,7 @@ public class RecordSelectionDialog extends JDialog{
 			showListCard();
 
 		updateControlsVisibility();
+		updateActionButtons();
 		rebuildDynamicFilterPanel(handler);
 		//no record can be created without knowing its type
 		if(createButton != null)

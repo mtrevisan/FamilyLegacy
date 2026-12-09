@@ -149,19 +149,36 @@ public final class CoupleGrouper{
 	}
 
 	/**
-	 * Returns the couple as {@code {fatherTn, motherTn}}, using the sex of
-	 * the two nodes to decide the order. When both have the same sex (or
-	 * the sex is unknown), the natural order is preserved.
+	 * Returns the couple as {@code {fatherTn, motherTn}}, using the sex of the two nodes to decide the order (see
+	 * {@link #firstGoesRight}). When both have the same sex (or both are unknown), the natural order is preserved.
 	 */
 	private static TreeNode[] orderCouple(final TreeNode a, final TreeNode b){
-		return (isFemale(a) && !isFemale(b)
+		return (firstGoesRight(sexOf(a), sexOf(b))
 			? new TreeNode[]{b, a}
 			: new TreeNode[]{a, b});
 	}
 
+	/**
+	 * The man is always on the left of a couple and the woman on the right, whoever is the one the view is about. A person whose sex is not
+	 * known takes the side that the other one leaves: on the right of a man, on the left of a woman (so the two never swap places when the
+	 * view changes from one to the other). With the same sex, or both unknown, the first stays first.
+	 *
+	 * @param first	The sex of the first of the two (the one the view is about, or the first in the natural order).
+	 * @param second	The sex of the other one.
+	 * @return	Whether the first goes on the right (the second on the left).
+	 */
+	public static boolean firstGoesRight(final SexType first, final SexType second){
+		return (first == SexType.FEMALE && second != SexType.FEMALE
+			|| first != SexType.MALE && first != SexType.FEMALE && second == SexType.MALE);
+	}
+
 	private static boolean isFemale(final TreeNode node){
+		return (sexOf(node) == SexType.FEMALE);
+	}
+
+	private static SexType sexOf(final TreeNode node){
 		final IndividualSummary data = node.getIndividualData();
-		return (data != null && data.getSex() == SexType.FEMALE);
+		return (data != null? data.getSex(): SexType.UNKNOWN);
 	}
 
 }

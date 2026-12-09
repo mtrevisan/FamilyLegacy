@@ -27,6 +27,7 @@ package io.github.mtrevisan.familylegacy.ui.helpers;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 
+import javax.swing.JTextArea;
 import javax.swing.JTextField;
 import javax.swing.SwingUtilities;
 
@@ -60,6 +61,17 @@ class TextFieldStartTest{
 		SwingUtilities.invokeAndWait(() -> TextFieldStart.attach(field));
 
 		Assertions.assertEquals(0, field.getCaretPosition());
+	}
+
+	@Test
+	void aTextAreaShowsItsStartToo() throws Exception{
+		final JTextArea area = new JTextArea(3, 10);
+		TextFieldStart.attach(area);
+
+		SwingUtilities.invokeAndWait(() -> area.setText("a text that is far longer than the area that shows it\nsecond\nthird\nfourth\nfifth"));
+		flush();
+
+		Assertions.assertEquals(0, area.getCaretPosition());
 	}
 
 	@Test

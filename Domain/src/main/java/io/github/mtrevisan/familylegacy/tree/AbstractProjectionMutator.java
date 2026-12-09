@@ -58,6 +58,11 @@ public abstract class AbstractProjectionMutator implements ProjectionMutator{
 
 	@Override
 	public void createRelationship(final String subjectId, final String targetId, final String type){
+		createRelationship(subjectId, targetId, type, List.of());
+	}
+
+	@Override
+	public void createRelationship(final String subjectId, final String targetId, final String type, final List<FLEFRecord> extras){
 		if(StringUtils.isEmpty(subjectId) || StringUtils.isEmpty(targetId) || StringUtils.isEmpty(type))
 			return;
 
@@ -69,8 +74,10 @@ public abstract class AbstractProjectionMutator implements ProjectionMutator{
 			)
 			.addChild(FLEFRecord.createChildWithTag(RelationshipReader.TAG_TARGET)
 				.addChild(FLEFRecord.createChildWithTagAndValue(IndividualReader.TYPE, targetId))
-			)
-			.addChild(AuditStamp.now());
+			);
+		for(final FLEFRecord extra : extras)
+			relationship.addChild(extra);
+		relationship.addChild(AuditStamp.now());
 
 		model.addRecord(relationship);
 

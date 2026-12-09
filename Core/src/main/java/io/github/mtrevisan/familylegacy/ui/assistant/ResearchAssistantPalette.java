@@ -275,6 +275,10 @@ final class ResearchAssistantPalette extends JDialog{
 	private final Timer refreshTimer = new Timer(REFRESH_DELAY_MILLIS, e -> refresh());
 	/** What happened to the findings since the user acted on one (kept until the palette is closed), or empty. */
 	private String notice = "";
+	/** Whether the constructor is done (the state can be read). */
+	private boolean initialized;
+	/** The state of the last palette, to restore the selection once the findings are computed (or {@code null}). */
+	private State restoreOnLoad;
 
 
 	ResearchAssistantPalette(final ResearchAssistantService service, final AssistantContext context){
@@ -330,9 +334,22 @@ final class ResearchAssistantPalette extends JDialog{
 			selectFinding(state);
 		}
 		else{
+			//opened again after being closed: the tree is as the user left it (the selection is restored when the findings arrive)
+			final State last = service.lastState();
+			if(last != null){
+				toggled.addAll(last.toggled());
+				showIgnored = last.showIgnored();
+				searchField.setText(last.query());
+				searchBox.setSelected(SearchMode.WHOLE_WORD, last.modes().contains(SearchMode.WHOLE_WORD));
+				searchBox.setSelected(SearchMode.FUZZY, last.modes().contains(SearchMode.FUZZY));
+				selectedOnlyCheckBox.setSelected(last.selectedOnly());
+				categoryComboBox.setSelectedItem(last.category() != null? last.category(): categoryComboBox.getItemAt(0));
+				restoreOnLoad = last;
+			}
 			refresh();
 			loadDiagnostics();
 		}
+		initialized = true;
 
 		pack();
 		setLocationRelativeTo(SwingAssistantContext.owner(context));
@@ -341,6 +358,8 @@ final class ResearchAssistantPalette extends JDialog{
 
 	@Override
 	public void dispose(){
+		if(initialized)
+			service.rememberState(currentState());
 		refreshTimer.stop();
 		super.dispose();
 	}
@@ -717,6 +736,10 @@ final class ResearchAssistantPalette extends JDialog{
 				diagnostics = found;
 				countShown(found);
 				refresh();
+				if(restoreOnLoad != null){
+					selectFinding(restoreOnLoad);
+					restoreOnLoad = null;
+				}
 			}));
 	}
 

@@ -26,8 +26,13 @@ package io.github.mtrevisan.familylegacy.ui.components.projections.actions;
 
 import javax.swing.JTable;
 import javax.swing.RowSorter;
+import javax.swing.table.TableColumn;
 import javax.swing.table.TableModel;
 import javax.swing.table.TableRowSorter;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
 
 
 /**
@@ -38,6 +43,10 @@ import javax.swing.table.TableRowSorter;
  */
 public class SortableTable extends JTable{
 
+	/** The columns that keep their width when the table is resized (the user can still drag them). */
+	private final Set<TableColumn> keptColumns = new HashSet<>();
+
+
 	public SortableTable(){
 		super();
 	}
@@ -46,6 +55,44 @@ public class SortableTable extends JTable{
 		super(model);
 	}
 
+
+	/**
+	 * Makes the column keep its width when the table is resized or another column is dragged (the small numbers, that do not need more
+	 * room); the user can still resize it by dragging its own border.
+	 *
+	 * @param column	The column.
+	 */
+	public void keepWidth(final TableColumn column){
+		keptColumns.add(column);
+	}
+
+	@Override
+	public void doLayout(){
+		//the layout that follows the drag of a border is the user's choice: leave it alone
+		if(keptColumns.isEmpty() || (tableHeader != null && tableHeader.getResizingColumn() != null)){
+			super.doLayout();
+			return;
+		}
+
+		final List<TableColumn> locked = new ArrayList<>(keptColumns.size());
+		final List<int[]> limits = new ArrayList<>(keptColumns.size());
+		for(final TableColumn column : keptColumns)
+			if(column.getResizable()){
+				locked.add(column);
+				limits.add(new int[]{column.getMinWidth(), column.getMaxWidth()});
+				column.setMinWidth(column.getWidth());
+				column.setMaxWidth(column.getWidth());
+			}
+		try{
+			super.doLayout();
+		}
+		finally{
+			for(int i = 0; i < locked.size(); i ++){
+				locked.get(i).setMinWidth(limits.get(i)[0]);
+				locked.get(i).setMaxWidth(limits.get(i)[1]);
+			}
+		}
+	}
 
 	@Override
 	@SuppressWarnings({"unchecked", "rawtypes"})

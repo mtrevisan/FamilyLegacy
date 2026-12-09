@@ -56,6 +56,7 @@ public final class QueryLabels{
 			case QueryNode.Attribute attribute -> (attribute.value() == null
 				? I18N.tf("query.attribute", attribute(attribute.attribute()))
 				: I18N.tf("query.attribute.value", attribute(attribute.attribute()), attribute.value()));
+			case QueryNode.Cites cites -> I18N.tf("query.cites", cites.sourceId());
 			case QueryNode.Relative relative -> relation(relative.relation());
 		};
 	}

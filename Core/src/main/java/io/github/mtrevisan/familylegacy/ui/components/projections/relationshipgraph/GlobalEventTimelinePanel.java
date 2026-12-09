@@ -30,6 +30,7 @@ import io.github.mtrevisan.familylegacy.io.model.FLEFModel;
 import io.github.mtrevisan.familylegacy.io.model.readers.date.NormalizedDate;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecord;
 import io.github.mtrevisan.familylegacy.privacy.PrivacyService;
+import io.github.mtrevisan.familylegacy.temporal.TimeLabels;
 import io.github.mtrevisan.familylegacy.tree.EventIndex;
 import io.github.mtrevisan.familylegacy.ui.api.RecordDialog;
 import io.github.mtrevisan.familylegacy.ui.components.ReportDialog;
@@ -38,7 +39,6 @@ import io.github.mtrevisan.familylegacy.ui.components.projections.temporal.Tempo
 import io.github.mtrevisan.familylegacy.ui.handlers.EventHandler;
 import io.github.mtrevisan.familylegacy.ui.helpers.GUIHelper;
 import io.github.mtrevisan.familylegacy.ui.helpers.ThemedColor;
-import io.github.mtrevisan.familylegacy.temporal.TimeLabels;
 import org.apache.commons.lang3.StringUtils;
 
 import javax.swing.JFrame;

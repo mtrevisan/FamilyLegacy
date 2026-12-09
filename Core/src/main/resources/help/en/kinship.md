@@ -73,3 +73,12 @@ Both lists are sorted from the strongest kinship down. The thresholds are fixed.
 - *Contribution* is what the loop adds to the coefficient of inbreeding: (1/2)^(n1 + n2 + 1), times (1 + the ancestor's own inbreeding). The loops that weigh the most come first, and at most 100 are listed (the dialog says so when there are more). The coefficient in the header is the exact one; the sum of the rows can be smaller when farther common ancestors contribute too.
 - Double-click a row, or *Open ancestor*, to open the common ancestor.
 - Only biological links count, and an unknown parent counts as unrelated, so the values are lower bounds. An individual without two known parents cannot be inbred, and the dialog says so.
+
+## Relatives
+
+**Individual > Relatives...** (also in the *Analyze* submenu of an individual in the tree and in the ego network) lists *all* the blood relatives of the selected individual at once: ancestors, descendants and collaterals (siblings, uncles, cousins of any degree and removal). Each row gives the relative, what they are to the individual (*Is the...*), the most recent common ancestor, the generations from each of the two up to that ancestor (*2 + 3*), the civil and canonical degrees, how many common ancestors they have (2 for full siblings and cousins, 1 for half ones) and the coefficient of relationship. The columns sort by a click on the header.
+
+- *Generations up to the common ancestor* limits the search: 1 gives parents, siblings and children, 2 adds grandparents, uncles and first cousins, and so on up to 10. At most 5,000 relatives are listed (the nearest first).
+- Double-click a row, or *Show*, to show the relative in the views.
+- *Mark in People list* ticks every listed relative in the [People list](searching.md) (the "marked people", kept for the session; nothing is changed in the file), from where *Tag Marked...* and a tagged-records report, or an export of the marked, can take them. *Copy all* puts the table in the clipboard.
+- The same engine as the Kinship Calculator, on biological links only: adoptive, foster and step relatives are not listed.

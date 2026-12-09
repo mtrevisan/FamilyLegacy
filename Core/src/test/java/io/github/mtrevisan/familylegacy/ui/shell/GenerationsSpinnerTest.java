@@ -44,7 +44,7 @@ import java.nio.file.Path;
 import java.util.function.BooleanSupplier;
 
 
-/** The Generations spinner of the toolbar changes the tree of the real window. */
+/** The Ancestors spinner of the toolbar changes the tree of the real window. */
 class GenerationsSpinnerTest{
 
 	private static String person(final String id){

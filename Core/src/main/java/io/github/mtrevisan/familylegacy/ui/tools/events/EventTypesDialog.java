@@ -86,6 +86,7 @@ public final class EventTypesDialog extends JDialog{
 
 	private final ToolContext context;
 	private final TypeTableModel tableModel = new TypeTableModel();
+	private final JButton showEvents = new JButton(I18N.t("button.show_events"));
 	private final JTable table = new SortableTable(tableModel);
 	private final SearchBox searchBox = new SearchBox(24, false);
 	private final JLabel statusLabel = new JLabel(StringUtils.SPACE);
@@ -120,7 +121,6 @@ public final class EventTypesDialog extends JDialog{
 		toolbar.add(searchBox);
 		searchBox.onChange(this::applyFilter);
 
-		final JButton showEvents = new JButton(I18N.t("button.show_events"));
 		showEvents.addActionListener(e -> showEventsOfSelectedType());
 		toolbar.add(showEvents);
 
@@ -224,6 +224,8 @@ public final class EventTypesDialog extends JDialog{
 
 	private void updateStatus(final int count){
 		statusLabel.setText(I18N.tf("status.event_types", count));
+		//it acts on a type of the table: without types there is nothing to show
+		showEvents.setEnabled(count > 0);
 	}
 
 
