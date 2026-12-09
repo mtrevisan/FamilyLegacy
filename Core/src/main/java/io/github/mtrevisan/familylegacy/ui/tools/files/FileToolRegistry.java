@@ -31,6 +31,7 @@ import io.github.mtrevisan.familylegacy.ui.components.projections.actions.ToolOp
 import io.github.mtrevisan.familylegacy.ui.tools.files.exportation.ExportFileTool;
 import io.github.mtrevisan.familylegacy.ui.tools.files.exportation.ExportFlefTool;
 import io.github.mtrevisan.familylegacy.ui.tools.files.importation.ImportFileTool;
+import io.github.mtrevisan.familylegacy.ui.tools.files.importation.ImportIntoOpenFileTool;
 import io.github.mtrevisan.familylegacy.ui.tools.files.importation.LastImportReportTool;
 import io.github.mtrevisan.familylegacy.ui.tools.maintenance.BackupTool;
 import io.github.mtrevisan.familylegacy.ui.tools.maintenance.RestoreFromBackupTool;
@@ -62,6 +63,11 @@ public final class FileToolRegistry{
 	 */
 	public static ToolOperation importTool(){
 		return new ImportFileTool(FileImporters.available());
+	}
+
+	/** @return	The entry that adds another file to the open one (FLEF, or a format of the importers that are installed). */
+	public static ToolOperation importIntoTool(){
+		return new ImportIntoOpenFileTool(FileImporters.available());
 	}
 
 	/** @return	The entry that opens the folder of the open file (enabled only if the document has a file on the disk). */

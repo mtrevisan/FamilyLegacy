@@ -190,6 +190,8 @@ public final class ModelHistory{
 	private final Map<Snapshot, Long> verifiedAt = new IdentityHashMap<>();
 	private final Deque<Step> undoStack = new ArrayDeque<>();
 	private final Deque<Step> redoStack = new ArrayDeque<>();
+	/** The tags of the records that an undone step had added, to give back if it is redone. */
+	private final Map<String, List<String>> undoneTags = new HashMap<>();
 	/** Told when the model changes: a step recorded, an undo or a redo done, the model replaced. */
 	private final List<Runnable> changeListeners = new CopyOnWriteArrayList<>();
 
@@ -240,6 +242,7 @@ public final class ModelHistory{
 		viewSource = null;
 		undoStack.clear();
 		redoStack.clear();
+		undoneTags.clear();
 		verifiedAt.clear();
 		baseline = verified(capture(model, null));
 		//a model that has just been bound is the one of the file it was read from
@@ -318,6 +321,7 @@ public final class ModelHistory{
 		while(undoStack.size() > MAX_DEPTH)
 			undoStack.removeLast();
 		redoStack.clear();
+		undoneTags.clear();
 		fireChanged();
 	}
 
@@ -366,6 +370,15 @@ public final class ModelHistory{
 		redoStack.push(new Step(baseline, step.origin(), step.time(), step.changes()));
 		baseline = step.state();
 		apply(baseline);
+		//a record that the step added is gone: its tags go with it (and come back if the step is redone), so that a record made later
+		//with the same id does not inherit them
+		for(final Change change : step.changes())
+			if(change.kind() == Kind.ADDED){
+				final List<String> tags = model.tags().get(change.id());
+				if(!tags.isEmpty())
+					undoneTags.put(change.id(), List.copyOf(tags));
+				model.tags().clear(change.id());
+			}
 		verified(baseline);
 		fireChanged();
 		return true;
@@ -382,6 +395,12 @@ public final class ModelHistory{
 		undoStack.push(new Step(baseline, step.origin(), step.time(), step.changes()));
 		baseline = step.state();
 		apply(baseline);
+		for(final Change change : step.changes())
+			if(change.kind() == Kind.ADDED){
+				final List<String> tags = undoneTags.remove(change.id());
+				if(tags != null)
+					model.tags().set(change.id(), tags);
+			}
 		verified(baseline);
 		fireChanged();
 		return true;

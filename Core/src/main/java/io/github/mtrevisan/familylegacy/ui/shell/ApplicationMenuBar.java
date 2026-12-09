@@ -245,6 +245,10 @@ final class ApplicationMenuBar{
 		menu.add(toolItem(FileToolRegistry.importTool(), KeyEvent.VK_I));
 		//the report of the import that created the open file: enabled when the file has one, each time the menu is opened
 		final List<ToolItemBinding> reportBindings = new ArrayList<>();
+		//the other file is put together with the open one: enabled when there is an open file
+		final JMenuItem importInto = toolItem(FileToolRegistry.importIntoTool(), 0);
+		menu.add(importInto);
+		reportBindings.add(new ToolItemBinding(importInto, FileToolRegistry.importIntoTool()));
 		final JMenuItem lastReport = toolItem(FileToolRegistry.lastImportReportTool(), 0);
 		menu.add(lastReport);
 		reportBindings.add(new ToolItemBinding(lastReport, FileToolRegistry.lastImportReportTool()));

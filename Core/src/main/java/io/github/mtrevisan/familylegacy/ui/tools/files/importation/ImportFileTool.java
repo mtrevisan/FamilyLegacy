@@ -242,7 +242,7 @@ public final class ImportFileTool implements ToolOperation{
 	 * Asks the user where to save the files embedded in the imported file, writes them and links their media. Closing the question or the
 	 * folder chooser (ESC, cancel) keeps the media as they are, and reports them.
 	 */
-	private static void resolveEmbeddedFiles(final Window owner, final FLEFModel imported, final ImportReport report,
+	static void resolveEmbeddedFiles(final Window owner, final FLEFModel imported, final ImportReport report,
 			final File startFolder){
 		final int count = report.pendingFiles()
 			.size();

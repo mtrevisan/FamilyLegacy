@@ -1044,6 +1044,12 @@ public class FamilyLegacyFrame extends JFrame implements QuickViewHost{
 				}
 
 				@Override
+				public void modelChanged(){
+					history.checkpoint(ModelHistory.Origin.DIALOG);
+					SwingUtilities.invokeLater(FamilyLegacyFrame.this::rebuildViews);
+				}
+
+				@Override
 				public void replaceModel(final FLEFModel newModel){
 					FamilyLegacyFrame.this.replaceModel(newModel);
 				}

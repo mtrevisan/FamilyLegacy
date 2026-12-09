@@ -807,10 +807,18 @@ public class PartnersPanel extends JPanel{
 			groupPanel.setVisible(hasFather && hasMother);
 
 			if(hasFather && hasMother){
-				if(treeLayout == TreeLayout.VERTICAL)
-					setLayout(new MigLayout("ins 0,hidemode 3",
+				if(treeLayout == TreeLayout.VERTICAL){
+					final MigLayout collapsedLayout = new MigLayout("ins 0,hidemode 3",
 						"[right]" + HALF_PARTNER_SEPARATION + "[center]" + HALF_PARTNER_SEPARATION + "[left]",
-						"[bottom]"));
+						"[bottom]");
+					//(the constraints of a component belong to the layout manager: a new one forgets them, and the union square would sit on
+					//the bottom of the boxes instead of on the line between them, so the components are added again with theirs)
+					removeAll();
+					setLayout(collapsedLayout);
+					add(arrowFatherPanel, "right,grow");
+					add(groupPanel, "gapbottom " + GROUP_EXITING_HEIGHT);
+					add(arrowMotherPanel, "left,grow");
+				}
 			}
 			else
 				setLayout(new MigLayout("ins 0,hidemode 3",

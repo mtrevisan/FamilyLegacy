@@ -31,6 +31,8 @@ import io.github.mtrevisan.familylegacy.exporter.FileExporter;
 import io.github.mtrevisan.familylegacy.exporter.FileExporters;
 import io.github.mtrevisan.familylegacy.importer.ImportReport;
 import io.github.mtrevisan.familylegacy.io.FLEFParser;
+import io.github.mtrevisan.familylegacy.io.merger.FileJoin;
+import io.github.mtrevisan.familylegacy.io.merger.MergeReport;
 import io.github.mtrevisan.familylegacy.io.merger.manual.MergeGrammar;
 import io.github.mtrevisan.familylegacy.io.merger.manual.MergePlan;
 import io.github.mtrevisan.familylegacy.io.merger.manual.RecordMerger;
@@ -142,6 +144,9 @@ class ToolDialogsEscapeTest{
 			return new TreeService(new GenealogyRepository(RelationshipReader.BIOLOGICAL, model), model);
 		if(type == MergePlan.class)
 			return mergePlan(model);
+		if(type == FileJoin.Preview.class)
+			return new FileJoin.Preview(new MergeReport(model, List.of(), Map.of(), List.of()), Set.of(), 0, List.of(), Map.of(), Map.of(),
+				List.of(), new FileJoin.Connectivity(0, 0, List.of()));
 		if(type == GeoPosition.class)
 			return new GeoPosition(45., 12.);
 		if(type == double.class)

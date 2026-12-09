@@ -47,9 +47,13 @@ The file chooser of *Save as...*, *New* and of the import has a box, **Create a 
 - **GEDCOM** (versions 5.5, 5.5.1 and 7; the version is read from the file itself).
 - **Gramps XML**.
 
-The import never merges into the open document. After the conversion you choose where to save the new FLEF file; it is written and then opened as the current document. If you cancel that choice, the import is discarded and nothing changes.
+This import never merges into the open document (to add another file to the open one, see **File > Import into This File...** below). After the conversion you choose where to save the new FLEF file; it is written and then opened as the current document. If you cancel that choice, the import is discarded and nothing changes.
 
 **The import replaces the open document**, whose changes are written first, as with New and Open. What is kept, converted and dropped for each structure is in [Importing from GEDCOM and Gramps](import.md).
+
+## Importing into This File
+
+**File > Import into This File...** adds another file (FLEF, GEDCOM or Gramps) to the open document: what the two have in common is united, what is new is added, and a window tells before anything is written whether the people of the other file join your tree or stay in branches of their own. The new people are tagged *Imported on <date>*, and the whole addition is one step of the history (**Undo** takes it back). See [Adding a file to the open one](import.md#adding-a-file-to-the-open-one).
 
 ## Exporting to GEDCOM and Gramps
 

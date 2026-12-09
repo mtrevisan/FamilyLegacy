@@ -52,6 +52,7 @@ public final class MaintenanceToolRegistry{
 	public static List<ToolOperation> primaryTools(){
 		return List.of(
 			new DetectDuplicatesTool(),
+			new UnconnectedTreesTool(),
 			new MergeIndividualsTool()
 		);
 	}

@@ -86,6 +86,12 @@ public interface ToolDispatcher{
 	default void jumpToIndividual(){}
 
 	/**
+	 * Tells that a tool has changed the open model in place (many records at once): what was changed becomes one step of the history,
+	 * and the views are built again.
+	 */
+	default void modelChanged(){}
+
+	/**
 	 * Saves a model imported from another format as a new FLEF file, chosen by the user, and opens it.
 	 *
 	 * @param source	The file the model was imported from.

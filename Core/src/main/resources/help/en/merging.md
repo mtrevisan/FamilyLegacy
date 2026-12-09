@@ -1,6 +1,6 @@
 # Finding duplicates and merging people
 
-Two entries for the same person are common, especially after an [import](import.md). This page explains how to find them, how to compare them, and how to merge them or to record that they are different people.
+Two entries for the same person are common, especially after an [import](import.md). To find the people that two *files* have in common, instead, see [Adding a file to the open one](import.md#adding-a-file-to-the-open-one). This page explains how to find them, how to compare them, and how to merge them or to record that they are different people.
 
 ## Detect Duplicates
 

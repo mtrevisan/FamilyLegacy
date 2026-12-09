@@ -265,6 +265,17 @@ public class FLEFModel implements RecordLookup{
 			addRecord(record);
 	}
 
+	/**
+	 * Puts the given records in place of all the others, in one pass: for a change of many records at once (taking them out one by one
+	 * costs a walk of the whole list each). The tags are not touched, so the ones of a record that is not in the list any more are to be
+	 * cleared by the caller.
+	 *
+	 * @param newRecords	The records of the model from now on, in the order of the file; every one has an id.
+	 */
+	public void replaceAllRecords(final List<FLEFRecord> newRecords){
+		replaceRecords(newRecords);
+	}
+
 	public boolean hasRecordsByType(final String type){
 		return !getRecordsByType(type).isEmpty();
 	}

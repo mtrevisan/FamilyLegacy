@@ -32,7 +32,7 @@ class ContactReaderTest{
 
 	@Test
 	void emailAddress(){
-		Assertions.assertEquals(ContactReader.ENUM_TYPE_EMAIL, ContactReader.inferType("mauro.simioni@example.com"));
+		Assertions.assertEquals(ContactReader.ENUM_TYPE_EMAIL, ContactReader.inferType("mauro.trevisan@example.com"));
 		Assertions.assertEquals(ContactReader.ENUM_TYPE_EMAIL, ContactReader.inferType("mailto:someone@example.org"));
 		Assertions.assertNull(ContactReader.inferType("not an@email"));
 	}

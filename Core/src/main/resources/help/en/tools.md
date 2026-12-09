@@ -6,6 +6,10 @@ The **Tools** menu holds the commands that look after the quality of the file as
 
 **Detect Duplicates...** finds individuals that may be the same person, and **Merge Individuals...** merges two of them (the list of candidates has its own **Merge...** button, that opens it with the pair already set). Both are explained, with the scoring and the rules of the merge, in [Finding duplicates and merging people](merging.md).
 
+## Unconnected Trees
+
+**Tools > Unconnected Trees...** lists the **trees** of the open file: groups of people connected to each other by a relationship, and to nobody else. A file that is one family has one tree; the others are islands, left for instance by an incomplete import or by a branch that was never linked. Each tree is told by its oldest person (the one with no known parents in it), with the number of people; the biggest is first. **Show** goes to that person. **Look for duplicates in the other trees** searches, for the selected tree, the people that may be the same as people of another tree (a link between two trees is almost always a duplicate pair), and **Compare...** opens the three-column [Review and Merge](merging.md#reviewing-the-whole-record) window for the selected pair (the person of the tree into the one of the other tree). `Esc` closes the window. The same grouping tells, after [adding a file to the open one](import.md#adding-a-file-to-the-open-one), whether the new file joins your tree.
+
 ## Validate File
 
 **Validate File...** runs the full validation of the document and shows a report: the rules of the FLEF grammar, and the checks on the structure of the records that the grammar cannot express:

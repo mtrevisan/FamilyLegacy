@@ -156,6 +156,11 @@ public record ToolContext(
 		dispatcher.runTool(tool);
 	}
 
+	/** Tells that the tool changed the open model in place, see {@link ToolDispatcher#modelChanged()}. */
+	public void modelChanged(){
+		dispatcher.modelChanged();
+	}
+
 	/** Asks the user whom to show (the Jump dialog), over the model that is shown by then. */
 	public void jumpToIndividual(){
 		dispatcher.jumpToIndividual();
