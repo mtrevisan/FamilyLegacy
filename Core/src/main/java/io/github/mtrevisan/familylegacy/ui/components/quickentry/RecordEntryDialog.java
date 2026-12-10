@@ -66,6 +66,8 @@ import javax.swing.UIManager;
 import java.awt.Component;
 import java.awt.Dimension;
 import java.awt.GraphicsEnvironment;
+import java.awt.LayoutManager;
+import java.awt.Rectangle;
 import java.awt.Window;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -334,7 +336,7 @@ public final class RecordEntryDialog extends JDialog{
 						block.revalidate();
 						pack();
 					});
-					block.add(add, "growx 0,alignx left");
+					block.add(add, "growx 0,alignx leading");
 				}
 				peoplePanel.add(block, "growx,wrap");
 			}
@@ -604,7 +606,7 @@ public final class RecordEntryDialog extends JDialog{
 	/** A panel that is as wide as the viewport of the scroll pane that holds it. */
 	private static final class ViewportWidthPanel extends JPanel implements javax.swing.Scrollable{
 
-		ViewportWidthPanel(final java.awt.LayoutManager layout){
+		ViewportWidthPanel(final LayoutManager layout){
 			super(layout);
 		}
 
@@ -614,12 +616,12 @@ public final class RecordEntryDialog extends JDialog{
 		}
 
 		@Override
-		public int getScrollableUnitIncrement(final java.awt.Rectangle visibleRect, final int orientation, final int direction){
+		public int getScrollableUnitIncrement(final Rectangle visibleRect, final int orientation, final int direction){
 			return 20;
 		}
 
 		@Override
-		public int getScrollableBlockIncrement(final java.awt.Rectangle visibleRect, final int orientation, final int direction){
+		public int getScrollableBlockIncrement(final Rectangle visibleRect, final int orientation, final int direction){
 			return visibleRect.height;
 		}
 

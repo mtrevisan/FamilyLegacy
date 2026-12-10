@@ -26,6 +26,7 @@ package io.github.mtrevisan.familylegacy.ui.preferences;
 
 import io.github.mtrevisan.familylegacy.i18n.I18N;
 import io.github.mtrevisan.familylegacy.preferences.AppPreferences;
+import io.github.mtrevisan.familylegacy.ui.helpers.ComponentOrientations;
 import org.apache.commons.lang3.StringUtils;
 
 import javax.swing.SwingUtilities;
@@ -172,6 +173,8 @@ public final class AppearanceManager{
 	public static void applySaved(){
 		final Locale locale = savedLocale();
 		Locale.setDefault(locale);
+		//a language written from right to left mirrors every window
+		ComponentOrientations.install(locale);
 
 		final Font font = savedFont();
 		if(font != null){

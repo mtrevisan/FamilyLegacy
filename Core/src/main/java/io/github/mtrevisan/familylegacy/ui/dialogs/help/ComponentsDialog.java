@@ -26,6 +26,7 @@ package io.github.mtrevisan.familylegacy.ui.dialogs.help;
 
 import io.github.mtrevisan.familylegacy.i18n.I18N;
 import io.github.mtrevisan.familylegacy.ui.components.projections.actions.SortableTable;
+import io.github.mtrevisan.familylegacy.ui.helpers.ComponentOrientations;
 import io.github.mtrevisan.familylegacy.ui.helpers.GUIHelper;
 import io.github.mtrevisan.familylegacy.ui.helpers.MessageDialogs;
 import io.github.mtrevisan.familylegacy.ui.helpers.ProjectInfo;
@@ -133,14 +134,14 @@ public final class ComponentsDialog extends JDialog{
 		uninstall.addActionListener(e -> uninstallSelected());
 		refresh.addActionListener(e -> reload());
 
-		final JPanel buttons = new JPanel(new FlowLayout(FlowLayout.RIGHT));
+		final JPanel buttons = new JPanel(new FlowLayout(FlowLayout.TRAILING));
 		buttons.add(install);
 		buttons.add(uninstall);
 		buttons.add(refresh);
 		final JPanel south = new JPanel(new BorderLayout());
-		south.setBorder(BorderFactory.createEmptyBorder(0, 8, 0, 0));
+		south.setBorder(ComponentOrientations.emptyBorder(0, 8, 0, 0));
 		south.add(status, BorderLayout.CENTER);
-		south.add(buttons, BorderLayout.EAST);
+		south.add(buttons, BorderLayout.LINE_END);
 
 		setLayout(new BorderLayout(0, 8));
 		add(north, BorderLayout.NORTH);

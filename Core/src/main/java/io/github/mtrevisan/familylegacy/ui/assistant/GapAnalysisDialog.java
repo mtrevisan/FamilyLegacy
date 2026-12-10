@@ -31,6 +31,7 @@ import io.github.mtrevisan.familylegacy.i18n.I18N;
 import io.github.mtrevisan.familylegacy.io.model.FLEFModel;
 import io.github.mtrevisan.familylegacy.ui.components.projections.actions.SortableTable;
 import io.github.mtrevisan.familylegacy.ui.components.projections.actions.ToolDialogs;
+import io.github.mtrevisan.familylegacy.ui.helpers.ComponentOrientations;
 import io.github.mtrevisan.familylegacy.ui.helpers.GUIHelper;
 import org.apache.commons.lang3.StringUtils;
 
@@ -159,7 +160,7 @@ final class GapAnalysisDialog extends JDialog{
 		final JPanel north = new JPanel(new BorderLayout());
 		north.setBorder(BorderFactory.createEmptyBorder(6, 8, 0, 8));
 		north.add(new JLabel(I18N.t("assistant.gaps.hint")), BorderLayout.NORTH);
-		final JPanel line = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 4));
+		final JPanel line = new JPanel(new FlowLayout(FlowLayout.LEADING, 6, 4));
 		line.add(GUIHelper.labelFor(I18N.l("assistant.gaps.filter"), filter));
 		line.add(filter);
 		north.add(line, BorderLayout.SOUTH);
@@ -211,7 +212,7 @@ final class GapAnalysisDialog extends JDialog{
 		inboxButton.addActionListener(e -> TaskInbox.open(this, model));
 		getRootPane().setDefaultButton(createSelectedButton);
 
-		final JPanel buttons = new JPanel(new FlowLayout(FlowLayout.RIGHT, 6, 4));
+		final JPanel buttons = new JPanel(new FlowLayout(FlowLayout.TRAILING, 6, 4));
 		buttons.add(inboxButton);
 		buttons.add(openButton);
 		buttons.add(allButton);
@@ -220,13 +221,13 @@ final class GapAnalysisDialog extends JDialog{
 		buttons.add(createSelectedButton);
 
 		final JPanel south = new JPanel(new BorderLayout(8, 0));
-		south.setBorder(BorderFactory.createEmptyBorder(0, 8, 2, 4));
+		south.setBorder(ComponentOrientations.emptyBorder(0, 8, 2, 4));
 		progress.setIndeterminate(true);
-		final JPanel statusLine = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 4));
+		final JPanel statusLine = new JPanel(new FlowLayout(FlowLayout.LEADING, 8, 4));
 		statusLine.add(status);
 		statusLine.add(progress);
-		south.add(statusLine, BorderLayout.WEST);
-		south.add(buttons, BorderLayout.EAST);
+		south.add(statusLine, BorderLayout.LINE_START);
+		south.add(buttons, BorderLayout.LINE_END);
 		return south;
 	}
 

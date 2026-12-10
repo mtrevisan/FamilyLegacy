@@ -33,6 +33,7 @@ import io.github.mtrevisan.familylegacy.io.model.readers.GeoCoordinate;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecord;
 import io.github.mtrevisan.familylegacy.privacy.PrivacyService;
 import io.github.mtrevisan.familylegacy.ui.handlers.IndividualHandler;
+import io.github.mtrevisan.familylegacy.ui.helpers.ComponentOrientations;
 import io.github.mtrevisan.familylegacy.ui.helpers.ShortcutRegistry;
 import org.jxmapviewer.JXMapViewer;
 import org.jxmapviewer.OSMTileFactoryInfo;
@@ -227,6 +228,8 @@ public class ChronomapPanel extends JPanel{
 	private ChronomapPanel(final FLEFModel model, final ChronomapIndex index,
 			final PlaceCoordinateResolver placeResolver, final ChronomapTimeline timeline,
 			final WorkspaceSelection selection){
+		//a map, a globe, a time axis: drawn the same way whatever the language is
+		ComponentOrientations.keepLeftToRight(this);
 		this.index = index;
 		this.markerLayer = new ChronomapOverlayPainter(model, index);
 		this.imageLayer = new ChronomapImageOverlayLayer();

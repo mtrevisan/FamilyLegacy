@@ -207,7 +207,7 @@ public class IndividualPanel extends JPanel{
 		final int imageWidth = (int)(PREFERRED_IMAGE_WIDTH / shrinkFactor);
 		final int reservedRight = imageWidth + badgeWidth + 5;
 		//the identifier takes its own width, the name the rest of the cell
-		add(idLabel, "cell 0 0,split 2,top,gapright 4,width pref!,hidemode 3");
+		add(idLabel, "cell 0 0,split 2,top,gapafter 4,width pref!,hidemode 3");
 		add(nameLabel, "cell 0 0,top,growx,width ::100%-" + reservedRight + ",hidemode 3");
 		add(imageLabel, (isPrimaryBox()? "cell 1 0 1 3,top,hidemode 3": "cell 1 0,top,hidemode 3"));
 		//the preferred and minimum widths of the info text are zero: it fills the room left by the others and is truncated at the end,

@@ -284,7 +284,7 @@ public class RecordDiffDialog extends JDialog{
 	 * ====================================================================== */
 
 	private JPanel createToolbar(){
-		final JPanel toolbar = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 0));
+		final JPanel toolbar = new JPanel(new FlowLayout(FlowLayout.LEADING, 6, 0));
 
 		previousButton.setToolTipText(I18N.t("dialog.record_diff.nav.previous.tooltip"));
 		previousButton.addActionListener(e -> goToPrevious());

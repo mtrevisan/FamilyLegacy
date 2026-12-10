@@ -173,7 +173,7 @@ public class PlaceRecordDialog extends BaseRecordDialog{
 		pickOnMap.addActionListener(e -> pickCoordinatesOnMap());
 		locationCoordinatesRow.setToolTipText(locationCoordinatesField.getToolTipText());
 		locationCoordinatesRow.add(locationCoordinatesField, BorderLayout.CENTER);
-		locationCoordinatesRow.add(pickOnMap, BorderLayout.EAST);
+		locationCoordinatesRow.add(pickOnMap, BorderLayout.LINE_END);
 		locationCoordinatesField.getDocument()
 			.addDocumentListener(new DocumentListener(){
 				@Override

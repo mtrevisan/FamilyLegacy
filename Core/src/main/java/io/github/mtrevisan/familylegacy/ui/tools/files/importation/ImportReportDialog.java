@@ -127,7 +127,7 @@ public final class ImportReportDialog extends JDialog{
 		final JButton save = new JButton(I18N.t("dialog.import.report.save"));
 		save.addActionListener(e -> saveAsText());
 
-		final JPanel buttons = new JPanel(new FlowLayout(FlowLayout.RIGHT));
+		final JPanel buttons = new JPanel(new FlowLayout(FlowLayout.TRAILING));
 		buttons.add(copy);
 		buttons.add(save);
 		//the natural next step of an import: the same people may have come from more than one place

@@ -25,6 +25,7 @@
 package io.github.mtrevisan.familylegacy.ui.components.projections.chronomap;
 
 import io.github.mtrevisan.familylegacy.i18n.I18N;
+import io.github.mtrevisan.familylegacy.ui.helpers.ComponentOrientations;
 import org.jxmapviewer.viewer.DefaultTileFactory;
 import org.jxmapviewer.viewer.Tile;
 
@@ -46,6 +47,7 @@ import java.awt.event.MouseEvent;
 import java.awt.event.MouseWheelEvent;
 import java.awt.geom.AffineTransform;
 import java.awt.geom.Ellipse2D;
+import java.awt.geom.Line2D;
 import java.awt.geom.Path2D;
 import java.awt.image.BufferedImage;
 import java.util.ArrayList;
@@ -159,6 +161,8 @@ public final class Pseudo3DGlobePanel extends JPanel{
 
 
 	public Pseudo3DGlobePanel(final DefaultTileFactory tileFactory){
+		//a map, a globe, a time axis: drawn the same way whatever the language is
+		ComponentOrientations.keepLeftToRight(this);
 		this.tileFactory = tileFactory;
 		this.totalMapZoom = tileFactory.getInfo()
 			.getTotalMapZoom();
@@ -634,7 +638,7 @@ public final class Pseudo3DGlobePanel extends JPanel{
 				final double lon = Math.toDegrees(Math.atan2(y, x));
 				final double[] p = projectToScreen(lat, lon, cosL, sinL, cosP, sinP, cx, cy, radiusPx);
 				if(p != null && prev != null)
-					g.draw(new java.awt.geom.Line2D.Double(prev[0], prev[1], p[0], p[1]));
+					g.draw(new Line2D.Double(prev[0], prev[1], p[0], p[1]));
 				prev = p;
 			}
 		}

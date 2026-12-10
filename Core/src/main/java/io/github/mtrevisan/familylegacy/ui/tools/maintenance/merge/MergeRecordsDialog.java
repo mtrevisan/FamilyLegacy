@@ -200,7 +200,7 @@ public final class MergeRecordsDialog extends JDialog{
 	}
 
 	private JPanel createButtons(){
-		final JPanel buttons = new JPanel(new FlowLayout(FlowLayout.RIGHT));
+		final JPanel buttons = new JPanel(new FlowLayout(FlowLayout.TRAILING));
 		buttons.setBorder(BorderFactory.createEmptyBorder(4, 8, 8, 8));
 
 		// the alternative to merging: the judgment that they are not the same, kept in the file

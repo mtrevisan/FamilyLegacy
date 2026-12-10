@@ -32,6 +32,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.TreeMap;
 
 
 /**
@@ -104,7 +105,7 @@ public final class FamilyChartDrawing{
 		}
 
 		final Map<FamilyChart.Union, Double> result = new HashMap<>();
-		final Map<Double, List<Span>> byGap = new java.util.TreeMap<>();
+		final Map<Double, List<Span>> byGap = new TreeMap<>();
 		for(final Span span : spans)
 			byGap.computeIfAbsent(span.top(), key -> new ArrayList<>())
 				.add(span);

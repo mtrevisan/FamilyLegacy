@@ -101,7 +101,7 @@ final class FontChooserDialog extends JDialog{
 
 		final JPanel top = new JPanel(new BorderLayout(6, 0));
 		top.add(filter, BorderLayout.CENTER);
-		top.add(size, BorderLayout.EAST);
+		top.add(size, BorderLayout.LINE_END);
 
 		final JPanel center = new JPanel(new BorderLayout(0, 6));
 		center.setBorder(new EmptyBorder(8, 8, 0, 8));

@@ -137,7 +137,7 @@ public class TextValueVariantStructureDialog extends BaseRecordDialog{
 		group.add(phoneticRadio);
 		group.add(transcriptionRadio);
 
-		final JPanel radioPanel = new JPanel(new FlowLayout(FlowLayout.LEFT));
+		final JPanel radioPanel = new JPanel(new FlowLayout(FlowLayout.LEADING));
 		radioPanel.add(phoneticRadio);
 		radioPanel.add(transcriptionRadio);
 

@@ -42,11 +42,14 @@ import javax.swing.JComponent;
 import javax.swing.JFrame;
 import javax.swing.JTable;
 import javax.swing.SwingUtilities;
+import java.awt.Component;
+import java.awt.Container;
 import java.awt.Graphics2D;
 import java.awt.GraphicsEnvironment;
 import java.awt.Point;
 import java.awt.Rectangle;
 import java.awt.event.MouseEvent;
+import java.awt.event.MouseListener;
 import java.awt.image.BufferedImage;
 import java.io.File;
 import java.util.ArrayList;
@@ -136,11 +139,11 @@ class PedigreeCompletenessDialogTest{
 		return model;
 	}
 
-	private static void tables(final java.awt.Container container, final List<JTable> found){
-		for(final java.awt.Component child : container.getComponents()){
+	private static void tables(final Container container, final List<JTable> found){
+		for(final Component child : container.getComponents()){
 			if(child instanceof JTable table)
 				found.add(table);
-			if(child instanceof java.awt.Container nested)
+			if(child instanceof Container nested)
 				tables(nested, found);
 		}
 	}
@@ -175,7 +178,7 @@ class PedigreeCompletenessDialogTest{
 
 			final Rectangle cell = matrix.bounds(6);
 			final Point center = new Point(cell.x + cell.width / 2, cell.y + cell.height / 2);
-			for(final java.awt.event.MouseListener listener : matrix.getMouseListeners())
+			for(final MouseListener listener : matrix.getMouseListeners())
 				listener.mouseClicked(click(matrix, center, 1));
 			selectedRow[0] = (Integer)work.getValueAt(work.getSelectedRow(), 0);
 			selectedCell[0] = matrix.selectedNumber();

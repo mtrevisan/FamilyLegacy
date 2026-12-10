@@ -201,7 +201,7 @@ public class NoteStructureDialog extends BaseRecordDialog{
 			showMore(true);
 			titleField.requestFocusInWindow();
 		});
-		propertiesPanel.add(moreButton, "skip 1,align left");
+		propertiesPanel.add(moreButton, "skip 1,align leading");
 
 		return propertiesPanel;
 	}

@@ -39,6 +39,7 @@ import io.github.mtrevisan.familylegacy.ui.components.projections.actions.ToolCo
 import io.github.mtrevisan.familylegacy.ui.dialogs.records.ResearchTaskRecordDialog;
 import io.github.mtrevisan.familylegacy.ui.handlers.ResearchQuestionHandler;
 import io.github.mtrevisan.familylegacy.ui.handlers.ResearchTaskHandler;
+import io.github.mtrevisan.familylegacy.ui.helpers.ComponentOrientations;
 import io.github.mtrevisan.familylegacy.ui.helpers.GUIHelper;
 import io.github.mtrevisan.familylegacy.ui.helpers.SymbolIcon;
 import io.github.mtrevisan.familylegacy.ui.helpers.SymbolIcon.Symbol;
@@ -229,7 +230,7 @@ public final class TasksPanel extends JPanel{
 		dockButton.setFocusable(false);
 		dockButton.addActionListener(e -> createDockMenu().show(dockButton, 0, dockButton.getHeight()));
 
-		header.setBorder(BorderFactory.createEmptyBorder(2, 6, 2, 2));
+		header.setBorder(ComponentOrientations.emptyBorder(2, 6, 2, 2));
 	}
 
 	/** Lays the header out in one row (docked at the bottom or the top) or in two (docked at a side, where the panel is narrow). */

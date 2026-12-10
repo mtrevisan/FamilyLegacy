@@ -303,7 +303,7 @@ public class HistoricalDateAssistantDialog extends JDialog{
 		add(new JScrollPane(suggestionsList), "grow");
 		add(new JScrollPane(explanationArea), "grow");
 		add(messageLabel, "split 2");
-		add(buttons, "align right");
+		add(buttons, "align trailing");
 	}
 
 

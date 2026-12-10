@@ -381,7 +381,7 @@ public final class AssistantIndicator{
 		//the symbols of the counts are images: a font may not have them
 		button.setText(label);
 		button.setIcon(new CountsIcon(button, counts, (running? CHECKING: null)));
-		button.setHorizontalTextPosition(SwingConstants.LEFT);
+		button.setHorizontalTextPosition(SwingConstants.LEADING);
 		button.setIconTextGap(6);
 		button.getAccessibleContext().setAccessibleName(shownText);
 		button.setToolTipText(I18N.tf("assistant.indicator.tooltip", shortcut,

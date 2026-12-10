@@ -30,6 +30,7 @@ import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 
 import java.lang.reflect.RecordComponent;
+import java.util.HashSet;
 import java.util.Set;
 
 
@@ -61,7 +62,7 @@ class ReportDefinitionsTest{
 	@Test
 	void everySettingOfTheConfigurationIsAnOptionAndViceVersa(){
 		final Set<String> notOptions = Set.of("language", "privacyPolicy", "livingPrivacy");
-		final Set<String> components = new java.util.HashSet<>();
+		final Set<String> components = new HashSet<>();
 		for(final RecordComponent component : ReportConfig.class.getRecordComponents())
 			components.add(component.getName());
 

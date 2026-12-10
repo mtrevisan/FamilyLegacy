@@ -45,6 +45,8 @@ import java.awt.Graphics2D;
 import java.awt.GraphicsEnvironment;
 import java.awt.image.BufferedImage;
 import java.io.File;
+import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -179,8 +181,8 @@ class BoxAppearanceDialogTest{
 					try{
 						ImageIO.write(image, "png", new File(dir, "dialog.png"));
 					}
-					catch(final java.io.IOException e){
-						throw new java.io.UncheckedIOException(e);
+					catch(final IOException e){
+						throw new UncheckedIOException(e);
 					}
 				});
 		}

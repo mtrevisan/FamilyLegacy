@@ -52,6 +52,8 @@ import java.awt.GraphicsEnvironment;
 import java.awt.GridLayout;
 import java.awt.image.BufferedImage;
 import java.io.File;
+import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -234,8 +236,8 @@ class BoxAppearancePanelsTest{
 			try{
 				ImageIO.write(image, "png", new File(dir, "boxes.png"));
 			}
-			catch(final java.io.IOException e){
-				throw new java.io.UncheckedIOException(e);
+			catch(final IOException e){
+				throw new UncheckedIOException(e);
 			}
 			frame[0].dispose();
 		});

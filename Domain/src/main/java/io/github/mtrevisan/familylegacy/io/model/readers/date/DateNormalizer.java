@@ -342,6 +342,11 @@ public final class DateNormalizer{
 		final NormalizedDate lower = extractLowerBound(startSpan);
 		final NormalizedDate upper = extractUpperBound(endSpan);
 
+		// A validity that ends before it starts (a mistake in the data, reported by the validation) says nothing about when it was:
+		// it is unknown, not an error that stops whoever is building a timeline or a report.
+		if(lower != null && upper != null && lower.compareTo(upper) > 0)
+			return null;
+
 		// Both outer bounds unknown: fall back to the one-sided constraints
 		// carried by the sub-spans (not_after on the start, not_before on the
 		// end) so that at least one side of the span is anchored.

@@ -44,6 +44,7 @@ import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTextArea;
+import java.awt.BasicStroke;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Dimension;
@@ -340,7 +341,7 @@ public final class ColorThemeDialog extends JDialog{
 				}
 				final boolean isSelected = (selected == this);
 				g2.setColor(isSelected? ThemeColors.link(): ThemeColors.border());
-				g2.setStroke(new java.awt.BasicStroke(isSelected? 3.f: 1.f));
+				g2.setStroke(new BasicStroke(isSelected? 3.f: 1.f));
 				g2.drawRoundRect(isSelected? 1: 0, isSelected? 1: 0, width - (isSelected? 3: 1), height - (isSelected? 3: 1), 6, 6);
 			}
 			finally{

@@ -260,7 +260,7 @@ class DuplicateFinderDialogTest{
 			//the label is in the part of the bar that is at the west of it, and the bar is at the bottom of the window
 			final Container statusPanel = status.getParent();
 			final Container footer = statusPanel.getParent();
-			Assertions.assertEquals(BorderLayout.WEST, ((BorderLayout)footer.getLayout()).getConstraints(statusPanel));
+			Assertions.assertEquals(BorderLayout.LINE_START, ((BorderLayout)footer.getLayout()).getConstraints(statusPanel));
 			Assertions.assertEquals(BorderLayout.SOUTH, ((BorderLayout)dialog.getContentPane().getLayout()).getConstraints(footer));
 		}
 		finally{

@@ -115,7 +115,7 @@ final class UnconnectedTreesDialog extends JDialog{
 		look.addActionListener(e -> lookForDuplicates());
 		compare.addActionListener(e -> compareSelected());
 
-		final JPanel buttons = new JPanel(new FlowLayout(FlowLayout.RIGHT));
+		final JPanel buttons = new JPanel(new FlowLayout(FlowLayout.TRAILING));
 		buttons.add(status);
 		buttons.add(show);
 		buttons.add(look);

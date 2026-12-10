@@ -82,7 +82,7 @@ final class SuggestionStrip extends JPanel{
 				.forEach(Runnable::run);
 			setVisible(false);
 		});
-		add(dismiss, BorderLayout.EAST);
+		add(dismiss, BorderLayout.LINE_END);
 	}
 
 
@@ -118,7 +118,7 @@ final class SuggestionStrip extends JPanel{
 		action.setContentAreaFilled(false);
 		action.setForeground(linkColor());
 		action.setAlignmentX(LEFT_ALIGNMENT);
-		action.setHorizontalAlignment(SwingConstants.LEFT);
+		action.setHorizontalAlignment(SwingConstants.LEADING);
 		action.addActionListener(e -> {
 			//the row stays: the user may open the editor and not conclude anything, and the suggestion must still be there; it goes away
 			//only by dismissing it or when the editor is reopened and the assistant no longer suggests it

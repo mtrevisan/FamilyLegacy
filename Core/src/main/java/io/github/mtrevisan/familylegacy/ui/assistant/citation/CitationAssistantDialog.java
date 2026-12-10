@@ -183,14 +183,14 @@ public class CitationAssistantDialog extends JDialog{
 		if(!hints.isEmpty()){
 			add(GUIHelper.labelFor(I18N.l("dialog.citation_assistant.hints"), hintsList));
 			add(new JScrollPane(hintsList), "grow,h 60!");
-			add(useHintButton, "align right");
+			add(useHintButton, "align trailing");
 		}
 		if(repositoryApplier != null){
 			add(GUIHelper.labelFor(I18N.l("dialog.citation_assistant.repositories"), repositoriesList));
 			add(new JScrollPane(repositoriesList), "grow,h 60!");
-			add(repositoryButton, "align right");
+			add(repositoryButton, "align trailing");
 		}
-		add(buttons, "align right");
+		add(buttons, "align trailing");
 	}
 
 	private static JLabel row(final JList<?> list, final String text, final boolean selected){

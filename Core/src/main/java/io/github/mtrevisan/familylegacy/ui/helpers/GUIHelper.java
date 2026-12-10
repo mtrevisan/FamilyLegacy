@@ -43,7 +43,6 @@ import javax.swing.AbstractAction;
 import javax.swing.AbstractButton;
 import javax.swing.Action;
 import javax.swing.ActionMap;
-import javax.swing.BorderFactory;
 import javax.swing.DefaultListModel;
 import javax.swing.DropMode;
 import javax.swing.InputMap;
@@ -61,12 +60,16 @@ import javax.swing.JScrollPane;
 import javax.swing.JTabbedPane;
 import javax.swing.JTextArea;
 import javax.swing.KeyStroke;
+import javax.swing.ListModel;
 import javax.swing.SwingUtilities;
 import javax.swing.ToolTipManager;
 import javax.swing.TransferHandler;
 import javax.swing.UIManager;
 import javax.swing.WindowConstants;
+import javax.swing.event.ListDataEvent;
+import javax.swing.event.ListDataListener;
 import javax.swing.filechooser.FileNameExtensionFilter;
+import javax.swing.table.TableModel;
 import javax.swing.text.JTextComponent;
 import java.awt.BorderLayout;
 import java.awt.Color;
@@ -241,14 +244,14 @@ public final class GUIHelper{
 	 * @param buttons	The buttons at the right, in order.
 	 */
 	public static JPanel createStatusFooter(final Component status, final Component... buttons){
-		final JPanel buttonPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT));
+		final JPanel buttonPanel = new JPanel(new FlowLayout(FlowLayout.TRAILING));
 		for(final Component button : buttons)
 			buttonPanel.add(button);
 
 		final JPanel footer = new JPanel(new BorderLayout(8, 0));
-		footer.setBorder(BorderFactory.createEmptyBorder(2, 8, 6, 6));
-		footer.add(status, BorderLayout.WEST);
-		footer.add(buttonPanel, BorderLayout.EAST);
+		footer.setBorder(ComponentOrientations.emptyBorder(2, 8, 6, 6));
+		footer.add(status, BorderLayout.LINE_START);
+		footer.add(buttonPanel, BorderLayout.LINE_END);
 		return footer;
 	}
 
@@ -256,25 +259,25 @@ public final class GUIHelper{
 	 * Keeps the buttons that act on the items of a list enabled only while the list has items (the buttons that do not need an item,
 	 * as New or Close, are not to be passed here).
 	 */
-	public static void enableWhenNotEmpty(final javax.swing.ListModel<?> model, final AbstractButton... buttons){
+	public static void enableWhenNotEmpty(final ListModel<?> model, final AbstractButton... buttons){
 		final Runnable update = () -> {
 			final boolean enabled = (model.getSize() > 0);
 			for(final AbstractButton button : buttons)
 				button.setEnabled(enabled);
 		};
-		model.addListDataListener(new javax.swing.event.ListDataListener(){
+		model.addListDataListener(new ListDataListener(){
 			@Override
-			public void intervalAdded(final javax.swing.event.ListDataEvent e){
+			public void intervalAdded(final ListDataEvent e){
 				update.run();
 			}
 
 			@Override
-			public void intervalRemoved(final javax.swing.event.ListDataEvent e){
+			public void intervalRemoved(final ListDataEvent e){
 				update.run();
 			}
 
 			@Override
-			public void contentsChanged(final javax.swing.event.ListDataEvent e){
+			public void contentsChanged(final ListDataEvent e){
 				update.run();
 			}
 		});
@@ -282,7 +285,7 @@ public final class GUIHelper{
 	}
 
 	/** Same as {@link #enableWhenNotEmpty(javax.swing.ListModel, AbstractButton...)}, for a table (a row is an item). */
-	public static void enableWhenNotEmpty(final javax.swing.table.TableModel model, final AbstractButton... buttons){
+	public static void enableWhenNotEmpty(final TableModel model, final AbstractButton... buttons){
 		final Runnable update = () -> {
 			final boolean enabled = (model.getRowCount() > 0);
 			for(final AbstractButton button : buttons)
@@ -349,7 +352,7 @@ public final class GUIHelper{
 
 	public static MigLayout createLabelFieldLayout(final int insets, final String rowConstraints){
 		return new MigLayout("ins " + insets + ",hidemode 3,fillx,top,wrap 2",
-			"[right]rel[grow,fill]",
+			"[trailing]rel[grow,fill]",
 			rowConstraints);
 	}
 
@@ -610,7 +613,7 @@ public final class GUIHelper{
 	public static JPanel createButtonPanel(final JDialog dialog, final String saveLabel, final Runnable save, final Runnable cancel){
 		final JButton saveButton = new JButton(saveLabel);
 
-		final JPanel buttonPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT));
+		final JPanel buttonPanel = new JPanel(new FlowLayout(FlowLayout.TRAILING));
 		buttonPanel.add(saveButton);
 
 		saveButton.addActionListener(e -> save.run());

@@ -87,13 +87,13 @@ class EgoNetworkLayoutBuilder{
 				leftContainer.add(createNodesContainer(partners, model, individualListener, groupListener, nodeToPanelMap), "grow");
 			if(!associates.isEmpty())
 				leftContainer.add(createNodesContainer(associates, model, individualListener, groupListener, nodeToPanelMap), "grow");
-			centerGrid.add(leftContainer, "cell 0 1,align right center,gapright 15");
+			centerGrid.add(leftContainer, "cell 0 1,align trailing center,gapafter 15");
 		}
 
 		// Right: Groups
 		if(!groups.isEmpty()){
 			final JPanel groupsContainer = createGroupsContainer(rootEgoNode, groups, model, groupListener, groupToPanelMap);
-			centerGrid.add(groupsContainer, "cell 2 0,spany 3,align left center,gapleft 15");
+			centerGrid.add(groupsContainer, "cell 2 0,spany 3,align leading center,gapbefore 15");
 		}
 
 		// Bottom: Children

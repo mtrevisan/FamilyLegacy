@@ -36,6 +36,7 @@ import io.github.mtrevisan.familylegacy.ui.components.projections.common.BoxPane
 import io.github.mtrevisan.familylegacy.ui.components.projections.common.ConnectionStrokes;
 import io.github.mtrevisan.familylegacy.ui.components.projections.common.TreeIcons;
 import io.github.mtrevisan.familylegacy.ui.components.projections.common.TreeLayout;
+import io.github.mtrevisan.familylegacy.ui.helpers.ComponentOrientations;
 import io.github.mtrevisan.familylegacy.ui.helpers.GUIHelper;
 import io.github.mtrevisan.familylegacy.ui.helpers.ThemedColor;
 import net.miginfocom.swing.MigLayout;
@@ -249,7 +250,7 @@ public class PartnersPanel extends JPanel{
 			final boolean isVertical = (treeLayout == TreeLayout.VERTICAL);
 
 			// Combine layout constraints dynamically based on direction
-			final String colConstraints = (isVertical? "[grow,fill]": "[left]");
+			final String colConstraints = (isVertical? "[grow,fill]": "[leading]");
 			final String rowConstraints = (isVertical
 				? (TreeIcons.ARROW_SIZE.getHeight() + NAVIGATION_ARROW_SEPARATION) + "[bottom]"
 				: "[bottom,grow]");
@@ -262,7 +263,7 @@ public class PartnersPanel extends JPanel{
 			final Dimension size = IndividualPanel.getDimension(boxType);
 			label.setPreferredSize(size);
 			label.setMaximumSize(size);
-			add(label, (isVertical? "right": StringUtils.EMPTY));
+			add(label, (isVertical? "trailing": StringUtils.EMPTY));
 
 			return;
 		}
@@ -288,10 +289,10 @@ public class PartnersPanel extends JPanel{
 		fatherAncestorsLabel = new JLabel();
 		fatherAncestorsLabel.setPreferredSize(TreeIcons.ARROW_SIZE);
 		final JPanel arrow1Panel = new JPanel(new MigLayout("ins 0,hidemode 3",
-			"[]0[]" + NAVIGATION_ARROW_SEPARATION + "[right,grow]", "[]"));
-		arrow1Panel.add(fatherPartnersLabel, "left");
-		arrow1Panel.add(fatherParentSetLabel, "left");
-		arrow1Panel.add(fatherAncestorsLabel, "right");
+			"[]0[]" + NAVIGATION_ARROW_SEPARATION + "[trailing,grow]", "[]"));
+		arrow1Panel.add(fatherPartnersLabel, "leading");
+		arrow1Panel.add(fatherParentSetLabel, "leading");
+		arrow1Panel.add(fatherAncestorsLabel, "trailing");
 		arrow1Panel.setOpaque(false);
 
 		attachCycleHandler(fatherPartnersLabel, Side.LEFT);
@@ -300,7 +301,7 @@ public class PartnersPanel extends JPanel{
 			"[grow,fill]",
 			"[" + TreeIcons.ARROW_SIZE.height + "]" + NAVIGATION_ARROW_SEPARATION + "[]"));
 		arrowFatherPanel.add(arrow1Panel, "wrap");
-		arrowFatherPanel.add(fatherPanel, "right");
+		arrowFatherPanel.add(fatherPanel, "trailing");
 		arrowFatherPanel.setOpaque(false);
 
 		motherPartnersLabel = new JLabel();
@@ -313,10 +314,10 @@ public class PartnersPanel extends JPanel{
 		motherAncestorsLabel = new JLabel();
 		motherAncestorsLabel.setPreferredSize(TreeIcons.ARROW_SIZE);
 		final JPanel arrow2Panel = new JPanel(new MigLayout("ins 0,hidemode 3",
-			"[]" + NAVIGATION_ARROW_SEPARATION + "[right,grow]0[]", "[]"));
+			"[]" + NAVIGATION_ARROW_SEPARATION + "[trailing,grow]0[]", "[]"));
 		arrow2Panel.add(motherAncestorsLabel);
-		arrow2Panel.add(motherPartnersLabel, "right");
-		arrow2Panel.add(motherParentSetLabel, "right");
+		arrow2Panel.add(motherPartnersLabel, "trailing");
+		arrow2Panel.add(motherParentSetLabel, "trailing");
 		arrow2Panel.setOpaque(false);
 
 		attachCycleHandler(motherPartnersLabel, Side.RIGHT);
@@ -325,7 +326,7 @@ public class PartnersPanel extends JPanel{
 			"[grow,fill]",
 			"[" + TreeIcons.ARROW_SIZE.height + "]" + NAVIGATION_ARROW_SEPARATION + "[]"));
 		arrowMotherPanel.add(arrow2Panel, "wrap");
-		arrowMotherPanel.add(motherPanel, "left");
+		arrowMotherPanel.add(motherPanel, "leading");
 		arrowMotherPanel.setOpaque(false);
 
 		setOpaque(false);
@@ -341,7 +342,7 @@ public class PartnersPanel extends JPanel{
 		label.setFont(label.getFont().deriveFont(Font.BOLD, 9f));
 		label.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
 		//as wide as its content, next to the partners indicator and away from the vertical segment of the couple
-		label.setBorder(BorderFactory.createEmptyBorder(0, (side == Side.LEFT? 6: 0), 0, (side == Side.RIGHT? 6: 0)));
+		label.setBorder(ComponentOrientations.emptyBorder(0, (side == Side.LEFT? 6: 0), 0, (side == Side.RIGHT? 6: 0)));
 		label.setHorizontalAlignment(side == Side.LEFT? SwingConstants.LEADING: SwingConstants.TRAILING);
 		label.setVisible(false);
 		onClick(label, () -> {
@@ -520,11 +521,11 @@ public class PartnersPanel extends JPanel{
 
 		if(treeLayout == TreeLayout.VERTICAL){
 			setLayout(new MigLayout("ins 0,hidemode 3",
-				"[right,grow]" + HALF_PARTNER_SEPARATION + "[center,grow]" + HALF_PARTNER_SEPARATION + "[left,grow]",
+				"[trailing,grow]" + HALF_PARTNER_SEPARATION + "[center,grow]" + HALF_PARTNER_SEPARATION + "[leading,grow]",
 				"[bottom]"));
-			add(arrowFatherPanel, "right,grow");
+			add(arrowFatherPanel, "trailing,grow");
 			add(groupPanel, "gapbottom " + GROUP_EXITING_HEIGHT);
-			add(arrowMotherPanel, "left,grow");
+			add(arrowMotherPanel, "leading,grow");
 		}
 		else{
 			// In horizontal orientation the mother panel has the navigation
@@ -541,10 +542,10 @@ public class PartnersPanel extends JPanel{
 			final int gapBelow = HALF_PARTNER_SEPARATION - halfArrows;
 
 			setLayout(new MigLayout("ins 0,hidemode 3",
-				"[left]",
+				"[leading]",
 				"[bottom,grow]" + gapAbove + "[center]" + gapBelow + "[top,grow]"));
 			add(arrowFatherPanel, "wrap");
-			add(groupPanel, "gapleft " + GROUP_EXITING_HEIGHT + ",wrap");
+			add(groupPanel, "gapbefore " + GROUP_EXITING_HEIGHT + ",wrap");
 			add(arrowMotherPanel, "grow");
 		}
 	}
@@ -809,15 +810,15 @@ public class PartnersPanel extends JPanel{
 			if(hasFather && hasMother){
 				if(treeLayout == TreeLayout.VERTICAL){
 					final MigLayout collapsedLayout = new MigLayout("ins 0,hidemode 3",
-						"[right]" + HALF_PARTNER_SEPARATION + "[center]" + HALF_PARTNER_SEPARATION + "[left]",
+						"[trailing]" + HALF_PARTNER_SEPARATION + "[center]" + HALF_PARTNER_SEPARATION + "[leading]",
 						"[bottom]");
 					//(the constraints of a component belong to the layout manager: a new one forgets them, and the union square would sit on
 					//the bottom of the boxes instead of on the line between them, so the components are added again with theirs)
 					removeAll();
 					setLayout(collapsedLayout);
-					add(arrowFatherPanel, "right,grow");
+					add(arrowFatherPanel, "trailing,grow");
 					add(groupPanel, "gapbottom " + GROUP_EXITING_HEIGHT);
-					add(arrowMotherPanel, "left,grow");
+					add(arrowMotherPanel, "leading,grow");
 				}
 			}
 			else

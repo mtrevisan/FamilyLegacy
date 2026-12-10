@@ -332,7 +332,7 @@ final class FanSectionPanel extends JPanel{
 				final boolean hasFocus, final int row, final int column){
 			final Component component = super.getTableCellRendererComponent(table, value, false, false, row, column);
 			setFont(IndividualDossierPanel.VALUE_FONT);
-			setHorizontalAlignment(column == COLUMN_EVENTS? SwingConstants.RIGHT: SwingConstants.LEFT);
+			setHorizontalAlignment(column == COLUMN_EVENTS? SwingConstants.TRAILING: SwingConstants.LEADING);
 			final boolean kin = ((FanTableModel)table.getModel()).isKin(table.convertRowIndexToModel(row));
 			setForeground(kin? KIN_COLOR: IndividualDossierPanel.VALUE_COLOR);
 			setBackground(row % 2 == 1? IndividualDossierPanel.ROW_BACKGROUND_ALT: IndividualDossierPanel.SECTION_BACKGROUND);

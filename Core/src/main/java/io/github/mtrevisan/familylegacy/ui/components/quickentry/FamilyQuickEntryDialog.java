@@ -229,7 +229,7 @@ public final class FamilyQuickEntryDialog extends JDialog{
 
 		final JButton addChild = new JButton(I18N.t("dialog.family_entry.add_child"));
 		addChild.addActionListener(e -> addChildRow());
-		panel.add(addChild, "growx 0,alignx left");
+		panel.add(addChild, "growx 0,alignx leading");
 
 		addChildRow();
 		//the area is as wide as the blocks of the children (plus the bar), so that nothing is cut at the right and there is no bar below
@@ -290,7 +290,7 @@ public final class FamilyQuickEntryDialog extends JDialog{
 			final JButton remove = new JButton(I18N.t("popupmenu.remove"));
 			remove.addActionListener(e -> removeChildRow(row));
 			removeButtons.put(row, remove);
-			block.add(remove, "skip 4,alignx right");
+			block.add(remove, "skip 4,alignx trailing");
 			childrenGrid.add(block, "growx,wrap");
 		}
 		updateRemoveButtons();

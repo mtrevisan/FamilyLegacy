@@ -133,14 +133,14 @@ public final class GuidedTourDialog extends JDialog{
 		content.add(titleLabel, BorderLayout.NORTH);
 		content.add(textLabel, BorderLayout.CENTER);
 
-		final JPanel buttons = new JPanel(new FlowLayout(FlowLayout.RIGHT, 6, 0));
+		final JPanel buttons = new JPanel(new FlowLayout(FlowLayout.TRAILING, 6, 0));
 		buttons.add(skipButton);
 		buttons.add(backButton);
 		buttons.add(nextButton);
 		final JPanel footer = new JPanel(new BorderLayout());
 		footer.setBorder(BorderFactory.createEmptyBorder(8, 0, 0, 0));
-		footer.add(progressLabel, BorderLayout.WEST);
-		footer.add(buttons, BorderLayout.EAST);
+		footer.add(progressLabel, BorderLayout.LINE_START);
+		footer.add(buttons, BorderLayout.LINE_END);
 		content.add(footer, BorderLayout.SOUTH);
 		setContentPane(content);
 		getRootPane().setDefaultButton(nextButton);

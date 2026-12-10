@@ -36,6 +36,8 @@ import io.github.mtrevisan.familylegacy.io.model.readers.NameReader;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecord;
 import io.github.mtrevisan.familylegacy.ui.components.projections.group.GroupData;
 
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -48,7 +50,7 @@ import java.util.Map;
 final class BoxSample{
 
 	private final FLEFModel model = new FLEFModel();
-	private final Map<String, List<FLEFRecord>> events = new java.util.HashMap<>();
+	private final Map<String, List<FLEFRecord>> events = new HashMap<>();
 	private int sequence;
 
 
@@ -119,7 +121,7 @@ final class BoxSample{
 				.addChild(FLEFRecord.createChildWithTagAndValue(EventParticipationReader.TAG_PARTICIPANT_INDIVIDUAL, individualId)))
 			.addChild(FLEFRecord.createChildWithTagAndValue(EventParticipationReader.TAG_EVENT, event.getId()))
 			.addChild(FLEFRecord.createChildWithTagAndValue(EventParticipationReader.TAG_ROLE, EventParticipationReader.ENUM_ROLE_PRINCIPAL)));
-		events.computeIfAbsent(individualId, k -> new java.util.ArrayList<>())
+		events.computeIfAbsent(individualId, k -> new ArrayList<>())
 			.add(event);
 	}
 

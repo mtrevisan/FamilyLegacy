@@ -121,7 +121,7 @@ public final class DatePicker{
 		final JPanel panel = new JPanel(new BorderLayout(2, 0));
 		panel.setOpaque(false);
 		panel.add(field, BorderLayout.CENTER);
-		panel.add(button, BorderLayout.EAST);
+		panel.add(button, BorderLayout.LINE_END);
 		return panel;
 	}
 

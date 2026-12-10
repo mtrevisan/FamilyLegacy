@@ -30,6 +30,7 @@ import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecord;
 import io.github.mtrevisan.familylegacy.quality.Statistics;
 import io.github.mtrevisan.familylegacy.ui.components.projections.actions.SortableTable;
 import io.github.mtrevisan.familylegacy.ui.components.projections.actions.ToolDialogs;
+import io.github.mtrevisan.familylegacy.ui.helpers.ComponentOrientations;
 import io.github.mtrevisan.familylegacy.ui.helpers.GUIHelper;
 import io.github.mtrevisan.familylegacy.ui.helpers.ThemeColors;
 import org.apache.commons.lang3.StringUtils;
@@ -114,8 +115,8 @@ public final class StatisticsDialog extends JDialog{
 		tabs.addChangeListener(e -> selectionSummary.setText(StringUtils.SPACE));
 
 		final JPanel footer = new JPanel(new BorderLayout(8, 0));
-		footer.setBorder(BorderFactory.createEmptyBorder(2, 8, 6, 6));
-		footer.add(selectionSummary, BorderLayout.WEST);
+		footer.setBorder(ComponentOrientations.emptyBorder(2, 8, 6, 6));
+		footer.add(selectionSummary, BorderLayout.LINE_START);
 
 		setLayout(new BorderLayout(8, 8));
 		add(tabs, BorderLayout.CENTER);
@@ -156,7 +157,7 @@ public final class StatisticsDialog extends JDialog{
 		header.add(new JLabel(GUIHelper.format(I18N.t("text.statistics.totals"),
 			stats.completeness().totalIndividuals(),
 			stats.completeness().totalEvents(),
-			stats.completeness().totalSources())), BorderLayout.WEST);
+			stats.completeness().totalSources())), BorderLayout.LINE_START);
 
 		final JPanel panel = new JPanel(new BorderLayout());
 		panel.add(header, BorderLayout.NORTH);
@@ -214,7 +215,7 @@ public final class StatisticsDialog extends JDialog{
 		header.add(new JLabel(GUIHelper.format(I18N.t("text.statistics.sex"),
 			stats.distribution().male(),
 			stats.distribution().female(),
-			stats.distribution().unknownSex())), BorderLayout.WEST);
+			stats.distribution().unknownSex())), BorderLayout.LINE_START);
 
 		final JPanel panel = new JPanel(new BorderLayout(8, 8));
 		panel.add(header, BorderLayout.NORTH);

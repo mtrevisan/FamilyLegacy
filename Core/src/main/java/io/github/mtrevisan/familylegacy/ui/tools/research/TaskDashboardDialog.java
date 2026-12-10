@@ -48,6 +48,7 @@ import io.github.mtrevisan.familylegacy.ui.components.projections.actions.ToolCo
 import io.github.mtrevisan.familylegacy.ui.components.projections.actions.ToolDialogs;
 import io.github.mtrevisan.familylegacy.ui.components.searches.SearchBox;
 import io.github.mtrevisan.familylegacy.ui.handlers.ResearchTaskHandler;
+import io.github.mtrevisan.familylegacy.ui.helpers.ComponentOrientations;
 import io.github.mtrevisan.familylegacy.ui.helpers.GUIHelper;
 import io.github.mtrevisan.familylegacy.ui.helpers.MessageDialogs;
 import io.github.mtrevisan.familylegacy.ui.helpers.ThemeColors;
@@ -210,7 +211,7 @@ public final class TaskDashboardDialog extends JDialog{
 		overdueOnly.addActionListener(e -> reload());
 		searchBox.onChange(this::reload);
 
-		final JPanel filters = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 4));
+		final JPanel filters = new JPanel(new FlowLayout(FlowLayout.LEADING, 6, 4));
 		filters.add(GUIHelper.labelFor(I18N.l("dialog.task_dashboard.view"), viewCombo));
 		filters.add(viewCombo);
 		filters.add(GUIHelper.labelFor(I18N.l("dialog.task_dashboard.priority"), priorityCombo));
@@ -226,7 +227,7 @@ public final class TaskDashboardDialog extends JDialog{
 		summary.setFont(summary.getFont().deriveFont(Font.BOLD));
 		completion.setStringPainted(true);
 		completion.setPreferredSize(new Dimension(180, 18));
-		final JPanel progress = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 2));
+		final JPanel progress = new JPanel(new FlowLayout(FlowLayout.LEADING, 8, 2));
 		progress.add(summary);
 		progress.add(completion);
 
@@ -302,7 +303,7 @@ public final class TaskDashboardDialog extends JDialog{
 		});
 		editButton.addActionListener(e -> editSelected());
 
-		final JPanel buttons = new JPanel(new FlowLayout(FlowLayout.RIGHT, 6, 4));
+		final JPanel buttons = new JPanel(new FlowLayout(FlowLayout.TRAILING, 6, 4));
 		buttons.add(acceptButton);
 		buttons.add(dismissButton);
 		buttons.add(markButton);
@@ -312,12 +313,12 @@ public final class TaskDashboardDialog extends JDialog{
 		final JLabel hint = new JLabel(I18N.t("dialog.task_dashboard.hint"));
 		hint.setEnabled(false);
 		final JPanel south = new JPanel(new BorderLayout(8, 0));
-		south.setBorder(BorderFactory.createEmptyBorder(0, 8, 2, 4));
+		south.setBorder(ComponentOrientations.emptyBorder(0, 8, 2, 4));
 		final JPanel left = new JPanel(new BorderLayout());
 		left.add(footer, BorderLayout.NORTH);
 		left.add(hint, BorderLayout.SOUTH);
-		south.add(left, BorderLayout.WEST);
-		south.add(buttons, BorderLayout.EAST);
+		south.add(left, BorderLayout.LINE_START);
+		south.add(buttons, BorderLayout.LINE_END);
 		return south;
 	}
 

@@ -120,7 +120,7 @@ public final class AddCitationDialog extends JDialog{
 		form.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
 		final GridBagConstraints gbc = new GridBagConstraints();
 		gbc.insets = new Insets(4, 4, 4, 4);
-		gbc.anchor = GridBagConstraints.WEST;
+		gbc.anchor = GridBagConstraints.LINE_START;
 		gbc.fill = GridBagConstraints.HORIZONTAL;
 
 		// Target row.
@@ -178,7 +178,7 @@ public final class AddCitationDialog extends JDialog{
 	}
 
 	private JPanel createButtons(){
-		final JPanel buttons = new JPanel(new FlowLayout(FlowLayout.RIGHT));
+		final JPanel buttons = new JPanel(new FlowLayout(FlowLayout.TRAILING));
 		buttons.setBorder(BorderFactory.createEmptyBorder(4, 8, 8, 8));
 
 		final JButton ok = new JButton(I18N.t("button.continue"));

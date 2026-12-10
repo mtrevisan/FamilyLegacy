@@ -314,7 +314,7 @@ final class DocumentationCoverageDialog extends JDialog{
 
 	private static void rightAlign(final JTable table, final int... columns){
 		final DefaultTableCellRenderer right = new DefaultTableCellRenderer();
-		right.setHorizontalAlignment(SwingConstants.RIGHT);
+		right.setHorizontalAlignment(SwingConstants.TRAILING);
 		for(final int column : columns)
 			table.getColumnModel().getColumn(column).setCellRenderer(right);
 		ToolDialogs.fixColumnWidth(table, columns);

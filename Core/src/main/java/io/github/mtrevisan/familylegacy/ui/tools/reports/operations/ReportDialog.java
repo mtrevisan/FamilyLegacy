@@ -206,7 +206,7 @@ public final class ReportDialog extends JDialog{
 			final RecordTypeHandler<?> handler = HandlerRegistry.getHandler(selectedEntity.getTag());
 			targetText = handler.getDisplayText(selectedEntity, context.model());
 		}
-		final JPanel headerPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
+		final JPanel headerPanel = new JPanel(new FlowLayout(FlowLayout.LEADING, 0, 0));
 		headerPanel.add(new JLabel("<html><b>" + I18N.l("label.target_subject") + "</b> " + escapeHtml(targetText) + "</html>"));
 		mainPanel.add(headerPanel);
 
@@ -233,7 +233,7 @@ public final class ReportDialog extends JDialog{
 			.setUnitIncrement(GUIHelper.SCROLLBAR_UNIT_INCREMENT);
 
 		// Bottom button panel
-		final JPanel buttons = new JPanel(new FlowLayout(FlowLayout.RIGHT, 6, 6));
+		final JPanel buttons = new JPanel(new FlowLayout(FlowLayout.TRAILING, 6, 6));
 		final JButton restoreBtn = new JButton(I18N.t("button.report.restore_defaults"));
 		final JButton generateBtn = new JButton(I18N.t("button.generate"));
 

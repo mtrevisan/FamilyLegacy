@@ -112,7 +112,7 @@ public final class KeyboardShortcutsDialog extends JDialog{
 		scroll.setPreferredSize(new Dimension(800, 520));
 
 
-		final JPanel buttons = new JPanel(new FlowLayout(FlowLayout.RIGHT));
+		final JPanel buttons = new JPanel(new FlowLayout(FlowLayout.TRAILING));
 
 		setLayout(new BorderLayout(8, 8));
 		add(scroll, BorderLayout.CENTER);

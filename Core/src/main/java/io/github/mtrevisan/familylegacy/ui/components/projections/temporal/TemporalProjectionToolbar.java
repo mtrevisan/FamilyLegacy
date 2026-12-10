@@ -80,7 +80,7 @@ public final class TemporalProjectionToolbar extends JPanel{
 		content.add(zoomInBtn);
 		content.add(fitBtn);
 
-		add(content, BorderLayout.WEST);
+		add(content, BorderLayout.LINE_START);
 	}
 
 	private void installListeners(final Listener listener){

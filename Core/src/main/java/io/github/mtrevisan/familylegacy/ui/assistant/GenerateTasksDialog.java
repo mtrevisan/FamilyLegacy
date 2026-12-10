@@ -32,6 +32,7 @@ import io.github.mtrevisan.familylegacy.io.model.RecordDisplay;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecord;
 import io.github.mtrevisan.familylegacy.ui.components.projections.actions.SortableTable;
 import io.github.mtrevisan.familylegacy.ui.components.projections.actions.ToolDialogs;
+import io.github.mtrevisan.familylegacy.ui.helpers.ComponentOrientations;
 import io.github.mtrevisan.familylegacy.util.DateTimes;
 import org.apache.commons.lang3.StringUtils;
 
@@ -181,7 +182,7 @@ final class GenerateTasksDialog extends JDialog{
 		inboxButton.addActionListener(e -> TaskInbox.open(this, model));
 		getRootPane().setDefaultButton(createSelectedButton);
 
-		final JPanel buttons = new JPanel(new FlowLayout(FlowLayout.RIGHT, 6, 4));
+		final JPanel buttons = new JPanel(new FlowLayout(FlowLayout.TRAILING, 6, 4));
 		buttons.add(inboxButton);
 		buttons.add(allButton);
 		buttons.add(noneButton);
@@ -189,9 +190,9 @@ final class GenerateTasksDialog extends JDialog{
 		buttons.add(createSelectedButton);
 
 		final JPanel south = new JPanel(new BorderLayout(8, 0));
-		south.setBorder(BorderFactory.createEmptyBorder(0, 8, 2, 4));
-		south.add(status, BorderLayout.WEST);
-		south.add(buttons, BorderLayout.EAST);
+		south.setBorder(ComponentOrientations.emptyBorder(0, 8, 2, 4));
+		south.add(status, BorderLayout.LINE_START);
+		south.add(buttons, BorderLayout.LINE_END);
 		return south;
 	}
 

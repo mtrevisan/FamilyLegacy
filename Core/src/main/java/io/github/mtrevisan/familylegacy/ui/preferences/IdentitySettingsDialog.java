@@ -80,7 +80,7 @@ final class IdentitySettingsDialog{
 		constraints.gridx = 0;
 		constraints.gridy = row;
 		constraints.gridwidth = 2;
-		constraints.anchor = GridBagConstraints.WEST;
+		constraints.anchor = GridBagConstraints.LINE_START;
 		constraints.insets = new Insets(8, 4, 4, 4);
 		panel.add(new JLabel("<html><body style='width: 380px'>" + I18N.t("dialog.identity_settings.note") + "</body></html>"), constraints);
 		constraints.gridy = row + 1;
@@ -114,7 +114,7 @@ final class IdentitySettingsDialog{
 		final GridBagConstraints constraints = new GridBagConstraints();
 		constraints.gridy = row;
 		constraints.insets = new Insets(2, 4, 2, 4);
-		constraints.anchor = GridBagConstraints.WEST;
+		constraints.anchor = GridBagConstraints.LINE_START;
 		constraints.gridx = 0;
 		panel.add(GUIHelper.labelFor(I18N.l(labelKey), spinner), constraints);
 		constraints.gridx = 1;

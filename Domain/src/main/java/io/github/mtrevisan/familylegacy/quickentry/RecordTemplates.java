@@ -34,6 +34,7 @@ import org.apache.commons.lang3.Strings;
 
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.InputStreamReader;
 import java.io.Reader;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -119,7 +120,7 @@ public final class RecordTemplates{
 
 		final Properties properties = new Properties();
 		try(final InputStream stream = Files.newInputStream(file);
-				final Reader reader = new java.io.InputStreamReader(stream, StandardCharsets.UTF_8)){
+				final Reader reader = new InputStreamReader(stream, StandardCharsets.UTF_8)){
 			properties.load(reader);
 		}
 		catch(final IOException | IllegalArgumentException e){

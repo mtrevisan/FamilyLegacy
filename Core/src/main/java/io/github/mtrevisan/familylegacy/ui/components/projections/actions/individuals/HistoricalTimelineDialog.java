@@ -192,7 +192,7 @@ public final class HistoricalTimelineDialog extends JDialog{
 	 * ====================================================================== */
 
 	private JPanel createPersonTab(){
-		final JPanel who = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 4));
+		final JPanel who = new JPanel(new FlowLayout(FlowLayout.LEADING, 6, 4));
 		who.add(GUIHelper.labelFor(I18N.l("dialog.historical_timeline.individual"), personField));
 		personField.setEditable(false);
 		personField.setToolTipText(I18N.t("tooltip.pick.individual"));
@@ -207,7 +207,7 @@ public final class HistoricalTimelineDialog extends JDialog{
 		}, null);
 		who.add(personField);
 
-		final JPanel filters = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 4));
+		final JPanel filters = new JPanel(new FlowLayout(FlowLayout.LEADING, 6, 4));
 		final JLabel show = new JLabel(I18N.l("dialog.historical_timeline.scope"));
 		show.setToolTipText(I18N.t("dialog.historical_timeline.scope.tooltip"));
 		filters.add(show);
@@ -375,7 +375,7 @@ public final class HistoricalTimelineDialog extends JDialog{
 		//they act on the chosen individuals: without any there is nothing to remove
 		GUIHelper.enableWhenNotEmpty(individuals, remove, clear);
 
-		final JPanel buttons = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 4));
+		final JPanel buttons = new JPanel(new FlowLayout(FlowLayout.LEADING, 6, 4));
 		buttons.add(add);
 		buttons.add(remove);
 		buttons.add(clear);
@@ -388,7 +388,7 @@ public final class HistoricalTimelineDialog extends JDialog{
 		placeAwareBox.setToolTipText(I18N.t("dialog.historical_timeline.place_aware.tooltip"));
 		for(final JCheckBox box : new JCheckBox[]{keyEventsBox, comparisonAttributesBox, contextBox, placeAwareBox})
 			box.addActionListener(e -> reloadComparison());
-		final JPanel options = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 4));
+		final JPanel options = new JPanel(new FlowLayout(FlowLayout.LEADING, 6, 4));
 		options.add(keyEventsBox);
 		options.add(comparisonAttributesBox);
 		options.add(contextBox);

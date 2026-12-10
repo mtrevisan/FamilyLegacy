@@ -24,6 +24,7 @@
  */
 package io.github.mtrevisan.familylegacy.ui.dialogs.help;
 
+import io.github.mtrevisan.familylegacy.ui.helpers.ComponentOrientations;
 import io.github.mtrevisan.familylegacy.ui.helpers.GUIHelper;
 
 import javax.swing.JDialog;
@@ -39,6 +40,7 @@ import java.awt.FlowLayout;
 import java.awt.Window;
 import java.io.IOException;
 import java.net.URI;
+import java.util.Locale;
 
 
 /**
@@ -67,7 +69,7 @@ public final class HelpViewerDialog extends JDialog{
 		scroll.setPreferredSize(new Dimension(760, 560));
 
 
-		final JPanel buttons = new JPanel(new FlowLayout(FlowLayout.RIGHT));
+		final JPanel buttons = new JPanel(new FlowLayout(FlowLayout.TRAILING));
 
 		setLayout(new BorderLayout(8, 8));
 		add(scroll, BorderLayout.CENTER);
@@ -81,6 +83,8 @@ public final class HelpViewerDialog extends JDialog{
 		final JEditorPane editor = new JEditorPane();
 		editor.setContentType("text/html");
 		editor.setEditable(false);
+		if(!HelpTopics.pagesAreRightToLeft(Locale.getDefault()))
+			ComponentOrientations.keepLeftToRight(editor);
 		editor.setCaretPosition(0);
 		editor.setText(html);
 		editor.setCaretPosition(0);

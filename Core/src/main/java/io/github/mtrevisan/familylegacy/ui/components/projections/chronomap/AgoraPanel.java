@@ -505,7 +505,7 @@ public final class AgoraPanel extends JPanel{
 			final var col = columnModel.getColumn(i);
 			final var renderer = new BorderedCellRenderer();
 			if(i == 3)
-				renderer.setHorizontalAlignment(SwingConstants.RIGHT);
+				renderer.setHorizontalAlignment(SwingConstants.TRAILING);
 			col.setCellRenderer(renderer);
 		}
 

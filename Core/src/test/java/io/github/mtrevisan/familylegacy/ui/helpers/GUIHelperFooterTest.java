@@ -47,9 +47,9 @@ class GUIHelperFooterTest{
 		final JPanel footer = GUIHelper.createStatusFooter(status, first, second);
 		final BorderLayout layout = (BorderLayout)footer.getLayout();
 
-		Assertions.assertEquals(BorderLayout.WEST, layout.getConstraints(status));
-		final JPanel buttons = (JPanel)layout.getLayoutComponent(BorderLayout.EAST);
-		Assertions.assertTrue(buttons.getLayout() instanceof FlowLayout && ((FlowLayout)buttons.getLayout()).getAlignment() == FlowLayout.RIGHT);
+		Assertions.assertEquals(BorderLayout.LINE_START, layout.getConstraints(status));
+		final JPanel buttons = (JPanel)layout.getLayoutComponent(BorderLayout.LINE_END);
+		Assertions.assertTrue(buttons.getLayout() instanceof FlowLayout && ((FlowLayout)buttons.getLayout()).getAlignment() == FlowLayout.TRAILING);
 		Assertions.assertArrayEquals(new Component[]{first, second}, buttons.getComponents());
 	}
 

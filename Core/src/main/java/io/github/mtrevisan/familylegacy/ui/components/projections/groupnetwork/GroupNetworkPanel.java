@@ -120,7 +120,7 @@ public final class GroupNetworkPanel extends JPanel{
 	public GroupNetworkPanel(final FLEFModel model){
 		this.model = model;
 
-		final JPanel toolbar = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 4));
+		final JPanel toolbar = new JPanel(new FlowLayout(FlowLayout.LEADING, 8, 4));
 		toolbar.add(title);
 		toolbar.add(GUIHelper.labelFor(I18N.l("label.group_network.depth"), depthSpinner));
 		toolbar.add(depthSpinner);

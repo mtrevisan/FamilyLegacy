@@ -42,6 +42,7 @@ import static io.github.mtrevisan.familylegacy.reports.ReportOption.CONTEXT_AND_
 import static io.github.mtrevisan.familylegacy.reports.ReportOption.DATE_FORMAT;
 import static io.github.mtrevisan.familylegacy.reports.ReportOption.DIRECT_RELATIONS;
 import static io.github.mtrevisan.familylegacy.reports.ReportOption.EVIDENCE;
+import static io.github.mtrevisan.familylegacy.reports.ReportOption.GENERATED_STORIES;
 import static io.github.mtrevisan.familylegacy.reports.ReportOption.GENERATIONS;
 import static io.github.mtrevisan.familylegacy.reports.ReportOption.GIVEN_NAMES;
 import static io.github.mtrevisan.familylegacy.reports.ReportOption.GROUP_SOURCES_BY_KIND;
@@ -54,7 +55,6 @@ import static io.github.mtrevisan.familylegacy.reports.ReportOption.INDEX_YEARS;
 import static io.github.mtrevisan.familylegacy.reports.ReportOption.INDIRECT_RELATIONS;
 import static io.github.mtrevisan.familylegacy.reports.ReportOption.INTRODUCTION;
 import static io.github.mtrevisan.familylegacy.reports.ReportOption.NOTES;
-import static io.github.mtrevisan.familylegacy.reports.ReportOption.GENERATED_STORIES;
 import static io.github.mtrevisan.familylegacy.reports.ReportOption.RESEARCH_NOTES;
 import static io.github.mtrevisan.familylegacy.reports.ReportOption.SHOW_PRIVACY_DETAILS;
 import static io.github.mtrevisan.familylegacy.reports.ReportOption.SOURCES;

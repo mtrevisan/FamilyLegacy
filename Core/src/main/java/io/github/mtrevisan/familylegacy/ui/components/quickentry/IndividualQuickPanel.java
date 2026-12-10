@@ -124,7 +124,7 @@ public final class IndividualQuickPanel extends JPanel{
 
 		setBorder(new TitledBorder(I18N.t(nameSink != null? "dialog.quick_entry.heading": "dialog.quick_entry.heading.facts")));
 		//one grid for everything, so that the labels and the fields of every row are aligned
-		setLayout(new MigLayout("ins 5,hidemode 3,fillx,gapy 5", "[right]rel[]rel[right]rel[grow,fill]rel[]"));
+		setLayout(new MigLayout("ins 5,hidemode 3,fillx,gapy 5", "[trailing]rel[]rel[trailing]rel[grow,fill]rel[]"));
 		if(nameSink != null){
 			add(GUIHelper.labelFor(I18N.l("dialog.quick_entry.full_name"), fullNameField));
 			add(fullNameField, "span 3,growx");

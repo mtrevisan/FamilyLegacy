@@ -155,14 +155,14 @@ public final class ResearchTimelineDialog extends JDialog{
 		final GridBagConstraints label = new GridBagConstraints();
 		label.gridx = column;
 		label.gridy = row;
-		label.anchor = GridBagConstraints.WEST;
+		label.anchor = GridBagConstraints.LINE_START;
 		label.insets = new Insets(3, 6, 3, 4);
 		panel.add(GUIHelper.labelFor(I18N.l(labelKey), field), label);
 
 		final GridBagConstraints constraints = new GridBagConstraints();
 		constraints.gridx = column + 1;
 		constraints.gridy = row;
-		constraints.anchor = GridBagConstraints.WEST;
+		constraints.anchor = GridBagConstraints.LINE_START;
 		constraints.fill = (field instanceof JComboBox? GridBagConstraints.HORIZONTAL: GridBagConstraints.NONE);
 		constraints.weightx = (field instanceof JComboBox? 1.: 0.);
 		constraints.insets = new Insets(3, 0, 3, 6);

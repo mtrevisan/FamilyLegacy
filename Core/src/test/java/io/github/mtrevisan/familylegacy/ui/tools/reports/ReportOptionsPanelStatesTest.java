@@ -93,8 +93,8 @@ class ReportOptionsPanelStatesTest{
 			FeatureVisibilityService.inMemory(UxLevel.STANDARD))).size();
 		final int advanced = checkBoxes(advanced(ReportConfig.defaults(), editable)).size();
 
-		//(the research and context content, and the research notes)
-		Assertions.assertEquals(basic + 2, standard);
+		//(the research and context content, the research notes, and the generated stories)
+		Assertions.assertEquals(basic + 3, standard);
 		Assertions.assertEquals(standard + 3, advanced);
 	}
 

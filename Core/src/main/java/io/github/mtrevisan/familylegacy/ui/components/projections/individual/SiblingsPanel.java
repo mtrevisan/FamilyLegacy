@@ -294,7 +294,7 @@ public class SiblingsPanel extends JPanel{
 					.withIndividualData(siblingData);
 				boxContainer.add(siblingBox);
 				final String constraint = (showPartner || i < siblingsCount - 1
-					? (treeLayout == TreeLayout.VERTICAL? "gapbottom " + SIBLING_SEPARATION: "gapright " + SIBLING_SEPARATION)
+					? (treeLayout == TreeLayout.VERTICAL? "gapbottom " + SIBLING_SEPARATION: "gapafter " + SIBLING_SEPARATION)
 					: StringUtils.EMPTY);
 				add(boxContainer, constraint);
 				siblingBoxes.add(siblingBox);
@@ -318,7 +318,7 @@ public class SiblingsPanel extends JPanel{
 
 	private JPanel createSiblingContainer(final boolean hasDescendants){
 		final JPanel container = new JPanel(new MigLayout("flowy,ins 0",
-			"[grow,right]", "[]" + ConnectionStrokes.NAVIGATION_ARROW_SEPARATION + "[]"));
+			"[grow,trailing]", "[]" + ConnectionStrokes.NAVIGATION_ARROW_SEPARATION + "[]"));
 		container.setOpaque(false);
 
 		final JLabel descendantsLabel = new JLabel();

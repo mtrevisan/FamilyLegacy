@@ -158,7 +158,7 @@ final class PeopleListDialog extends JDialog{
 		for(final JCheckBox box : new JCheckBox[]{noBirthDate, noParents, noSource, markedOnly})
 			box.addActionListener(e -> applyFilter());
 
-		final JPanel filterPanel = new JPanel(new FlowLayout(FlowLayout.LEFT));
+		final JPanel filterPanel = new JPanel(new FlowLayout(FlowLayout.LEADING));
 		filterPanel.add(GUIHelper.labelFor(I18N.l("people_list.filter.text"), filterBox.field()));
 		filterPanel.add(filterBox);
 		filterPanel.add(GUIHelper.labelFor(I18N.l("people_list.filter.tag"), tagCombo));

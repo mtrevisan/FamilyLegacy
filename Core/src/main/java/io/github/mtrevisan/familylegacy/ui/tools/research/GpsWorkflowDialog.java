@@ -168,7 +168,7 @@ public final class GpsWorkflowDialog extends JDialog{
 			reload();
 		});
 
-		final JPanel chooser = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 2));
+		final JPanel chooser = new JPanel(new FlowLayout(FlowLayout.LEADING, 8, 2));
 		chooser.add(GUIHelper.labelFor(I18N.l("label.gps.question"), subjectCombo));
 		chooser.add(subjectCombo);
 

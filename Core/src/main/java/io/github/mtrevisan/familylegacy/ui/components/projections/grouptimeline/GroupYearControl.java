@@ -50,7 +50,7 @@ public final class GroupYearControl extends JPanel{
 
 
 	public GroupYearControl(){
-		super(new FlowLayout(FlowLayout.LEFT, 6, 0));
+		super(new FlowLayout(FlowLayout.LEADING, 6, 0));
 
 		//a year is not a quantity: no thousands separator
 		yearSpinner.setEditor(new JSpinner.NumberEditor(yearSpinner, "#"));

@@ -38,13 +38,13 @@ import io.github.mtrevisan.familylegacy.ui.components.projections.actions.ToolDi
 import io.github.mtrevisan.familylegacy.ui.components.searches.SearchBox;
 import io.github.mtrevisan.familylegacy.ui.handlers.HandlerRegistry;
 import io.github.mtrevisan.familylegacy.ui.handlers.RecordTypeHandler;
+import io.github.mtrevisan.familylegacy.ui.helpers.ComponentOrientations;
 import io.github.mtrevisan.familylegacy.ui.helpers.GUIHelper;
 import io.github.mtrevisan.familylegacy.ui.helpers.MessageDialogs;
 import io.github.mtrevisan.familylegacy.ui.helpers.SavedFileNotice;
 import net.miginfocom.swing.MigLayout;
 import org.apache.commons.lang3.StringUtils;
 
-import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JDialog;
 import javax.swing.JFileChooser;
@@ -146,14 +146,14 @@ final class CitationAnalysisDialog extends JDialog{
 		copy.setText(I18N.t("button.copy_all"));
 		copy.addActionListener(e -> copyToClipboard());
 
-		final JPanel buttons = new JPanel(new FlowLayout(FlowLayout.RIGHT));
+		final JPanel buttons = new JPanel(new FlowLayout(FlowLayout.TRAILING));
 		buttons.add(exportCsv);
 		buttons.add(copy);
 
 		final JPanel footer = new JPanel(new BorderLayout(8, 0));
-		footer.setBorder(BorderFactory.createEmptyBorder(2, 8, 6, 6));
-		footer.add(summary, BorderLayout.WEST);
-		footer.add(buttons, BorderLayout.EAST);
+		footer.setBorder(ComponentOrientations.emptyBorder(2, 8, 6, 6));
+		footer.add(summary, BorderLayout.LINE_START);
+		footer.add(buttons, BorderLayout.LINE_END);
 
 		setLayout(new BorderLayout(8, 8));
 		add(tabs, BorderLayout.CENTER);
@@ -301,7 +301,7 @@ final class CitationAnalysisDialog extends JDialog{
 		table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
 		table.setToolTipText(I18N.t("tooltip.citation_analysis.summary"));
 		final DefaultTableCellRenderer right = new DefaultTableCellRenderer();
-		right.setHorizontalAlignment(SwingConstants.RIGHT);
+		right.setHorizontalAlignment(SwingConstants.TRAILING);
 		for(int column = 1; column < columns.length; column ++)
 			table.getColumnModel().getColumn(column).setCellRenderer(right);
 		ToolDialogs.fixColumnWidth(table, 1, 2, 3);

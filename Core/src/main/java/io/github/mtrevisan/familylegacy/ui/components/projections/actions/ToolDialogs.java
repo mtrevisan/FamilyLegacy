@@ -30,6 +30,7 @@ import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecord;
 import io.github.mtrevisan.familylegacy.ui.api.RecordDialog;
 import io.github.mtrevisan.familylegacy.ui.handlers.HandlerRegistry;
 import io.github.mtrevisan.familylegacy.ui.handlers.RecordTypeHandler;
+import io.github.mtrevisan.familylegacy.ui.helpers.ComponentOrientations;
 import io.github.mtrevisan.familylegacy.ui.helpers.GUIHelper;
 import io.github.mtrevisan.familylegacy.ui.helpers.MessageDialogs;
 import io.github.mtrevisan.familylegacy.ui.helpers.ThemeColors;
@@ -181,7 +182,7 @@ public final class ToolDialogs{
 
 		final JPanel header = new JPanel(new BorderLayout());
 		header.setBorder(BorderFactory.createEmptyBorder(6, 8, 6, 8));
-		header.add(verdict, BorderLayout.WEST);
+		header.add(verdict, BorderLayout.LINE_START);
 
 		final JPanel panel = new JPanel(new BorderLayout());
 		panel.add(header, BorderLayout.NORTH);
@@ -190,14 +191,14 @@ public final class ToolDialogs{
 
 	/** Creates the footer of a tool dialog: a summary on the left, the buttons on the right. */
 	public static JPanel createFooter(final String summary, final JButton... buttons){
-		final JPanel buttonPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT));
+		final JPanel buttonPanel = new JPanel(new FlowLayout(FlowLayout.TRAILING));
 		for(final JButton button : buttons)
 			buttonPanel.add(button);
 
 		final JPanel footer = new JPanel(new BorderLayout(8, 0));
-		footer.setBorder(BorderFactory.createEmptyBorder(2, 8, 6, 6));
-		footer.add(new JLabel(summary), BorderLayout.WEST);
-		footer.add(buttonPanel, BorderLayout.EAST);
+		footer.setBorder(ComponentOrientations.emptyBorder(2, 8, 6, 6));
+		footer.add(new JLabel(summary), BorderLayout.LINE_START);
+		footer.add(buttonPanel, BorderLayout.LINE_END);
 		return footer;
 	}
 

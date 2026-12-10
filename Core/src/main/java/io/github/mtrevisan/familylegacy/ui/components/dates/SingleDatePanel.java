@@ -148,7 +148,7 @@ public class SingleDatePanel extends JPanel{
 		GUIHelper.addLabeledComponent(decadePanel, GUIHelper.requiredLabel("dialog.date.decade"), decadeStartYearField);
 		decadeStartYearField.setToolTipText(I18N.t("dialog.date.decade.tooltip"));
 
-		final JPanel centuryPanel = new JPanel(new MigLayout("ins 0,fillx", "[right]rel[grow,fill]rel[right]rel[grow,fill]"));
+		final JPanel centuryPanel = new JPanel(new MigLayout("ins 0,fillx", "[trailing]rel[grow,fill]rel[trailing]rel[grow,fill]"));
 		GUIHelper.addLabeledComponent(centuryPanel, GUIHelper.requiredLabel("dialog.date.century"), centuryOrdinalField);
 		centuryOrdinalField.setToolTipText(I18N.t("dialog.date.century.tooltip"));
 		GUIHelper.addLabeledComponent(centuryPanel, I18N.l("dialog.date.part"), centuryPartCombo);
@@ -452,7 +452,7 @@ public class SingleDatePanel extends JPanel{
 				interpretation.expression(), interpretation.meaning()));
 			readingGroup.add(readingButton);
 			readingButtons.add(readingButton);
-			messagePanel.add(readingButton, "gapleft 10");
+			messagePanel.add(readingButton, "gapbefore 10");
 		}
 		// the reading chosen by the parser
 		readingButtons.getFirst()

@@ -102,12 +102,12 @@ final class ProofSummaryDialog extends JDialog{
 
 		final JPanel header = new JPanel(new BorderLayout());
 		header.setBorder(BorderFactory.createEmptyBorder(6, 8, 6, 8));
-		header.add(verdict, BorderLayout.WEST);
+		header.add(verdict, BorderLayout.LINE_START);
 		distributionTab.add(header, BorderLayout.NORTH);
 		distributionTab.add(new JScrollPane(distributionTable), BorderLayout.CENTER);
 
 		statusFilter.addActionListener(e -> applyFilter());
-		final JPanel filterBar = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 6));
+		final JPanel filterBar = new JPanel(new FlowLayout(FlowLayout.LEADING, 6, 6));
 		filterBar.setBorder(BorderFactory.createEmptyBorder(0, 2, 0, 2));
 		filterBar.add(statusFilter);
 		final JPanel conclusionsTab = new JPanel(new BorderLayout());

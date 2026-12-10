@@ -27,6 +27,7 @@ package io.github.mtrevisan.familylegacy.ui.dialogs.help;
 import io.github.mtrevisan.familylegacy.i18n.I18N;
 import io.github.mtrevisan.familylegacy.ui.components.markdown.MarkdownToHtml;
 import io.github.mtrevisan.familylegacy.ui.helpers.AppLogo;
+import io.github.mtrevisan.familylegacy.ui.helpers.ComponentOrientations;
 import io.github.mtrevisan.familylegacy.ui.helpers.GUIHelper;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.Strings;
@@ -114,6 +115,8 @@ public final class HelpBrowserDialog extends JDialog{
 
 		editor.setContentType("text/html");
 		editor.setEditable(false);
+		if(!HelpTopics.pagesAreRightToLeft(locale))
+			ComponentOrientations.keepLeftToRight(editor);
 		editor.addHyperlinkListener(e -> {
 			if(e.getEventType() == HyperlinkEvent.EventType.ENTERED)
 				editor.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
@@ -126,7 +129,7 @@ public final class HelpBrowserDialog extends JDialog{
 		backButton.addActionListener(e -> move(backHistory, forwardHistory));
 		forwardButton.addActionListener(e -> move(forwardHistory, backHistory));
 
-		final JPanel toolbar = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 4));
+		final JPanel toolbar = new JPanel(new FlowLayout(FlowLayout.LEADING, 6, 4));
 		toolbar.add(backButton);
 		toolbar.add(forwardButton);
 

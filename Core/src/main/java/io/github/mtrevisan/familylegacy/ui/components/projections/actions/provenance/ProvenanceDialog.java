@@ -128,7 +128,7 @@ public final class ProvenanceDialog extends JDialog{
 		explain.setToolTipText(I18N.t("button.explain.tooltip"));
 		explain.addActionListener(e -> explainSelected());
 
-		final JPanel top = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 4));
+		final JPanel top = new JPanel(new FlowLayout(FlowLayout.LEADING, 8, 4));
 		top.add(summary);
 		top.add(related);
 

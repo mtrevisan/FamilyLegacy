@@ -154,7 +154,7 @@ final class StoriesCitingDialog extends JDialog{
 		if(!rows.isEmpty())
 			list.setSelectedIndex(0);
 
-		final JPanel buttons = new JPanel(new FlowLayout(FlowLayout.RIGHT, 6, 6));
+		final JPanel buttons = new JPanel(new FlowLayout(FlowLayout.TRAILING, 6, 6));
 		buttons.add(open);
 
 		add(header, BorderLayout.NORTH);

@@ -149,7 +149,7 @@ public final class DuplicateFinderDialog extends JDialog{
 		toolbar.setBorder(BorderFactory.createEmptyBorder(6, 6, 6, 6));
 		final GridBagConstraints gbc = new GridBagConstraints();
 		gbc.insets = new Insets(2, 4, 2, 4);
-		gbc.anchor = GridBagConstraints.WEST;
+		gbc.anchor = GridBagConstraints.LINE_START;
 
 		gbc.gridx = 0; gbc.gridy = 0;
 		toolbar.add(GUIHelper.labelFor(I18N.l("label.threshold"), thresholdSpinner), gbc);
@@ -244,7 +244,7 @@ public final class DuplicateFinderDialog extends JDialog{
 		progressBar.setStringPainted(true);
 		progressBar.setVisible(false);
 		//how many candidates are shown, or how far the search is, at the left as in every window with a table
-		final JPanel status = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
+		final JPanel status = new JPanel(new FlowLayout(FlowLayout.LEADING, 8, 0));
 		status.add(statusLabel);
 		status.add(progressBar);
 

@@ -36,6 +36,7 @@ import io.github.mtrevisan.familylegacy.ui.components.projections.actions.Sortab
 import io.github.mtrevisan.familylegacy.ui.components.projections.actions.ToolDialogs;
 import io.github.mtrevisan.familylegacy.ui.handlers.HandlerRegistry;
 import io.github.mtrevisan.familylegacy.ui.handlers.RecordTypeHandler;
+import io.github.mtrevisan.familylegacy.ui.helpers.ComponentOrientations;
 import io.github.mtrevisan.familylegacy.ui.helpers.GUIHelper;
 import io.github.mtrevisan.familylegacy.ui.helpers.MessageDialogs;
 import io.github.mtrevisan.familylegacy.ui.helpers.SymbolIcon;
@@ -73,7 +74,6 @@ import java.awt.Toolkit;
 import java.awt.Window;
 import java.awt.datatransfer.StringSelection;
 import java.awt.event.ActionEvent;
-import java.awt.event.KeyEvent;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.util.ArrayList;
@@ -203,8 +203,8 @@ public final class ValidationReportDialog extends JDialog{
 		table.setRowHeight(22);
 		table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
 		//as in a tree: Left closes a group (or goes to it from a problem), Right opens it (or goes to its first problem)
-		table.getInputMap(JComponent.WHEN_FOCUSED).put(KeyStroke.getKeyStroke(KeyEvent.VK_LEFT, 0), "collapseGroup");
-		table.getInputMap(JComponent.WHEN_FOCUSED).put(KeyStroke.getKeyStroke(KeyEvent.VK_RIGHT, 0), "expandGroup");
+		table.getInputMap(JComponent.WHEN_FOCUSED).put(KeyStroke.getKeyStroke(ComponentOrientations.keyTowardsStart(), 0), "collapseGroup");
+		table.getInputMap(JComponent.WHEN_FOCUSED).put(KeyStroke.getKeyStroke(ComponentOrientations.keyTowardsEnd(), 0), "expandGroup");
 		table.getActionMap().put("collapseGroup", new AbstractAction(){
 			@Override
 			public void actionPerformed(final ActionEvent e){
@@ -268,7 +268,7 @@ public final class ValidationReportDialog extends JDialog{
 			tableModel.setFilter((Filter)filter.getSelectedItem());
 			detail.setText(StringUtils.EMPTY);
 		});
-		final JPanel filterBar = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 4));
+		final JPanel filterBar = new JPanel(new FlowLayout(FlowLayout.LEADING, 8, 4));
 		filterBar.add(GUIHelper.labelFor(I18N.l("text.validate.filter"), filter));
 		filterBar.add(filter);
 
@@ -283,7 +283,7 @@ public final class ValidationReportDialog extends JDialog{
 		progressBar.setStringPainted(true);
 		progressBar.setVisible(false);
 		//how many problems there are, or how far the validation is, at the left as in every window with a table
-		final JPanel status = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
+		final JPanel status = new JPanel(new FlowLayout(FlowLayout.LEADING, 8, 0));
 		status.add(summary);
 		status.add(progressBar);
 

@@ -21,8 +21,6 @@ Every major feature should reinforce those capabilities.
 
 ### HIGH
 
-- l'applicazione deve poter funzionare e rispettare le regole anche con le lingue che scrivono da destra a sinistra, controlla menu e tutto quanto che funzioni bene e che sia conforme agli standard
-
 ### MEDIUM
 
 - **More views** (besides family tree, Sugiyama graph, ego network, chronomap). Check first what already exists (e.g. a pedigree).

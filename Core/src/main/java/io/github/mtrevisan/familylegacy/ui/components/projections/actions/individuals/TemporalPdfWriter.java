@@ -39,6 +39,7 @@ import org.apache.pdfbox.util.Matrix;
 import java.awt.Color;
 import java.io.IOException;
 import java.io.OutputStream;
+import java.util.List;
 import java.util.function.IntConsumer;
 
 
@@ -303,7 +304,7 @@ public final class TemporalPdfWriter{
 	}
 
 	private static void drawText(final PDPageContentStream content, final TemporalDrawing.Text text, final ChartFonts fonts) throws IOException{
-		final java.util.List<ChartFonts.Run> runs = fonts.runs(text.text(), text.italic());
+		final List<ChartFonts.Run> runs = fonts.runs(text.text(), text.italic());
 		if(runs.isEmpty())
 			return;
 

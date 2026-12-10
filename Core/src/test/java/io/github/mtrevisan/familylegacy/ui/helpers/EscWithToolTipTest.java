@@ -37,6 +37,7 @@ import javax.swing.ToolTipManager;
 import java.awt.Component;
 import java.awt.Container;
 import java.awt.EventQueue;
+import java.awt.FlowLayout;
 import java.awt.GraphicsEnvironment;
 import java.awt.KeyboardFocusManager;
 import java.awt.Toolkit;
@@ -82,7 +83,7 @@ class EscWithToolTipTest{
 				final JTextField[] field = new JTextField[1];
 				SwingUtilities.invokeAndWait(() -> {
 					dialog[0] = new JDialog();
-					dialog[0].setLayout(new java.awt.FlowLayout());
+					dialog[0].setLayout(new FlowLayout());
 					field[0] = new JTextField(10);
 					button[0] = new JButton("hover");
 					//(the tooltip is the one of the component that has the focus: it is the one that gets the key first)

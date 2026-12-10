@@ -25,6 +25,7 @@
 package io.github.mtrevisan.familylegacy.ui.components.projections.chronomap;
 
 import io.github.mtrevisan.familylegacy.io.model.readers.date.JulianDay;
+import io.github.mtrevisan.familylegacy.ui.helpers.ComponentOrientations;
 import io.github.mtrevisan.familylegacy.ui.helpers.ThemedColor;
 
 import javax.swing.AbstractAction;
@@ -118,6 +119,8 @@ public final class ChronomapTimeline extends JPanel{
 
 
 	public ChronomapTimeline(){
+		//a map, a globe, a time axis: drawn the same way whatever the language is
+		ComponentOrientations.keepLeftToRight(this);
 		setBackground(BACKGROUND);
 		setOpaque(true);
 		setPreferredSize(new Dimension(0, AXIS_HEIGHT));

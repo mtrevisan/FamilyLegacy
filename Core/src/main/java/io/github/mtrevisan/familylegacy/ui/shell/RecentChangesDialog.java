@@ -159,7 +159,7 @@ final class RecentChangesDialog extends JDialog{
 			applyFilter();
 		});
 
-		final JPanel filterPanel = new JPanel(new FlowLayout(FlowLayout.LEFT));
+		final JPanel filterPanel = new JPanel(new FlowLayout(FlowLayout.LEADING));
 		filterPanel.add(GUIHelper.labelFor(I18N.l("recent_changes.filter.type"), typeFilter));
 		filterPanel.add(typeFilter);
 		filterPanel.add(onlyRecord);

@@ -312,7 +312,7 @@ public class UnlinkDialog extends JDialog implements UnlinkPrompt{
 				dispose();
 			},
 			DialogChangeGuard.guard(this, this::dispose));
-		buttonPanel.add(confirmCancelPanel, "alignx right");
+		buttonPanel.add(confirmCancelPanel, "alignx trailing");
 
 		add(buttonPanel, BorderLayout.SOUTH);
 	}
@@ -626,8 +626,8 @@ public class UnlinkDialog extends JDialog implements UnlinkPrompt{
 
 		final ArrowIcon arrowIcon = new ArrowIcon();
 		final JButton headerButton = new JButton(title + " (" + groupRecords.size() + ")", arrowIcon);
-		headerButton.setHorizontalTextPosition(SwingConstants.RIGHT);
-		headerButton.setHorizontalAlignment(SwingConstants.LEFT);
+		headerButton.setHorizontalTextPosition(SwingConstants.TRAILING);
+		headerButton.setHorizontalAlignment(SwingConstants.LEADING);
 		headerButton.setFocusPainted(false);
 		headerButton.setBorder(BorderFactory.createEmptyBorder(4, 6, 4, 6));
 

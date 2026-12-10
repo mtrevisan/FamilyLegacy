@@ -128,7 +128,7 @@ public final class FanNetworkDialog extends JDialog{
 
 
 	private JPanel createTop(){
-		final JPanel top = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 4));
+		final JPanel top = new JPanel(new FlowLayout(FlowLayout.LEADING, 6, 4));
 		top.add(GUIHelper.labelFor(I18N.l("dialog.fan_network.individual"), centreField));
 		centreField.setEditable(false);
 		centreField.setToolTipText(I18N.t("tooltip.pick.individual"));
@@ -150,7 +150,7 @@ public final class FanNetworkDialog extends JDialog{
 	}
 
 	private JPanel createAnswer(){
-		final JPanel who = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 4));
+		final JPanel who = new JPanel(new FlowLayout(FlowLayout.LEADING, 6, 4));
 		who.add(GUIHelper.labelFor(I18N.l("dialog.fan_network.first"), firstField));
 		firstField.setEditable(false);
 		firstField.setToolTipText(I18N.t("tooltip.pick.individual"));

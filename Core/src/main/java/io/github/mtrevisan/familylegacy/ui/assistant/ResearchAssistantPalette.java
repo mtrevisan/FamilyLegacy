@@ -42,6 +42,7 @@ import io.github.mtrevisan.familylegacy.ui.api.RecordDialog;
 import io.github.mtrevisan.familylegacy.ui.components.searches.SearchBox;
 import io.github.mtrevisan.familylegacy.ui.dialogs.help.HelpBrowserDialog;
 import io.github.mtrevisan.familylegacy.ui.dialogs.help.HelpTopics;
+import io.github.mtrevisan.familylegacy.ui.helpers.ComponentOrientations;
 import io.github.mtrevisan.familylegacy.ui.helpers.MessageDialogs;
 import io.github.mtrevisan.familylegacy.ui.helpers.SavedFileNotice;
 import io.github.mtrevisan.familylegacy.ui.helpers.ShortcutRegistry;
@@ -453,7 +454,7 @@ final class ResearchAssistantPalette extends JDialog{
 		content.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createLineBorder(UIManager.getColor("Component.borderColor")),
 			BorderFactory.createEmptyBorder(4, 4, 4, 4)));
 		content.add(searchBox);
-		final JPanel modes = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
+		final JPanel modes = new JPanel(new FlowLayout(FlowLayout.LEADING, 8, 0));
 		modes.setOpaque(false);
 		final String selectedId = context.selectedRecord()
 			.map(FLEFRecord::getId)
@@ -629,8 +630,8 @@ final class ResearchAssistantPalette extends JDialog{
 
 		//as in a tree: Right opens a heading (or goes to its first child), Left closes it (or goes to its parent); while something is
 		//typed the arrows keep moving the caret (and everything is open anyway)
-		inputMap.put(KeyStroke.getKeyStroke(KeyEvent.VK_LEFT, 0), ACTION_COLLAPSE);
-		inputMap.put(KeyStroke.getKeyStroke(KeyEvent.VK_RIGHT, 0), ACTION_EXPAND);
+		inputMap.put(KeyStroke.getKeyStroke(ComponentOrientations.keyTowardsStart(), 0), ACTION_COLLAPSE);
+		inputMap.put(KeyStroke.getKeyStroke(ComponentOrientations.keyTowardsEnd(), 0), ACTION_EXPAND);
 		actionMap.put(ACTION_COLLAPSE, new AbstractAction(){
 			@Override
 			public void actionPerformed(final ActionEvent e){
@@ -1449,7 +1450,7 @@ final class ResearchAssistantPalette extends JDialog{
 				label.setText(h.title());
 					//the arrow too is indented, not only the text
 					if(h.id() != null && h.id().startsWith("k:"))
-						label.setBorder(BorderFactory.createEmptyBorder(2, 6 + 20, 2, 6));
+						label.setBorder(ComponentOrientations.emptyBorder(2, 6 + 20, 2, 6));
 				label.setFont(label.getFont().deriveFont(Font.BOLD));
 				//the headings of the severities (errors, warnings, information) are in the full color of the text, the ones under them in
 				//the muted one, so that the two levels are told apart at a glance; a selected heading keeps the color of the selection
@@ -1464,7 +1465,7 @@ final class ResearchAssistantPalette extends JDialog{
 			case DiagnosticRow d -> {
 				if(d.indented())
 						//a finding is indented under the heading of its kind
-						label.setBorder(BorderFactory.createEmptyBorder(2, 6 + 44, 2, 6));
+						label.setBorder(ComponentOrientations.emptyBorder(2, 6 + 44, 2, 6));
 					label.setIcon(SymbolIcon.of(severitySymbol(d.diagnostic().severity())));
 				label.setText(d.diagnostic().title());
 			}

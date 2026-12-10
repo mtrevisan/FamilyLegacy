@@ -141,7 +141,7 @@ public final class MediaManagementDialog extends JDialog{
 
 
 	private JPanel createToolbar(){
-		final JPanel toolbar = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 6));
+		final JPanel toolbar = new JPanel(new FlowLayout(FlowLayout.LEADING, 6, 6));
 		toolbar.setBorder(BorderFactory.createEmptyBorder(2, 4, 2, 4));
 
 		toolbar.add(GUIHelper.labelFor(I18N.l("label.search"), searchBox));

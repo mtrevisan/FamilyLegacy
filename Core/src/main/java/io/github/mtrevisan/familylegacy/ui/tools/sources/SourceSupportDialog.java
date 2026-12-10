@@ -170,7 +170,7 @@ public final class SourceSupportDialog extends JDialog{
 	private static JPanel masterDetail(final JComboBox<String> filter, final JTable master, final JTable detail, final String detailBorderKey){
 		final JPanel filterBar = new JPanel(new BorderLayout(6, 0));
 		filterBar.setBorder(BorderFactory.createEmptyBorder(6, 6, 4, 6));
-		filterBar.add(GUIHelper.labelFor(I18N.l("text.source_support.status"), filter), BorderLayout.WEST);
+		filterBar.add(GUIHelper.labelFor(I18N.l("text.source_support.status"), filter), BorderLayout.LINE_START);
 		filterBar.add(filter, BorderLayout.CENTER);
 
 		final JPanel top = new JPanel(new BorderLayout());

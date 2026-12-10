@@ -110,7 +110,7 @@ final class RelativesDialog extends JDialog{
 		generations.setToolTipText(I18N.t("relatives.generations.tooltip"));
 		generations.addChangeListener(e -> fill());
 
-		final JPanel north = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 6));
+		final JPanel north = new JPanel(new FlowLayout(FlowLayout.LEADING, 8, 6));
 		final JLabel generationsLabel = new JLabel(I18N.t("relatives.generations"));
 		generationsLabel.setLabelFor(generations);
 		north.add(generationsLabel);

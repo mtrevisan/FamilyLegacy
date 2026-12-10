@@ -41,6 +41,7 @@ import io.github.mtrevisan.familylegacy.ui.components.comparison.RecordAlignment
 import io.github.mtrevisan.familylegacy.ui.components.projections.actions.ToolDialogs;
 import io.github.mtrevisan.familylegacy.ui.handlers.HandlerRegistry;
 import io.github.mtrevisan.familylegacy.ui.handlers.RecordTypeHandler;
+import io.github.mtrevisan.familylegacy.ui.helpers.ComponentOrientations;
 import io.github.mtrevisan.familylegacy.ui.helpers.GUIHelper;
 import io.github.mtrevisan.familylegacy.ui.helpers.MessageDialogs;
 import io.github.mtrevisan.familylegacy.ui.helpers.SymbolIcon;
@@ -1026,7 +1027,7 @@ public final class MergeRecordReviewDialog extends JDialog{
 
 		final JPanel center = new JPanel(new BorderLayout());
 		center.add(scroll, BorderLayout.CENTER);
-		center.add(overview, BorderLayout.EAST);
+		center.add(overview, BorderLayout.LINE_END);
 
 		setLayout(new BorderLayout(0, 6));
 		add(createTop(), BorderLayout.NORTH);
@@ -1257,7 +1258,7 @@ public final class MergeRecordReviewDialog extends JDialog{
 		tools.add(onlyDifferences);
 		top.add(tools);
 
-		final JPanel decisions = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 0));
+		final JPanel decisions = new JPanel(new FlowLayout(FlowLayout.LEADING, 6, 0));
 		final JButton allSource = new JButton(I18N.t("dialog.merge.review.take_all_source"));
 		allSource.setToolTipText(I18N.t("dialog.merge.review.take_all_source.tooltip"));
 		allSource.addActionListener(e -> takeConflicts(true));
@@ -1272,7 +1273,7 @@ public final class MergeRecordReviewDialog extends JDialog{
 	}
 
 	private static JPanel createLegend(){
-		final JPanel legend = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 0));
+		final JPanel legend = new JPanel(new FlowLayout(FlowLayout.LEADING, 6, 0));
 		legend.add(createChip(I18N.t("dialog.merge.review.legend.source"), DiffKind.FROM_SOURCE));
 		legend.add(createChip(I18N.t("dialog.merge.review.legend.target"), DiffKind.FROM_TARGET));
 		legend.add(createChip(I18N.t("dialog.merge.review.legend.conflict"), DiffKind.CONFLICT));
@@ -1299,14 +1300,14 @@ public final class MergeRecordReviewDialog extends JDialog{
 		summary.setForeground(DiffPainters.muted());
 		bottom.add(summary, BorderLayout.CENTER);
 
-		final JPanel buttons = new JPanel(new FlowLayout(FlowLayout.RIGHT, 12, 0));
+		final JPanel buttons = new JPanel(new FlowLayout(FlowLayout.TRAILING, 12, 0));
 		buttons.add(validity);
 		//there is no button to give up: ESC closes the dialog, as every dialog, and nothing has been written
 		final JButton merge = new JButton(I18N.t("button.merge"));
 		merge.addActionListener(e -> onMerge());
 		buttons.add(merge);
 		getRootPane().setDefaultButton(merge);
-		bottom.add(buttons, BorderLayout.EAST);
+		bottom.add(buttons, BorderLayout.LINE_END);
 
 		return bottom;
 	}
@@ -1638,7 +1639,7 @@ public final class MergeRecordReviewDialog extends JDialog{
 
 		Overview(){
 			setPreferredSize(new Dimension(OVERVIEW_WIDTH, 0));
-			setBorder(BorderFactory.createMatteBorder(0, 1, 0, 0, ThemeColors.border()));
+			setBorder(ComponentOrientations.startLineBorder(ThemeColors.border()));
 			addMouseListener(new MouseAdapter(){
 				@Override
 				public void mouseClicked(final MouseEvent e){

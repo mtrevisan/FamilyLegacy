@@ -34,6 +34,7 @@ import io.github.mtrevisan.familylegacy.io.model.readers.date.DatePrecision;
 import io.github.mtrevisan.familylegacy.io.model.readers.date.NormalizedDate;
 import io.github.mtrevisan.familylegacy.io.model.readers.date.TemporalSpan;
 import io.github.mtrevisan.familylegacy.temporal.TemporalContextBand;
+import io.github.mtrevisan.familylegacy.temporal.TemporalDrawing;
 import io.github.mtrevisan.familylegacy.temporal.TemporalEntityRef;
 import io.github.mtrevisan.familylegacy.temporal.TemporalEntityType;
 import io.github.mtrevisan.familylegacy.temporal.TemporalEntry;
@@ -135,20 +136,19 @@ class GroupTimelineTest{
 
 	@Test
 	void theExportedBarsCarryTheRoleAsText(){
-		final java.util.List<String> texts = new java.util.ArrayList<>();
-		for(final io.github.mtrevisan.familylegacy.temporal.TemporalDrawing.Shape shape
-				: io.github.mtrevisan.familylegacy.temporal.TemporalDrawing.of(build("G1"), 900).shapes())
+		final List<String> texts = new ArrayList<>();
+		for(final TemporalDrawing.Shape shape : TemporalDrawing.of(build("G1"), 900).shapes())
 			collectTexts(shape, texts);
 
 		Assertions.assertTrue(texts.stream().anyMatch(text -> text.equals("president") || text.equals("P")), texts.toString());
 		Assertions.assertTrue(texts.stream().anyMatch(text -> text.equals("member") || text.equals("M")), texts.toString());
 	}
 
-	private static void collectTexts(final io.github.mtrevisan.familylegacy.temporal.TemporalDrawing.Shape shape, final List<String> texts){
-		if(shape instanceof io.github.mtrevisan.familylegacy.temporal.TemporalDrawing.Text text)
+	private static void collectTexts(final TemporalDrawing.Shape shape, final List<String> texts){
+		if(shape instanceof TemporalDrawing.Text text)
 			texts.add(text.text());
-		else if(shape instanceof io.github.mtrevisan.familylegacy.temporal.TemporalDrawing.Group group)
-			for(final io.github.mtrevisan.familylegacy.temporal.TemporalDrawing.Shape part : group.shapes())
+		else if(shape instanceof TemporalDrawing.Group group)
+			for(final TemporalDrawing.Shape part : group.shapes())
 				collectTexts(part, texts);
 	}
 

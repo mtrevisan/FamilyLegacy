@@ -142,6 +142,15 @@ class DateNormalizerTest{
 	}
 
 
+	@Test
+	void validityThatEndsBeforeItStartsIsUnknownNotAnError(){
+		final TemporalSpan span = DateNormalizer.combineBounds(fullDate(null, "2001-05-01"), fullDate(null, "1941-05-01"));
+
+		Assertions.assertNull(span);
+		Assertions.assertNotNull(DateNormalizer.combineBounds(fullDate(null, "1941-05-01"), fullDate(null, "2001-05-01")));
+	}
+
+
 	private static NormalizedDate normalizePoint(final FLEFRecord dateStructure){
 		final TemporalSpan span = DateNormalizer.normalize(dateStructure);
 

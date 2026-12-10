@@ -47,7 +47,7 @@ final class GroupViewFilters{
 	private final GroupYearControl yearControl = new GroupYearControl();
 	private final GroupRoleLegend legend = new GroupRoleLegend();
 	private final JCheckBox contextBox = new JCheckBox(I18N.t("checkbox.context"), true);
-	private final JPanel topBar = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
+	private final JPanel topBar = new JPanel(new FlowLayout(FlowLayout.LEADING, 0, 0));
 
 	/** The whole model built last, before the filters. */
 	private TemporalProjectionModel whole;

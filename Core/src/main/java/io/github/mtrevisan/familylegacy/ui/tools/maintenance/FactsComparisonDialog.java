@@ -115,7 +115,7 @@ public final class FactsComparisonDialog extends JDialog{
 		top.setBorder(BorderFactory.createEmptyBorder(8, 8, 2, 8));
 		final JLabel legend = new JLabel("<html>" + escape(I18N.t("text.facts.legend")) + "</html>");
 		top.add(legend, BorderLayout.CENTER);
-		final JPanel options = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
+		final JPanel options = new JPanel(new FlowLayout(FlowLayout.LEADING, 0, 0));
 		options.add(onlyDifferences);
 		if(truncated > 0)
 			options.add(new JLabel("   " + I18N.tf("text.facts.truncated", truncated)));

@@ -6,7 +6,9 @@ None of these preferences is stored in the genealogy: they change how the data i
 
 ## Language
 
-**Settings > Appearance > Language** lists the languages the application has been translated into. Choosing one is saved at once, and the application restarts, because some labels are only set when a window is created. Before it closes, what the document has still to write is written; when it starts again it **opens the file that was open**. If that cannot be done (the file cannot be written and you do not want to go on) the language is left as it was.
+**Settings > Appearance > Language** lists the languages the application has been translated into. Choosing one is saved at once, and the application restarts, because some labels are only set when a window is created. Before it closes, what the document has still to write is written; when it starts again it **opens the file that was open**. If that cannot be done (the file cannot be written and you do not want to go on) the language is left as it was.
+
+**Languages written from right to left** (Arabic, Hebrew, Persian, Urdu, Yiddish and the like) are shown the way they are read: the whole interface is mirrored, that is the menu bar and the menus, the toolbars, the buttons, labels and fields, the tables and the trees, the tabs and the split windows, the dialogs and the popup menus; the arrow keys that open and close a branch, or move along the tags of a record, follow the direction too. The charts of the tree, the graph and the ego network are mirrored too (the father on the right, the mother on the left; the generations grow towards the left in the horizontal layout). What has a direction of its own is not mirrored: the maps, the globe and the time axis keep their orientation, with their keys. The help pages are shown left to right while they are in English, and right to left when they exist in a language written that way. A name or a text typed in a language written from right to left is shown correctly in every language of the interface, mixed with Latin text too. The reports follow the language chosen for the report itself, not the one of the interface.
 
 ## Theme
 

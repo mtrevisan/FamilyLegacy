@@ -93,7 +93,7 @@ final class MissingRecordsDialog extends JDialog{
 		final JLabel count = new JLabel(I18N.plural("text.missing_records.count", records.size()));
 
 		final JPanel bottom = new JPanel(new BorderLayout());
-		bottom.add(count, BorderLayout.WEST);
+		bottom.add(count, BorderLayout.LINE_START);
 
 		setLayout(new BorderLayout(8, 8));
 		final JScrollPane scroll = new JScrollPane(list);

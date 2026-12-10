@@ -90,7 +90,7 @@ public final class FilePropertiesDialog extends JDialog{
 		});
 
 
-		final JPanel buttons = new JPanel(new FlowLayout(FlowLayout.RIGHT));
+		final JPanel buttons = new JPanel(new FlowLayout(FlowLayout.TRAILING));
 		buttons.add(copy);
 
 		setLayout(new BorderLayout(8, 8));

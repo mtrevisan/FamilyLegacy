@@ -27,6 +27,7 @@ package io.github.mtrevisan.familylegacy.ui.components;
 import io.github.mtrevisan.familylegacy.i18n.I18N;
 import io.github.mtrevisan.familylegacy.io.model.FLEFModel;
 import io.github.mtrevisan.familylegacy.io.model.RecordTags;
+import io.github.mtrevisan.familylegacy.ui.helpers.ComponentOrientations;
 import io.github.mtrevisan.familylegacy.ui.helpers.ThemedColor;
 import io.github.mtrevisan.familylegacy.ui.undo.ChangeStateHolder;
 import net.miginfocom.swing.MigLayout;
@@ -116,7 +117,7 @@ public final class TagsPanel extends JPanel implements ChangeStateHolder{
 				chips.getComponent(chips.getComponentCount() - 2)
 					.requestFocusInWindow();
 		});
-		bindField(KeyEvent.VK_LEFT, () -> {
+		bindField(ComponentOrientations.keyTowardsStart(), () -> {
 			if(newTag.getCaretPosition() == 0 && chips.getComponentCount() > 1)
 				chips.getComponent(chips.getComponentCount() - 2)
 					.requestFocusInWindow();
@@ -278,8 +279,8 @@ public final class TagsPanel extends JPanel implements ChangeStateHolder{
 
 			bind(KeyEvent.VK_DELETE, () -> removeTag(tag));
 			bind(KeyEvent.VK_BACK_SPACE, () -> removeTag(tag));
-			bind(KeyEvent.VK_LEFT, () -> moveFocus(-1));
-			bind(KeyEvent.VK_RIGHT, () -> moveFocus(1));
+			bind(ComponentOrientations.keyTowardsStart(), () -> moveFocus(-1));
+			bind(ComponentOrientations.keyTowardsEnd(), () -> moveFocus(1));
 		}
 
 		private void bind(final int key, final Runnable action){
@@ -367,7 +368,7 @@ public final class TagsPanel extends JPanel implements ChangeStateHolder{
 	private static final class WrapLayout extends FlowLayout{
 
 		private WrapLayout(){
-			super(FlowLayout.LEFT, 6, 6);
+			super(FlowLayout.LEADING, 6, 6);
 		}
 
 		@Override

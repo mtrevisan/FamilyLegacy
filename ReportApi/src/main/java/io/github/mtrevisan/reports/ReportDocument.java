@@ -85,7 +85,11 @@ public record ReportDocument(String title, String subtitle, List<ReportSection> 
 
 	/** @return	Whether the language is written from right to left. */
 	public boolean isRightToLeft(){
-		final Locale locale = Locale.forLanguageTag(language);
+		return isRightToLeft(Locale.forLanguageTag(language));
+	}
+
+	/** @return	Whether the locale is written from right to left. */
+	public static boolean isRightToLeft(final Locale locale){
 		if(RIGHT_TO_LEFT_SCRIPTS.contains(locale.getScript()))
 			return true;
 		//a language written from right to left in its usual script, unless the tag says another one

@@ -72,12 +72,12 @@ public class BoundedDatePanel extends JPanel{
 		setLayout(new MigLayout("ins 0,fillx,top", "[grow,fill][grow,fill]"));
 		setBorder(BorderFactory.createEmptyBorder(5, 0, 5, 0));
 
-		final JPanel beforePanel = new JPanel(new MigLayout("fillx", "[right]rel[grow]"));
+		final JPanel beforePanel = new JPanel(new MigLayout("fillx", "[trailing]rel[grow]"));
 		beforePanel.setBorder(new TitledBorder(I18N.t("dialog.date.not_before")));
 		beforePanel.add(notBeforePanel, "growx");
 		add(beforePanel, "growx");
 
-		final JPanel afterPanel = new JPanel(new MigLayout("fillx", "[right]rel[grow]"));
+		final JPanel afterPanel = new JPanel(new MigLayout("fillx", "[trailing]rel[grow]"));
 		afterPanel.setBorder(new TitledBorder(I18N.t("dialog.date.not_after")));
 		afterPanel.add(notAfterPanel, "growx");
 		add(afterPanel, "growx");

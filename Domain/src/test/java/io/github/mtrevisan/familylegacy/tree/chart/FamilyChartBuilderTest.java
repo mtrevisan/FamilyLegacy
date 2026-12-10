@@ -35,7 +35,11 @@ import io.github.mtrevisan.familylegacy.tree.GenealogyRepository;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 
+import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Random;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -188,7 +192,7 @@ class FamilyChartBuilderTest{
 		final FamilyChart chart = FamilyChartBuilder.build(new GenealogyRepository(RelationshipReader.BIOLOGICAL, model),
 			new ChartOptions("I1", 2, 0, ChartOptions.Collaterals.NONE, false, false, true, true, true));
 
-		final java.util.Map<String, String> names = chart.persons().stream()
+		final Map<String, String> names = chart.persons().stream()
 			.collect(Collectors.toMap(FamilyChart.Person::id, FamilyChart.Person::name));
 		Assertions.assertEquals("1. NI1  [I1]", names.get("I1"));
 		Assertions.assertTrue(names.get("I5").startsWith("2. "));
@@ -227,7 +231,7 @@ class FamilyChartBuilderTest{
 		final FamilyChart chart = selection(Set.of("I5", "I1", "I3", "I7", "I11"), false);
 
 		Assertions.assertEquals(Set.of("I5", "I1", "I3", "I7", "I11"), ids(chart));
-		final java.util.Map<String, Integer> rows = chart.persons().stream()
+		final Map<String, Integer> rows = chart.persons().stream()
 			.collect(Collectors.toMap(FamilyChart.Person::id, FamilyChart.Person::generation));
 		Assertions.assertTrue(rows.get("I5") < rows.get("I1"));
 		Assertions.assertTrue(rows.get("I1") < rows.get("I3"));
@@ -260,9 +264,9 @@ class FamilyChartBuilderTest{
 
 	/** The pairs of lines (a parent to a child, on two next rows) that cross. */
 	private static int crossings(final FamilyChart chart){
-		final java.util.Map<String, FamilyChart.Person> byId = chart.persons().stream()
+		final Map<String, FamilyChart.Person> byId = chart.persons().stream()
 			.collect(Collectors.toMap(FamilyChart.Person::id, p -> p));
-		final java.util.List<double[]> edges = new java.util.ArrayList<>();
+		final List<double[]> edges = new ArrayList<>();
 		for(final FamilyChart.Union union : chart.unions()){
 			final double from = union.partners().stream().mapToDouble(id -> byId.get(id).centerX()).average().orElse(0.);
 			final int row = byId.get(union.partners().getFirst()).generation();
@@ -300,7 +304,7 @@ class FamilyChartBuilderTest{
 		text.append(person("P0", "male"));
 		all.add("P0");
 		for(int depth = 0; depth < 5; depth ++){
-			final java.util.List<String> following = new java.util.ArrayList<>();
+			final List<String> following = new ArrayList<>();
 			for(final String parent : level)
 				for(int k = 0; k < 4; k ++){
 					final String id = "P" + (next ++);
@@ -331,7 +335,7 @@ class FamilyChartBuilderTest{
 			.filter(u -> u.partners().contains("I13"))
 			.findFirst()
 			.orElseThrow();
-		final java.util.List<FamilyChart.Waypoint> lanes = union.relays().get("I12");
+		final List<FamilyChart.Waypoint> lanes = union.relays().get("I12");
 		Assertions.assertNotNull(lanes);
 		Assertions.assertEquals(1, lanes.size());
 		for(final FamilyChart.Person person : chart.persons())
@@ -346,8 +350,8 @@ class FamilyChartBuilderTest{
 		//many partners from other trees (their parents far above) and many children: a mess for any one-pass order
 		final StringBuilder text = new StringBuilder("header {\n\tprotocol {\n\t\tname Family LEgacy Format\n\t\tversion 0.2.0\n\t}\n\tdate 2026-01-01T00:00:00Z\n}\n");
 		final Set<String> all = new HashSet<>();
-		final java.util.Random random = new java.util.Random(3);
-		final java.util.List<String> people = new java.util.ArrayList<>();
+		final Random random = new Random(3);
+		final List<String> people = new ArrayList<>();
 		for(int i = 0; i < 60; i ++){
 			final String id = "Q" + i;
 			text.append(person(id, i % 2 == 0? "male": "female"));

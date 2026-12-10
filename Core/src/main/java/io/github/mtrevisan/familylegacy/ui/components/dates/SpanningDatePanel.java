@@ -72,12 +72,12 @@ public class SpanningDatePanel extends JPanel{
 		setLayout(new MigLayout("ins 0,fillx,top", "[grow,fill][grow,fill]"));
 		setBorder(BorderFactory.createEmptyBorder(5, 0, 5, 0));
 
-		final JPanel fromPanel = new JPanel(new MigLayout("fillx", "[right]rel[grow]"));
+		final JPanel fromPanel = new JPanel(new MigLayout("fillx", "[trailing]rel[grow]"));
 		fromPanel.setBorder(new TitledBorder(I18N.t("dialog.date.spanning_from")));
 		fromPanel.add(this.fromPanel, "growx");
 		add(fromPanel, "growx");
 
-		final JPanel toPanel = new JPanel(new MigLayout("fillx", "[right]rel[grow]"));
+		final JPanel toPanel = new JPanel(new MigLayout("fillx", "[trailing]rel[grow]"));
 		toPanel.setBorder(new TitledBorder(I18N.t("dialog.date.spanning_to")));
 		toPanel.add(this.toPanel, "growx");
 		add(toPanel, "growx");

@@ -40,27 +40,37 @@ import io.github.mtrevisan.familylegacy.tree.chart.FamilyChartBuilder;
 import io.github.mtrevisan.familylegacy.tree.chart.FamilyChartDrawing;
 import io.github.mtrevisan.familylegacy.ui.components.projections.actions.individuals.TemporalPdfWriter;
 import io.github.mtrevisan.familylegacy.ui.dialogs.help.ComponentsDialog;
+import io.github.mtrevisan.familylegacy.ui.helpers.ComponentOrientations;
 import io.github.mtrevisan.familylegacy.ui.helpers.MessageDialogs;
 import io.github.mtrevisan.familylegacy.ui.helpers.ProgressDialog;
 import io.github.mtrevisan.familylegacy.ui.helpers.SavedFileNotice;
 import io.github.mtrevisan.familylegacy.util.PluginLoader;
 import org.apache.commons.lang3.StringUtils;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import javax.swing.BorderFactory;
+import javax.swing.DefaultComboBoxModel;
+import javax.swing.DefaultListCellRenderer;
 import javax.swing.JButton;
 import javax.swing.JCheckBox;
 import javax.swing.JComboBox;
 import javax.swing.JFileChooser;
 import javax.swing.JLabel;
+import javax.swing.JList;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JSpinner;
 import javax.swing.SpinnerNumberModel;
 import javax.swing.SwingUtilities;
 import javax.swing.SwingWorker;
+import javax.swing.event.PopupMenuEvent;
+import javax.swing.event.PopupMenuListener;
 import javax.swing.filechooser.FileNameExtensionFilter;
 import java.awt.BorderLayout;
 import java.awt.Component;
+import java.awt.FlowLayout;
+import java.awt.Font;
 import java.awt.GraphicsEnvironment;
 import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
@@ -74,11 +84,14 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.concurrent.ExecutionException;
+import java.util.function.Supplier;
+import java.util.stream.Collectors;
 
 
 /**
@@ -93,7 +106,7 @@ import java.util.concurrent.ExecutionException;
  */
 public final class SaveTreeDialog{
 
-	private static final org.slf4j.Logger LOGGER = org.slf4j.LoggerFactory.getLogger(SaveTreeDialog.class);
+	private static final Logger LOGGER = LoggerFactory.getLogger(SaveTreeDialog.class);
 
 	private static final String KEY_ANCESTORS = "saveTree.ancestors";
 	private static final String KEY_DESCENDANTS = "saveTree.descendants";
@@ -226,18 +239,18 @@ public final class SaveTreeDialog{
 		final String remembered = reportPreferences.font();
 		font.setSelectedItem(remembered != null && families.contains(remembered)? remembered: automatic);
 		//each family in its own letters
-		font.setRenderer(new javax.swing.DefaultListCellRenderer(){
+		font.setRenderer(new DefaultListCellRenderer(){
 			@Override
-			public Component getListCellRendererComponent(final javax.swing.JList<?> list, final Object value, final int index,
+			public Component getListCellRendererComponent(final JList<?> list, final Object value, final int index,
 					final boolean selected, final boolean focus){
 				final JLabel label = (JLabel)super.getListCellRendererComponent(list, value, index, selected, focus);
 				if(value instanceof String name && !automatic.equals(name))
-					label.setFont(new java.awt.Font(name, java.awt.Font.PLAIN, label.getFont().getSize()));
+					label.setFont(new Font(name, Font.PLAIN, label.getFont().getSize()));
 				return label;
 			}
 		});
 		//only the families that have every letter of the chart (the automatic one takes the missing ones from the others)
-		final java.util.function.Supplier<ChartOptions> current = () -> {
+		final Supplier<ChartOptions> current = () -> {
 			final Scope chosen = scopes.get(scope.getSelectedIndex());
 			final boolean withInLaws = partners.isSelected() && inLaws.isSelected();
 			final int ancestorsNow = (allAncestors.isSelected()? ChartOptions.ALL_GENERATIONS: (Integer)ancestors.getValue());
@@ -251,12 +264,12 @@ public final class SaveTreeDialog{
 		final String[] lastLetters = {null};
 		final Runnable filterFonts = () -> {
 			final FamilyChart chart = FamilyChartBuilder.build(repository, current.get());
-			final Set<Integer> letters = new java.util.HashSet<>();
+			final Set<Integer> letters = new HashSet<>();
 			for(final FamilyChart.Person person : chart.persons())
 				(person.name() + person.info()).codePoints()
 					.filter(cp -> !Character.isWhitespace(cp))
 					.forEach(letters::add);
-			final String key = letters.stream().sorted().map(String::valueOf).collect(java.util.stream.Collectors.joining(","));
+			final String key = letters.stream().sorted().map(String::valueOf).collect(Collectors.joining(","));
 			if(key.equals(lastLetters[0]))
 				return;
 
@@ -265,24 +278,24 @@ public final class SaveTreeDialog{
 			final List<String> usable = new ArrayList<>();
 			usable.add(automatic);
 			for(final String family : families.subList(1, families.size())){
-				final java.awt.Font candidate = new java.awt.Font(family, java.awt.Font.PLAIN, 12);
+				final Font candidate = new Font(family, java.awt.Font.PLAIN, 12);
 				if(letters.stream().allMatch(candidate::canDisplay))
 					usable.add(family);
 			}
-			font.setModel(new javax.swing.DefaultComboBoxModel<>(usable.toArray(new String[0])));
+			font.setModel(new DefaultComboBoxModel<>(usable.toArray(new String[0])));
 			font.setSelectedItem(usable.contains(selected)? selected: automatic);
 		};
-		font.addPopupMenuListener(new javax.swing.event.PopupMenuListener(){
+		font.addPopupMenuListener(new PopupMenuListener(){
 			@Override
-			public void popupMenuWillBecomeVisible(final javax.swing.event.PopupMenuEvent e){
+			public void popupMenuWillBecomeVisible(final PopupMenuEvent e){
 				filterFonts.run();
 			}
 
 			@Override
-			public void popupMenuWillBecomeInvisible(final javax.swing.event.PopupMenuEvent e){}
+			public void popupMenuWillBecomeInvisible(final PopupMenuEvent e){}
 
 			@Override
-			public void popupMenuCanceled(final javax.swing.event.PopupMenuEvent e){}
+			public void popupMenuCanceled(final PopupMenuEvent e){}
 		});
 		filterFonts.run();
 
@@ -290,9 +303,9 @@ public final class SaveTreeDialog{
 		form.setBorder(BorderFactory.createEmptyBorder(4, 4, 4, 4));
 		//with one choice only there is nothing to choose: the row is not shown if it is the family around the person (the usual case)
 		if(scopes.size() > 1 || scopes.getFirst() != Scope.AROUND){
-			final JPanel who = new JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.LEFT, 0, 0));
+			final JPanel who = new JPanel(new FlowLayout(FlowLayout.LEADING, 0, 0));
 			who.add(scopes.size() > 1? scope: new JLabel(scopeLabels.getFirst()));
-			detail.setBorder(BorderFactory.createEmptyBorder(0, 6, 0, 0));
+			detail.setBorder(ComponentOrientations.emptyBorder(0, 6, 0, 0));
 			who.add(detail);
 			row(form, 0, I18N.t("dialog.save_tree.scope"), who);
 		}
@@ -319,7 +332,7 @@ public final class SaveTreeDialog{
 				SwingUtilities.getWindowAncestor(form).pack();
 			});
 			pack.add(note, BorderLayout.CENTER);
-			pack.add(download, BorderLayout.EAST);
+			pack.add(download, BorderLayout.LINE_END);
 			final GridBagConstraints packConstraints = new GridBagConstraints();
 			packConstraints.gridx = 0;
 			packConstraints.gridy = 13;
@@ -368,9 +381,9 @@ public final class SaveTreeDialog{
 	}
 
 	private static JPanel withAll(final JSpinner spinner, final JCheckBox all){
-		final JPanel panel = new JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.LEFT, 0, 0));
+		final JPanel panel = new JPanel(new FlowLayout(FlowLayout.LEADING, 0, 0));
 		panel.add(spinner);
-		all.setBorder(BorderFactory.createEmptyBorder(0, 8, 0, 0));
+		all.setBorder(ComponentOrientations.emptyBorder(0, 8, 0, 0));
 		panel.add(all);
 		return panel;
 	}
@@ -379,7 +392,7 @@ public final class SaveTreeDialog{
 		final GridBagConstraints c = new GridBagConstraints();
 		c.gridy = y;
 		c.insets = new Insets(2, 2, 2, 8);
-		c.anchor = GridBagConstraints.WEST;
+		c.anchor = GridBagConstraints.LINE_START;
 		if(label != null){
 			c.gridx = 0;
 			form.add(new JLabel(label), c);

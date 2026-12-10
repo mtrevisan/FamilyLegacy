@@ -133,7 +133,7 @@ final class PlaceHistoryDialog extends JDialog{
 
 
 	private JPanel createTop(){
-		final JPanel top = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 4));
+		final JPanel top = new JPanel(new FlowLayout(FlowLayout.LEADING, 6, 4));
 		top.add(GUIHelper.labelFor(I18N.l("dialog.place_history.place"), placeField));
 		placeField.setEditable(false);
 		placeField.setToolTipText(I18N.t("tooltip.pick.place"));
@@ -152,7 +152,7 @@ final class PlaceHistoryDialog extends JDialog{
 	}
 
 	private JPanel createChronologyTab(){
-		final JPanel filters = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 2));
+		final JPanel filters = new JPanel(new FlowLayout(FlowLayout.LEADING, 8, 2));
 		for(final PlaceHistory.Kind kind : PlaceHistory.Kind.values()){
 			final JCheckBox box = new JCheckBox(kindLabel(kind), true);
 			box.addActionListener(e -> fillChronology());
@@ -167,7 +167,7 @@ final class PlaceHistoryDialog extends JDialog{
 	}
 
 	private JPanel createErasTab(){
-		final JPanel top = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 2));
+		final JPanel top = new JPanel(new FlowLayout(FlowLayout.LEADING, 6, 2));
 		top.add(GUIHelper.labelFor(I18N.l("dialog.place_history.eras.kind"), erasKind));
 		top.add(erasKind);
 

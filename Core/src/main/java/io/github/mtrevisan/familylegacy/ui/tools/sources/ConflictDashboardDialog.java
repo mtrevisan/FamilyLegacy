@@ -159,7 +159,7 @@ public final class ConflictDashboardDialog extends JDialog{
 		explain.addActionListener(e -> explainSelected());
 		resolve.addActionListener(e -> resolveSelected());
 
-		final JPanel filters = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 2));
+		final JPanel filters = new JPanel(new FlowLayout(FlowLayout.LEADING, 8, 2));
 		filters.add(GUIHelper.labelFor(I18N.l("label.conflict_filter"), statusFilter));
 		filters.add(statusFilter);
 		filters.add(GUIHelper.labelFor(I18N.l("label.conflict_confidence"), confidenceFilter));

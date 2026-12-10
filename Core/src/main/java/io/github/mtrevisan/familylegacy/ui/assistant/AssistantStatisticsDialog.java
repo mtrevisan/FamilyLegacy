@@ -99,7 +99,7 @@ public final class AssistantStatisticsDialog{
 			}
 		});
 
-		final JPanel buttons = new JPanel(new FlowLayout(FlowLayout.LEFT));
+		final JPanel buttons = new JPanel(new FlowLayout(FlowLayout.LEADING));
 		buttons.add(copy);
 		buttons.add(reset);
 		final JPanel panel = new JPanel(new BorderLayout(0, 6));

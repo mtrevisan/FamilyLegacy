@@ -50,6 +50,7 @@ import java.awt.Window;
 import java.util.HashSet;
 import java.util.Locale;
 import java.util.Set;
+import java.util.TreeSet;
 
 
 /**
@@ -227,7 +228,7 @@ public final class JoinPreviewDialog extends JDialog{
 	}
 
 	private static Object[][] kinds(final FileJoin.Preview preview){
-		final java.util.Set<String> kinds = new java.util.TreeSet<>(preview.added().keySet());
+		final Set<String> kinds = new TreeSet<>(preview.added().keySet());
 		kinds.addAll(preview.united().keySet());
 		final Object[][] rows = new Object[kinds.size()][];
 		int i = 0;

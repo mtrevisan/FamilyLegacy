@@ -209,7 +209,7 @@ final class ConditionDialog extends JDialog{
 		kindPanel.add(kindCombo);
 		add(kindPanel);
 		add(cardPanel);
-		add(buttons, "align right");
+		add(buttons, "align trailing");
 	}
 
 	/**

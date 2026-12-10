@@ -232,7 +232,7 @@ public class GroupDossierPanel extends JPanel{
 		final JLabel empty = new JLabel(I18N.t("label.select_group"));
 		empty.setFont(EMPTY_FONT);
 		empty.setForeground(EMPTY_COLOR);
-		contentPanel.add(empty, "gapleft 12,gaptop 12");
+		contentPanel.add(empty, "gapbefore 12,gaptop 12");
 
 		contentPanel.revalidate();
 		contentPanel.repaint();
@@ -257,7 +257,7 @@ public class GroupDossierPanel extends JPanel{
 			final JLabel empty = new JLabel(I18N.t("label.no_records_group"));
 			empty.setFont(EMPTY_FONT);
 			empty.setForeground(EMPTY_COLOR);
-			contentPanel.add(empty, "gapleft 12,gaptop 12");
+			contentPanel.add(empty, "gapbefore 12,gaptop 12");
 		}
 
 		contentPanel.revalidate();

@@ -103,7 +103,7 @@ public final class ResearchAssistantSettingsDialog{
 			final GridBagConstraints constraints = new GridBagConstraints();
 			constraints.gridy = row ++;
 			constraints.insets = new Insets(1, 4, 1, 4);
-			constraints.anchor = GridBagConstraints.WEST;
+			constraints.anchor = GridBagConstraints.LINE_START;
 			constraints.gridx = 0;
 			panel.add(GUIHelper.labelFor(I18N.al(parameter.label()), spinner), constraints);
 			constraints.gridx = 1;
@@ -119,7 +119,7 @@ public final class ResearchAssistantSettingsDialog{
 		constraints.gridy = row ++;
 		constraints.gridwidth = 2;
 		constraints.insets = new Insets(10, 4, 4, 4);
-		constraints.anchor = GridBagConstraints.WEST;
+		constraints.anchor = GridBagConstraints.LINE_START;
 		panel.add(new JLabel("<html><body style='width: 420px'>" + I18N.t("dialog.assistant_settings.tuning_note") + "</body></html>"), constraints);
 		constraints.gridy = row;
 		panel.add(defaults, constraints);
@@ -150,7 +150,7 @@ public final class ResearchAssistantSettingsDialog{
 		constraints.gridy = row ++;
 		constraints.gridx = 0;
 		constraints.insets = new Insets(12, 4, 2, 4);
-		constraints.anchor = GridBagConstraints.WEST;
+		constraints.anchor = GridBagConstraints.LINE_START;
 		final JLabel assistants = new JLabel(I18N.t("dialog.assistant_settings.assistants"));
 		assistants.setFont(assistants.getFont().deriveFont(Font.BOLD));
 		panel.add(assistants, constraints);
@@ -225,7 +225,7 @@ public final class ResearchAssistantSettingsDialog{
 		constraints.gridx = 0;
 		constraints.gridwidth = 4;
 		constraints.insets = new Insets(2, 4, 2, 4);
-		constraints.anchor = GridBagConstraints.WEST;
+		constraints.anchor = GridBagConstraints.LINE_START;
 		panel.add(box, constraints);
 		return row + 1;
 	}

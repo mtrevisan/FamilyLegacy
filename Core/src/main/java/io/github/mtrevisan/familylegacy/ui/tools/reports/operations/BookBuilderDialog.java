@@ -184,7 +184,7 @@ public final class BookBuilderDialog extends JDialog{
 		scroll.getVerticalScrollBar()
 			.setUnitIncrement(GUIHelper.SCROLLBAR_UNIT_INCREMENT);
 
-		final JPanel buttons = new JPanel(new FlowLayout(FlowLayout.RIGHT, 6, 6));
+		final JPanel buttons = new JPanel(new FlowLayout(FlowLayout.TRAILING, 6, 6));
 		final JButton load = new JButton(I18N.t("button.book.load"));
 		load.setToolTipText(I18N.t("tooltip.book.load"));
 		load.addActionListener(e -> onLoad());

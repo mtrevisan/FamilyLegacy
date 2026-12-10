@@ -73,7 +73,7 @@ final class PedigreeCompletenessDialog extends JDialog{
 	private final HintTextField personField = new HintTextField(StringUtils.EMPTY, 28);
 	private final JSpinner generationsSpinner = new JSpinner(new SpinnerNumberModel(PedigreeCompleteness.DEFAULT_GENERATIONS, 1,
 		PedigreeCompleteness.MAX_GENERATIONS, 1));
-	private final JPanel legend = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 2));
+	private final JPanel legend = new JPanel(new FlowLayout(FlowLayout.LEADING, 6, 2));
 	private final JLabel summary = new JLabel(StringUtils.SPACE);
 	private final JLabel levels = new JLabel(StringUtils.SPACE);
 	private final PedigreeMatrixPanel matrix;
@@ -136,7 +136,7 @@ final class PedigreeCompletenessDialog extends JDialog{
 
 
 	private JPanel createTop(){
-		final JPanel top = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 4));
+		final JPanel top = new JPanel(new FlowLayout(FlowLayout.LEADING, 6, 4));
 		top.add(GUIHelper.labelFor(I18N.l("dialog.pedigree_completeness.individual"), personField));
 		personField.setEditable(false);
 		personField.setToolTipText(I18N.t("tooltip.pick.individual"));

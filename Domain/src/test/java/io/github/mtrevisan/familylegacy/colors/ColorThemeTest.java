@@ -57,7 +57,7 @@ class ColorThemeTest{
 	@Test
 	void everySetIsReadableOnTheBackgrounds(){
 		for(final ColorTheme theme : new ColorTheme[]{ColorTheme.STANDARD, ColorTheme.RED_GREEN, ColorTheme.BLUE_YELLOW}){
-			final java.util.List<ColorChecks.Problem> problems = ColorChecks.check(CustomColors.from(theme), theme.protectedAgainst());
+			final List<ColorChecks.Problem> problems = ColorChecks.check(CustomColors.from(theme), theme.protectedAgainst());
 			Assertions.assertTrue(problems.isEmpty(), theme + ": " + problems);
 		}
 	}

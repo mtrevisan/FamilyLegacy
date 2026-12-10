@@ -51,6 +51,7 @@ import java.awt.Rectangle;
 import java.awt.RenderingHints;
 import java.awt.Shape;
 import java.awt.geom.Ellipse2D;
+import java.awt.geom.Path2D;
 import java.awt.geom.Point2D;
 import java.awt.geom.Rectangle2D;
 import java.util.ArrayList;
@@ -670,7 +671,7 @@ public final class ChronomapOverlayPainter implements ChronomapLayer{
 		return switch(Math.floorMod(variant, SHAPES)){
 			case 1 -> new Rectangle2D.Double(x - radius + 1, y - radius + 1, 2 * radius - 2, 2 * radius - 2);
 			case 2 -> {
-				final java.awt.geom.Path2D.Double diamond = new java.awt.geom.Path2D.Double();
+				final Path2D.Double diamond = new Path2D.Double();
 				diamond.moveTo(x, y - radius - 1);
 				diamond.lineTo(x + radius + 1, y);
 				diamond.lineTo(x, y + radius + 1);
@@ -679,7 +680,7 @@ public final class ChronomapOverlayPainter implements ChronomapLayer{
 				yield diamond;
 			}
 			case 3 -> {
-				final java.awt.geom.Path2D.Double triangle = new java.awt.geom.Path2D.Double();
+				final Path2D.Double triangle = new Path2D.Double();
 				triangle.moveTo(x, y - radius - 1);
 				triangle.lineTo(x + radius + 1, y + radius);
 				triangle.lineTo(x - radius - 1, y + radius);

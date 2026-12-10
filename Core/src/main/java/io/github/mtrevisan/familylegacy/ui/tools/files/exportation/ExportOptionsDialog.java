@@ -128,11 +128,11 @@ final class ExportOptionsDialog extends JDialog{
 		scope.setLayout(new BoxLayout(scope, BoxLayout.Y_AXIS));
 		scope.setBorder(BorderFactory.createTitledBorder(I18N.t("export.wizard.scope")));
 		scope.add(left(whole));
-		final JPanel taggedRow = new JPanel(new FlowLayout(FlowLayout.LEFT, 4, 0));
+		final JPanel taggedRow = new JPanel(new FlowLayout(FlowLayout.LEADING, 4, 0));
 		taggedRow.add(tagged);
 		taggedRow.add(tags);
 		scope.add(left(taggedRow));
-		final JPanel groupRow = new JPanel(new FlowLayout(FlowLayout.LEFT, 4, 0));
+		final JPanel groupRow = new JPanel(new FlowLayout(FlowLayout.LEADING, 4, 0));
 		groupRow.add(grouped);
 		groupRow.add(groups);
 		scope.add(left(groupRow));
@@ -167,7 +167,7 @@ final class ExportOptionsDialog extends JDialog{
 
 		final JButton ok = new JButton(I18N.t("button.ok"));
 		ok.addActionListener(e -> accept());
-		final JPanel buttons = new JPanel(new FlowLayout(FlowLayout.RIGHT));
+		final JPanel buttons = new JPanel(new FlowLayout(FlowLayout.TRAILING));
 		buttons.add(ok);
 
 		setLayout(new BorderLayout());
@@ -214,7 +214,7 @@ final class ExportOptionsDialog extends JDialog{
 	}
 
 	private static JComponent row(final String label, final JComponent component){
-		final JPanel panel = new JPanel(new FlowLayout(FlowLayout.LEFT, 4, 2));
+		final JPanel panel = new JPanel(new FlowLayout(FlowLayout.LEADING, 4, 2));
 		panel.add(GUIHelper.labelFor(label, component));
 		panel.add(component);
 		return left(panel);

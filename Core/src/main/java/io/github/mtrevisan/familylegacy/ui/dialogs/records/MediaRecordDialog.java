@@ -177,7 +177,7 @@ public class MediaRecordDialog extends BaseRecordDialog{
 			showMapping(true);
 			mappingCombo.requestFocusInWindow();
 		});
-		propertiesPanel.add(moreButton, "skip 1,align left");
+		propertiesPanel.add(moreButton, "skip 1,align leading");
 
 		//every record that uses the media (as a source media, as the media of an extract, as the preferred image or in a media citation)
 		final JButton whereUsedButton = new JButton(I18N.t("dialog.media.where_used"));
@@ -201,7 +201,7 @@ public class MediaRecordDialog extends BaseRecordDialog{
 				SavedFileNotice.reveal(new File(path.trim()));
 		});
 
-		final JPanel buttonsPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 5, 0));
+		final JPanel buttonsPanel = new JPanel(new FlowLayout(FlowLayout.LEADING, 5, 0));
 		buttonsPanel.setOpaque(false);
 		buttonsPanel.add(whereUsedButton);
 		buttonsPanel.add(viewButton);

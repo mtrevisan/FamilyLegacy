@@ -168,7 +168,7 @@ public final class SearchBox extends JPanel{
 			});
 
 		add(field, BorderLayout.CENTER);
-		add(optionsButton, BorderLayout.EAST);
+		add(optionsButton, BorderLayout.LINE_END);
 		setOpaque(false);
 	}
 

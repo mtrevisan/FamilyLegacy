@@ -25,6 +25,7 @@
 package io.github.mtrevisan.familylegacy.ui.dialogs.help;
 
 import io.github.mtrevisan.familylegacy.ui.components.markdown.MarkdownToHtml;
+import io.github.mtrevisan.reports.ReportDocument;
 import org.apache.commons.lang3.StringUtils;
 
 import java.io.IOException;
@@ -118,6 +119,15 @@ public final class HelpTopics{
 			.or(() -> read(DEFAULT_LANGUAGE, file));
 	}
 
+
+	/**
+	 * @return	Whether the pages served for the locale are written from right to left: they are when the help is translated in a language that
+	 * 	is, not when it falls back on English (an English page stays left to right in an interface written from right to left).
+	 */
+	public static boolean pagesAreRightToLeft(final Locale locale){
+		final String language = (read(language(locale), TOPICS_FILE).isPresent()? language(locale): DEFAULT_LANGUAGE);
+		return ReportDocument.isRightToLeft(Locale.forLanguageTag(language));
+	}
 
 	private static String language(final Locale locale){
 		return (locale != null && !locale.getLanguage().isEmpty()? locale.getLanguage(): DEFAULT_LANGUAGE);

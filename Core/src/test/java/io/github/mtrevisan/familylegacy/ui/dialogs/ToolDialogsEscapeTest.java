@@ -222,7 +222,12 @@ class ToolDialogsEscapeTest{
 	}
 
 	private static JDialog build(final Class<?> type, final JDialog owner, final JPanel inOwner, final FLEFModel model) throws Exception{
-		for(final Constructor<?> constructor : type.getDeclaredConstructors()){
+		//the order of getDeclaredConstructors() is not specified: the public ones first, then the shortest (a package-private one that takes
+		//a Supplier for the tests of the dialog was sometimes tried first, with an argument of the wrong type)
+		final Constructor<?>[] constructors = type.getDeclaredConstructors();
+		java.util.Arrays.sort(constructors, java.util.Comparator.<Constructor<?>, Boolean>comparing(c -> !java.lang.reflect.Modifier.isPublic(c.getModifiers()))
+			.thenComparingInt(Constructor::getParameterCount));
+		for(final Constructor<?> constructor : constructors){
 			if(constructor.isSynthetic())
 				continue;
 

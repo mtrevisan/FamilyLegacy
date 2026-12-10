@@ -107,7 +107,7 @@ public class MediaViewerDialog extends JDialog{
 
 	private final JSpinner pageSpinner = new JSpinner(new SpinnerNumberModel(1, 1, 1, 1));
 	private final JLabel pageCountLabel = new JLabel();
-	private final JPanel pagePanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 4, 0));
+	private final JPanel pagePanel = new JPanel(new FlowLayout(FlowLayout.LEADING, 4, 0));
 	/** The rendered pages are big (about 9 MB each for a PDF): only the last ones are kept. */
 	private final Map<Integer, BufferedImage> pageCache = new LinkedHashMap<>(16, 0.75f, true){
 		@Override
@@ -207,7 +207,7 @@ public class MediaViewerDialog extends JDialog{
 		final JPanel top = new JPanel(new MigLayout("ins 0,hidemode 3", "[][][grow,fill]", "[]"));
 		top.add(showRegions);
 		top.add(pagePanel, "gapleft 12");
-		top.add(regionsLabel, "align right");
+		top.add(regionsLabel, "align trailing");
 		add(top, "wrap");
 
 		add(imageHolder, "grow,push,wrap");

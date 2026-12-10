@@ -49,6 +49,7 @@ import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTextField;
+import java.awt.Dimension;
 import java.awt.Window;
 import java.util.ArrayList;
 import java.util.List;
@@ -130,7 +131,7 @@ public final class CiteOnSeveralDialog extends JDialog{
 			list.add(box);
 		}
 		final JScrollPane scroll = new JScrollPane(list);
-		scroll.setPreferredSize(new java.awt.Dimension(460, Math.min(300, 40 + 24 * this.candidates.size())));
+		scroll.setPreferredSize(new Dimension(460, Math.min(300, 40 + 24 * this.candidates.size())));
 
 		final JButton all = new JButton(I18N.t("dialog.cite_on_several.all"));
 		all.addActionListener(e -> boxes.forEach(box -> box.setSelected(true)));
