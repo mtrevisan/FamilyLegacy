@@ -83,8 +83,8 @@ public class IndividualPanel extends JPanel{
 	private static final Color BACKGROUND_COLOR_FADE_TO = ThemedColor.of(Color.WHITE);
 	private static final Color BACKGROUND_COLOR = ThemedColor.of(221, 221, 221);
 	/** The background of a man's box and of a woman's, when the user asks for the colour of the sex. */
-	private static final Color BACKGROUND_COLOR_MALE = ThemedColor.of(190, 215, 240);
-	private static final Color BACKGROUND_COLOR_FEMALE = ThemedColor.of(245, 200, 220);
+	private static final Color BACKGROUND_COLOR_MALE = ThemedColor.of(219, 232, 247);
+	private static final Color BACKGROUND_COLOR_FEMALE = ThemedColor.of(247, 219, 232);
 	private static final Color BORDER_COLOR = ThemedColor.of(165, 165, 165);
 	private static final Color BORDER_COLOR_SELECTED = ThemedColor.of(220, 100, 60);
 	private static final Color BORDER_COLOR_SHADOW = ThemedColor.of(131, 131, 131, 130);

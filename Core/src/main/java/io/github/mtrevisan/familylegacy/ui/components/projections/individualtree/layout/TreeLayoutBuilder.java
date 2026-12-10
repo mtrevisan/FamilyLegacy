@@ -44,10 +44,13 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import javax.swing.JPanel;
+import java.awt.Dimension;
 import java.util.ArrayDeque;
+import java.util.ArrayList;
 import java.util.Deque;
 import java.util.HashMap;
 import java.util.IdentityHashMap;
+import java.util.List;
 import java.util.Map;
 
 
@@ -79,7 +82,8 @@ public final class TreeLayoutBuilder{
 
 	public static final int GENERATION_SEPARATOR_SIZE = 20;
 	/** Canvas insets shared with the Sugiyama view, so both views have the same extents. */
-	public static final int VERTICAL_INSETS = 0;
+	/** The vertical tree has no margin above and below, and a few pixels at the sides: the boxes at the ends of a wide row are not cut by the edge. */
+	public static final String VERTICAL_INSETS = "0 10 0 10";
 	public static final int HORIZONTAL_INSETS = 10;
 
 
@@ -114,6 +118,11 @@ public final class TreeLayoutBuilder{
 			final Map<TreeNode, PartnersPanel> nodeToPanelMap, final IndividualListener listener,
 			final EntityPopupMenuFactory<IndividualPanel, IndividualListener> popupFactory, final TreeLayout treeLayout,
 			final PartnerCycleHandler partnerCycleHandler){
+		//the root shows a partner only if asked: the layout of the ancestors depends on it
+		if(rootNode != null && !showPartner){
+			final SiblingsData rootSiblingsData = SiblingsData.createSingleChild(rootNode.getIndividualData());
+			rootNode.setPartnerAndBiologicalChildren(null, null, rootSiblingsData);
+		}
 		final int maxDepth = (rootNode != null? calculateSubtreeMaxDepth(rootNode, maxAncestors): 0);
 		//the columns that the ancestors need: not the 2^maxDepth of a complete pedigree, that leaves a hole for each missing ancestor
 		final Map<TreeNode, Integer> widths = new IdentityHashMap<>();
@@ -128,6 +137,7 @@ public final class TreeLayoutBuilder{
 		else
 			mainPanel.setLayout(new MigLayout(mainPanelConstraints, primaryConstraints, secondaryConstraints));
 
+		final List<Placement> placements = new ArrayList<>();
 		final Deque<LayoutNodeItem> stack = new ArrayDeque<>();
 		stack.push(new LayoutNodeItem(rootNode, 0, 0, maxLeafUnits));
 		while(!stack.isEmpty()){
@@ -143,9 +153,7 @@ public final class TreeLayoutBuilder{
 
 			// Assign full span (maxLeafUnits) to root depth (depth 0) to keep parents centered,
 			// otherwise use the calculated span for ancestor generations
-			final String cellConstraints = (isVertical
-				? "cell " + (dimension + 1) + StringUtils.SPACE + (maxDepth - depth) + ",span " + span + " 1,align center"
-				: "cell " + (depth + 1) + StringUtils.SPACE + (dimension + 1) + ",span 1 " + span + ",align center");
+			final String cellConstraints = cellConstraints(isVertical, depth, maxDepth, dimension, span, 0.5);
 			if(LOGGER.isDebugEnabled())
 				LOGGER.debug("{}+{}: {}", (node.getFather() != null? node.getFather().getIndividualId(): "null"),
 					(node.getMother() != null? node.getMother().getIndividualId(): "null"), cellConstraints);
@@ -162,6 +170,7 @@ public final class TreeLayoutBuilder{
 
 			// Add the panel at the computed cell
 			mainPanel.add(partnerPanel, cellConstraints);
+			placements.add(new Placement(partnerPanel, node, depth, dimension, span));
 
 			// Expand only existing parent nodes
 			if(depth < maxDepth){
@@ -179,6 +188,8 @@ public final class TreeLayoutBuilder{
 			}
 		}
 
+		alignBetweenBranches(mainPanel, placements, isVertical, maxDepth, widths);
+
 		// Extract root parent records for the children panel
 		final FLEFRecord father = (rootNode != null && rootNode.getFather() != null
 			? rootNode.getFather().getIndividual()
@@ -186,10 +197,6 @@ public final class TreeLayoutBuilder{
 		final FLEFRecord mother = (rootNode != null && rootNode.getMother() != null
 			? rootNode.getMother().getIndividual()
 			: null);
-		if(rootNode != null && !showPartner){
-			final SiblingsData rootSiblingsData = SiblingsData.createSingleChild(rootNode.getIndividualData());
-			rootNode.setPartnerAndBiologicalChildren(null, null, rootSiblingsData);
-		}
 
 		// Add the children panel at the end of the primary axis
 		final SiblingsPanel childrenPanel = createChildrenPanel(father, mother, model, listener, popupFactory, rootNode,
@@ -225,6 +232,64 @@ public final class TreeLayoutBuilder{
 			width = Math.max(1, width(node.getFather(), depth + 1, maxDepth, widths) + width(node.getMother(), depth + 1, maxDepth, widths));
 		widths.put(node, width);
 		return width;
+	}
+
+	private record Placement(PartnersPanel panel, TreeNode node, int depth, int dimension, int span){}
+
+	private static String cellConstraints(final boolean isVertical, final int depth, final int maxDepth, final int dimension,
+			final int span, final double alignment){
+		final String along = Math.round(1000. * alignment) / 10. + "%";
+		return (isVertical
+			? "cell " + (dimension + 1) + StringUtils.SPACE + (maxDepth - depth) + ",span " + span + " 1,alignx " + along + ",aligny center"
+			: "cell " + (depth + 1) + StringUtils.SPACE + (dimension + 1) + ",span 1 " + span + ",alignx center,aligny " + along);
+	}
+
+	/**
+	 * The panel of a node shows its father and its mother side by side, and the parents of each of them are drawn above, in the
+	 * columns of their own branch. When the two branches take a different number of columns the middle of the span is not the middle
+	 * of the two branches, so the panel would sit far from the narrower one: it is put at the middle of the centers of the two
+	 * branches, so that both are off by the same (small) amount. The sizes are known only when the panels exist.
+	 */
+	private static void alignBetweenBranches(final JPanel mainPanel, final List<Placement> placements, final boolean isVertical,
+			final int maxDepth, final Map<TreeNode, Integer> widths){
+		if(!(mainPanel.getLayout() instanceof MigLayout layout))
+			return;
+
+		//the columns are all as wide as the widest panel that takes one (size group)
+		double column = 0.;
+		for(final Placement placement : placements)
+			if(placement.span == 1){
+				final Dimension size = placement.panel.getPreferredSize();
+				column = Math.max(column, (isVertical? size.width: size.height));
+			}
+		if(column == 0.)
+			return;
+
+		final double gap = PartnersPanel.GROUP_SEPARATION;
+		for(final Placement placement : placements){
+			final int depth = placement.depth;
+			//the root stays in the middle: its children are centered under it, and moving it would widen the tree by twice the shift
+			if(depth == 0 || depth >= maxDepth)
+				continue;
+
+			final int fatherSpan = width(placement.node.getFather(), depth + 1, maxDepth, widths);
+			final int motherSpan = width(placement.node.getMother(), depth + 1, maxDepth, widths);
+			if(fatherSpan == 0 || motherSpan == 0 || fatherSpan == motherSpan)
+				continue;
+
+			final Dimension size = placement.panel.getPreferredSize();
+			final double panel = (isVertical? size.width: size.height);
+			final double spanSize = (fatherSpan + motherSpan) * column + (fatherSpan + motherSpan - 1) * gap;
+			if(spanSize <= panel)
+				continue;
+
+			final double fatherCenter = (fatherSpan * column + (fatherSpan - 1) * gap) / 2.;
+			final double motherCenter = fatherSpan * (column + gap) + (motherSpan * column + (motherSpan - 1) * gap) / 2.;
+			final double alignment = ((fatherCenter + motherCenter) / 2. - panel / 2.) / (spanSize - panel);
+			final double clamped = Math.max(0., Math.min(1., alignment));
+			layout.setComponentConstraints(placement.panel, cellConstraints(isVertical, depth, maxDepth, placement.dimension,
+				placement.span, clamped));
+		}
 	}
 
 	/** A node that is not the root and has no parents would show an empty couple: nothing is drawn for it. */

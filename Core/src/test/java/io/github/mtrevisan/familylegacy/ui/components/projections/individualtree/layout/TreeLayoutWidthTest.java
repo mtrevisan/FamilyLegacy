@@ -118,6 +118,24 @@ class TreeLayoutWidthTest{
 	}
 
 	@Test
+	void unequalBranchesTakeTheirOwnColumns(){
+		//root <- A (two ancestors), B (one): A takes 2 columns, B 1
+		final TreeNode root = node("I1", 0);
+		final TreeNode a = node("A", 1);
+		final TreeNode b = node("B", 1);
+		root.setFather(a);
+		root.setMother(b);
+		a.setFather(node("AF", 2));
+		a.setMother(node("AM", 2));
+		b.setFather(node("BF", 2));
+		a.getFather().setFather(node("X1", 3));
+		a.getMother().setFather(node("X2", 3));
+		b.getFather().setFather(node("X3", 3));
+
+		Assertions.assertEquals(3, width(root, 2));
+	}
+
+	@Test
 	void aParentWithNoAncestorsLeavesNoHoleBesideTheOtherBranch(){
 		//Angelo <- (Adamo <- Antonio, Rosa), Angela <- Giovanni: Rosa and Giovanni have no ancestors
 		final TreeNode root = node("I1", 0);

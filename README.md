@@ -21,11 +21,7 @@ Every major feature should reinforce those capabilities.
 
 ### HIGH
 
-- non sempre premendo sull'icona del partner il partner cambia (sembra succedere quando il root è il partner, e si preme l'icona sull'altro partner)
-- cliccando sul name part in un dossier non doveva aprirsi l'edit?
-- quello che stai facendo per implementare "Import into This File" servirà anche a capire se altri alberi nella foresta di un stesso flef possono congiungersi?
 - i colori usati nell'applicazione, nei report, e nei salvataggi e dovunque venga generato un file sono adatti per la color deficiency? se no, bisogna creare dei temi in cui si scelgono i vari colori
-- l'azzurro e il rosa per il sesso devono essere colori pastello
 - l'applicazione deve poter funzionare e rispettare le regole anche con le lingue che scrivono da destra a sinistra, controlla menu e tutto quanto che funzioni bene
 
 ### MEDIUM

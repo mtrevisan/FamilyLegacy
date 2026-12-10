@@ -54,8 +54,6 @@ public final class LayoutRenderer{
 	private static final double DASH_GAP = ConnectionStrokes.DASH_GAP;
 	/** The distance of each of two side by side connections from the common axis (pixels). */
 	private static final int PARALLEL_OFFSET = 2;
-	/** How far from the border of a box a line enters it, so as not to touch the rounded corner. */
-	private static final int STRAIGHT_MARGIN = 8;
 
 	/** The distance between two tracks of overlapping runs (pixels). */
 	private static final int TRACK_SPACING = 8;
@@ -120,45 +118,14 @@ public final class LayoutRenderer{
 	}
 
 	/**
-	 * The line from the parents panel to the box of the child. It enters the box wherever the line is straight: when the start of the line
-	 * (the union of the two parents, or the box of the only one) and the box of the child overlap along the other axis, the line is a
-	 * single segment, not one that jumps sideways in the middle; otherwise it enters in the middle of the box.
+	 * The line from the parents panel to the box of the child: it leaves the union of the parents and enters the box of the child always
+	 * in the middle (the line is not moved to be straight).
 	 */
 	private static Connection straight(final TreeLayout treeLayout, final TreeNode individual, final PartnersPanel parentsPanel,
 			final PartnersPanel childPanel, final IndividualPanel childBox, final Point childEnter, final Component container){
-		final boolean vertical = (treeLayout == TreeLayout.VERTICAL);
 		final Point exit = SwingUtilities.convertPoint(parentsPanel, parentsPanel.getPaintingExitPoint(), container);
 		final Point enter = SwingUtilities.convertPoint(childPanel, childEnter, container);
 
-		final int exitLow;
-		final int exitHigh;
-		if(parentsPanel.getFatherPanel().isVisible() != parentsPanel.getMotherPanel().isVisible()){
-			final IndividualPanel shown = (parentsPanel.getFatherPanel().isVisible()? parentsPanel.getFatherPanel(): parentsPanel.getMotherPanel());
-			final Rectangle box = SwingUtilities.convertRectangle(shown.getParent(), shown.getBounds(), container);
-			exitLow = (vertical? box.x: box.y) + STRAIGHT_MARGIN;
-			exitHigh = (vertical? box.x + box.width: box.y + box.height) - STRAIGHT_MARGIN;
-		}
-		else{
-			exitLow = (vertical? exit.x: exit.y);
-			exitHigh = exitLow;
-		}
-		final Rectangle childBounds = SwingUtilities.convertRectangle(childBox.getParent(), childBox.getBounds(), container);
-		final int enterLow = (vertical? childBounds.x: childBounds.y) + STRAIGHT_MARGIN;
-		final int enterHigh = (vertical? childBounds.x + childBounds.width: childBounds.y + childBounds.height) - STRAIGHT_MARGIN;
-
-		final int low = Math.max(exitLow, enterLow);
-		final int high = Math.min(exitHigh, enterHigh);
-		if(low <= high){
-			final int position = (exitLow == exitHigh? exitLow: (low + high) / 2);
-			if(vertical){
-				exit.x = position;
-				enter.x = position;
-			}
-			else{
-				exit.y = position;
-				enter.y = position;
-			}
-		}
 		return new Connection(individual, exit, enter);
 	}
 

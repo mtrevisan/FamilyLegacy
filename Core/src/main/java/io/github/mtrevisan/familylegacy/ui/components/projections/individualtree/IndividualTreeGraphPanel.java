@@ -683,6 +683,12 @@ public class IndividualTreeGraphPanel extends JPanel implements TreeChangeListen
 		//the other partner has other children: the tree changes width, and the couple in focus must stay centered in the window
 		centeredKey = null;
 
+		//the selection is read only for the root: if the user cycled the partner of the one that is NOT the root, that one becomes the root
+		if(currentRootIndividualId != null && !currentRootIndividualId.equals(anchorId)){
+			load(anchorId, currentMaxAncestors);
+			return;
+		}
+
 		if(layoutEngine instanceof GraphLayoutEngine)
 //			refreshLayoutOnly();
 			refreshTree();
