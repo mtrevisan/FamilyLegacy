@@ -176,40 +176,45 @@ final class PersonMarks{
 		final int generations = ctx.config.generations();
 		final TreeText text = new TreeText(ctx);
 		final Map<String, String> out = new HashMap<>();
-		final Deque<FLEFRecord> queue = new ArrayDeque<>();
-		final Deque<Integer> depths = new ArrayDeque<>();
 
 		out.put(root.getId(), "1");
-		queue.add(root);
-		depths.add(0);
-		while(!queue.isEmpty()){
-			final FLEFRecord current = queue.poll();
-			final int depth = depths.poll();
-			if(generations > 0 && depth >= generations)
-				continue;
-
-			final String number = out.get(current.getId());
-			int position = 0;
-			for(final FLEFRecord child : text.childrenOf(current)){
-				if(out.containsKey(child.getId()))
-					continue;
-
-				position ++;
-				out.put(child.getId(), (system == NumberingSystem.HENRY
-					? number + henryDigit(position): number + '.' + position));
-				queue.add(child);
-				depths.add(depth + 1);
-			}
-		}
+		numberChildren(text, system, generations, root, 0, out);
 		return out;
 	}
 
-	/** @return	The digit of the child in the Henry system: 1-9, then X for the tenth, A for the eleventh, B... */
+	/**
+	 * Depth first, as {@code DescendantsSection} draws the tree, so a person that descends in two ways is numbered under the branch it is
+	 * drawn under. The position of a child is its place among the siblings, also if the child has a number already (1.1, 1.3).
+	 */
+	private static void numberChildren(final TreeText text, final NumberingSystem system, final int generations,
+			final FLEFRecord parent, final int depth, final Map<String, String> out){
+		if(generations > 0 && depth >= generations)
+			return;
+
+		final String number = out.get(parent.getId());
+		int position = 0;
+		for(final FLEFRecord child : text.childrenOf(parent)){
+			position ++;
+			if(out.containsKey(child.getId()))
+				continue;
+
+			out.put(child.getId(), (system == NumberingSystem.HENRY
+				? number + henryDigit(position): number + '.' + position));
+			numberChildren(text, system, generations, child, depth + 1, out);
+		}
+	}
+
+	/**
+	 * @return	The digit of the child in the Henry system: 1-9, then X for the tenth, A for the eleventh... Z for the 36th, then the
+	 * 	position between parentheses, {@code (37)}.
+	 */
 	private static String henryDigit(final int position){
 		if(position < 10)
 			return String.valueOf(position);
 		if(position == 10)
 			return "X";
+		if(position > 36)
+			return "(" + position + ")";
 		return String.valueOf((char)('A' + position - 11));
 	}
 

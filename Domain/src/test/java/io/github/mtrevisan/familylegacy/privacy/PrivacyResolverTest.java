@@ -30,6 +30,7 @@ import io.github.mtrevisan.familylegacy.io.model.FLEFModel;
 import io.github.mtrevisan.familylegacy.io.model.readers.EventParticipationReader;
 import io.github.mtrevisan.familylegacy.io.model.readers.EventReader;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecord;
+import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecordHelper;
 import org.apache.commons.lang3.StringUtils;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeAll;
@@ -39,6 +40,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
+import java.util.List;
 
 
 class PrivacyResolverTest{
@@ -250,6 +252,43 @@ class PrivacyResolverTest{
 		Assertions.assertEquals(PrivacyLevel.CONFIDENTIAL, resolver.effectiveLevel(model.getRecordById("I1"), publicNote));
 		Assertions.assertEquals(PrivacyLevel.RESTRICTED, resolver.effectiveLevel(model.getRecordById("P1"), restrictedNote));
 		Assertions.assertEquals(PrivacyLevel.PUBLIC, resolver.effectiveLevel(model.getRecordById("P1"), publicNote));
+	}
+
+	@Test
+	void aStructureNestedAtAnyDepthInheritsFromEveryStructureThatContainsIt(){
+		final FLEFModel model = parse(individual("I1", "\tprivacy.level public\n"
+			+ "\tname {\n\t\tvalue Anna\n\t\tnote {\n\t\t\ttext hello\n\t\t\tprivacy.level confidential\n"
+			+ "\t\t\ttranslation {\n\t\t\t\ttext ciao\n\t\t\t}\n\t\t}\n\t\tnote {\n\t\t\ttext other\n"
+			+ "\t\t\ttranslation {\n\t\t\t\ttext altro\n\t\t\t}\n\t\t}\n\t}\n"));
+		final PrivacyResolver resolver = new PrivacyResolver(model, TODAY);
+		final FLEFRecord individual = model.getRecordById("I1");
+		final FLEFRecord name = FLEFRecordHelper.findChild(individual, "name");
+		final List<FLEFRecord> notes = FLEFRecordHelper.findChildren(name, "note");
+		final FLEFRecord translationOfRestricted = FLEFRecordHelper.findChild(notes.get(0), "translation");
+		final FLEFRecord translationOfPlain = FLEFRecordHelper.findChild(notes.get(1), "translation");
+
+		//the translation has no block of its own, two levels under the note that is confidential
+		Assertions.assertEquals(PrivacyLevel.CONFIDENTIAL, resolver.effectiveLevel(individual, translationOfRestricted));
+		Assertions.assertEquals(PrivacyLevel.PUBLIC, resolver.effectiveLevel(individual, translationOfPlain));
+		Assertions.assertEquals(PrivacyLevel.CONFIDENTIAL, resolver.effectiveLevel(individual, notes.get(0)));
+		Assertions.assertEquals(PrivacyLevel.PUBLIC, resolver.effectiveLevel(individual, name));
+	}
+
+	@Test
+	void aNestedStructureInheritsFromTheIndividualsItReferences(){
+		final FLEFModel model = parse(individual("I1", "\tprivacy.level confidential\n") + individual("I2", "\tprivacy.level public\n")
+			+ "relationship R1 {\n\tsubject.individual I2\n\ttype spouse\n\ttarget.individual I2\n\tnote {\n\t\ttext about\n"
+			+ "\t\tsource {\n\t\t\tsource S1\n\t\t}\n\t}\n" + AUDIT + "}\n");
+		final PrivacyResolver resolver = new PrivacyResolver(model, TODAY);
+		final FLEFRecord relationship = model.getRecordById("R1");
+		final FLEFRecord note = FLEFRecordHelper.findChild(relationship, "note");
+		final FLEFRecord citation = FLEFRecordHelper.findChild(note, "source");
+		//a structure that references the confidential individual is confidential, and so is what it contains
+		note.addChild(FLEFRecord.createChildWithTagAndValue("individual", "I1"));
+
+		Assertions.assertEquals(PrivacyLevel.PUBLIC, resolver.effectiveLevel(model.getRecordById("I2")));
+		Assertions.assertEquals(PrivacyLevel.CONFIDENTIAL, resolver.effectiveLevel(relationship, note));
+		Assertions.assertEquals(PrivacyLevel.CONFIDENTIAL, resolver.effectiveLevel(relationship, citation));
 	}
 
 	@Test

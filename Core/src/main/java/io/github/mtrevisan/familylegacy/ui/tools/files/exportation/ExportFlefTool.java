@@ -62,6 +62,11 @@ public final class ExportFlefTool implements ToolOperation{
 	}
 
 	@Override
+	public boolean isEnabled(final ToolContext context){
+		return (context != null && context.hasAnyRecords());
+	}
+
+	@Override
 	public void run(final ToolContext context){
 		final PrivacyPolicy policy = askPrivacyPolicy(context);
 		if(policy == null)

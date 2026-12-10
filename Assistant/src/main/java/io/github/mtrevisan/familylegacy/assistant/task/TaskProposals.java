@@ -161,7 +161,8 @@ public final class TaskProposals{
 			task.addChild(FLEFRecord.createChildWithTagAndValue(ResearchTaskReader.TAG_DUE_DATE, proposal.dueDate()));
 		for(final String id : proposal.relatedIds()){
 			final FLEFRecord target = model.getRecordById(id);
-			if(target != null)
+			//only the kinds of record the protocol allows as a research target (ResearchTarget)
+			if(target != null && target.getTag() != null && TARGET_TYPES.contains(target.getTag().toUpperCase(Locale.ROOT)))
 				task.addChild(FLEFRecord.createChildWithTag(ResearchTaskReader.TAG_RELATED)
 					.addChild(FLEFRecord.createChildWithTagAndValue(target.getTag().toLowerCase(Locale.ROOT), id)));
 		}

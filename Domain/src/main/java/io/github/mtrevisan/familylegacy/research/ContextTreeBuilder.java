@@ -47,7 +47,6 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Function;
-import java.util.function.Predicate;
 
 
 /**
@@ -95,87 +94,20 @@ public final class ContextTreeBuilder{
 
 
 	/** A node of the context tree. */
-	public static final class Node{
-
-		private final Kind kind;
-		private final FLEFRecord record;
-		private final String label;
-		private final List<Node> children = new ArrayList<>();
-
+	public static final class Node extends RecordTreeNode<Kind, Node>{
 
 		Node(final Kind kind, final FLEFRecord record, final String label){
-			this.kind = kind;
-			this.record = record;
-			this.label = label;
-		}
-
-		public Kind kind(){
-			return kind;
-		}
-
-		/** The underlying record, {@code null} for the synthetic nodes. */
-		public FLEFRecord record(){
-			return record;
-		}
-
-		public String label(){
-			return label;
-		}
-
-		public List<Node> children(){
-			return children;
-		}
-
-		/**
-		 * Returns a copy of the subtree that keeps only the branches whose label (or a descendant's) contains the text. A
-		 * node whose own label matches is kept with all its children.
-		 *
-		 * @param needle	The text to look for, case-insensitive.
-		 * @return	The pruned copy, or {@code null} if nothing in the subtree matches.
-		 */
-		public Node filter(final String needle){
-			if(StringUtils.isBlank(needle))
-				return this;
-
-			return filterLowerCase(needle.trim()
-				.toLowerCase(Locale.ROOT));
-		}
-
-		/**
-		 * Keeps the nodes whose label the matcher accepts and the ones that have such a node below them (a matching node keeps its whole
-		 * subtree).
-		 *
-		 * @return	The pruned copy, or {@code null} if nothing in the subtree matches.
-		 */
-		public Node filter(final Predicate<String> matcher){
-			if(matcher.test(label))
-				return this;
-
-			final Node copy = new Node(kind, record, label);
-			for(final Node child : children){
-				final Node filtered = child.filter(matcher);
-				if(filtered != null)
-					copy.children.add(filtered);
-			}
-			return (!copy.children.isEmpty()? copy: null);
-		}
-
-		private Node filterLowerCase(final String needle){
-			if(label.toLowerCase(Locale.ROOT).contains(needle))
-				return this;
-
-			final Node copy = new Node(kind, record, label);
-			for(final Node child : children){
-				final Node filtered = child.filterLowerCase(needle);
-				if(filtered != null)
-					copy.children.add(filtered);
-			}
-			return (!copy.children.isEmpty()? copy: null);
+			super(kind, record, label);
 		}
 
 		@Override
-		public String toString(){
-			return label;
+		Node self(){
+			return this;
+		}
+
+		@Override
+		Node copyWithoutChildren(){
+			return new Node(kind, record, label);
 		}
 
 	}

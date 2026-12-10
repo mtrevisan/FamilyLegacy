@@ -60,6 +60,8 @@ import java.awt.Graphics;
 import java.awt.Insets;
 import java.awt.event.ActionEvent;
 import java.awt.event.KeyEvent;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
 import java.awt.font.TextAttribute;
 import java.io.File;
 import java.nio.file.Path;
@@ -67,6 +69,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
+import java.util.function.DoubleConsumer;
 import java.util.function.Supplier;
 
 
@@ -89,7 +92,7 @@ public class MarkdownEditorPanel extends JPanel{
 	private final JEditorPane preview = new JEditorPane();
 	private final JToolBar toolBar = new JToolBar();
 	private final JPanel editPanel = new JPanel(new BorderLayout());
-	private JScrollPane previewScroll;
+	private final JScrollPane previewScroll;
 	/** Whether the text is Markdown: if not it is plain text (no toolbar, no preview, no keys of the list), exactly as it is typed. */
 	private boolean markdown = true;
 	private final List<JButton> buttons = new ArrayList<>();
@@ -100,6 +103,8 @@ public class MarkdownEditorPanel extends JPanel{
 	/** Where the user chose the last image from. */
 	private static File lastImageFolder;
 	private Supplier<Path> imageChooser = this::chooseImage;
+	/** Opens a recording at a time, or {@code null}. */
+	private DoubleConsumer timecodePlayer;
 
 
 	/**
@@ -179,8 +184,30 @@ public class MarkdownEditorPanel extends JPanel{
 		preview.setEditable(false);
 		//(a number of a footnote goes to the note, and the sign at the end of the note goes back)
 		preview.addHyperlinkListener(e -> {
-			if(e.getEventType() == HyperlinkEvent.EventType.ACTIVATED && e.getDescription() != null && e.getDescription().startsWith("#"))
+			if(e.getEventType() != HyperlinkEvent.EventType.ACTIVATED || e.getDescription() == null)
+				return;
+
+			if(e.getDescription().startsWith("#"))
 				preview.scrollToReference(e.getDescription().substring(1));
+			else if(e.getDescription().startsWith(MarkdownToHtml.TIME_SCHEME) && timecodePlayer != null){
+				//(a time of a recording opens it at that time)
+				try{
+					timecodePlayer.accept(Double.parseDouble(e.getDescription().substring(MarkdownToHtml.TIME_SCHEME.length())));
+				}
+				catch(final NumberFormatException ignored){}
+			}
+		});
+		//Ctrl+click on a sentence of the text opens the recording at the time written before it
+		textArea.addMouseListener(new MouseAdapter(){
+			@Override
+			public void mouseClicked(final MouseEvent e){
+				if(timecodePlayer == null || e.getButton() != MouseEvent.BUTTON1 || !(e.isControlDown() || e.isMetaDown()))
+					return;
+
+				final double seconds = Timecode.at(text(), Math.max(0, textArea.viewToModel2D(e.getPoint())));
+				if(!Double.isNaN(seconds))
+					timecodePlayer.accept(seconds);
+			}
 		});
 		previewScroll = new JScrollPane(preview);
 		//(the preview takes the room of the editor, whatever the text)
@@ -264,8 +291,18 @@ public class MarkdownEditorPanel extends JPanel{
 			button.setEnabled(enabled);
 	}
 
+	/**
+	 * Makes a time of a recording written in the text ({@code [00:12:30]}, see {@link Timecode}) open the recording at that time: Ctrl+click
+	 * on the sentence that follows it in the editor, a click on the time in the Preview.
+	 *
+	 * @param player	Opens the recording at a time (seconds), or {@code null} to do nothing (the default).
+	 */
+	public void setTimecodePlayer(final DoubleConsumer player){
+		timecodePlayer = player;
+	}
+
 	private void showPreview(){
-		preview.setText(MarkdownToHtml.document(text(), (sources != null? sources::mediaAddress: null)));
+		preview.setText(MarkdownToHtml.document(text(), (sources != null? sources::mediaAddress: null), timecodePlayer != null));
 		preview.setCaretPosition(0);
 	}
 

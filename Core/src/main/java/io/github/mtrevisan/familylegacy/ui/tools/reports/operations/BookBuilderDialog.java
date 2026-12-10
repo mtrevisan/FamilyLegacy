@@ -327,6 +327,7 @@ public final class BookBuilderDialog extends JDialog{
 	}
 
 	/** Asks which report to add, and what it is about. */
+	@SuppressWarnings("unchecked")
 	private void addReport(){
 		final JComboBox<ReportType> types = ComboBoxSearch.searchable(new JComboBox<>(ReportType.values()));
 		types.setRenderer(new DefaultListCellRenderer(){
@@ -464,8 +465,9 @@ public final class BookBuilderDialog extends JDialog{
 		chooser.setFileSelectionMode(JFileChooser.FILES_ONLY);
 		chooser.setFileFilter(new FileNameExtensionFilter(I18N.t("filter.book.definition"), BOOK_EXTENSION));
 		final String directory = preferences.directory();
-		if(directory != null && Files.isDirectory(Path.of(directory)))
-			chooser.setCurrentDirectory(Path.of(directory).toFile());
+		final Path directoryPath = (directory != null? Path.of(directory): null);
+		if(directoryPath != null && Files.isDirectory(directoryPath))
+			chooser.setCurrentDirectory(directoryPath.toFile());
 		if(save)
 			chooser.setSelectedFile(new File(chooser.getCurrentDirectory(), suggestedBaseName() + "." + BOOK_EXTENSION));
 

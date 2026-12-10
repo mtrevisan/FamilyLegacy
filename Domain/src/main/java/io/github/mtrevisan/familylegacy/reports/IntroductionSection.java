@@ -24,9 +24,9 @@
  */
 package io.github.mtrevisan.familylegacy.reports;
 
+import io.github.mtrevisan.familylegacy.events.EventHelper;
 import io.github.mtrevisan.familylegacy.io.model.readers.EventReader;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecord;
-import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecordHelper;
 import io.github.mtrevisan.familylegacy.reports.index.ReportFormatters;
 import io.github.mtrevisan.reports.ReportSection;
 
@@ -99,8 +99,8 @@ public final class IntroductionSection implements SectionBuilder{
 	 * difference can be off by one because month and day are missing.</p>
 	 */
 	private String lifespanOf(final List<FLEFRecord> events){
-		final FLEFRecord birthEvent = findEvent(events, EventReader.ENUM_TYPE_BIRTH);
-		final FLEFRecord deathEvent = findEvent(events, EventReader.ENUM_TYPE_DEATH);
+		final FLEFRecord birthEvent = EventHelper.preferredOfType(events, EventReader.ENUM_TYPE_BIRTH, ctx.model);
+		final FLEFRecord deathEvent = EventHelper.preferredOfType(events, EventReader.ENUM_TYPE_DEATH, ctx.model);
 
 		final Integer birthYear = (birthEvent != null? GenealogicalDateHelper.yearOrNull(birthEvent): null);
 		final Integer deathYear = (deathEvent != null? GenealogicalDateHelper.yearOrNull(deathEvent): null);
@@ -129,16 +129,6 @@ public final class IntroductionSection implements SectionBuilder{
 		}
 
 		return span;
-	}
-
-
-	private static FLEFRecord findEvent(final List<FLEFRecord> events, final String type){
-		for(final FLEFRecord e : events){
-			final String t = FLEFRecordHelper.getChildValue(e, EventReader.TAG_TYPE);
-			if(type.equalsIgnoreCase(t))
-				return e;
-		}
-		return null;
 	}
 
 

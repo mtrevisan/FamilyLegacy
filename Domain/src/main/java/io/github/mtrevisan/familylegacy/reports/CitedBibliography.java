@@ -40,7 +40,9 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.UnaryOperator;
@@ -155,18 +157,18 @@ final class CitedBibliography{
 	 * @return	The sections with the links to the entries that have the new numbers (and, in the numbered style, the number as the text of the link).
 	 */
 	static List<ReportSection> renumbered(final List<ReportSection> sections, final CitedSources.Scope cited, final CitationStyle style){
-		final List<String> appearance = new ArrayList<>();
+		final Set<String> appearance = new LinkedHashSet<>();
 		for(final ReportSection section : sections)
 			for(final String text : textsOf(section)){
 				final Matcher matcher = ENTRY_LINK.matcher(text);
 				while(matcher.find()){
 					final int number = Integer.parseInt(matcher.group(2));
-					if(number >= 1 && number <= cited.ids().size() && !appearance.contains(cited.ids().get(number - 1)))
+					if(number >= 1 && number <= cited.ids().size())
 						appearance.add(cited.ids().get(number - 1));
 				}
 			}
 
-		final Map<Integer, Integer> changed = cited.reorder(appearance);
+		final Map<Integer, Integer> changed = cited.reorder(new ArrayList<>(appearance));
 		if(changed.isEmpty())
 			return sections;
 
@@ -291,7 +293,7 @@ final class CitedBibliography{
 			if(group.size() < 2)
 				continue;
 
-			group.sort(Comparator.comparing(index -> StringUtils.defaultString(SourceReader.extractPrimaryTitle(entries.get(index).source())).toLowerCase()));
+			group.sort(Comparator.comparing(index -> StringUtils.defaultString(SourceReader.extractPrimaryTitle(entries.get(index).source())).toLowerCase(Locale.ROOT)));
 			for(int i = 0; i < group.size(); i ++){
 				final Entry entry = entries.get(group.get(i));
 				entries.set(group.get(i), new Entry(entry.number(), entry.source(), entry.author(), entry.hasAuthor(), entry.year() + (char)('a' + i % 26)));

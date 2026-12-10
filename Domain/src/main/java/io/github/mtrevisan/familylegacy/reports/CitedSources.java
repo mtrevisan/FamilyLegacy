@@ -25,9 +25,12 @@
 package io.github.mtrevisan.familylegacy.reports;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.Supplier;
 
 
@@ -107,10 +110,11 @@ final class CitedSources{
 		if(scope == null || sourceId == null)
 			return 0;
 
-		int index = scope.ids.indexOf(sourceId);
-		if(index < 0){
+		Integer index = scope.positions.get(sourceId);
+		if(index == null){
 			scope.ids.add(sourceId);
 			index = scope.ids.size() - 1;
+			scope.positions.put(sourceId, index);
 		}
 		final Owner owner = OWNER.get();
 		if(owner != null && owner.id() != null)
@@ -153,6 +157,8 @@ final class CitedSources{
 
 		private final Scope previous = CURRENT.get();
 		private final List<String> ids = new ArrayList<>();
+		/** The position (from 0) in {@link #ids} of each source cited, to avoid searching the list. */
+		private final Map<String, Integer> positions = new HashMap<>();
 		/** For each source cited, the records whose notes cite it (by identifier), in the order they were found. */
 		private final Map<String, Map<String, Citing>> owners = new LinkedHashMap<>();
 		private int anchorCount;
@@ -169,28 +175,35 @@ final class CitedSources{
 		}
 
 		/**
-		 * Puts the sources in a new order: the ones given first (the ones that are not cited are left out), the others after them as they were.
+		 * Puts the sources in a new order: the ones given first (the ones of them that are not cited are ignored), then all the others, as
+		 * they were (none is dropped).
 		 *
 		 * @return	The number each source had and the one it has now, for the sources whose number changed.
 		 */
 		Map<Integer, Integer> reorder(final List<String> first){
 			final List<String> before = new ArrayList<>(ids);
-			final List<String> after = new ArrayList<>(before.size());
+			final Set<String> after = new LinkedHashSet<>(before.size() * 2);
 			for(final String id : first)
-				if(before.contains(id) && !after.contains(id))
+				if(positions.containsKey(id))
 					after.add(id);
-			for(final String id : before)
-				if(!after.contains(id))
-					after.add(id);
+			after.addAll(before);
 
 			final Map<Integer, Integer> changed = new LinkedHashMap<>();
+			final Map<String, Integer> newPositions = new HashMap<>(before.size() * 2);
+			int now = 0;
+			for(final String id : after){
+				newPositions.put(id, now);
+				now ++;
+			}
 			for(int i = 0; i < before.size(); i ++){
-				final int now = after.indexOf(before.get(i)) + 1;
-				if(now != i + 1)
-					changed.put(i + 1, now);
+				final int number = newPositions.get(before.get(i)) + 1;
+				if(number != i + 1)
+					changed.put(i + 1, number);
 			}
 			ids.clear();
 			ids.addAll(after);
+			positions.clear();
+			positions.putAll(newPositions);
 			return changed;
 		}
 

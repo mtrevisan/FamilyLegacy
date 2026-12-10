@@ -31,6 +31,15 @@ import org.junit.jupiter.api.Test;
 class PersianCalendarConverterTest{
 
 	@Test
+	void tableAndArithmeticFormulaMeetAtYear3178(){
+		//the Borkowski table ends at 3178, where the 2820-year cycle takes over: the year starts must stay a year long
+		for(int year = 3170; year < 3186; year ++){
+			final long length = CalendarType.PERSIAN.parseToJdn("1 Farvardin " + (year + 1)) - CalendarType.PERSIAN.parseToJdn("1 Farvardin " + year);
+			Assertions.assertTrue(length == 365L || length == 366L, "length of the year " + year + ": " + length);
+		}
+	}
+
+	@Test
 	void islamicRevolution(){
 		// Victory of the Islamic Revolution (11 Feb 1979 Gregorian)
 		final long jdn = CalendarType.PERSIAN.parseToJdn("22 Bahman 1357");

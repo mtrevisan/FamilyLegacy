@@ -94,7 +94,7 @@ public final class TextReportRenderer implements ReportRenderer{
 		else if(s instanceof ReportSection.NumberedList(List<String> items, int start))
 			writeItems(w, items, true, start);
 		else if(s instanceof ReportSection.Quote(String text)){
-			for(final String line : text.split("\n"))
+			for(final String line : StringUtils.splitPreserveAllTokens(text, '\n'))
 				if(!line.isBlank()){
 					w.write("    | ");
 					w.write(stripInline(line.strip()));

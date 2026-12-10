@@ -69,7 +69,7 @@ The same menu has **Add > Partner...** and **Connect > Partner...** for a partne
 
 1. Edit one of the two people, **Relationships** tab, add a relationship.
 2. Choose the other person as **Target**, and *civil spouse*, *religious spouse*, *customary spouse*, *cohabiting partner* or *engaged partner* as **Subject Type**.
-3. Optionally set **Valid From** and **Valid To**, the confidence, sources and notes.
+3. Optionally set **Valid From** and **Valid To** (the end cannot be before the start: OK refuses it and says so), the confidence, sources and notes.
 
 For partners the order of subject and target does not matter: the tree reads both directions. The marriage as an *event* (with its date and place) is a separate record (**Add Partner** and **Connect Partner** make it for you), see [Events and dates](events-and-dates.md); the Research Assistant reports a marriage event that has no matching relationship.
 

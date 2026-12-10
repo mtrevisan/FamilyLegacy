@@ -68,7 +68,7 @@ import java.util.concurrent.ExecutionException;
  * running the validator: if the model has errors, they are preserved,
  * so a backup can be used to recover from a bad edit.
  * <p>
- * The file is written in the background, with a progress dialog, as Save does. A backup saved in the folder of the project is not
+ * The file is written in the background, with a progress dialog, as `Save` does. A backup saved in the folder of the project is not
  * forbidden, but the user is told that it does not protect from the loss of the disk.
  */
 public final class BackupTool implements ToolOperation{
@@ -252,7 +252,7 @@ public final class BackupTool implements ToolOperation{
 
 	@Override
 	public boolean isEnabled(final ToolContext context){
-		return (context != null && context.hasModel());
+		return (context != null && context.hasAnyRecords());
 	}
 
 }

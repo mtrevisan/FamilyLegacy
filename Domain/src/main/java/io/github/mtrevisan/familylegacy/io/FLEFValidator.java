@@ -24,27 +24,37 @@
  */
 package io.github.mtrevisan.familylegacy.io;
 
+import io.github.mtrevisan.familylegacy.i18n.I18N;
 import io.github.mtrevisan.familylegacy.io.grammar.FLEFGrammarParser;
 import io.github.mtrevisan.familylegacy.io.grammar.contraints.Constraint;
 import io.github.mtrevisan.familylegacy.io.grammar.typedefinitions.AlternationType;
+import io.github.mtrevisan.familylegacy.io.grammar.typedefinitions.EnumType;
 import io.github.mtrevisan.familylegacy.io.grammar.typedefinitions.FLEFGrammar;
 import io.github.mtrevisan.familylegacy.io.grammar.typedefinitions.FieldDefinition;
 import io.github.mtrevisan.familylegacy.io.grammar.typedefinitions.FileDefinition;
 import io.github.mtrevisan.familylegacy.io.grammar.typedefinitions.ReferenceType;
+import io.github.mtrevisan.familylegacy.io.grammar.typedefinitions.ScalarChecks;
 import io.github.mtrevisan.familylegacy.io.grammar.typedefinitions.ScalarType;
 import io.github.mtrevisan.familylegacy.io.grammar.typedefinitions.StructType;
 import io.github.mtrevisan.familylegacy.io.grammar.typedefinitions.TypeDefinition;
 import io.github.mtrevisan.familylegacy.io.grammar.typedefinitions.UnionType;
 import io.github.mtrevisan.familylegacy.io.model.FLEFModel;
 import io.github.mtrevisan.familylegacy.io.model.readers.EventParticipationReader;
+import io.github.mtrevisan.familylegacy.io.model.readers.HeaderReader;
 import io.github.mtrevisan.familylegacy.io.model.readers.IdentityHypothesisReader;
+import io.github.mtrevisan.familylegacy.io.model.readers.MediaReader;
 import io.github.mtrevisan.familylegacy.io.model.readers.PlaceRelationshipReader;
+import io.github.mtrevisan.familylegacy.io.model.readers.PrivacyReader;
 import io.github.mtrevisan.familylegacy.io.model.readers.RelationshipReader;
 import io.github.mtrevisan.familylegacy.io.model.readers.date.DateNormalizer;
 import io.github.mtrevisan.familylegacy.io.model.readers.date.DateRange;
+import io.github.mtrevisan.familylegacy.io.model.readers.date.DateReader;
+import io.github.mtrevisan.familylegacy.io.model.readers.date.NormalizedDate;
+import io.github.mtrevisan.familylegacy.io.model.readers.date.TemporalSpan;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecord;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecordHelper;
 import org.apache.commons.lang3.StringUtils;
+import org.apache.commons.lang3.Strings;
 
 import java.nio.file.Path;
 import java.nio.file.Paths;
@@ -52,6 +62,7 @@ import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Deque;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -89,6 +100,22 @@ public class FLEFValidator{
 
 	/** The kind of the issue of a relationship that ends before it begins. */
 	public static final String KIND_VALIDITY = "validity_dates";
+	/** The kind of the issue of an enumeration value that is probably a mistake for a member of the enumeration. */
+	public static final String KIND_ENUM_NEAR_MISS = "enum_near_miss";
+	/** The kind of the issue of a privacy with a reason, but public. */
+	public static final String KIND_PRIVACY_REASON_PUBLIC = "privacy_reason_public";
+	/** The kind of the issue of a bounded or spanning date whose bounds cannot be compared (the calendar needs a plugin). */
+	public static final String KIND_DATE_ORDER_NOT_CHECKED = "date_order_not_checked";
+	/** The kind of the issue of the location of a media that is a path of the file system, not a URI. */
+	public static final String KIND_MEDIA_URI_PATH = "media_uri_path";
+	/** The kind of the issue of a bounded or spanning date whose bounds are in the wrong order. */
+	public static final String KIND_DATE_ORDER = "date_order";
+
+	private static final String KEY_PREFIX = "text.consistency.issue.";
+	/** The tags of the fields that have a meaning that the type (an {@code Int}) does not tell. */
+	private static final String TAG_PAGE = "page";
+	private static final String TAG_DECADE = DateReader.TAG_DECADE;
+	private static final int DECADE_YEARS = 10;
 
 	/** How serious a validation issue is. */
 	public enum Severity{
@@ -228,6 +255,12 @@ public class FLEFValidator{
 			}
 		}
 
+		final String protocolName = (model.getHeader() != null
+			? firstChildValue(model.getHeader(), HeaderReader.TAG_PROTOCOL_NAME)
+			: null);
+		if(protocolName != null && !HeaderReader.PROTOCOL_NAME.equals(protocolName))
+			errors.add(new ValidationError(I18N.tf("text.validate.message.protocol_name", protocolName, FLEFRecordHelper.composePath(FIELD_HEADER, HeaderReader.TAG_PROTOCOL_NAME), HeaderReader.PROTOCOL_NAME), null));
+
 		// Records: the top-level record's id is attached to every issue
 		// produced while validating that record and its descendants.
 		if(fileDef != null && fileDef.recordsField() != null){
@@ -273,7 +306,7 @@ public class FLEFValidator{
 		final Set<String> declaredIds = new HashSet<>();
 		collectDeclaredIdsStructured(model, declaredIds, errors);
 		for(final String duplicateId : model.getDuplicateIds())
-			errors.add(new ValidationError(String.format("Duplicate record ID '%s' found at parse time: the last one wins", duplicateId),
+			errors.add(new ValidationError(I18N.tf("text.validate.message.duplicate_id_parse", duplicateId),
 				duplicateId));
 		verifyReferencesStructured(model, errors);
 
@@ -315,7 +348,212 @@ public class FLEFValidator{
 					errors.add(new ValidationError(msg, recordId));
 		}
 
+		errors.addAll(validateNodesStructured(model));
+
 		return errors;
+	}
+
+	/**
+	 * Validates the rules of the protocol that read the dates and the numbers wherever they are in the records: the bounds of a bounded
+	 * date ({@code not_before <= not_after}) and of a spanning one ({@code from <= to}) MUST be in this order, compared as days (whatever
+	 * the calendar and the precision of each: the bounds are in the wrong order only if every day of the second is before every day of the
+	 * first); a page is at least 1; a decade is identified by its starting year, a multiple of ten. A date that cannot be compared is not
+	 * judged here (see {@link #validateWarningsStructured(FLEFModel)}).
+	 *
+	 * @param model the model to validate
+	 * @return the issues, never {@code null}
+	 */
+	public List<ValidationError> validateNodesStructured(final FLEFModel model){
+		final List<ValidationError> errors = new ArrayList<>(0);
+		visitNodes(model, (record, topLevel) -> {
+			final String tag = record.getTag();
+			if(DateReader.TAG_BOUNDED.equalsIgnoreCase(tag))
+				checkBoundsOrder(record, DateReader.TAG_NOT_BEFORE, DateReader.TAG_NOT_AFTER, topLevel, errors, null);
+			else if(DateReader.TAG_SPANNING.equalsIgnoreCase(tag))
+				checkBoundsOrder(record, DateReader.TAG_FROM, DateReader.TAG_TO, topLevel, errors, null);
+			else if(TAG_PAGE.equalsIgnoreCase(tag)){
+				final Long page = integer(record.getValue());
+				if(page != null && page < 1)
+					errors.add(new ValidationError(I18N.tf("text.validate.message.page_invalid", record.getValue()),
+						topLevel.getId()));
+			}
+			else if(TAG_DECADE.equalsIgnoreCase(tag)){
+				final Long decade = integer(record.getValue());
+				if(decade != null && decade % DECADE_YEARS != 0)
+					errors.add(new ValidationError(I18N.tf("text.validate.message.decade_invalid", record.getValue(), String.valueOf(DECADE_YEARS)), topLevel.getId()));
+			}
+		});
+		return errors;
+	}
+
+	/**
+	 * The things that the file may get wrong without being invalid (the protocol says SHOULD, or the file cannot be judged): a value of an
+	 * enumeration that is probably a mistake for one of its members (a custom value is accepted, but one that differs from a member for the
+	 * case, the underscores or one character is suspect); a privacy with a reason, but public (the reason SHOULD be omitted); a bounded or
+	 * spanning date whose bounds cannot be compared because their calendar needs a plugin that is missing (the check is not made).
+	 *
+	 * @param model the model to validate; may be {@code null}
+	 * @return the issues (all of them warnings), never {@code null}
+	 */
+	public List<ValidationError> validateWarningsStructured(final FLEFModel model){
+		final List<ValidationError> warnings = new ArrayList<>(0);
+		if(model == null)
+			return warnings;
+
+		visitNodes(model, (record, topLevel) -> {
+			final String tag = record.getTag();
+			if(DateReader.TAG_BOUNDED.equalsIgnoreCase(tag))
+				checkBoundsOrder(record, DateReader.TAG_NOT_BEFORE, DateReader.TAG_NOT_AFTER, topLevel, null, warnings);
+			else if(DateReader.TAG_SPANNING.equalsIgnoreCase(tag))
+				checkBoundsOrder(record, DateReader.TAG_FROM, DateReader.TAG_TO, topLevel, null, warnings);
+			else if(PrivacyReader.TAG_PRIVACY.equalsIgnoreCase(tag)
+					&& PrivacyReader.ENUM_LEVEL_PUBLIC.equalsIgnoreCase(firstChildValue(record, PrivacyReader.TAG_LEVEL))
+					&& firstChild(record, PrivacyReader.TAG_REASON) != null)
+				warnings.add(new ValidationError(I18N.tf(KEY_PREFIX + KIND_PRIVACY_REASON_PUBLIC, topLevel.getId()), topLevel.getId(),
+					Severity.WARNING, KIND_PRIVACY_REASON_PUBLIC));
+			else if(MediaReader.TAG_URI.equalsIgnoreCase(tag) && MediaReader.TYPE.equalsIgnoreCase(topLevel.getTag())
+					&& ScalarChecks.isLocalPath(record.getValue()))
+				//the protocol wants a URI, but a path of the file system is read as it is
+				warnings.add(new ValidationError(I18N.tf(KEY_PREFIX + KIND_MEDIA_URI_PATH, topLevel.getId(), record.getValue()),
+					topLevel.getId(), Severity.WARNING, KIND_MEDIA_URI_PATH));
+		});
+
+		final FileDefinition fileDef = grammar.getFileDefinition();
+		final TypeDefinition recordsType = (fileDef != null && fileDef.recordsField() != null
+			? resolveType(fileDef.recordsField().type())
+			: null);
+		if(recordsType != null)
+			for(final FLEFRecord record : model.getRecords()){
+				if(Thread.currentThread().isInterrupted())
+					break;
+
+				collectEnumNearMisses(record, recordsType, record, warnings);
+			}
+		return warnings;
+	}
+
+	private interface NodeVisitor{
+
+		/** @param record the node, @param topLevel the top-level record that contains it */
+		void visit(FLEFRecord record, FLEFRecord topLevel);
+
+	}
+
+	/** Visits every node of every top-level record of the model, without recursion. */
+	private static void visitNodes(final FLEFModel model, final NodeVisitor visitor){
+		final Deque<FLEFRecord> stack = new ArrayDeque<>();
+		for(final FLEFRecord topLevel : model.getRecords()){
+			if(Thread.currentThread().isInterrupted())
+				return;
+
+			stack.push(topLevel);
+			while(!stack.isEmpty()){
+				final FLEFRecord record = stack.pop();
+				visitor.visit(record, topLevel);
+
+				final List<FLEFRecord> children = record.getChildren();
+				for(int i = children.size() - 1; i >= 0; i --)
+					stack.push(children.get(i));
+			}
+		}
+	}
+
+	/** The first child at the path: unlike {@link FLEFRecordHelper#findChild}, a duplicated tag of a hand-edited file does not throw. */
+	private static FLEFRecord firstChild(final FLEFRecord parent, final String path){
+		final List<FLEFRecord> children = FLEFRecordHelper.findChildren(parent, path);
+		return (children.isEmpty()? null: children.getFirst());
+	}
+
+	private static String firstChildValue(final FLEFRecord parent, final String path){
+		final FLEFRecord child = firstChild(parent, path);
+		return (child != null? child.getValue(): null);
+	}
+
+	private static Long integer(final String value){
+		if(StringUtils.isBlank(value) || ScalarChecks.problem(ScalarChecks.TYPE_INT, value) != null)
+			return null;
+
+		return Long.valueOf(Strings.CS.removeStart(value.strip(), "+"));
+	}
+
+	/**
+	 * The bounds of a bounded or spanning date, in order: each is read as the days it may stand for, whatever its calendar and precision
+	 * (an error only if every day of the later one is before every day of the earlier one); if a bound needs a calendar plugin that is
+	 * missing, the check is not made, and it is told (a warning).
+	 */
+	private static void checkBoundsOrder(final FLEFRecord date, final String firstTag, final String secondTag, final FLEFRecord topLevel,
+			final List<ValidationError> errors, final List<ValidationError> warnings){
+		final FLEFRecord first = firstChild(date, firstTag);
+		final FLEFRecord second = firstChild(date, secondTag);
+		if(first == null || second == null)
+			return;
+
+		final DateNormalizer.Problem firstProblem = DateNormalizer.singleDateProblem(first);
+		final DateNormalizer.Problem secondProblem = DateNormalizer.singleDateProblem(second);
+		if(firstProblem == DateNormalizer.Problem.NEEDS_PLUGIN || secondProblem == DateNormalizer.Problem.NEEDS_PLUGIN){
+			if(warnings != null)
+				warnings.add(new ValidationError(I18N.tf(KEY_PREFIX + KIND_DATE_ORDER_NOT_CHECKED, topLevel.getId(), firstTag, secondTag),
+					topLevel.getId(), Severity.WARNING, KIND_DATE_ORDER_NOT_CHECKED));
+			return;
+		}
+		//a date that is not valid is told by the checks of the dates
+		if(errors == null || firstProblem != DateNormalizer.Problem.NONE || secondProblem != DateNormalizer.Problem.NONE)
+			return;
+
+		try{
+			final NormalizedDate firstDate = DateNormalizer.normalizeSingleDate(first);
+			final NormalizedDate secondDate = DateNormalizer.normalizeSingleDate(second);
+			if(firstDate == null || secondDate == null)
+				return;
+
+			final DateRange firstRange = DateRange.of(TemporalSpan.point(firstDate));
+			final DateRange secondRange = DateRange.of(TemporalSpan.point(secondDate));
+			if(firstRange != null && secondRange != null && secondRange.isBefore(firstRange))
+				errors.add(new ValidationError(I18N.tf("text.validate.message.date_order", topLevel.getTag(), secondTag.toUpperCase(Locale.ROOT), firstTag.toUpperCase(Locale.ROOT)), topLevel.getId(), Severity.ERROR, KIND_DATE_ORDER));
+		}
+		catch(final RuntimeException ignored){
+			//a date that cannot be normalized is checked where it is edited, not here
+		}
+	}
+
+	/**
+	 * Walks the record along its type, as the references are looked for, and warns about the values of an enumeration with custom text
+	 * that are not members, but are near one ({@link EnumType#nearMiss(String)}).
+	 */
+	private void collectEnumNearMisses(final FLEFRecord record, final TypeDefinition typeDefinition, final FLEFRecord topLevel,
+			final List<ValidationError> warnings){
+		final TypeDefinition type = resolveType(typeDefinition);
+		if(type instanceof EnumType enumeration){
+			final String member = enumeration.nearMiss(record.getValue());
+			if(member != null)
+				warnings.add(new ValidationError(I18N.tf(KEY_PREFIX + KIND_ENUM_NEAR_MISS, topLevel.getId(), record.getTag(),
+					record.getValue(), member), topLevel.getId(), Severity.WARNING, KIND_ENUM_NEAR_MISS));
+		}
+		else if(type instanceof StructType struct){
+			for(final FLEFRecord child : record.getChildren()){
+				final FieldDefinition field = struct.getField(child.getTag());
+				if(field != null)
+					collectEnumNearMisses(child, field.type(), topLevel, warnings);
+			}
+		}
+		else if(type instanceof UnionType union){
+			final Map<String, TypeDefinition> choices = union.getChoices();
+			FLEFRecord target = record;
+			String tag = record.getTag();
+			if(!choices.containsKey(tag) && !record.getChildren().isEmpty()){
+				final FLEFRecord firstChild = record.getTheOnlyChild();
+				if(firstChild != null && !firstChild.isEmpty() && choices.containsKey(firstChild.getTag())){
+					target = firstChild;
+					tag = firstChild.getTag();
+				}
+			}
+			final TypeDefinition choice = choices.get(tag);
+			if(choice != null)
+				collectEnumNearMisses(target, choice, topLevel, warnings);
+		}
+		else if(type instanceof AlternationType alternation)
+			for(final TypeDefinition alternative : alternation.getAlternatives())
+				collectEnumNearMisses(record, alternative, topLevel, warnings);
 	}
 
 
@@ -456,6 +694,8 @@ public class FLEFValidator{
 	private void collectDeclaredIdsStructured(final FLEFModel model, final Set<String> declaredIds,
 		final List<ValidationError> errors){
 		final Deque<RecordContext> stack = new ArrayDeque<>();
+		//the first id that was seen of each id in lowercase: two ids that differ only in the case are two different ids that MUST NOT be
+		final Map<String, String> byLowerCase = new HashMap<>();
 
 		final List<FLEFRecord> topLevelRecords = model.getRecords();
 		for(int i = topLevelRecords.size() - 1; i >= 0; i --){
@@ -469,10 +709,22 @@ public class FLEFValidator{
 
 			//the path is built only for a duplicate id
 			final String id = record.getId();
-			if(id != null && !declaredIds.add(id))
-				errors.add(new ValidationError(
-					String.format("Duplicate record ID '%s' found at '%s'", id, current.path()),
-					id));
+			if(id != null){
+				if(!declaredIds.add(id))
+					errors.add(new ValidationError(
+						I18N.tf("text.validate.message.duplicate_id", id, current.path()),
+						id));
+				else{
+					final String problem = ScalarChecks.problem(ScalarChecks.TYPE_ID, id);
+					if(problem != null)
+						errors.add(new ValidationError(I18N.tf("text.validate.message.id_invalid", id, current.path(), problem),
+							id));
+
+					final String other = byLowerCase.putIfAbsent(id.toLowerCase(Locale.ROOT), id);
+					if(other != null)
+						errors.add(new ValidationError(I18N.tf("text.validate.message.id_case", other, id, current.path()), id));
+				}
+			}
 
 			final List<FLEFRecord> children = record.getChildren();
 			for(int i = children.size() - 1; i >= 0; i --)
@@ -520,10 +772,15 @@ public class FLEFValidator{
 			final String target = record.getValue();
 			if(StringUtils.isEmpty(target)){
 				if(!reference.isVoidable())
-					unresolved.add(String.format("Unresolved cross-reference at '%s': no target id", path));
+					unresolved.add(I18N.tf("text.validate.message.unresolved_no_target", path));
 			}
-			else if(!model.hasRecord(target))
-				unresolved.add(String.format("Unresolved cross-reference '%s' at '%s': target record does not exist", target, path));
+			else{
+				final FLEFRecord referenced = model.getRecordById(target);
+				if(referenced == null)
+					unresolved.add(I18N.tf("text.validate.message.unresolved_missing", target, path));
+				else if(!reference.isOfTargetKind(referenced, grammar))
+					unresolved.add(reference.wrongKindMessage(path, target, referenced, grammar));
+			}
 		}
 		else if(type instanceof StructType struct){
 			for(final FLEFRecord child : record.getChildren()){
@@ -567,8 +824,8 @@ public class FLEFValidator{
 	 */
 	private void validateValidity(final FLEFRecord record, final String fromTag, final String toTag, final String contextPath,
 		final List<String> errors){
-		final FLEFRecord from = FLEFRecordHelper.findChild(record, fromTag);
-		final FLEFRecord to = FLEFRecordHelper.findChild(record, toTag);
+		final FLEFRecord from = firstChild(record, fromTag);
+		final FLEFRecord to = firstChild(record, toTag);
 		if(from == null || to == null)
 			return;
 
@@ -576,8 +833,7 @@ public class FLEFValidator{
 			final DateRange validFrom = DateRange.of(DateNormalizer.normalize(from));
 			final DateRange validTo = DateRange.of(DateNormalizer.normalize(to));
 			if(validFrom != null && validTo != null && validTo.isBefore(validFrom))
-				errors.add(String.format("Constraint violation at '%s': %s must not be before %s", contextPath,
-					toTag.toUpperCase(Locale.ROOT), fromTag.toUpperCase(Locale.ROOT)));
+				errors.add(I18N.tf("text.validate.message.date_order", contextPath, toTag.toUpperCase(Locale.ROOT), fromTag.toUpperCase(Locale.ROOT)));
 		}
 		catch(final RuntimeException ignored){
 			//a date that cannot be normalized is checked where it is edited, not here
@@ -588,9 +844,7 @@ public class FLEFValidator{
 			final FLEFModel model, final List<String> errors){
 		final List<FLEFRecord> identities = FLEFRecordHelper.findChildren(hypothesis, IdentityHypothesisReader.TAG_IDENTITY);
 		if(identities == null || identities.size() != 2){
-			errors.add(String.format(
-				"Constraint violation at '%s': IDENTITY must be present twice",
-				contextPath));
+			errors.add(I18N.tf("text.validate.message.identity_twice", contextPath));
 			return;
 		}
 
@@ -603,17 +857,15 @@ public class FLEFValidator{
 		final String identity1Id = identity1.getValue();
 		final String identity2Id = identity2.getValue();
 		if(identity1Id != null && identity1Id.equals(identity2Id))
-			errors.add(String.format(
-				"Constraint violation at '%s': IDENTITIES must be different records (both reference '%s')",
-				contextPath, identity1Id));
+			errors.add(I18N.tf("text.validate.message.identity_same", contextPath, identity1Id));
 	}
 
 	private void validateEventParticipation(final FLEFRecord participation, final String contextPath,
 			final FLEFModel model, final List<String> errors){
 		//the grammar does not enforce: the role `property` is for the place that is the object of the event, so the participant MUST be
 		//a place; every other (known) role is for an individual or a group
-		final FLEFRecord role = FLEFRecordHelper.findChild(participation, EventParticipationReader.TAG_ROLE);
-		final FLEFRecord participant = FLEFRecordHelper.findChild(participation, EventParticipationReader.TAG_PARTICIPANT);
+		final FLEFRecord role = firstChild(participation, EventParticipationReader.TAG_ROLE);
+		final FLEFRecord participant = firstChild(participation, EventParticipationReader.TAG_PARTICIPANT);
 		if(role == null || participant == null || participant.getChildren().size() != 1)
 			return;
 
@@ -625,12 +877,10 @@ public class FLEFValidator{
 		final boolean placeParticipant = EventParticipationReader.TAG_PARTICIPANT_PLACE.equalsIgnoreCase(kind);
 		final boolean propertyRole = EventParticipationReader.ENUM_ROLE_PROPERTY.equalsIgnoreCase(roleValue);
 		if(propertyRole && !placeParticipant)
-			errors.add(String.format("Constraint violation at '%s': role '%s' requires the participant to be a place (found '%s')",
-				contextPath, roleValue, kind));
+			errors.add(I18N.tf("text.validate.message.role_property", contextPath, roleValue, kind));
 		else if(!propertyRole && placeParticipant && Arrays.stream(EventParticipationReader.ROLES)
 				.anyMatch(r -> r.equalsIgnoreCase(roleValue)))
-			errors.add(String.format("Constraint violation at '%s': a place can only have the role '%s' (found '%s')", contextPath,
-				EventParticipationReader.ENUM_ROLE_PROPERTY, roleValue));
+			errors.add(I18N.tf("text.validate.message.place_role", contextPath, EventParticipationReader.ENUM_ROLE_PROPERTY, roleValue));
 	}
 
 

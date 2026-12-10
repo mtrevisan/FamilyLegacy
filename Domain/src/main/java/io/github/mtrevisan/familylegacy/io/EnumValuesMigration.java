@@ -33,7 +33,7 @@ import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecord;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecordHelper;
 import org.apache.commons.lang3.StringUtils;
 
-import java.util.ArrayList;
+
 import java.util.Locale;
 import java.util.Map;
 
@@ -115,7 +115,9 @@ public final class EnumValuesMigration{
 	/** The proof status can sit in any conclusion, at any depth. */
 	private static int dropUnresearched(final FLEFRecord record){
 		int migrated = 0;
-		for(final FLEFRecord child : new ArrayList<>(record.getChildren())){
+		//(from the end, so that a removal does not move the children still to be seen, and no copy of the children is made)
+		for(int i = record.childCount() - 1; i >= 0; i --){
+			final FLEFRecord child = record.childAt(i);
 			if(ConclusionReader.TAG_PROOF_STATUS.equalsIgnoreCase(child.getTag())
 					&& LEGACY_PROOF_UNRESEARCHED.equalsIgnoreCase(StringUtils.trimToEmpty(child.getValue()))){
 				record.removeChild(child);

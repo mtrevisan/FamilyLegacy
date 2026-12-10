@@ -29,6 +29,7 @@ import io.github.mtrevisan.calendars.gregorian.GregorianCalendarParser;
 import io.github.mtrevisan.familylegacy.i18n.I18N;
 import io.github.mtrevisan.familylegacy.imaging.FaceDetectors;
 import io.github.mtrevisan.familylegacy.io.model.FLEFModel;
+import io.github.mtrevisan.familylegacy.io.model.readers.HeaderReader;
 import io.github.mtrevisan.familylegacy.io.model.readers.date.DateReader;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecord;
 import io.github.mtrevisan.familylegacy.ui.components.projections.common.PlaceholderImages;
@@ -101,8 +102,15 @@ public final class FamilyLegacyApplication{
 		});
 	}
 
+	/** @return	The empty document the application starts with: no record, but the header that the protocol requires in every file. */
+	private static FLEFModel newDocument(){
+		final FLEFModel model = new FLEFModel();
+		model.setHeader(HeaderReader.create());
+		return model;
+	}
+
 	private static void openFrame(final File fileToOpen){
-		final FamilyLegacyFrame frame = new FamilyLegacyFrame(TreeType.FAMILY, new FLEFModel());
+		final FamilyLegacyFrame frame = new FamilyLegacyFrame(TreeType.FAMILY, newDocument());
 		frame.setVisible(true);
 
 		if(fileToOpen != null){
@@ -116,11 +124,9 @@ public final class FamilyLegacyApplication{
 		SwingUtilities.invokeLater(AppearanceManager::preloadFontFamilies);
 		//last: the window is complete (and the file, if any, is being opened) before a dialog can appear on it
 		//the tour is for who starts from nothing: not offered when a file is opened (it stays in the Help menu)
-		if(fileToOpen == null){
+		//the file is not asked here: the start page comes first, and the file is asked at the first change
+		if(fileToOpen == null)
 			SwingUtilities.invokeLater(frame::startGuidedTourOnce);
-			//after the tour (a modal window, so this waits for it): the file is chosen before the work begins, not in the middle of it
-			SwingUtilities.invokeLater(frame::offerFileAtStartup);
-		}
 		SwingUtilities.invokeLater(frame::checkForUpdatesAtStartup);
 	}
 

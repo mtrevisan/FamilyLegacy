@@ -229,9 +229,11 @@ public final class ContextChecker{
 		final String when = (period != null? I18N.tf("context.why.period", period(period)): I18N.t("context.why.no_period"));
 		final String why = I18N.tf("context.why.join", when, where);
 		final String hint = I18N.t("context.hint." + (context.historic()? "historic.": "norm.") + rule.hint());
+		final String contextLabel = Sentences.labelled(context.title(), context.id());
+		final String eventLabel = Sentences.labelled(event.label(), event.id());
 		final Diagnostic diagnostic = new Diagnostic(Diagnostic.Severity.INFORMATION, AssistantCategory.CONTEXT,
-			I18N.tf("context.candidate.title", context.title() + " [" + context.id() + "]", event.label() + " [" + event.id() + "]"),
-			Sentences.join(I18N.tf("context.candidate.explanation", context.title() + " [" + context.id() + "]", event.label() + " [" + event.id() + "]", why, hint),
+			I18N.tf("context.candidate.title", contextLabel, eventLabel),
+			Sentences.join(I18N.tf("context.candidate.explanation", contextLabel, eventLabel, why, hint),
 				I18N.tf("gap.usefulness", I18N.t("gap.usefulness." + level(usefulness, tuning)), String.valueOf(usefulness))),
 			List.of(context.id(), event.id()), null,
 			DiagnosticKeys.of("context.candidate", List.of(context.id(), event.id()), rule.impact()))

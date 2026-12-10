@@ -24,6 +24,7 @@
  */
 package io.github.mtrevisan.familylegacy.reports;
 
+import io.github.mtrevisan.familylegacy.events.EventHelper;
 import io.github.mtrevisan.familylegacy.i18n.I18N;
 import io.github.mtrevisan.familylegacy.io.model.FLEFModel;
 import io.github.mtrevisan.familylegacy.io.model.readers.EventParticipationReader;
@@ -35,6 +36,9 @@ import io.github.mtrevisan.familylegacy.io.model.readers.NameReader;
 import io.github.mtrevisan.familylegacy.io.model.readers.PlaceCitationReader;
 import io.github.mtrevisan.familylegacy.io.model.readers.PlaceReader;
 import io.github.mtrevisan.familylegacy.io.model.readers.RelationshipReader;
+import io.github.mtrevisan.familylegacy.io.model.readers.date.DateReader;
+import io.github.mtrevisan.familylegacy.io.model.readers.date.NormalizedDate;
+import io.github.mtrevisan.familylegacy.io.model.readers.date.TemporalSpan;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecord;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecordHelper;
 import io.github.mtrevisan.familylegacy.reports.i18n.ReportLabels;
@@ -454,7 +458,7 @@ public final class IndividualNarrator{
 			return;
 
 		final List<FLEFRecord> sorted = new ArrayList<>(residences);
-		sorted.sort(Comparator.comparingInt(this::residenceStartYear));
+		sorted.sort(Comparator.comparing(IndividualNarrator::residenceStart, Comparator.nullsLast(Comparator.naturalOrder())));
 
 		final LinkedHashMap<String, FLEFRecord> byPlace = new LinkedHashMap<>();
 		for(final FLEFRecord r : sorted){
@@ -478,16 +482,14 @@ public final class IndividualNarrator{
 		}
 	}
 
-	private int residenceStartYear(final FLEFRecord attr){
-		final String from = extractValidDate(attr, IndividualAttributeReader.TAG_VALID_FROM);
-		if(from == null)
-			return Integer.MAX_VALUE;
-		try{
-			return Integer.parseInt(from.substring(0, Math.min(4, from.length())));
-		}
-		catch(final NumberFormatException ignored){
-			return Integer.MAX_VALUE;
-		}
+	/** @return	The normalized start of the residence, {@code null} if it has no date (those sort last). */
+	private static NormalizedDate residenceStart(final FLEFRecord attr){
+		final FLEFRecord validFrom = FLEFRecordHelper.findChild(attr, IndividualAttributeReader.TAG_VALID_FROM);
+		if(validFrom == null)
+			return null;
+
+		final TemporalSpan span = DateReader.extractTemporalSpan(validFrom);
+		return (span != null? span.start(): null);
 	}
 
 	private String extractValidDate(final FLEFRecord attr, final String fieldTag){
@@ -540,12 +542,7 @@ public final class IndividualNarrator{
 	 * ====================================================================== */
 
 	private FLEFRecord findEvent(final List<FLEFRecord> events, final String type){
-		for(final FLEFRecord e : events){
-			final String t = FLEFRecordHelper.getChildValue(e, EventReader.TAG_TYPE);
-			if(type.equalsIgnoreCase(t))
-				return e;
-		}
-		return null;
+		return EventHelper.preferredOfType(events, type, model);
 	}
 
 	private List<FLEFRecord> findEvents(final List<FLEFRecord> events, final String... types){
@@ -630,13 +627,8 @@ public final class IndividualNarrator{
 	}
 
 	private Integer yearOf(final FLEFRecord person, final String type){
-		for(final FLEFRecord event : idx.eventsOf(person))
-			if(type.equalsIgnoreCase(FLEFRecordHelper.getChildValue(event, EventReader.TAG_TYPE))){
-				final Integer year = GenealogicalDateHelper.yearOrNull(event);
-				if(year != null)
-					return year;
-			}
-		return null;
+		final FLEFRecord event = EventHelper.preferredOfType(idx.eventsOf(person), type, model);
+		return (event != null? GenealogicalDateHelper.yearOrNull(event): null);
 	}
 
 	private String displayName(final FLEFRecord rec){

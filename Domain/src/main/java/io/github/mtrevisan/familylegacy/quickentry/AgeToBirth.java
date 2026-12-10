@@ -52,7 +52,9 @@ public final class AgeToBirth{
 			return null;
 
 		final int year = firstYear(eventDate);
-		return (year > 0? "abt " + (year - Integer.parseInt(years)) + " +/-1": null);
+		//a birth before the year 1 is not a date that can be guessed from an age
+		final int birthYear = year - Integer.parseInt(years);
+		return (year > 0 && birthYear >= 1? "abt " + birthYear + " +/-1": null);
 	}
 
 	/** @return	The first number of four digits of the text that is not part of a longer number (0 if there is none). */

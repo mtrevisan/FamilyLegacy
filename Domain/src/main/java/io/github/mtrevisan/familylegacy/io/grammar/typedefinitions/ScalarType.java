@@ -24,6 +24,7 @@
  */
 package io.github.mtrevisan.familylegacy.io.grammar.typedefinitions;
 
+import io.github.mtrevisan.familylegacy.i18n.I18N;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecord;
 import io.github.mtrevisan.familylegacy.io.model.record.RecordLookup;
 
@@ -42,11 +43,26 @@ public final class ScalarType extends TypeDefinition{
 
 	@Override
 	public void validate(final String contextPath, final FLEFRecord record, final RecordLookup model,
-		final FLEFGrammar grammar, final List<String> errors){}
+			final FLEFGrammar grammar, final List<String> errors){
+		validate(ValidationPath.of(contextPath), record, model, grammar, errors);
+	}
 
+	/**
+	 * Checks the value against the type, if it is one of the aliases of the protocol that has a check ({@code DateTime}, {@code Duration},
+	 * {@code Uri}, {@code LocaleCode}, {@code SemVer}, {@code Coord}, {@code Int}, {@code Id}); any other type (text, the date in the
+	 * notation of its calendar) is checked elsewhere.
+	 */
 	@Override
 	public void validate(final ValidationPath path, final FLEFRecord record, final RecordLookup model,
-		final FLEFGrammar grammar, final List<String> errors){}
+			final FLEFGrammar grammar, final List<String> errors){
+		final String value = record.getValue();
+		if(value == null)
+			return;
+
+		final String problem = ScalarChecks.problem(getName(), value);
+		if(problem != null)
+			errors.add(I18N.tf("text.validate.message.scalar_invalid", getName(), value, path, problem));
+	}
 
 	@Override
 	public String toString(){

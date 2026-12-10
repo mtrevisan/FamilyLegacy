@@ -71,7 +71,7 @@ public final class StoriesCitingTool implements ToolOperation{
 
 	@Override
 	public boolean isEnabled(final ToolContext context){
-		return (context != null && context.hasModel());
+		return (context != null && context.hasAnyRecords());
 	}
 
 }

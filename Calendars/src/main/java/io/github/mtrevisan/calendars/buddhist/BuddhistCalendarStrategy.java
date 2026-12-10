@@ -40,7 +40,8 @@ import java.time.YearMonth;
  * <p>
  * The solar calendar with Western months was adopted on 1 April 1889 (RS 108), with the year starting on 1 April; from
  * 1941 the year starts on 1 January, so that 2483 BE lasted from 1 April to 31 December 1940. The earlier dates are
- * converted proleptically (the documents of the time used the lunar calendar).
+ * converted proleptically with the Gregorian calendar (the documents of the time used the lunar calendar, and the Gregorian
+ * calendar itself, that Siam had not adopted, is only a reference frame).
  */
 public class BuddhistCalendarStrategy implements CalendarConverterPlugin{
 

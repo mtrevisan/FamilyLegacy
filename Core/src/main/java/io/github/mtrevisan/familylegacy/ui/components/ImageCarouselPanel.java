@@ -136,6 +136,16 @@ public class ImageCarouselPanel extends JPanel{
 		openListener = listener;
 	}
 
+	@Override
+	public void removeNotify(){
+		if(thumbnailWorker != null){
+			thumbnailWorker.cancel(true);
+			thumbnailWorker = null;
+		}
+
+		super.removeNotify();
+	}
+
 	private void showEmpty(final boolean show){
 		final CardLayout cl = (CardLayout)getLayout();
 		cl.show(this, (show? CONSTRAINT_EMPTY: CONSTRAINT_IMAGES));

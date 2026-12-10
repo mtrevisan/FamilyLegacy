@@ -43,18 +43,13 @@ import io.github.mtrevisan.familylegacy.ui.dialogs.BaseRecordDialog;
 import io.github.mtrevisan.familylegacy.ui.dialogs.PanelKey;
 import io.github.mtrevisan.familylegacy.ui.dialogs.RecordDialogBuilder;
 import io.github.mtrevisan.familylegacy.ui.dialogs.structures.DateField;
-import io.github.mtrevisan.familylegacy.ui.handlers.ConclusionHandler;
-import io.github.mtrevisan.familylegacy.ui.handlers.ContextImpactHandler;
 import io.github.mtrevisan.familylegacy.ui.handlers.IndividualAttributeHandler;
 import io.github.mtrevisan.familylegacy.ui.handlers.IndividualHandler;
 import io.github.mtrevisan.familylegacy.ui.handlers.PlaceCitationHandler;
-import io.github.mtrevisan.familylegacy.ui.handlers.ResearchQuestionHandler;
-import io.github.mtrevisan.familylegacy.ui.handlers.ResearchTaskHandler;
 import io.github.mtrevisan.familylegacy.ui.helpers.GUIHelper;
 import io.github.mtrevisan.familylegacy.ui.helpers.MessageDialogs;
 import org.apache.commons.lang3.StringUtils;
 
-import javax.swing.BorderFactory;
 import javax.swing.DefaultListCellRenderer;
 import javax.swing.JComboBox;
 import javax.swing.JList;
@@ -147,10 +142,8 @@ public class IndividualAttributeRecordDialog extends BaseRecordDialog{
 
 		// Build common panels using the builder
 		components = new RecordDialogBuilder(this, model, this.record)
-			.withComponent(PanelKey.CONTEXT_IMPACT_ON_TARGET, ContextImpactHandler.TYPE, I18N.t("dialog.component.context.impacts"))
-			.withComponent(PanelKey.CONCLUSION_ON_RESOLVES, ConclusionHandler.TYPE, I18N.t("dialog.component.conclusions"))
-			.withComponent(PanelKey.RESEARCH_QUESTION_ON_TARGET, ResearchQuestionHandler.TYPE, I18N.t("dialog.component.research.questions"))
-			.withComponent(PanelKey.RESEARCH_TASK_ON_RELATED, ResearchTaskHandler.TYPE, I18N.t("dialog.component.research.tasks"))
+			.with(RecordPanels::contextImpactsOnTarget)
+			.with(RecordPanels::research)
 			.withComponent(PanelKey.SOURCE, IndividualAttributeReader.TAG_SOURCE, I18N.t("dialog.component.sources_with_citations"))
 			.withComponent(PanelKey.NOTE, IndividualAttributeReader.TAG_NOTE, null)
 			.withComponent(PanelKey.PRIVACY, IndividualAttributeReader.TAG_PRIVACY, null)
@@ -177,7 +170,6 @@ public class IndividualAttributeRecordDialog extends BaseRecordDialog{
 				valueField.setText((String)sexValueCombo.getSelectedItem());
 		});
 		typeCombo.addActionListener(e -> showValueComponent());
-		typeCombo.addItemListener(e -> showValueComponent());
 		components.bind(confidenceCombo);
 
 
@@ -215,14 +207,8 @@ public class IndividualAttributeRecordDialog extends BaseRecordDialog{
 		// value
 		GUIHelper.addLabeledComponent(propertiesPanel, I18N.l("dialog.individual_attribute.value"), valuePanel);
 
-		// validity range:
-		final JPanel validityPanel = GUIHelper.createLabelFieldPanel(5, "[]5[]");
-		validityPanel.setBorder(BorderFactory.createTitledBorder(I18N.t("dialog.validity.range")));
-		// valid from
-		GUIHelper.addLabeledComponent(validityPanel, I18N.l("dialog.valid_from"), validFromField);
-		// valid to
-		GUIHelper.addLabeledComponent(validityPanel, I18N.l("dialog.valid_to"), validToField);
-		GUIHelper.addComponent(propertiesPanel, validityPanel);
+		// validity range
+		GUIHelper.addComponent(propertiesPanel, ValidityDates.panel(validFromField, validToField));
 
 		// place
 		GUIHelper.addLabeledComponent(propertiesPanel, I18N.l("dialog.place"), placeField);
@@ -235,28 +221,12 @@ public class IndividualAttributeRecordDialog extends BaseRecordDialog{
 
 	@Override
 	protected JPanel createContextPanel(){
-		final JPanel panel = GUIHelper.createLabelFieldPanel(10, "[]");
-
-		final JPanel contextPanel = components.getPanel(PanelKey.CONTEXT_IMPACT_ON_TARGET);
-		GUIHelper.addComponent(panel, contextPanel);
-
-		return panel;
+		return stackOf(10, "[]", PanelKey.CONTEXT_IMPACT_ON_TARGET);
 	}
 
 	@Override
 	protected JPanel createResearchPanel(){
-		final JPanel panel = GUIHelper.createLabelFieldPanel(10, "[]10[]10[]");
-
-		final JPanel conclusionPanel = components.getPanel(PanelKey.CONCLUSION_ON_RESOLVES);
-		GUIHelper.addComponent(panel, conclusionPanel);
-
-		final JPanel researchQuestionPanel = components.getPanel(PanelKey.RESEARCH_QUESTION_ON_TARGET);
-		GUIHelper.addComponent(panel, researchQuestionPanel);
-
-		// research tasks that name this record
-		GUIHelper.addComponent(panel, components.getPanel(PanelKey.RESEARCH_TASK_ON_RELATED));
-
-		return panel;
+		return stackOf(10, "[]10[]10[]", PanelKey.CONCLUSION_ON_RESOLVES, PanelKey.RESEARCH_QUESTION_ON_TARGET, PanelKey.RESEARCH_TASK_ON_RELATED);
 	}
 
 	@Override
@@ -275,12 +245,7 @@ public class IndividualAttributeRecordDialog extends BaseRecordDialog{
 
 	@Override
 	protected JPanel createNotesPanel(){
-		final JPanel panel = GUIHelper.createLabelFieldPanel(10, "[]");
-
-		final JPanel notePanel = components.getPanel(PanelKey.NOTE);
-		GUIHelper.addComponent(panel, notePanel);
-
-		return panel;
+		return stackOf(10, "[]", PanelKey.NOTE);
 	}
 
 	@Override

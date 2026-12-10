@@ -37,6 +37,7 @@ import io.github.mtrevisan.familylegacy.ui.bindings.BoundFilteredComboBox;
 import io.github.mtrevisan.familylegacy.ui.bindings.BoundTextArea;
 import io.github.mtrevisan.familylegacy.ui.components.fields.EntityField;
 import io.github.mtrevisan.familylegacy.ui.components.fields.FlefLinkAssistant;
+import io.github.mtrevisan.familylegacy.ui.components.fields.TimecodePlayback;
 import io.github.mtrevisan.familylegacy.ui.components.lists.MediaPartListPanel;
 import io.github.mtrevisan.familylegacy.ui.components.lists.TextListPanel;
 import io.github.mtrevisan.familylegacy.ui.components.markdown.MarkdownEditorPanel;
@@ -59,6 +60,7 @@ import java.util.ArrayList;
 import java.util.Deque;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 
 
@@ -127,6 +129,13 @@ public class ExtractRecordDialog extends BaseRecordDialog{
 		//Markdown, but for a verbatim extract (or one with no type): see ExtractReader.isMarkdown
 		textEditor = new MarkdownEditorPanel(textArea, FlefLinkAssistant.install(textArea, this, model)::offer);
 		textEditor.setMarkdown(false);
+		//a time of a recording ([00:12:30]) opens the audio or video of a media part (or one linked in the text) at that time
+		textEditor.setTimecodePlayer(new TimecodePlayback(this, model,
+			() -> mediaPartPanel.getItems().stream()
+				.map(part -> FLEFRecordHelper.getChildValue(part, ExtractReader.TAG_MEDIA))
+				.filter(Objects::nonNull)
+				.toList(),
+			textArea::getText));
 		typeCombo = new BoundComboBox<>(ExtractReader.TAG_TYPE, GUIHelper.fillCombo(ExtractReader.TYPES, null));
 		typeCombo.setI18NPrefix("enum.extract_type");
 		typeCombo.addActionListener(e -> textEditor.setMarkdown(ExtractReader.isMarkdown(typeCombo.getText())));

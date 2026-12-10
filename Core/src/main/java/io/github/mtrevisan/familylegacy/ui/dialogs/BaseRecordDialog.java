@@ -679,6 +679,21 @@ public abstract class BaseRecordDialog extends JDialog implements RecordDialog{
 			: item.equals(nested));
 	}
 
+	/**
+	 * A tab made of the panels of the components, one under the other.
+	 *
+	 * @param gap	The gap of the panel.
+	 * @param rows	The row constraints of the panel (one per key, with the gaps between them).
+	 * @param keys	The panels to show, from the top.
+	 */
+	protected final JPanel stackOf(final int gap, final String rows, final PanelKey... keys){
+		final JPanel panel = GUIHelper.createLabelFieldPanel(gap, rows);
+		for(final PanelKey key : keys)
+			GUIHelper.addComponent(panel, components.getPanel(key));
+
+		return panel;
+	}
+
 	protected JPanel createPropertiesPanel(){
 		return null;
 	}
@@ -756,7 +771,7 @@ public abstract class BaseRecordDialog extends JDialog implements RecordDialog{
 			name = handler.getDisplayText(record, model);
 			if(name != null){
 				name = GUIHelper.limitTextLength(StringUtils.replaceChars(name, '\n', ' '));
-				if("--".equals(name) || name.equals(record.getId()))
+				if(GUIHelper.EMPTY_TEXT.equals(name) || name.equals(record.getId()))
 					name = null;
 			}
 		}

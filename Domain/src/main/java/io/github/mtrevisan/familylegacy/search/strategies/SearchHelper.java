@@ -32,6 +32,7 @@ import io.github.mtrevisan.familylegacy.io.model.readers.EventParticipationReade
 import io.github.mtrevisan.familylegacy.io.model.readers.EventReader;
 import io.github.mtrevisan.familylegacy.io.model.readers.IndividualReader;
 import io.github.mtrevisan.familylegacy.io.model.readers.PlaceReader;
+import io.github.mtrevisan.familylegacy.io.model.readers.PreferredAssertion;
 import io.github.mtrevisan.familylegacy.io.model.readers.date.DateReader;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecord;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecordHelper;
@@ -41,6 +42,8 @@ import io.github.mtrevisan.familylegacy.search.TextSearchHelper;
 import org.apache.commons.lang3.StringUtils;
 
 import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -64,6 +67,8 @@ public class SearchHelper{
 		birthYears.clear();
 		deathYears.clear();
 
+		final Map<String, List<FLEFRecord>> births = new HashMap<>();
+		final Map<String, List<FLEFRecord>> deaths = new HashMap<>();
 		final List<FLEFRecord> participations = model.getRecordsByType(EventParticipationReader.TYPE);
 		for(final FLEFRecord participation : participations){
 			final String participantId = participation.extractReferencedId(EventParticipationReader.TAG_PARTICIPANT, IndividualReader.TYPE);
@@ -82,21 +87,31 @@ public class SearchHelper{
 			if(type == null)
 				continue;
 
-			if(EventReader.isTypeBirth(type) && !birthYears.containsKey(participantId)){
-				final FLEFRecord dateRecord = FLEFRecordHelper.findChild(event, EventReader.TAG_DATE);
-				if(dateRecord != null){
-					final Integer[] range = SearchHelper.extractYearRangeFromDateStructure(dateRecord);
-					if(range != null && range[0] != Integer.MIN_VALUE)
-						birthYears.put(participantId, range[0]);
-				}
+			if(EventReader.isTypeBirth(type))
+				births.computeIfAbsent(participantId, k -> new ArrayList<>(1))
+					.add(event);
+			else if(EventReader.isTypeDeath(type))
+				deaths.computeIfAbsent(participantId, k -> new ArrayList<>(1))
+					.add(event);
+		}
+
+		//"the" birth and "the" death are the preferred ones (the protocol rules)
+		for(final Map.Entry<String, List<FLEFRecord>> entry : births.entrySet()){
+			final FLEFRecord event = PreferredAssertion.select(entry.getValue(), model);
+			final FLEFRecord dateRecord = (event != null? FLEFRecordHelper.findChild(event, EventReader.TAG_DATE): null);
+			if(dateRecord != null){
+				final Integer[] range = SearchHelper.extractYearRangeFromDateStructure(dateRecord);
+				if(range != null && range[0] != Integer.MIN_VALUE)
+					birthYears.put(entry.getKey(), range[0]);
 			}
-			else if(EventReader.isTypeDeath(type) && !deathYears.containsKey(participantId)){
-				final FLEFRecord dateRecord = FLEFRecordHelper.findChild(event, EventReader.TAG_DATE);
-				if(dateRecord != null){
-					final Integer[] range = SearchHelper.extractYearRangeFromDateStructure(dateRecord);
-					if(range != null && range[1] != Integer.MAX_VALUE)
-						deathYears.put(participantId, range[1]);
-				}
+		}
+		for(final Map.Entry<String, List<FLEFRecord>> entry : deaths.entrySet()){
+			final FLEFRecord event = PreferredAssertion.select(entry.getValue(), model);
+			final FLEFRecord dateRecord = (event != null? FLEFRecordHelper.findChild(event, EventReader.TAG_DATE): null);
+			if(dateRecord != null){
+				final Integer[] range = SearchHelper.extractYearRangeFromDateStructure(dateRecord);
+				if(range != null && range[1] != Integer.MAX_VALUE)
+					deathYears.put(entry.getKey(), range[1]);
 			}
 		}
 	}

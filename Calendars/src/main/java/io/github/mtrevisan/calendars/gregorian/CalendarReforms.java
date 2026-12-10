@@ -46,7 +46,8 @@ import java.util.Optional;
  * <p>
  * Source: "List of adoption dates of the Gregorian calendar by country" (Wikipedia), which cites Steinmetz and Fruin
  * (1934) among others. The Swiss rows were read verbatim from that page, but there is no second source to check them
- * against.
+ * against; neither have these rows (single source, consistent as a cut: {@code CalendarReformsTest}): Luxembourg, Austria/Salzburg,
+ * Bohemia/Moravia, Netherlands/Holland. Treat them as provisional.
  */
 public final class CalendarReforms{
 
@@ -65,6 +66,8 @@ public final class CalendarReforms{
 		register("Papal States", CalendarReform.ROME);
 		register("France", CalendarReform.FRANCE);
 		register("Great Britain", CalendarReform.BRITAIN);
+		//Sweden and Finland: only the final cut of 1753 is here; from 1 March 1700 to 30 February 1712 the Swedish date was the Julian one
+		//plus 1 day, a window that a single cut cannot describe: use JurisdictionDates.toJdn, that knows it (followsSwedishCalendar)
 		register("Sweden", CalendarReform.SWEDEN);
 		register("Finland", CalendarReform.SWEDEN);
 		register("Denmark", CalendarReform.DENMARK);
@@ -138,6 +141,28 @@ public final class CalendarReforms{
 	private static void register(final String jurisdiction, final CalendarReform reform){
 		REGISTRY.put(normalize(jurisdiction), reform);
 		DISPLAY_NAMES.put(normalize(jurisdiction), jurisdiction);
+	}
+
+	/**
+	 * @param jurisdiction	a path such as {@code "Sweden"} (case, accents, spaces, and underscores are ignored)
+	 * @return	whether the jurisdiction (or its nearest registered ancestor) is Sweden or Finland, where the calendar between 1700 and
+	 *		1712 was neither Julian nor Gregorian (see {@code SwedishCalendarStrategy}), and a single {@link CalendarReform} is not enough
+	 */
+	public static boolean followsSwedishCalendar(final String jurisdiction){
+		if(jurisdiction == null)
+			return false;
+
+		String key = normalize(jurisdiction);
+		while(!key.isEmpty()){
+			if(REGISTRY.get(key) == CalendarReform.SWEDEN)
+				return true;
+
+			final int separator = key.lastIndexOf('/');
+			if(separator < 0)
+				break;
+			key = key.substring(0, separator);
+		}
+		return false;
 	}
 
 	/**

@@ -161,7 +161,7 @@ public final class AssistantIndicator{
 		button.addActionListener(e -> service.open());
 		//ignoring a finding does not need the findings again, only to count them again
 		service.ignoredFindings().addListener(() -> onEventThread.accept(this::recount));
-		//the user may hide the indicator, or limit it to some assistants: in the second case the findings are not the same any more
+		//the user may hide the indicator, or limit it to some assistants: in the second case the findings are not the same anymore
 		service.settings().addListener(() -> onEventThread.accept(this::settingsChanged));
 		button.setVisible(service.settings().isIndicatorVisible());
 		update();
@@ -260,7 +260,7 @@ public final class AssistantIndicator{
 				found = FindingLevels.visible(service.diagnose(reading, progress, ResearchAssistantService.Audience.INDICATOR));
 			}
 			catch(final RuntimeException re){
-				//without this the indicator would stay "checking" for ever
+				//without this the indicator would stay "checking" forever
 				LOGGER.warn("Cannot compute the findings: {}", re.toString());
 				LOGGER.debug("Findings failure", re);
 				onEventThread.accept(() -> finish(findings != null? findings: List.of(), MIN_INTERVAL_MILLIS));

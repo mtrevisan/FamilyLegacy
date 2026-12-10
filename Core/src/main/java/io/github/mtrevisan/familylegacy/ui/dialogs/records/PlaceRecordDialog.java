@@ -42,15 +42,10 @@ import io.github.mtrevisan.familylegacy.ui.components.searches.service.PlaceChai
 import io.github.mtrevisan.familylegacy.ui.dialogs.BaseRecordDialog;
 import io.github.mtrevisan.familylegacy.ui.dialogs.PanelKey;
 import io.github.mtrevisan.familylegacy.ui.dialogs.RecordDialogBuilder;
-import io.github.mtrevisan.familylegacy.ui.handlers.ConclusionHandler;
-import io.github.mtrevisan.familylegacy.ui.handlers.ContextImpactHandler;
 import io.github.mtrevisan.familylegacy.ui.handlers.EventParticipationHandler;
-import io.github.mtrevisan.familylegacy.ui.handlers.IdentityHypothesisHandler;
 import io.github.mtrevisan.familylegacy.ui.handlers.NameHandler;
 import io.github.mtrevisan.familylegacy.ui.handlers.PlaceHandler;
 import io.github.mtrevisan.familylegacy.ui.handlers.PlaceRelationshipHandler;
-import io.github.mtrevisan.familylegacy.ui.handlers.ResearchQuestionHandler;
-import io.github.mtrevisan.familylegacy.ui.handlers.ResearchTaskHandler;
 import io.github.mtrevisan.familylegacy.ui.helpers.GUIHelper;
 import io.github.mtrevisan.familylegacy.ui.helpers.MessageDialogs;
 import io.github.mtrevisan.familylegacy.ui.helpers.ThemeColors;
@@ -205,11 +200,8 @@ public class PlaceRecordDialog extends BaseRecordDialog{
 			.withComponent(PanelKey.PLACE_RELATIONSHIP_ON_SUBJECT, PlaceRelationshipHandler.TYPE, I18N.t("dialog.component.place_relationships_on_subject"))
 			.withComponent(PanelKey.PLACE_RELATIONSHIP_ON_OBJECT, PlaceRelationshipHandler.TYPE, I18N.t("dialog.component.place_relationships_on_target"))
 			.withComponent(PanelKey.EVENT_PARTICIPATION_ON_PARTICIPANT, EventParticipationHandler.TYPE, I18N.t("dialog.component.event.participations"))
-			.withComponent(PanelKey.CONTEXT_IMPACT_ON_TARGET, ContextImpactHandler.TYPE, I18N.t("dialog.component.context.impacts"))
-			.withComponent(PanelKey.CONCLUSION_ON_RESOLVES, ConclusionHandler.TYPE, I18N.t("dialog.component.conclusions"))
-			.withComponent(PanelKey.IDENTITY_HYPOTHESIS_ON_IDENTITY, IdentityHypothesisHandler.TYPE, I18N.t("dialog.component.identity.hypotheses"))
-			.withComponent(PanelKey.RESEARCH_QUESTION_ON_TARGET, ResearchQuestionHandler.TYPE, I18N.t("dialog.component.research.questions"))
-			.withComponent(PanelKey.RESEARCH_TASK_ON_RELATED, ResearchTaskHandler.TYPE, I18N.t("dialog.component.research.tasks"))
+			.with(RecordPanels::contextImpactsOnTarget)
+			.with(RecordPanels::researchWithIdentity)
 			.withComponent(PanelKey.SOURCE, PlaceReader.TAG_SOURCE, I18N.t("dialog.component.sources_with_citations"))
 			.withComponent(PanelKey.SOURCE_FOR_LOCATION, PlaceReader.TAG_LOCATION_SOURCE, I18N.t("dialog.component.location.sources_with_citations"))
 			//the stories are apart from the notes
@@ -299,44 +291,17 @@ public class PlaceRecordDialog extends BaseRecordDialog{
 
 	@Override
 	protected JPanel createParticipationsPanel(){
-		final JPanel panel = GUIHelper.createLabelFieldPanel(10, "[]");
-
-		final JPanel eventParticipationPanel = components.getPanel(PanelKey.EVENT_PARTICIPATION_ON_PARTICIPANT);
-		GUIHelper.addComponent(panel, eventParticipationPanel);
-
-		return panel;
+		return stackOf(10, "[]", PanelKey.EVENT_PARTICIPATION_ON_PARTICIPANT);
 	}
 
 	@Override
 	protected JPanel createContextPanel(){
-		final JPanel panel = GUIHelper.createLabelFieldPanel(10, "[]");
-
-		final JPanel contextPanel = components.getPanel(PanelKey.CONTEXT_IMPACT_ON_TARGET);
-		GUIHelper.addComponent(panel, contextPanel);
-
-		return panel;
+		return stackOf(10, "[]", PanelKey.CONTEXT_IMPACT_ON_TARGET);
 	}
 
 	@Override
 	protected JPanel createResearchPanel(){
-		final JPanel panel = GUIHelper.createLabelFieldPanel(10, "[]10[]10[]10[]");
-
-		// conclusion
-		final JPanel conclusionPanel = components.getPanel(PanelKey.CONCLUSION_ON_RESOLVES);
-		GUIHelper.addComponent(panel, conclusionPanel);
-
-		// identity hypothesis
-		final JPanel identityHypothesisPanel = components.getPanel(PanelKey.IDENTITY_HYPOTHESIS_ON_IDENTITY);
-		GUIHelper.addComponent(panel, identityHypothesisPanel);
-
-		// research question
-		final JPanel researchQuestionPanel = components.getPanel(PanelKey.RESEARCH_QUESTION_ON_TARGET);
-		GUIHelper.addComponent(panel, researchQuestionPanel);
-
-		// research tasks that name this record
-		GUIHelper.addComponent(panel, components.getPanel(PanelKey.RESEARCH_TASK_ON_RELATED));
-
-		return panel;
+		return stackOf(10, "[]10[]10[]10[]", PanelKey.CONCLUSION_ON_RESOLVES, PanelKey.IDENTITY_HYPOTHESIS_ON_IDENTITY, PanelKey.RESEARCH_QUESTION_ON_TARGET, PanelKey.RESEARCH_TASK_ON_RELATED);
 	}
 
 	@Override

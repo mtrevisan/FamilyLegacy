@@ -356,7 +356,7 @@ public final class IndividualDossierService{
 			if(participant != null && !PrivacyService.isVisible(model, participant))
 				continue;
 
-			final String personName = (participant != null && IndividualReader.isOfType(participant)
+			final String personName = (IndividualReader.isOfType(participant)
 				? IndividualReader.extractPrimaryFullname(participant): null);
 			final String name = (StringUtils.isNotBlank(personName)? personName: EventSummary.participantName(other, model));
 			final String role = other.role();
@@ -481,7 +481,7 @@ public final class IndividualDossierService{
 		final List<DossierEntry> entries = new ArrayList<>(siblings.size());
 		for(final String siblingId : siblings.keySet()){
 			final FLEFRecord sibling = model.getRecordById(siblingId);
-			if(sibling == null || !IndividualReader.isOfType(sibling) || !PrivacyService.isVisible(model, sibling))
+			if(!IndividualReader.isOfType(sibling) || !PrivacyService.isVisible(model, sibling))
 				continue;
 
 			final Set<String> theirs = allParents.get(siblingId);
@@ -537,7 +537,7 @@ public final class IndividualDossierService{
 			proofStatusFor(relationship));
 		//the other end is a link when it is an individual (a group is not shown as a root of the individual views)
 		final FLEFRecord other = (otherId != null? model.getRecordById(otherId): null);
-		return (other != null && IndividualReader.isOfType(other)? entry.withLink(otherId): entry);
+		return (IndividualReader.isOfType(other) ? entry.withLink(otherId): entry);
 	}
 
 

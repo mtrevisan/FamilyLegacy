@@ -76,7 +76,7 @@ public class ResearchQuestionHandler extends AbstractRecordTypeHandler<RecordDia
 	@Override
 	public String getDisplayText(final FLEFRecord record, final FLEFModel model){
 		if(record == null)
-			return "--";
+			return GUIHelper.EMPTY_TEXT;
 
 		String question = ResearchQuestionReader.extractQuestion(record);
 		String status = ResearchQuestionReader.extractStatus(record);

@@ -92,7 +92,7 @@ public final class ExportFileTool implements ToolOperation{
 
 	@Override
 	public boolean isEnabled(final ToolContext context){
-		return (exporter != null && context.model() != null);
+		return (exporter != null && context != null && context.hasAnyRecords());
 	}
 
 	@Override

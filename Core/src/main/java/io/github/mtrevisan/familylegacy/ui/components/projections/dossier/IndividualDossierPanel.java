@@ -52,7 +52,6 @@ import net.miginfocom.swing.MigLayout;
 import org.apache.commons.lang3.StringUtils;
 
 import javax.swing.BorderFactory;
-import javax.swing.JComponent;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
 import javax.swing.JMenuItem;
@@ -69,16 +68,11 @@ import java.awt.Component;
 import java.awt.Container;
 import java.awt.Cursor;
 import java.awt.Dimension;
-import java.awt.Font;
-import java.awt.Graphics;
-import java.awt.Graphics2D;
 import java.awt.Point;
 import java.awt.Rectangle;
-import java.awt.RenderingHints;
 import java.awt.Window;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
-import java.awt.geom.Path2D;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
@@ -114,31 +108,8 @@ import java.util.function.Consumer;
  */
 public class IndividualDossierPanel extends JPanel{
 
-	static final Color HEADER_BACKGROUND = ThemedColor.of(240, 236, 228);
-	static final Color HEADER_BACKGROUND_HOVER = ThemedColor.of(232, 226, 214);
-	static final Color HEADER_BORDER = ThemedColor.of(210, 205, 195);
-	static final Color HEADER_TEXT = ThemedColor.of(40, 35, 25);
-	static final Color SECTION_BACKGROUND = ThemedColor.of(250, 249, 245);
-	static final Color ROW_BACKGROUND_ALT = ThemedColor.of(246, 244, 238);
-	static final Color ROW_BACKGROUND_HOVER = ThemedColor.of(238, 232, 218);
 	/** The rows ticked with Ctrl+click, to cite them together. */
 	private static final Color ROW_BACKGROUND_TICKED = ThemedColor.of(214, 226, 244);
-	private static final Color LABEL_COLOR = ThemedColor.of(60, 55, 45);
-	static final Color VALUE_COLOR = ThemedColor.of(30, 30, 30);
-	static final Color SUBTITLE_COLOR = ThemedColor.of(120, 115, 100);
-	private static final Color EVIDENCE_COLOR = ThemedColor.of(90, 120, 90);
-	static final Color LINK_COLOR = ThemedColor.of(30, 80, 180);
-	static final Color EMPTY_COLOR = ThemedColor.of(140, 130, 120);
-
-	static final Font HEADER_FONT = new Font("Tahoma", Font.BOLD, 12);
-	private static final Font LABEL_FONT = new Font("Tahoma", Font.BOLD, 11);
-	static final Font VALUE_FONT = new Font("Tahoma", Font.PLAIN, 12);
-	static final Font SUBTITLE_FONT = new Font("Tahoma", Font.ITALIC, 10);
-	private static final Font EVIDENCE_FONT = new Font("Tahoma", Font.PLAIN, 9);
-	private static final Font TITLE_FONT = new Font("Tahoma", Font.BOLD, 14);
-	private static final Font EMPTY_FONT = new Font("Tahoma", Font.ITALIC, 12);
-
-	private static final int LABEL_WIDTH = 110;
 
 	private static final String PROPERTY_DOSSIER = "dossier";
 
@@ -266,15 +237,15 @@ public class IndividualDossierPanel extends JPanel{
 
 	private void buildUI(){
 		setLayout(new BorderLayout());
-		setBackground(SECTION_BACKGROUND);
+		setBackground(DossierStyle.SECTION_BACKGROUND);
 
 		final JPanel header = new JPanel(new MigLayout("ins 8,gapy 2,fillx", "[grow]", "[]0[]"));
-		header.setBackground(HEADER_BACKGROUND);
-		header.setBorder(BorderFactory.createMatteBorder(0, 0, 1, 0, HEADER_BORDER));
-		titleLabel.setFont(TITLE_FONT);
-		titleLabel.setForeground(HEADER_TEXT);
-		subtitleLabel.setFont(SUBTITLE_FONT);
-		subtitleLabel.setForeground(SUBTITLE_COLOR);
+		header.setBackground(DossierStyle.HEADER_BACKGROUND);
+		header.setBorder(BorderFactory.createMatteBorder(0, 0, 1, 0, DossierStyle.HEADER_BORDER));
+		titleLabel.setFont(DossierStyle.TITLE_FONT);
+		titleLabel.setForeground(DossierStyle.HEADER_TEXT);
+		subtitleLabel.setFont(DossierStyle.SUBTITLE_FONT);
+		subtitleLabel.setForeground(DossierStyle.SUBTITLE_COLOR);
 		header.add(titleLabel, "growx,wrap");
 		header.add(subtitleLabel, "growx");
 		add(header, BorderLayout.NORTH);
@@ -285,7 +256,7 @@ public class IndividualDossierPanel extends JPanel{
 		scroll.getVerticalScrollBar()
 			.setUnitIncrement(GUIHelper.SCROLLBAR_UNIT_INCREMENT);
 		scroll.getViewport()
-			.setBackground(SECTION_BACKGROUND);
+			.setBackground(DossierStyle.SECTION_BACKGROUND);
 		add(scroll, BorderLayout.CENTER);
 
 		setPreferredSize(new Dimension(360, 700));
@@ -297,8 +268,8 @@ public class IndividualDossierPanel extends JPanel{
 		cancelInlineEdit = () -> {};
 		contentPanel.removeAll();
 		final JLabel empty = new JLabel(I18N.t("label.select_individual"));
-		empty.setFont(EMPTY_FONT);
-		empty.setForeground(EMPTY_COLOR);
+		empty.setFont(DossierStyle.EMPTY_FONT);
+		empty.setForeground(DossierStyle.EMPTY_COLOR);
 		contentPanel.add(empty, "gapbefore 12,gaptop 12");
 
 		contentPanel.revalidate();
@@ -339,8 +310,8 @@ public class IndividualDossierPanel extends JPanel{
 
 		if(contentPanel.getComponentCount() == 0){
 			final JLabel empty = new JLabel(I18N.t("label.no_records_individual"));
-			empty.setFont(EMPTY_FONT);
-			empty.setForeground(EMPTY_COLOR);
+			empty.setFont(DossierStyle.EMPTY_FONT);
+			empty.setForeground(DossierStyle.EMPTY_COLOR);
 			contentPanel.add(empty, "gapbefore 12,gaptop 12");
 		}
 
@@ -426,52 +397,21 @@ public class IndividualDossierPanel extends JPanel{
 	private final class SectionPanel extends JPanel{
 
 		private final DossierSectionType sectionType;
-		private final JPanel headerBar;
 		private final JPanel contentArea;
-		private final ArrowIndicator arrowIndicator;
+		private final DossierSectionHeader header;
 
 
 		SectionPanel(final DossierSectionType type, final List<DossierEntry> entries){
 			this.sectionType = type;
 
 			setLayout(new BorderLayout());
-			setBackground(SECTION_BACKGROUND);
+			setBackground(DossierStyle.SECTION_BACKGROUND);
 
-			// Header bar.
-			this.headerBar = new JPanel(new MigLayout("ins 6 10 6 10,fillx", "[]4[grow]", "[]"));
-			headerBar.setBackground(HEADER_BACKGROUND);
-			headerBar.setBorder(BorderFactory.createMatteBorder(1, 0, 1, 0, HEADER_BORDER));
-			headerBar.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-
-			this.arrowIndicator = new ArrowIndicator();
-
-			final JLabel title = new JLabel(type.getDisplayLabel() + " (" + entries.size() + ")");
-			title.setFont(HEADER_FONT);
-			title.setForeground(HEADER_TEXT);
-
-			headerBar.add(arrowIndicator);
-			headerBar.add(title, "growx");
-
-			headerBar.addMouseListener(new MouseAdapter(){
-				@Override
-				public void mouseClicked(final MouseEvent e){
-					toggle();
-				}
-
-				@Override
-				public void mouseEntered(final MouseEvent e){
-					headerBar.setBackground(HEADER_BACKGROUND_HOVER);
-				}
-
-				@Override
-				public void mouseExited(final MouseEvent e){
-					headerBar.setBackground(HEADER_BACKGROUND);
-				}
-			});
+			this.header = new DossierSectionHeader(type.getDisplayLabel() + " (" + entries.size() + ")", this::toggle);
 
 			// Content area.
 			this.contentArea = new JPanel(new MigLayout("ins 0,fillx,wrap 1", "[grow,fill]", "[]"));
-			contentArea.setBackground(SECTION_BACKGROUND);
+			contentArea.setBackground(DossierStyle.SECTION_BACKGROUND);
 
 			int rowIndex = 0;
 			for(final DossierEntry entry : entries){
@@ -480,7 +420,7 @@ public class IndividualDossierPanel extends JPanel{
 				rowIndex ++;
 			}
 
-			add(headerBar, BorderLayout.NORTH);
+			add(header, BorderLayout.NORTH);
 			add(contentArea, BorderLayout.CENTER);
 
 			// Restore the expanded state, defaulting to expanded for the
@@ -499,77 +439,13 @@ public class IndividualDossierPanel extends JPanel{
 
 		private void setExpanded(final boolean expanded){
 			contentArea.setVisible(expanded);
-			arrowIndicator.setExpanded(expanded);
+			header.setExpanded(expanded);
 
 			revalidate();
 			repaint();
 		}
 	}
 
-
-	/**
-	 * Small triangle indicator shown next to a section title.
-	 * <p>
-	 * The triangle is drawn with {@link java.awt.geom.Path2D} rather than with
-	 * a Unicode geometric-shape glyph, because those characters are not
-	 * present in every platform font and would render as replacement boxes on
-	 * some systems (including Tahoma on certain Windows configurations).
-	 * <p>
-	 * The indicator is a fixed-size component: right-pointing when collapsed,
-	 * down-pointing when expanded.
-	 */
-	static final class ArrowIndicator extends JComponent{
-
-		/** Side of the triangle, in pixels. */
-		private static final int SIZE = 8;
-		/** Vertical padding used to center the triangle in the header. */
-		private static final int PADDING_Y = 4;
-
-		private boolean expanded;
-
-
-		ArrowIndicator(){
-			setOpaque(false);
-			setPreferredSize(new Dimension(SIZE, SIZE + 2 * PADDING_Y));
-		}
-
-		void setExpanded(final boolean expanded){
-			if(this.expanded != expanded){
-				this.expanded = expanded;
-
-				repaint();
-			}
-		}
-
-		@Override
-		protected void paintComponent(final Graphics g){
-			if(!(g instanceof Graphics2D g2))
-				return;
-			g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-
-			final int x = Math.max(0, (getWidth() - SIZE) / 2);
-			final int y = Math.max(0, (getHeight() - SIZE) / 2);
-
-			final Path2D.Double path = new Path2D.Double();
-			if(expanded){
-				// Downward triangle.
-				path.moveTo(x, y);
-				path.lineTo(x + SIZE, y);
-				path.lineTo(x + SIZE / 2., y + SIZE);
-			}
-			else{
-				// Rightward triangle.
-				path.moveTo(x, y);
-				path.lineTo(x, y + SIZE);
-				path.lineTo(x + SIZE, y + SIZE / 2.);
-			}
-			path.closePath();
-
-			g2.setColor(HEADER_TEXT);
-			g2.fill(path);
-		}
-
-	}
 
 	/* ======================================================================
 	 *                          Entry row
@@ -593,11 +469,11 @@ public class IndividualDossierPanel extends JPanel{
 
 		EntryRow(final DossierEntry entry, final boolean alternate){
 			this.entry = entry;
-			this.baseBackground = (alternate? ROW_BACKGROUND_ALT: SECTION_BACKGROUND);
+			this.baseBackground = (alternate? DossierStyle.ROW_BACKGROUND_ALT: DossierStyle.SECTION_BACKGROUND);
 
 			// Four columns: proof-status dot, label, value, evidence badge.
 			setLayout(new MigLayout("ins 4 10 4 10,gapx 6,fillx",
-				"[12!][" + LABEL_WIDTH + "!][grow,fill][]", "[]0[]"));
+				"[12!][" + DossierStyle.LABEL_WIDTH + "!][grow,fill][]", "[]0[]"));
 			setBackground(baseBackground);
 
 			//the proof status of a conclusion and the evidence badge tell about the evidence analysis: they are for the advanced level
@@ -614,12 +490,12 @@ public class IndividualDossierPanel extends JPanel{
 			}
 
 			final JLabel labelLabel = new JLabel(entry.label());
-			labelLabel.setFont(LABEL_FONT);
-			labelLabel.setForeground(LABEL_COLOR);
+			labelLabel.setFont(DossierStyle.LABEL_FONT);
+			labelLabel.setForeground(DossierStyle.LABEL_COLOR);
 
 			final JLabel valueLabel = new JLabel(entry.value());
-			valueLabel.setFont(VALUE_FONT);
-			valueLabel.setForeground(entry.isEditable()? LINK_COLOR: VALUE_COLOR);
+			valueLabel.setFont(DossierStyle.VALUE_FONT);
+			valueLabel.setForeground(entry.isEditable()? DossierStyle.LINK_COLOR: DossierStyle.VALUE_COLOR);
 			if(entry.editRecord() != null){
 				//a padlock signals a restricted or confidential record
 				final PrivacyResolver.Effective privacy = PrivacyService.resolver(model)
@@ -629,13 +505,13 @@ public class IndividualDossierPanel extends JPanel{
 			}
 
 			final JLabel subtitleLabel = new JLabel(entry.subtitle());
-			subtitleLabel.setFont(SUBTITLE_FONT);
-			subtitleLabel.setForeground(SUBTITLE_COLOR);
+			subtitleLabel.setFont(DossierStyle.SUBTITLE_FONT);
+			subtitleLabel.setForeground(DossierStyle.SUBTITLE_COLOR);
 			subtitleLabel.setVisible(entry.hasSubtitle());
 
 			final JLabel evidenceLabel = new JLabel(entry.evidenceBadge());
-			evidenceLabel.setFont(EVIDENCE_FONT);
-			evidenceLabel.setForeground(EVIDENCE_COLOR);
+			evidenceLabel.setFont(DossierStyle.EVIDENCE_FONT);
+			evidenceLabel.setForeground(DossierStyle.EVIDENCE_COLOR);
 			evidenceLabel.setVisible(evidenceShown && entry.hasEvidenceBadge());
 
 			add(labelLabel);
@@ -648,7 +524,7 @@ public class IndividualDossierPanel extends JPanel{
 				//the name of a relative: a click on it shows the relative in the views, a click on the rest of the row opens the editor
 				linkLabel = valueLabel;
 				valueLabel.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-				valueLabel.setForeground(LINK_COLOR);
+				valueLabel.setForeground(DossierStyle.LINK_COLOR);
 				valueLabel.setText("<html><u>" + escape(entry.value()) + "</u></html>");
 				final String tip = I18N.tf("tooltip.dossier.go_to", entry.value());
 				valueLabel.setToolTipText(valueLabel.getToolTipText() != null? valueLabel.getToolTipText() + " · " + tip: tip);
@@ -727,7 +603,7 @@ public class IndividualDossierPanel extends JPanel{
 
 				@Override
 				public void mouseEntered(final MouseEvent e){
-					highlight(ROW_BACKGROUND_HOVER);
+					highlight(DossierStyle.ROW_BACKGROUND_HOVER);
 				}
 
 				@Override
@@ -795,7 +671,7 @@ public class IndividualDossierPanel extends JPanel{
 			final FLEFRecord record = entry.editRecord();
 			if(!ticked.remove(record))
 				ticked.add(record);
-			highlight(ticked.contains(record)? ROW_BACKGROUND_TICKED: ROW_BACKGROUND_HOVER);
+			highlight(ticked.contains(record)? ROW_BACKGROUND_TICKED: DossierStyle.ROW_BACKGROUND_HOVER);
 		}
 
 		/** The menu of the row: the citation of the ticked rows (or of this one) on several records. */

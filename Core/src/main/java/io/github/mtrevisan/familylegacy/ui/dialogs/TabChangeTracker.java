@@ -122,15 +122,20 @@ final class TabChangeTracker{
 
 	/** @return	Whether what a component holds is nothing: no value, a blank text, a collection of nothing. */
 	private static boolean isBlank(final Object state){
-		if(state == null)
-			return true;
-		if(state instanceof CharSequence text)
-			return text.toString().isBlank();
-		if(state instanceof Collection<?> items){
-			for(final Object item : items)
-				if(!isBlank(item))
-					return false;
-			return true;
+		switch(state){
+			case null -> {
+				return true;
+			}
+			case CharSequence text -> {
+				return text.toString().isBlank();
+			}
+			case Collection<?> items -> {
+				for(final Object item : items)
+					if(!isBlank(item))
+						return false;
+				return true;
+			}
+			default -> {}
 		}
 		return false;
 	}

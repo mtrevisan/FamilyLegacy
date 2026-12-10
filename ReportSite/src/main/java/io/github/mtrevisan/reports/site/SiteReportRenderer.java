@@ -395,12 +395,13 @@ public final class SiteReportRenderer implements ReportRenderer{
 
 		final String name = key.getFileName().toString();
 		final int dot = name.lastIndexOf('.');
-		if(dot < 0 || !IMAGE_EXTENSIONS.contains(name.substring(dot + 1).toLowerCase(Locale.ROOT)))
+		final String extension = (dot >= 0? name.substring(dot + 1).toLowerCase(Locale.ROOT): null);
+		if(extension == null || !IMAGE_EXTENSIONS.contains(extension))
 			return null;
 
 		try{
 			//an SVG can carry scripts, that would run if the file is opened by itself
-			if("svg".equals(name.substring(dot + 1).toLowerCase(Locale.ROOT))
+			if("svg".equals(extension)
 					&& Files.readString(key, StandardCharsets.ISO_8859_1).toLowerCase(Locale.ROOT).contains("<script")){
 				LOGGER.log(System.Logger.Level.WARNING, "SVG image with a script not copied into the site: {0}", key);
 				return null;

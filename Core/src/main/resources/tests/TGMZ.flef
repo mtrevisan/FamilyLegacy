@@ -387509,7 +387509,6 @@ place P1064 {
 	name.value Polen
 	type province
 	audit.creation.date 2025-03-17T22:58:56Z
-	location.coordinates +52.00000+019.00000/
 }
 
 place_relationship PR1029 {
@@ -387523,7 +387522,6 @@ place P1065 {
 	name.value Gemeinde Petrikau
 	type county
 	audit.creation.date 2025-03-17T22:58:56Z
-	location.coordinates +51.40530+019.70320/
 }
 
 place_relationship PR1030 {
@@ -387537,7 +387535,6 @@ place P1066 {
 	name.value Kirchspiel Tomaszów
 	type city
 	audit.creation.date 2025-03-17T22:58:56Z
-	location.coordinates +51.53110+020.00830/
 }
 
 place_relationship PR1031 {
@@ -387770,7 +387767,6 @@ place P1069 {
 	name.value Kirchspiel Kutno
 	type city
 	audit.creation.date 2025-03-17T22:57:27Z
-	location.coordinates +52.23060+019.36390/
 }
 
 place_relationship PR1034 {

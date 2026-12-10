@@ -31,6 +31,7 @@ import io.github.mtrevisan.familylegacy.io.model.readers.ContextImpactReader;
 import io.github.mtrevisan.familylegacy.io.model.readers.CulturalNormReader;
 import io.github.mtrevisan.familylegacy.io.model.readers.EventParticipationReader;
 import io.github.mtrevisan.familylegacy.io.model.readers.EventReader;
+import io.github.mtrevisan.familylegacy.io.model.readers.ExtractReader;
 import io.github.mtrevisan.familylegacy.io.model.readers.GroupAttributeReader;
 import io.github.mtrevisan.familylegacy.io.model.readers.GroupReader;
 import io.github.mtrevisan.familylegacy.io.model.readers.HistoricEventReader;
@@ -243,6 +244,28 @@ public final class SourceHelper{
 			if(sourceId != null)
 				counts.merge(sourceId, 1, Integer::sum);
 		}
+	}
+
+	/**
+	 * The protocol requires every media of a media part of an extract to be a media of the extract's source: a media cannot be taken
+	 * away from a source while one of its extracts cites it.
+	 *
+	 * @param model	The model.
+	 * @param sourceId	The id of the source.
+	 * @param keptMediaIds	The ids of the media the source is going to have.
+	 * @return	The ids of the extracts of the source that have a media part whose media is not one of the given ones.
+	 */
+	public static List<String> extractsCitingOtherMedia(final FLEFModel model, final String sourceId, final Set<String> keptMediaIds){
+		final List<String> extracts = new java.util.ArrayList<>();
+		for(final FLEFRecord extract : ExtractReader.extractsOfSource(sourceId, model))
+			for(final FLEFRecord mediaPart : FLEFRecordHelper.findChildren(extract, ExtractReader.TAG_MEDIA_PART)){
+				final String mediaId = FLEFRecordHelper.getChildValue(mediaPart, ExtractReader.TAG_MEDIA);
+				if(mediaId != null && !keptMediaIds.contains(mediaId)){
+					extracts.add(extract.getId());
+					break;
+				}
+			}
+		return extracts;
 	}
 
 	/** @return	Whether the field is a {@code derived_from} citation of a source (a citation of the source it is made from). */

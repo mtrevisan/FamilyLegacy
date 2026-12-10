@@ -119,7 +119,7 @@ public final class AppearanceManager{
 		final int size = prefs.fontSize();
 		final Font f = new Font(family, Font.PLAIN, size);
 		// If the family is no longer available (uninstalled, renamed, or
-		// mis-typed in the preferences file), fall back to the default.
+		// mistyped in the preferences file), fall back to the default.
 		if(!f.getFamily().equalsIgnoreCase(family))
 			return null;
 		return f;

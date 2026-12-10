@@ -30,6 +30,7 @@ import io.github.mtrevisan.familylegacy.io.model.readers.PlaceCitationReader;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecord;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecordHelper;
 import io.github.mtrevisan.familylegacy.ui.api.RecordDialog;
+import io.github.mtrevisan.familylegacy.ui.helpers.GUIHelper;
 
 import java.awt.Window;
 
@@ -80,11 +81,11 @@ public class PlaceCitationHandler extends AbstractRecordTypeHandler<RecordDialog
 	@Override
 	public String getDisplayText(final FLEFRecord record, final FLEFModel model){
 		if(record == null)
-			return "--";
+			return GUIHelper.EMPTY_TEXT;
 
 		final String xref = FLEFRecordHelper.getChildValue(record, PlaceCitationReader.TAG_PLACE);
 		final FLEFRecord place = model.getRecordById(xref);
-		return "“ " + (place != null? PlaceHandler.getInstance().getDisplayText(place, model): "--");
+		return "“ " + (place != null? PlaceHandler.getInstance().getDisplayText(place, model): GUIHelper.EMPTY_TEXT);
 	}
 
 	@Override

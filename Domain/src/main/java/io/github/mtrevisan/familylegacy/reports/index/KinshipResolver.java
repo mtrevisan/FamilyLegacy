@@ -110,7 +110,7 @@ public final class KinshipResolver{
 		final List<FLEFRecord> out = new ArrayList<>();
 		final FLEFRecord father = parentsBySex(root)[0];
 		if(father != null)
-			collectAncestors(father, out, new HashSet<>());
+			collectAncestors(father, out, rootOnly(root));
 		return out;
 	}
 
@@ -119,8 +119,15 @@ public final class KinshipResolver{
 		final List<FLEFRecord> out = new ArrayList<>();
 		final FLEFRecord mother = parentsBySex(root)[1];
 		if(mother != null)
-			collectAncestors(mother, out, new HashSet<>());
+			collectAncestors(mother, out, rootOnly(root));
 		return out;
+	}
+
+	/** @return	A set of seen ids that holds the root, so a corrupt cyclic file does not list the root among its own ancestors. */
+	private static Set<String> rootOnly(final FLEFRecord root){
+		final Set<String> seen = new HashSet<>();
+		seen.add(root.getId());
+		return seen;
 	}
 
 	/**
@@ -170,12 +177,21 @@ public final class KinshipResolver{
 		return new FLEFRecord[]{father, mother};
 	}
 
+	/** Depth first, in the order of the parents; no recursion (no depth limit on a long or cyclic lineage), {@code seen} holds the root. */
 	private void collectAncestors(final FLEFRecord start, final List<FLEFRecord> out, final Set<String> seen){
-		if(!seen.add(start.getId()))
-			return;
-		out.add(start);
-		for(final FLEFRecord p : pedigreeIndex.parentsOf(start))
-			collectAncestors(p, out, seen);
+		final Deque<FLEFRecord> stack = new ArrayDeque<>();
+		stack.push(start);
+		while(!stack.isEmpty()){
+			final FLEFRecord current = stack.pop();
+			if(!seen.add(current.getId()))
+				continue;
+
+			out.add(current);
+			//(pushed in reverse so the first parent is visited first)
+			final List<FLEFRecord> parents = pedigreeIndex.parentsOf(current);
+			for(int i = parents.size() - 1; i >= 0; i --)
+				stack.push(parents.get(i));
+		}
 	}
 
 	public List<FLEFRecord> reachable(final FLEFRecord start){

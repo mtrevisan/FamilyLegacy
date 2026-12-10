@@ -84,6 +84,8 @@ public class PageInputDialog extends JDialog{
 	private final JScrollPane previewScrollPane;
 
 	private String documentUri;
+	/** The render in progress (cancelled when a new page is requested and when the dialog closes). */
+	private SwingWorker<BufferedImage, Void> renderWorker;
 	private boolean isSaved;
 
 	// --- Caching & Optimization Fields ---
@@ -326,6 +328,9 @@ public class PageInputDialog extends JDialog{
 			return;
 		}
 
+		if(renderWorker != null)
+			renderWorker.cancel(true);
+
 		final SwingWorker<BufferedImage, Void> currentRenderWorker = new SwingWorker<>(){
 			@Override
 			protected BufferedImage doInBackground(){
@@ -362,6 +367,7 @@ public class PageInputDialog extends JDialog{
 				}
 			}
 		};
+		renderWorker = currentRenderWorker;
 		currentRenderWorker.execute();
 	}
 
@@ -428,6 +434,10 @@ public class PageInputDialog extends JDialog{
 		return rendered.image();
 	}
 	private void closeCurrentDocument(){
+		if(renderWorker != null){
+			renderWorker.cancel(true);
+			renderWorker = null;
+		}
 		pageCache.clear();
 		cropRectInOriginalSpace = null;
 		currentOriginalImage = null;

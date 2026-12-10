@@ -485,8 +485,8 @@ public final class CitationRenderer{
 	 */
 	public List<ReportSection> markdownBlocks(final String text, final int level, final String label){
 		final List<ReportSection> blocks = new ArrayList<>(StoryBlocks.parse(linkedText(text, true), true, level, true));
-		if(label != null && !blocks.isEmpty() && blocks.getFirst() instanceof ReportSection.Paragraph first)
-			blocks.set(0, new ReportSection.Paragraph("**" + label + ":** " + first.text()));
+		if(label != null && !blocks.isEmpty() && blocks.getFirst() instanceof ReportSection.Paragraph(String text1))
+			blocks.set(0, new ReportSection.Paragraph("**" + label + ":** " + text1));
 		else if(label != null)
 			blocks.addFirst(new ReportSection.Paragraph("**" + label + ":**"));
 		return withCitationAnchors(blocks);

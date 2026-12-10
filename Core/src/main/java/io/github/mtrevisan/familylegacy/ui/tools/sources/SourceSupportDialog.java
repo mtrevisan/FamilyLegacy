@@ -158,7 +158,7 @@ public final class SourceSupportDialog extends JDialog{
 			keys.add(value.name());
 		final JComboBox<String> combo = new JComboBox<>(keys.toArray(new String[0]));
 		combo.setRenderer((list, value, index, isSelected, cellHasFocus) -> {
-			final JLabel label = new JLabel(ALL.equals(value)? I18N.t("text.source_support.all"): I18N.t(keyPrefix + ((String)value).toLowerCase(Locale.ROOT)));
+			final JLabel label = new JLabel(ALL.equals(value)? I18N.t("text.source_support.all"): I18N.t(keyPrefix + value.toLowerCase(Locale.ROOT)));
 			label.setOpaque(true);
 			label.setBackground(isSelected? list.getSelectionBackground(): list.getBackground());
 			label.setForeground(isSelected? list.getSelectionForeground(): list.getForeground());

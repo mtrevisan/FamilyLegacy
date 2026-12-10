@@ -450,6 +450,8 @@ class BigFileBenchmark{
 		System.out.printf("memory: the model %d MB, with the history %d MB, with the view for the save %d MB%n", modelSize, withHistory,
 			withView);
 		Assertions.assertEquals(parsed.getRecordCount(), ticket.view().getRecordCount());
+		//the tests after this one need a model
+		model = parsed;
 	}
 
 	@Test

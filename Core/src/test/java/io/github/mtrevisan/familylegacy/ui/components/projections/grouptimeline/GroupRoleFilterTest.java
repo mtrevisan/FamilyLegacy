@@ -24,11 +24,8 @@
  */
 package io.github.mtrevisan.familylegacy.ui.components.projections.grouptimeline;
 
-import io.github.mtrevisan.familylegacy.groups.GroupTimelineBuilder;
 import io.github.mtrevisan.familylegacy.groups.IndividualCareerBuilder;
-import io.github.mtrevisan.familylegacy.io.FLEFParser;
 import io.github.mtrevisan.familylegacy.io.model.FLEFModel;
-import io.github.mtrevisan.familylegacy.io.model.readers.RelationshipReader;
 import io.github.mtrevisan.familylegacy.temporal.TemporalEntry;
 import io.github.mtrevisan.familylegacy.temporal.TemporalProjectionModel;
 import io.github.mtrevisan.familylegacy.temporal.TemporalRow;
@@ -47,65 +44,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 
-
 /** The legend of the roles filters them: a role that is not checked has no bars, and what is left with no bar goes away with them. */
 class GroupRoleFilterTest{
-
-	private static final String HEADER = """
-		header {
-			protocol {
-				name Family LEgacy Format
-				version 0.2.0
-			}
-			date 2026-01-01T00:00:00Z
-		}
-		""";
-
-	//Anna is the president of the Club from 1900 to 1910 and then a member; Bruno is a member with no role and no date; Youth is part of
-	//the Club from 1905, with no role
-	private static final String FLEF = HEADER
-		+ person("I1", "Anna") + person("I2", "Bruno")
-		+ group("G1", "Club") + group("G2", "Youth")
-		+ membership("R1", "individual I1", "G1", RelationshipReader.ENUM_TYPE_GROUP_MEMBER, "president", "1900-01-01", "1910-01-01")
-		+ membership("R2", "individual I1", "G1", RelationshipReader.ENUM_TYPE_GROUP_MEMBER, "member", "1910-01-01", null)
-		+ membership("R3", "individual I2", "G1", RelationshipReader.ENUM_TYPE_GROUP_MEMBER, null, null, null)
-		+ membership("R4", "group G2", "G1", RelationshipReader.ENUM_TYPE_PART_OF, null, "1905-01-01", null);
-
-
-	private static String person(final String id, final String name){
-		return "individual " + id + " {\n\tname {\n\t\tpart {\n\t\t\ttype given\n\t\t\tvalue " + name + "\n\t\t}\n\t}\n}\n";
-	}
-
-	private static String group(final String id, final String name){
-		return "group " + id + " {\n\tname {\n\t\ttype legal\n\t\tvalue " + name + "\n\t}\n}\n";
-	}
-
-	private static String membership(final String id, final String subject, final String target, final String type, final String role,
-			final String from, final String to){
-		final StringBuilder sb = new StringBuilder("relationship " + id + " {\n\tsubject." + subject + "\n\ttarget.group " + target
-			+ "\n\ttype " + type + "\n");
-		if(role != null)
-			sb.append("\trole ").append(role).append('\n');
-		if(from != null)
-			sb.append("\tvalid_from.value.point.value.full_date ").append(from).append('\n');
-		if(to != null)
-			sb.append("\tvalid_to.value.point.value.full_date ").append(to).append('\n');
-		return sb.append("}\n").toString();
-	}
-
-	private static FLEFModel model(){
-		return new FLEFParser().parse(FLEF);
-	}
-
-	private static TemporalProjectionModel timeline(){
-		return GroupTimelineBuilder.build(model(), "G1");
-	}
-
-	private static List<String> rowIds(final TemporalProjectionModel model){
-		return model.rows().stream()
-			.map(row -> row.entity().id())
-			.toList();
-	}
 
 	private static TemporalRow row(final TemporalProjectionModel model, final String id){
 		return model.rows().stream()
@@ -135,10 +75,9 @@ class GroupRoleFilterTest{
 		throw new IllegalArgumentException("No button");
 	}
 
-
 	@Test
 	void hidingARoleTakesAwayItsBarsOnly(){
-		final TemporalProjectionModel filtered = GroupRoleLegend.filter(timeline(), Set.of("president"));
+		final TemporalProjectionModel filtered = GroupRoleLegend.filter(GroupFixtures.timeline(), Set.of("president"));
 
 		Assertions.assertEquals(List.of("member"), roles(row(filtered, "I1")), "Anna keeps the bar of the member");
 		Assertions.assertNotNull(row(filtered, "I2"));
@@ -147,18 +86,18 @@ class GroupRoleFilterTest{
 
 	@Test
 	void aRowWithNoBarLeftGoesAway(){
-		final TemporalProjectionModel whole = timeline();
+		final TemporalProjectionModel whole = GroupFixtures.timeline();
 
-		Assertions.assertEquals(List.of("G2", "I2"), rowIds(GroupRoleLegend.filter(whole, Set.of("president", "member"))),
+		Assertions.assertEquals(List.of("G2", "I2"), GroupFixtures.rowIds(GroupRoleLegend.filter(whole, Set.of("president", "member"))),
 			"Anna has no bar left");
-		Assertions.assertEquals(List.of("I1"), rowIds(GroupRoleLegend.filter(whole, Set.of(GroupRoleLegend.NO_ROLE_KEY))),
+		Assertions.assertEquals(List.of("I1"), GroupFixtures.rowIds(GroupRoleLegend.filter(whole, Set.of(GroupRoleLegend.NO_ROLE_KEY))),
 			"the memberships without a role are the ones of Bruno and of the subgroup");
 		Assertions.assertTrue(GroupRoleLegend.filter(whole, Set.of("president", "member", GroupRoleLegend.NO_ROLE_KEY)).rows().isEmpty());
 	}
 
 	@Test
 	void nothingHiddenIsTheSameModel(){
-		final TemporalProjectionModel whole = timeline();
+		final TemporalProjectionModel whole = GroupFixtures.timeline();
 
 		Assertions.assertSame(whole, GroupRoleLegend.filter(whole, Set.of()));
 		Assertions.assertSame(whole, GroupRoleLegend.filter(whole, Set.of("a role that is not there")),
@@ -167,7 +106,7 @@ class GroupRoleFilterTest{
 
 	@Test
 	void theAxisIsComputedAgainOnWhatIsLeft(){
-		final TemporalProjectionModel whole = timeline();
+		final TemporalProjectionModel whole = GroupFixtures.timeline();
 
 		final TemporalProjectionModel withoutPresident = GroupRoleLegend.filter(whole, Set.of("president"));
 
@@ -177,10 +116,10 @@ class GroupRoleFilterTest{
 
 	@Test
 	void theRowOfTheIndividualStaysWithItsOtherBarsAndTheCareerOfSomeoneHiddenIsEmpty(){
-		final TemporalProjectionModel career = IndividualCareerBuilder.build(model(), "I1");
+		final TemporalProjectionModel career = IndividualCareerBuilder.build(GroupFixtures.model(), "I1");
 
 		Assertions.assertTrue(GroupRoleLegend.filter(career, Set.of("president", "member")).isEmpty());
-		Assertions.assertEquals(List.of("G1"), rowIds(GroupRoleLegend.filter(career, Set.of("president"))));
+		Assertions.assertEquals(List.of("G1"), GroupFixtures.rowIds(GroupRoleLegend.filter(career, Set.of("president"))));
 	}
 
 	@Test
@@ -188,7 +127,7 @@ class GroupRoleFilterTest{
 		Assertions.assertEquals("president", GroupRoleLegend.key("  President "));
 		Assertions.assertEquals(GroupRoleLegend.NO_ROLE_KEY, GroupRoleLegend.key(null));
 		Assertions.assertEquals(GroupRoleLegend.NO_ROLE_KEY, GroupRoleLegend.key("   "));
-		Assertions.assertEquals("president", GroupRoleLegend.roles(timeline()).get(1).key());
+		Assertions.assertEquals("president", GroupRoleLegend.roles(GroupFixtures.timeline()).get(1).key());
 	}
 
 	@Test
@@ -196,7 +135,7 @@ class GroupRoleFilterTest{
 		final GroupRoleLegend legend = new GroupRoleLegend();
 		final int[] told = new int[1];
 		legend.withListener(() -> told[0] ++);
-		legend.update(timeline());
+		legend.update(GroupFixtures.timeline());
 		Assertions.assertFalse(showAllButton(legend).isVisible(), "nothing is hidden");
 
 		box(legend, "president").doClick();
@@ -206,7 +145,7 @@ class GroupRoleFilterTest{
 		Assertions.assertTrue(box(legend, "member").isSelected());
 		Assertions.assertEquals(1, told[0]);
 		Assertions.assertTrue(showAllButton(legend).isVisible());
-		Assertions.assertEquals(List.of("member"), roles(row(legend.filter(timeline()), "I1")));
+		Assertions.assertEquals(List.of("member"), roles(row(legend.filter(GroupFixtures.timeline()), "I1")));
 
 		showAllButton(legend).doClick();
 
@@ -221,11 +160,11 @@ class GroupRoleFilterTest{
 	@Test
 	void theBoxesAreKeptWhileTheRolesAreTheSame(){
 		final GroupRoleLegend legend = new GroupRoleLegend();
-		legend.update(timeline());
+		legend.update(GroupFixtures.timeline());
 		final JCheckBox box = box(legend, "president");
 		box.doClick();
 
-		legend.update(timeline());
+		legend.update(GroupFixtures.timeline());
 
 		Assertions.assertSame(box, box(legend, "president"), "the click is not undone by showing the view again");
 		Assertions.assertFalse(box.isSelected());
@@ -234,11 +173,11 @@ class GroupRoleFilterTest{
 	@Test
 	void resetForgetsWhatWasHidden(){
 		final GroupRoleLegend legend = new GroupRoleLegend();
-		legend.update(timeline());
+		legend.update(GroupFixtures.timeline());
 		box(legend, "president").doClick();
 
 		legend.reset();
-		legend.update(timeline());
+		legend.update(GroupFixtures.timeline());
 
 		Assertions.assertTrue(legend.hiddenRoles().isEmpty());
 		Assertions.assertTrue(box(legend, "president").isSelected(), "the boxes are built again, checked");
@@ -247,7 +186,7 @@ class GroupRoleFilterTest{
 	@Test
 	void thePanelShowsWhatTheLegendLeavesAndStartsAgainWithAnotherGroup() throws InvocationTargetException, InterruptedException{
 		Assumptions.assumeFalse(GraphicsEnvironment.isHeadless(), "The views need a display");
-		final FLEFModel model = model();
+		final FLEFModel model = GroupFixtures.model();
 
 		final List<Integer> bars = new ArrayList<>();
 		SwingUtilities.invokeAndWait(() -> {
@@ -273,7 +212,7 @@ class GroupRoleFilterTest{
 	@Test
 	void theCareerPanelFiltersToo() throws InvocationTargetException, InterruptedException{
 		Assumptions.assumeFalse(GraphicsEnvironment.isHeadless(), "The views need a display");
-		final FLEFModel model = model();
+		final FLEFModel model = GroupFixtures.model();
 
 		final List<Integer> rows = new ArrayList<>();
 		SwingUtilities.invokeAndWait(() -> {

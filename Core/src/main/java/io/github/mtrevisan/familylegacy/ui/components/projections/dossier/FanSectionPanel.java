@@ -91,7 +91,7 @@ final class FanSectionPanel extends JPanel{
 	private final FanResult fan;
 	private final List<FanEntry> shown;
 	private final JPanel contentArea = new JPanel(new BorderLayout());
-	private final IndividualDossierPanel.ArrowIndicator arrowIndicator = new IndividualDossierPanel.ArrowIndicator();
+	private final DossierSectionHeader header;
 
 
 	/**
@@ -108,39 +108,17 @@ final class FanSectionPanel extends JPanel{
 		this.shown = (fan.entries().size() > MAX_ROWS? fan.entries().subList(0, MAX_ROWS): fan.entries());
 
 		setLayout(new BorderLayout());
-		setBackground(IndividualDossierPanel.SECTION_BACKGROUND);
+		setBackground(DossierStyle.SECTION_BACKGROUND);
 
-		final JPanel headerBar = new JPanel(new MigLayout("ins 6 10 6 10,fillx", "[]4[grow]", "[]"));
-		headerBar.setBackground(IndividualDossierPanel.HEADER_BACKGROUND);
-		headerBar.setBorder(BorderFactory.createMatteBorder(1, 0, 1, 0, IndividualDossierPanel.HEADER_BORDER));
-		headerBar.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-		final JLabel title = new JLabel(I18N.t("enum.dossier.section.fan") + " (" + fan.entries().size() + ")");
-		title.setToolTipText(I18N.t("text.fan.section.tooltip"));
-		title.setFont(IndividualDossierPanel.HEADER_FONT);
-		title.setForeground(IndividualDossierPanel.HEADER_TEXT);
-		headerBar.add(arrowIndicator);
-		headerBar.add(title, "growx");
-		headerBar.addMouseListener(new MouseAdapter(){
-			@Override
-			public void mouseClicked(final MouseEvent e){
-				setExpanded(!contentArea.isVisible());
-				onToggle.accept(contentArea.isVisible());
-			}
-
-			@Override
-			public void mouseEntered(final MouseEvent e){
-				headerBar.setBackground(IndividualDossierPanel.HEADER_BACKGROUND_HOVER);
-			}
-
-			@Override
-			public void mouseExited(final MouseEvent e){
-				headerBar.setBackground(IndividualDossierPanel.HEADER_BACKGROUND);
-			}
+		this.header = new DossierSectionHeader(I18N.t("enum.dossier.section.fan") + " (" + fan.entries().size() + ")", () -> {
+			setExpanded(!contentArea.isVisible());
+			onToggle.accept(contentArea.isVisible());
 		});
+		header.setTitleToolTip(I18N.t("text.fan.section.tooltip"));
 
 		buildContent(opener);
 
-		add(headerBar, BorderLayout.NORTH);
+		add(header, BorderLayout.NORTH);
 		add(contentArea, BorderLayout.CENTER);
 		setExpanded(expanded);
 	}
@@ -158,7 +136,7 @@ final class FanSectionPanel extends JPanel{
 	}
 
 	private void buildContent(final Consumer<FLEFRecord> opener){
-		contentArea.setBackground(IndividualDossierPanel.SECTION_BACKGROUND);
+		contentArea.setBackground(DossierStyle.SECTION_BACKGROUND);
 
 		final JTable table = new SortableTable(new FanTableModel()){
 			@Override
@@ -170,7 +148,7 @@ final class FanSectionPanel extends JPanel{
 		table.setRowHeight(ROW_HEIGHT);
 		table.setShowGrid(false);
 		table.setIntercellSpacing(new Dimension(0, 0));
-		table.setBackground(IndividualDossierPanel.SECTION_BACKGROUND);
+		table.setBackground(DossierStyle.SECTION_BACKGROUND);
 		table.setFillsViewportHeight(false);
 		table.setAutoCreateRowSorter(true);
 		table.setAutoResizeMode(JTable.AUTO_RESIZE_ALL_COLUMNS);
@@ -216,18 +194,18 @@ final class FanSectionPanel extends JPanel{
 	private JPanel buildSuggestions(){
 		final String subjectName = nameOf(fan.subjectId());
 		final JPanel panel = new JPanel(new MigLayout("ins 6 10 6 10,wrap 1,fillx,gapy 2", "[grow,fill]", "[]"));
-		panel.setBackground(IndividualDossierPanel.SECTION_BACKGROUND);
+		panel.setBackground(DossierStyle.SECTION_BACKGROUND);
 
 		final JLabel heading = new JLabel(I18N.t("text.fan.suggestions"));
-		heading.setFont(IndividualDossierPanel.SUBTITLE_FONT);
-		heading.setForeground(IndividualDossierPanel.SUBTITLE_COLOR);
+		heading.setFont(DossierStyle.SUBTITLE_FONT);
+		heading.setForeground(DossierStyle.SUBTITLE_COLOR);
 		panel.add(heading);
 
 		for(final FanSuggestion suggestion : fan.suggestions()){
 			//a single line, clipped if too long, as the rows of the dossier: the whole reasoning is in the tooltip
 			final JLabel text = new JLabel(FanText.title(suggestion, subjectName, this::nameOf));
-			text.setFont(IndividualDossierPanel.VALUE_FONT);
-			text.setForeground(IndividualDossierPanel.VALUE_COLOR);
+			text.setFont(DossierStyle.VALUE_FONT);
+			text.setForeground(DossierStyle.VALUE_COLOR);
 			text.setToolTipText(FanText.explanation(suggestion, subjectName, this::nameOf));
 			panel.add(text, "growx,wmin 0");
 		}
@@ -236,7 +214,7 @@ final class FanSectionPanel extends JPanel{
 
 	private void setExpanded(final boolean expanded){
 		contentArea.setVisible(expanded);
-		arrowIndicator.setExpanded(expanded);
+		header.setExpanded(expanded);
 
 		revalidate();
 		repaint();
@@ -331,11 +309,11 @@ final class FanSectionPanel extends JPanel{
 		public Component getTableCellRendererComponent(final JTable table, final Object value, final boolean isSelected,
 				final boolean hasFocus, final int row, final int column){
 			final Component component = super.getTableCellRendererComponent(table, value, false, false, row, column);
-			setFont(IndividualDossierPanel.VALUE_FONT);
+			setFont(DossierStyle.VALUE_FONT);
 			setHorizontalAlignment(column == COLUMN_EVENTS? SwingConstants.TRAILING: SwingConstants.LEADING);
 			final boolean kin = ((FanTableModel)table.getModel()).isKin(table.convertRowIndexToModel(row));
-			setForeground(kin? KIN_COLOR: IndividualDossierPanel.VALUE_COLOR);
-			setBackground(row % 2 == 1? IndividualDossierPanel.ROW_BACKGROUND_ALT: IndividualDossierPanel.SECTION_BACKGROUND);
+			setForeground(kin? KIN_COLOR: DossierStyle.VALUE_COLOR);
+			setBackground(row % 2 == 1? DossierStyle.ROW_BACKGROUND_ALT: DossierStyle.SECTION_BACKGROUND);
 			setBorder(BorderFactory.createEmptyBorder(0, 6, 0, 6));
 			return component;
 		}

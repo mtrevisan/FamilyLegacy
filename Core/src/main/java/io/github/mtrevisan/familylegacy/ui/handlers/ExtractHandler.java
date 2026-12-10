@@ -88,7 +88,7 @@ public class ExtractHandler extends AbstractRecordTypeHandler<RecordDialog>{
 			? model.getRecordById(record.getValue())
 			: record);
 		if(extract == null)
-			return "--";
+			return GUIHelper.EMPTY_TEXT;
 
 		final String text = ExtractReader.extractText(extract);
 		final String type = ExtractReader.extractType(extract);
@@ -116,7 +116,7 @@ public class ExtractHandler extends AbstractRecordTypeHandler<RecordDialog>{
 			sb.append('[')
 				.append(extract.getId())
 				.append(']');
-		return (!sb.isEmpty()? sb.toString(): "--");
+		return (!sb.isEmpty()? sb.toString(): GUIHelper.EMPTY_TEXT);
 	}
 
 	private static String firstMediaPart(final FLEFRecord extract, final FLEFModel model){

@@ -32,6 +32,7 @@ import io.github.mtrevisan.familylegacy.io.model.readers.GroupAttributeReader;
 import io.github.mtrevisan.familylegacy.io.model.readers.IndividualAttributeReader;
 import io.github.mtrevisan.familylegacy.io.model.readers.PlaceCitationReader;
 import io.github.mtrevisan.familylegacy.io.model.readers.PlaceReader;
+import io.github.mtrevisan.familylegacy.io.model.readers.PreferredAssertion;
 import io.github.mtrevisan.familylegacy.io.model.readers.date.DateNormalizer;
 import io.github.mtrevisan.familylegacy.io.model.readers.date.DateReader;
 import io.github.mtrevisan.familylegacy.io.model.readers.date.NormalizedDate;
@@ -195,19 +196,19 @@ public final class ChronomapIndex{
 		return (min == Long.MAX_VALUE? null: new long[]{min, max});
 	}
 
-	/** Julian Day Number of the earliest recorded birth, or {@code null}. */
+	/** Julian Day Number of the preferred birth, or {@code null}. */
 	public Long birthJdnOf(final String ownerId){
 		return (ownerId != null? birthJdnByOwner.get(ownerId): null);
 	}
 
-	/** Julian Day Number of the earliest recorded death, or {@code null}. */
+	/** Julian Day Number of the preferred death, or {@code null}. */
 	public Long deathJdnOf(final String ownerId){
 		return (ownerId != null? deathJdnByOwner.get(ownerId): null);
 	}
 
 	/**
 	 * Returns the Julian Day Number to use as "birth" for the liveness
-	 * test: the earliest recorded birth event when present, otherwise
+	 * test: the preferred birth event when present, otherwise
 	 * the earliest anchor with a defined start date.
 	 * <p>
 	 * The distinction matters because a birth event without a
@@ -333,9 +334,18 @@ public final class ChronomapIndex{
 		return result;
 	}
 
+	private void collectPreferredJdn(final Map<String, List<FLEFRecord>> eventsByOwner, final Map<String, Long> jdnByOwner){
+		for(final Map.Entry<String, List<FLEFRecord>> entry : eventsByOwner.entrySet()){
+			final FLEFRecord event = PreferredAssertion.select(entry.getValue(), model);
+			final NormalizedDate date = (event != null? extractDate(event, EventReader.TAG_DATE): null);
+			if(date != null)
+				jdnByOwner.put(entry.getKey(), date.jdn());
+		}
+	}
+
 	/**
 	 * Scans every event participation once and records, per individual,
-	 * the Julian Day Number of the earliest birth and death events. The
+	 * the Julian Day Number of the preferred birth and death events. The
 	 * values are cached so that consumers (agora, lifespan strip) can
 	 * query them in O(1) without rescanning the whole model for every
 	 * individual and every timeline tick.
@@ -350,6 +360,8 @@ public final class ChronomapIndex{
 		//built aside and swapped at the end: the readers (another thread) never see a half-filled index
 		final Map<String, Long> births = new HashMap<>();
 		final Map<String, Long> deaths = new HashMap<>();
+		final Map<String, List<FLEFRecord>> birthEvents = new HashMap<>();
+		final Map<String, List<FLEFRecord>> deathEvents = new HashMap<>();
 
 		final List<FLEFRecord> eventParticipations =
 			PrivacyService.visible(model, model.getRecordsByType(EventParticipationReader.TYPE));
@@ -377,18 +389,12 @@ public final class ChronomapIndex{
 			if(!isBirth && !isDeath)
 				continue;
 
-			final NormalizedDate date = extractDate(event, EventReader.TAG_DATE);
-			if(date == null)
-				continue;
-
-			final long jdn = date.jdn();
-			if(isBirth)
-				// Keep the earliest birth if multiple records exist.
-				births.merge(ownerId, jdn, Math::min);
-			else
-				// Keep the earliest death if multiple records exist.
-				deaths.merge(ownerId, jdn, Math::min);
+			(isBirth? birthEvents: deathEvents).computeIfAbsent(ownerId, k -> new ArrayList<>(1))
+				.add(event);
 		}
+		//"the" birth and "the" death are the preferred ones (the protocol rules), not the earliest
+		collectPreferredJdn(birthEvents, births);
+		collectPreferredJdn(deathEvents, deaths);
 		birthJdnByOwner = births;
 		deathJdnByOwner = deaths;
 	}

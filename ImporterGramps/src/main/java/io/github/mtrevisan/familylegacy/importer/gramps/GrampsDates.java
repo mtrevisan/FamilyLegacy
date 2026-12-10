@@ -107,7 +107,57 @@ final class GrampsDates{
 	 * @return	The date as a structure with the tag, or {@code null} if there is none, or if it cannot be written.
 	 */
 	static FLEFRecord structure(final String tag, final Element date){
-		return structureOf(tag, parse(date));
+		final FLEFRecord structure = structureOf(tag, parse(date));
+		//the bounds were put in order (the protocol requires NOT_BEFORE <= NOT_AFTER and FROM <= TO): the original order stays in the text
+		if(structure != null && reversed(date))
+			structure.addChild(FLEFRecord.createChildWithTagAndValue(DateReader.TAG_ASSISTANT_FINDING_IDAL_TEXT, text(date)));
+		return structure;
+	}
+
+	/**
+	 * @param date	A date element, may be {@code null}.
+	 * @return	Whether the date is a range or a span whose first bound is later than the second one (the days of the two bounds do not even
+	 * 	overlap): the bounds are written in order.
+	 */
+	static boolean reversed(final Element date){
+		if(date == null || !("daterange".equals(GrampsXML.name(date)) || "datespan".equals(GrampsXML.name(date))))
+			return false;
+
+		return isReversed(GrampsXML.attribute(date, "start"), GrampsXML.attribute(date, "stop"));
+	}
+
+	/** @return	Whether the whole first date ({@code year-month-day}, the unknown parts are {@code 0}) is after the whole second one. */
+	static boolean isReversed(final String start, final String stop){
+		final int[] first = daysOf(start, false);
+		final int[] last = daysOf(stop, true);
+		if(first == null || last == null)
+			return false;
+
+		for(int i = 0; i < first.length; i ++)
+			if(first[i] != last[i])
+				return (first[i] > last[i]);
+		return false;
+	}
+
+	/** @return	The year, the month and the day of a Gramps date, the unknown month and day being the first or the last possible one; {@code null} if it cannot be read. */
+	private static int[] daysOf(final String value, final boolean last){
+		if(StringUtils.isBlank(value))
+			return null;
+
+		final boolean negative = value.startsWith("-");
+		final String[] fields = StringUtils.split((negative? value.substring(1): value), '-');
+		if(fields.length < 1 || fields.length > 3)
+			return null;
+
+		try{
+			final int year = Integer.parseInt(fields[0].trim());
+			final int month = (fields.length > 1? Integer.parseInt(fields[1].trim()): 0);
+			final int day = (fields.length > 2? Integer.parseInt(fields[2].trim()): 0);
+			return new int[]{(negative? -year: year), (month > 0? month: (last? Integer.MAX_VALUE: 0)), (day > 0? day: (last? Integer.MAX_VALUE: 0))};
+		}
+		catch(final NumberFormatException ignored){
+			return null;
+		}
 	}
 
 	private static FLEFRecord structureOf(final String tag, final Parsed parsed){
@@ -285,7 +335,9 @@ final class GrampsDates{
 				if(start == null || stop == null)
 					return null;
 
-				return new Parsed(("daterange".equals(GrampsXML.name(date))? Kind.BOUNDED: Kind.SPANNING), start, stop, null);
+				final boolean reversed = isReversed(GrampsXML.attribute(date, "start"), GrampsXML.attribute(date, "stop"));
+				return new Parsed(("daterange".equals(GrampsXML.name(date))? Kind.BOUNDED: Kind.SPANNING), (reversed? stop: start),
+					(reversed? start: stop), null);
 			}
 			default -> {
 				//a text, that has no date to normalize

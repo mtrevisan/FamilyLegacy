@@ -109,7 +109,7 @@ final class InlineRowEditor extends JPanel{
 
 		setLayout(new MigLayout("ins 6 10 6 10,gapx 6,fillx", "[grow,fill]", "[]2[]"));
 		setBackground(BACKGROUND);
-		setBorder(BorderFactory.createMatteBorder(1, 0, 1, 0, IndividualDossierPanel.HEADER_BORDER));
+		setBorder(BorderFactory.createMatteBorder(1, 0, 1, 0, DossierStyle.HEADER_BORDER));
 
 		final InlineEdits.Kind kind = InlineEdits.kindOf(entry);
 		String hintKey = "dossier.inline.hint";
@@ -128,7 +128,7 @@ final class InlineRowEditor extends JPanel{
 		}
 
 		final JLabel hint = new JLabel(I18N.t(hintKey));
-		hint.setFont(IndividualDossierPanel.SUBTITLE_FONT);
+		hint.setFont(DossierStyle.SUBTITLE_FONT);
 		hint.setForeground(HINT_COLOR);
 		final JButton more = new JButton(I18N.t("dossier.inline.more"));
 		more.setToolTipText(I18N.t("dossier.inline.more.tooltip"));
@@ -248,7 +248,7 @@ final class InlineRowEditor extends JPanel{
 		final JTextArea area = new JTextArea(StringUtils.defaultString(NoteReader.extractText(note)), 4, 30);
 		area.setLineWrap(true);
 		area.setWrapStyleWord(true);
-		area.setFont(IndividualDossierPanel.VALUE_FONT);
+		area.setFont(DossierStyle.VALUE_FONT);
 		//Enter saves, Shift+Enter (or Ctrl+Enter) starts a new line
 		area.getInputMap(WHEN_FOCUSED).put(KeyStroke.getKeyStroke(KeyEvent.VK_ENTER, 0), "inline-accept");
 		area.getInputMap(WHEN_FOCUSED).put(KeyStroke.getKeyStroke(KeyEvent.VK_ENTER, InputEvent.SHIFT_DOWN_MASK), "insert-break");

@@ -204,7 +204,8 @@ public final class ConsistencyService{
 			() -> checkConclusions(model, issues),
 			() -> checkIdentifiers(model, issues),
 			() -> checkEvents(model, issues),
-			() -> issues.addAll(DateConsistency.check(model))
+			() -> issues.addAll(DateConsistency.check(model)),
+			() -> issues.addAll(ProtocolConsistency.check(model))
 		};
 		//the first two steps (the names and the relationships) are above, the others are told one by one
 		final int total = remaining.length + 2;

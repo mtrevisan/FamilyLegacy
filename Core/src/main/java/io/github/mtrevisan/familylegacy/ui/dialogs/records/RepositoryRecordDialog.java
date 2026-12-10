@@ -167,12 +167,7 @@ public class RepositoryRecordDialog extends BaseRecordDialog{
 
 	@Override
 	protected JPanel createNotesPanel(){
-		final JPanel panel = GUIHelper.createLabelFieldPanel(10, "[]");
-
-		final JPanel notePanel = components.getPanel(PanelKey.NOTE);
-		GUIHelper.addComponent(panel, notePanel);
-
-		return panel;
+		return stackOf(10, "[]", PanelKey.NOTE);
 	}
 
 	@Override

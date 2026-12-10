@@ -255,10 +255,10 @@ public class GEDCOMToFLEFConverter {
 			if(!REFERRING_RECORD_TAGS.contains(node.getTag()))
 				continue;
 
-			switch(node.getTag()){
-				case GEDCOMMapper.TAG_INDIVIDUAL -> individualConverter.convert(node);
-				default -> familyConverter.collect(node);
-			}
+			if(node.getTag().equals(GEDCOMMapper.TAG_INDIVIDUAL))
+				individualConverter.convert(node);
+			else
+				familyConverter.collect(node);
 
 			done ++;
 			listener.onProgress(10 + (int)(done * 60. / total), I18N.t("progress.gedcom.parsing_records"));

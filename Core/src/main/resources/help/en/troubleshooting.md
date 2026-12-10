@@ -11,6 +11,7 @@
 | Message | Meaning and what to do |
 |---|---|
 | **Unable to open the file** | The file cannot be read: it does not exist, you have no permission, or a compressed file is damaged. The open document stays as it is. |
+| **Problems found in the file** | The file was read, but it does not follow the format exactly; the window lists what was found (the first ten). If it asks **Open anyway** or **Cancel**, an id is used by more than one record: opening anyway keeps only the last record of each id, and the others are lost when the file is saved, so Cancel (the default), fix the repeated ids in a text editor and open the file again. |
 | **The file is not a valid FLEF document** | The text is not valid FLEF. The reason follows, with the **position** (the number of the character) where the reader stopped. See below. |
 | **Unable to save the file** | The disk is full or read-only, the file is locked by another program, or you have no permission. The previous version of the file is left as it was. Use **Save as...** to another place. If you close the application while the file cannot be written you are asked whether to go on anyway, because the latest changes would be lost. |
 | **The file already exists. Overwrite it?** | Asked by Save as, Backup and import when the name is taken. |

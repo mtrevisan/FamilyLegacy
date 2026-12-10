@@ -82,6 +82,9 @@ public final class FileValidation{
 			final DoubleConsumer progress){
 		final List<FLEFValidator.ValidationError> found = new ArrayList<>(validator.validateAllStructured(model,
 			fraction -> progress.accept(fraction * GRAMMAR_SHARE)));
+		//what the grammar tells it SHOULD be otherwise (a value near a member of an enumeration...): warnings, which never stop the validation
+		if(!Thread.currentThread().isInterrupted())
+			found.addAll(validator.validateWarningsStructured(model));
 		progress.accept(GRAMMAR_SHARE);
 		found.addAll(structure(model, baseDirectory, fraction -> progress.accept(GRAMMAR_SHARE + fraction * (1. - GRAMMAR_SHARE))));
 		progress.accept(1.);

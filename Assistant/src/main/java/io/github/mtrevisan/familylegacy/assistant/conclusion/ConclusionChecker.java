@@ -53,6 +53,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.CancellationException;
 import java.util.stream.Collectors;
 
 
@@ -156,6 +157,8 @@ public final class ConclusionChecker{
 				.add(event);
 
 		for(final List<ConclusionData.PrincipalEvent> events : byPersonAndType.values()){
+			if(Thread.currentThread().isInterrupted())
+				throw new CancellationException();
 			if(events.size() < 2)
 				continue;
 
@@ -326,8 +329,12 @@ public final class ConclusionChecker{
 					.add(link);
 
 		final Map<String, Set<String>> ancestors = new HashMap<>();
-		for(final String id : data.persons().keySet())
+		for(final String id : data.persons().keySet()){
+			if(Thread.currentThread().isInterrupted())
+				throw new CancellationException();
+
 			ancestors.put(id, ancestorsOf(id, parentsOf));
+		}
 
 		final Set<String> reported = new HashSet<>();
 		for(final String id : data.persons().keySet()){

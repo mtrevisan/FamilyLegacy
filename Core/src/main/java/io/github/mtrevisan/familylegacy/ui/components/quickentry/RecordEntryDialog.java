@@ -115,7 +115,7 @@ public final class RecordEntryDialog extends JDialog{
 	 *
 	 * @param sourceId	The id of the source that the record is cited from ({@code null} if it is not cited).
 	 * @param summary	What was written, in words.
-	 * @param people	The individuals of the people that were written (see {@link RecordEntry.Created#people}), to remember them.
+	 * @param people	The individuals of the people that were written (see {@link RecordEntry.Created#people()}), to remember them.
 	 */
 	public record Entered(String sourceId, String summary, List<RecordEntry.People> people){
 
@@ -565,7 +565,7 @@ public final class RecordEntryDialog extends JDialog{
 
 	private void pickSource(){
 		final FLEFRecord picked = pick(SourceHandler.class);
-		if(picked == null || !SourceHandler.isOfType(picked))
+		if(!SourceHandler.isOfType(picked))
 			return;
 
 		pickedSourceId = picked.getId();
@@ -575,7 +575,7 @@ public final class RecordEntryDialog extends JDialog{
 
 	private void pickRepository(){
 		final FLEFRecord picked = pick(RepositoryHandler.class);
-		if(picked == null || !RepositoryHandler.isOfType(picked))
+		if(!RepositoryHandler.isOfType(picked))
 			return;
 
 		pickedRepositoryId = picked.getId();
@@ -585,7 +585,7 @@ public final class RecordEntryDialog extends JDialog{
 
 	private void pickMedia(){
 		final FLEFRecord picked = pick(MediaHandler.class);
-		if(picked == null || !MediaHandler.isOfType(picked))
+		if(!MediaHandler.isOfType(picked))
 			return;
 
 		pickedMediaId = picked.getId();

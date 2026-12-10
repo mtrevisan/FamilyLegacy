@@ -216,36 +216,17 @@ public class MediaRecordDialog extends BaseRecordDialog{
 
 	@Override
 	protected JPanel createResearchPanel(){
-		final JPanel panel = GUIHelper.createLabelFieldPanel(10, "[]10[]");
-
-		// research question
-		final JPanel researchQuestionPanel = components.getPanel(PanelKey.RESEARCH_QUESTION_ON_TARGET);
-		GUIHelper.addComponent(panel, researchQuestionPanel);
-
-		// research tasks that name this record
-		GUIHelper.addComponent(panel, components.getPanel(PanelKey.RESEARCH_TASK_ON_RELATED));
-
-		return panel;
+		return stackOf(10, "[]10[]", PanelKey.RESEARCH_QUESTION_ON_TARGET, PanelKey.RESEARCH_TASK_ON_RELATED);
 	}
 
 	@Override
 	protected JPanel createSourcesPanel(){
-		final JPanel panel = GUIHelper.createLabelFieldPanel(10, "[]");
-
-		final JPanel sourcePanel = components.getPanel(PanelKey.SOURCE_ON_DOCUMENT);
-		GUIHelper.addComponent(panel, sourcePanel);
-
-		return panel;
+		return stackOf(10, "[]", PanelKey.SOURCE_ON_DOCUMENT);
 	}
 
 	@Override
 	protected JPanel createNotesPanel(){
-		final JPanel panel = GUIHelper.createLabelFieldPanel(10, "[]");
-
-		final JPanel notePanel = components.getPanel(PanelKey.NOTE);
-		GUIHelper.addComponent(panel, notePanel);
-
-		return panel;
+		return stackOf(10, "[]", PanelKey.NOTE);
 	}
 
 	@Override

@@ -88,19 +88,19 @@ public class HebrewCalendarStrategy implements CalendarConverterPlugin{
 	 * postponements (dehiyyot): Molad Zaken, GaTaRaD and BeTUTaKPaT (that look at the weekday and the time of the molad
 	 * itself), then ADU (Rosh HaShanah is never a Sunday, a Wednesday, or a Friday).
 	 *
-	 * @param year the Hebrew year (from 1)
+	 * @param year the Hebrew year (floor division and modulo are used, so that a year before 1 does not give negative remainders)
 	 * @return the Julian Day Number
 	 */
 	static long hebrewNewYear(final long year){
 		final long monthsElapsed = Math.floorDiv(MONTHS_PER_CYCLE * year - MONTHS_BEFORE_EPOCH, (long)YEARS_PER_CYCLE);
-		final long partsElapsed = MOLAD_PARTS + PARTS_PER_MONTH_HOUR * (monthsElapsed % PARTS_PER_HOUR);
-		final long hoursElapsed = MOLAD_HOURS + 12L * monthsElapsed + PARTS_PER_MONTH_HOUR * (monthsElapsed / PARTS_PER_HOUR)
-			+ partsElapsed / PARTS_PER_HOUR;
+		final long partsElapsed = MOLAD_PARTS + PARTS_PER_MONTH_HOUR * Math.floorMod(monthsElapsed, PARTS_PER_HOUR);
+		final long hoursElapsed = MOLAD_HOURS + 12L * monthsElapsed + PARTS_PER_MONTH_HOUR * Math.floorDiv(monthsElapsed, PARTS_PER_HOUR)
+			+ Math.floorDiv(partsElapsed, PARTS_PER_HOUR);
 
 		// the day (counted from the epoch, a Monday) and the time of the molad
-		long day = 1L + 29L * monthsElapsed + hoursElapsed / 24L;
-		final long parts = (hoursElapsed % 24L) * PARTS_PER_HOUR + (partsElapsed % PARTS_PER_HOUR);
-		final int moladWeekday = (int)(day % DAYS_IN_WEEK);
+		long day = 1L + 29L * monthsElapsed + Math.floorDiv(hoursElapsed, 24L);
+		final long parts = Math.floorMod(hoursElapsed, 24L) * PARTS_PER_HOUR + Math.floorMod(partsElapsed, PARTS_PER_HOUR);
+		final int moladWeekday = (int)Math.floorMod(day, (long)DAYS_IN_WEEK);
 
 		if(parts >= NOON_PARTS)
 			day ++;
@@ -110,7 +110,7 @@ public class HebrewCalendarStrategy implements CalendarConverterPlugin{
 		else if(moladWeekday == MONDAY && isLeapYear(year - 1) && parts >= BETUTAKPAT_PARTS)
 			day ++;
 
-		final int weekday = (int)(day % DAYS_IN_WEEK);
+		final int weekday = (int)Math.floorMod(day, (long)DAYS_IN_WEEK);
 		if(weekday == SUNDAY || weekday == WEDNESDAY || weekday == FRIDAY)
 			day ++;
 

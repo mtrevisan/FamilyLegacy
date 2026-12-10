@@ -103,7 +103,7 @@ public final class LifeFactRow{
 
 	/** Asks the user to pick one of the options. */
 	@FunctionalInterface
-	interface Asker{
+	public interface Asker{
 
 		/** @return	The index of the option picked, -1 if the user did not pick any. */
 		int choose(Component parent, String message, String title, List<String> options);

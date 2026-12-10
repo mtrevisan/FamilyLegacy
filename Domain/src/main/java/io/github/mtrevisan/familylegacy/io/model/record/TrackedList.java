@@ -27,12 +27,16 @@ package io.github.mtrevisan.familylegacy.io.model.record;
 import java.util.AbstractList;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.ConcurrentModificationException;
+import java.util.IdentityHashMap;
 import java.util.Iterator;
 import java.util.List;
 import java.util.ListIterator;
 import java.util.NoSuchElementException;
+import java.util.Objects;
+import java.util.Set;
 import java.util.function.Predicate;
 import java.util.function.UnaryOperator;
 
@@ -84,6 +88,19 @@ public final class TrackedList<E> extends ArrayList<E>{
 
 			record.parent = null;
 		}
+	}
+
+	/** Like {@link #detach(Object)} for many elements: the list is scanned once, not once per element. */
+	private void detachAll(final List<E> removed){
+		if(removed.isEmpty())
+			return;
+
+		final Set<Object> remaining = Collections.newSetFromMap(new IdentityHashMap<>());
+		for(int i = 0, size = size(); i < size; i ++)
+			remaining.add(get(i));
+		for(final E element : removed)
+			if(element instanceof final FLEFRecord record && record.parent == FLEFRecord.TOP_LEVEL && !remaining.contains(element))
+				record.parent = null;
 	}
 
 	@Override
@@ -176,14 +193,14 @@ public final class TrackedList<E> extends ArrayList<E>{
 
 	@Override
 	public boolean removeAll(final Collection<?> elements){
-		changed();
-		return super.removeAll(elements);
+		Objects.requireNonNull(elements);
+		return removeIf(elements::contains);
 	}
 
 	@Override
 	public boolean retainAll(final Collection<?> elements){
-		changed();
-		return super.retainAll(elements);
+		Objects.requireNonNull(elements);
+		return removeIf(element -> !elements.contains(element));
 	}
 
 	@Override
@@ -196,8 +213,7 @@ public final class TrackedList<E> extends ArrayList<E>{
 				removed.add(element);
 			return remove;
 		});
-		for(final E element : removed)
-			detach(element);
+		detachAll(removed);
 		return any;
 	}
 
@@ -227,7 +243,9 @@ public final class TrackedList<E> extends ArrayList<E>{
 	@Override
 	protected void removeRange(final int from, final int to){
 		changed();
+		final List<E> removed = new ArrayList<>(subList(from, to));
 		super.removeRange(from, to);
+		detachAll(removed);
 	}
 
 	@Override
@@ -286,6 +304,10 @@ public final class TrackedList<E> extends ArrayList<E>{
 		final ListIterator<E> iterator = super.listIterator(index);
 		return new ListIterator<>(){
 
+			/** The element returned by the last call of next or previous, if it is still in the list. */
+			private E lastReturned;
+
+
 			@Override
 			public boolean hasNext(){
 				return iterator.hasNext();
@@ -293,7 +315,8 @@ public final class TrackedList<E> extends ArrayList<E>{
 
 			@Override
 			public E next(){
-				return iterator.next();
+				lastReturned = iterator.next();
+				return lastReturned;
 			}
 
 			@Override
@@ -303,7 +326,8 @@ public final class TrackedList<E> extends ArrayList<E>{
 
 			@Override
 			public E previous(){
-				return iterator.previous();
+				lastReturned = iterator.previous();
+				return lastReturned;
 			}
 
 			@Override
@@ -320,6 +344,8 @@ public final class TrackedList<E> extends ArrayList<E>{
 			public void remove(){
 				changed();
 				iterator.remove();
+				detach(lastReturned);
+				lastReturned = null;
 			}
 
 			@Override
@@ -327,6 +353,10 @@ public final class TrackedList<E> extends ArrayList<E>{
 				changed();
 				attach(element);
 				iterator.set(element);
+				final E old = lastReturned;
+				lastReturned = element;
+				if(old != element)
+					detach(old);
 			}
 
 			@Override
@@ -334,6 +364,7 @@ public final class TrackedList<E> extends ArrayList<E>{
 				changed();
 				attach(element);
 				iterator.add(element);
+				lastReturned = null;
 			}
 
 		};

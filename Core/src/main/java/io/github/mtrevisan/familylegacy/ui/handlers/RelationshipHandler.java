@@ -30,6 +30,7 @@ import io.github.mtrevisan.familylegacy.io.model.readers.RelationshipReader;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecord;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecordHelper;
 import io.github.mtrevisan.familylegacy.ui.api.RecordDialog;
+import io.github.mtrevisan.familylegacy.ui.helpers.GUIHelper;
 import io.github.mtrevisan.familylegacy.ui.helpers.RelationshipSentence;
 import org.apache.commons.lang3.StringUtils;
 
@@ -108,7 +109,7 @@ public class RelationshipHandler extends AbstractRecordTypeHandler<RecordDialog>
 	private static String participantText(final FLEFRecord record, final String tag, final FLEFModel model){
 		final List<FLEFRecord> participants = FLEFRecordHelper.extractRecordsFromOneOfReference(record, tag, model);
 		if(participants.isEmpty())
-			return "--";
+			return GUIHelper.EMPTY_TEXT;
 
 		final FLEFRecord participant = participants.getFirst();
 		return HandlerRegistry.getHandler(participant.getTag())

@@ -253,7 +253,7 @@ public final class HtmlReportRenderer implements ReportRenderer{
 
 	private static void writeQuote(final BufferedWriter w, final ReportSection.Quote q) throws IOException{
 		w.write("<blockquote>");
-		for(final String paragraph : q.text().split("\n\n"))
+		for(final String paragraph : StringUtils.splitByWholeSeparator(q.text(), "\n\n"))
 			if(!paragraph.isBlank()){
 				w.write("<p>");
 				w.write(inline(paragraph.strip()));
@@ -332,9 +332,10 @@ public final class HtmlReportRenderer implements ReportRenderer{
 		w.write(style != null? "<figure style=\"" + style + "\"><img src=\"": "<figure><img src=\"");
 		w.write(html(ReportFormatters.linkTarget(href)));
 		w.write("\" alt=\"");
-		w.write(html(img.caption() != null && !img.caption().isBlank()? img.caption(): img.formula()));
+		final boolean hasCaption = (img.caption() != null && !img.caption().isBlank());
+		w.write(html(hasCaption? img.caption(): img.formula()));
 		w.write("\" style=\"max-width:100%\">");
-		if(img.caption() != null && !img.caption().isBlank()){
+		if(hasCaption){
 			w.write("<figcaption>");
 			w.write(html(img.caption()));
 			w.write("</figcaption>");

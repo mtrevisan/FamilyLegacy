@@ -83,6 +83,8 @@ public final class DateStructureBuilder{
 		final DateShorthand typed = DateShorthandReader.parse(text);
 		final DateShorthand shorthand = new DateShorthand(typed.kind(), resolve(typed.first(), fullDates), resolve(typed.second(), fullDates));
 		final String calendarCode = (StringUtils.isNotBlank(calendar)? calendar: DateReader.ENUM_CALENDAR_GREGORIAN);
+		//NOT_BEFORE <= NOT_AFTER and FROM <= TO are required by the protocol: a date typed the other way round is refused
+		DateShorthandReader.checkOrder(shorthand, calendarCode);
 		final FLEFRecord value = FLEFRecord.createChildWithTag(DateReader.TAG_VALUE);
 		switch(shorthand.kind()){
 			case POINT -> value.addChild(single(DateReader.TAG_POINT, shorthand.first(), calendarCode));

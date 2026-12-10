@@ -30,6 +30,7 @@ import io.github.mtrevisan.familylegacy.io.model.readers.GroupAttributeReader;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecord;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecordHelper;
 import io.github.mtrevisan.familylegacy.ui.api.RecordDialog;
+import io.github.mtrevisan.familylegacy.ui.helpers.GUIHelper;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.Strings;
 
@@ -93,7 +94,7 @@ public class GroupAttributeHandler extends AbstractRecordTypeHandler<RecordDialo
 	@Override
 	public String getDisplayText(final FLEFRecord record, final FLEFModel model){
 		if(record == null)
-			return "--";
+			return GUIHelper.EMPTY_TEXT;
 
 		final String type = FLEFRecordHelper.getChildValue(record, GroupAttributeReader.TAG_TYPE);
 		final String value = FLEFRecordHelper.getChildValue(record, GroupAttributeReader.TAG_VALUE);

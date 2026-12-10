@@ -30,6 +30,7 @@ import io.github.mtrevisan.familylegacy.io.model.readers.ConclusionReader;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecord;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecordHelper;
 import io.github.mtrevisan.familylegacy.ui.api.RecordDialog;
+import io.github.mtrevisan.familylegacy.ui.helpers.GUIHelper;
 import org.apache.commons.lang3.Strings;
 
 import java.awt.Window;
@@ -94,7 +95,7 @@ public class ConclusionTargetHandler extends AbstractRecordTypeHandler<RecordDia
 	@Override
 	public String getDisplayText(final FLEFRecord record, final FLEFModel model){
 		if(record == null)
-			return "--";
+			return GUIHelper.EMPTY_TEXT;
 
 		final RecordTypeHandler<?> handler = HandlerRegistry.getHandler(record.getTag());
 		return handler.getDisplayText(record, model);

@@ -52,6 +52,13 @@ class JulianDateTest{
 	}
 
 	@Test
+	void dateTimeBeforeTheGregorianReformDoesNotThrow(){
+		Assertions.assertEquals(LocalDateTime.of(1582, 10, 15, 0, 0), JulianDate.dateTimeOf(2299160.5));
+		//Julian 29 February 1500 (JDN 2268992) is a valid Julian date that is not a valid ISO one
+		Assertions.assertEquals(LocalDateTime.of(1500, 3, 10, 0, 0), JulianDate.dateTimeOf(2268991.5));
+	}
+
+	@Test
 	void extractDateAndTime(){
 		final double[] first = JulianDate.extractDateAndTime(2451544.7);
 		Assertions.assertEquals(2451544.5, first[0], 1.e-9);

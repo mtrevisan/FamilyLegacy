@@ -24,7 +24,7 @@
  */
 package io.github.mtrevisan.familylegacy.quickentry;
 
-import org.apache.commons.lang3.StringUtils;
+import org.apache.commons.lang3.Strings;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -66,7 +66,7 @@ public final class SeriesMemory{
 	/** Forgets one individual (it is not in the file any more). */
 	public void forget(final String individualId){
 		idByName.values()
-			.removeIf(id -> StringUtils.equals(id, individualId));
+			.removeIf(id -> Strings.CS.equals(id, individualId));
 	}
 
 	/** Forgets everybody. */

@@ -24,6 +24,7 @@
  */
 package io.github.mtrevisan.familylegacy.search.strategies;
 
+import io.github.mtrevisan.familylegacy.events.EventHelper;
 import io.github.mtrevisan.familylegacy.i18n.I18N;
 import io.github.mtrevisan.familylegacy.io.model.FLEFModel;
 import io.github.mtrevisan.familylegacy.io.model.RecordDisplay;
@@ -235,23 +236,16 @@ public class IndividualSearchStrategy implements SearchStrategy{
 		String deathPlace = null;
 
 		final List<FLEFRecord> events = eventsByIndividual.getOrDefault(record.getId(), List.of());
-		for(final FLEFRecord event : events){
-			final String eventType = EventReader.extractType(event);
-			if(EventReader.isTypeBirth(eventType)){
-				if(birthDate == null)
-					birthDate = DateService.getDateDisplayText(event);
-				if(birthPlace == null)
-					birthPlace = PlaceCitationReader.extractPlace(event, model);
-			}
-			else if(EventReader.isTypeDeath(eventType)){
-				if(deathDate == null)
-					deathDate = DateService.getDateDisplayText(event);
-				if(deathPlace == null)
-					deathPlace = PlaceCitationReader.extractPlace(event, model);
-			}
-
-			if(birthDate != null && birthPlace != null && deathDate != null && deathPlace != null)
-				break;
+		//"the" birth and "the" death are the preferred ones (the protocol rules)
+		final FLEFRecord birth = EventHelper.preferredOfType(events, EventReader.ENUM_TYPE_BIRTH, model);
+		if(birth != null){
+			birthDate = DateService.getDateDisplayText(birth);
+			birthPlace = PlaceCitationReader.extractPlace(birth, model);
+		}
+		final FLEFRecord death = EventHelper.preferredOfType(events, EventReader.ENUM_TYPE_DEATH, model);
+		if(death != null){
+			deathDate = DateService.getDateDisplayText(death);
+			deathPlace = PlaceCitationReader.extractPlace(death, model);
 		}
 
 		final StringJoiner details = new StringJoiner(", ", " (", ")");

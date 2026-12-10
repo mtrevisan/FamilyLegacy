@@ -30,6 +30,7 @@ import io.github.mtrevisan.familylegacy.io.grammar.typedefinitions.StructType;
 import io.github.mtrevisan.familylegacy.io.grammar.typedefinitions.TypeDefinition;
 import io.github.mtrevisan.familylegacy.io.grammar.typedefinitions.UnionType;
 import io.github.mtrevisan.familylegacy.io.model.readers.ConclusionReader;
+import io.github.mtrevisan.familylegacy.io.model.readers.ExtractReader;
 import io.github.mtrevisan.familylegacy.io.model.readers.IdentityHypothesisReader;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecord;
 import org.apache.commons.lang3.StringUtils;
@@ -59,6 +60,7 @@ final class ProtocolRules{
 
 	static final String KIND_IDENTITY_HYPOTHESIS = ModelIndex.kind(IdentityHypothesisReader.TYPE);
 	static final String KIND_CONCLUSION = ModelIndex.kind(ConclusionReader.TYPE);
+	private static final String KIND_EXTRACT = ModelIndex.kind(ExtractReader.TYPE);
 	static final String TAG_IDENTITY = IdentityHypothesisReader.TAG_IDENTITY;
 	private static final String TAG_RESOLVES = ConclusionReader.TAG_RESOLVES;
 	private static final String TAG_PREFERRED = ConclusionReader.TAG_PREFERRED;
@@ -83,6 +85,17 @@ final class ProtocolRules{
 	 * @return the deleted records, in deletion order
 	 */
 	List<FLEFRecord> delete(final RecordStore store, final String id){
+		return delete(store, id, new LinkedHashSet<>());
+	}
+
+	/**
+	 * Deletes a record and cascades the deletion to the records that depend on it.
+	 *
+	 * @param emptiedExtracts	Filled with the ids of the extracts that were left with neither a media part nor a text (the protocol requires
+	 * 	at least one of them): the deletion removed the media parts that referenced a deleted media, and the extract is kept for the user to decide.
+	 * @return the deleted records, in deletion order
+	 */
+	List<FLEFRecord> delete(final RecordStore store, final String id, final Set<String> emptiedExtracts){
 		final List<FLEFRecord> deleted = new ArrayList<>();
 		final Deque<String> pending = new ArrayDeque<>();
 		pending.add(id);
@@ -96,7 +109,7 @@ final class ProtocolRules{
 			deleted.add(current);
 
 			for(final FLEFRecord owner : new ArrayList<>(store.records()))
-				if(removeReferences(owner, currentId, current.getTag()))
+				if(removeReferences(owner, currentId, current.getTag(), emptiedExtracts))
 					pending.add(owner.getId());
 		}
 		return deleted;
@@ -107,7 +120,8 @@ final class ProtocolRules{
 	 *
 	 * @return whether the owner must be deleted too
 	 */
-	private boolean removeReferences(final FLEFRecord owner, final String deletedId, final String deletedKind){
+	private boolean removeReferences(final FLEFRecord owner, final String deletedId, final String deletedKind,
+			final Set<String> emptiedExtracts){
 		boolean deleteOwner = false;
 		for(final ReferenceRewriter.XrefPath xrefPath : references.pathsOf(owner.getTag())){
 			if(!xrefPath.targetKind().equals(deletedKind))
@@ -142,6 +156,11 @@ final class ProtocolRules{
 				deleteOwner = true;
 			if(KIND_IDENTITY_HYPOTHESIS.equals(owner.getTag()) && identities(owner).size() < 2)
 				deleteOwner = true;
+			//the media part that referenced the deleted media is removed (alone: the extract is least destructively kept), but an extract
+			//needs at least one of media part and text
+			if(KIND_EXTRACT.equals(owner.getTag()) && !deleteOwner && FieldMerger.first(owner, ExtractReader.TAG_MEDIA_PART) == null
+					&& FieldMerger.first(owner, ExtractReader.TAG_TEXT) == null)
+				emptiedExtracts.add(owner.getId());
 		}
 		return deleteOwner;
 	}

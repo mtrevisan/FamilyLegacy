@@ -75,6 +75,11 @@ public final class EvidenceQualifiersTool implements ToolOperation{
 	}
 
 	@Override
+	public boolean isEnabled(final ToolContext context){
+		return (context != null && context.hasAnyRecords());
+	}
+
+	@Override
 	public void run(final ToolContext context){
 		final FLEFModel model = context.model();
 

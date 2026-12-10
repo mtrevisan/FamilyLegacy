@@ -24,6 +24,7 @@
  */
 package io.github.mtrevisan.familylegacy.io.grammar.typedefinitions;
 
+import io.github.mtrevisan.familylegacy.i18n.I18N;
 import io.github.mtrevisan.familylegacy.io.grammar.contraints.Constraint;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecord;
 import io.github.mtrevisan.familylegacy.io.model.record.RecordLookup;
@@ -117,8 +118,7 @@ public class StructType extends TypeDefinition{
 
 			// Validate cardinality constraints (?, *, +, required)
 			if(!fieldDef.cardinality().isValidCount(matching)){
-				errors.add(String.format("Missing required child '%s' under '%s' (found %d, expected %s), record %s",
-					fieldName, path, matching, fieldDef.cardinality(), record));
+				errors.add(I18N.tf("text.validate.message.missing_child", fieldName, path, String.valueOf(matching), fieldDef.cardinality(), record));
 
 				continue;
 			}
@@ -130,7 +130,8 @@ public class StructType extends TypeDefinition{
 			// If the type is a symbolic reference (ScalarType), dereference it against the grammar registry
 			if(fieldType instanceof ScalarType scalar){
 				final TypeDefinition resolved = grammar.getType(scalar.getName());
-				if(resolved != null)
+				//an alias of a scalar type is kept, as its name tells the check to make
+				if(resolved != null && !(resolved instanceof ScalarType))
 					fieldType = resolved;
 			}
 

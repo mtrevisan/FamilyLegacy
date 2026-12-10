@@ -53,6 +53,23 @@ class DateStructureBuilderTest{
 	}
 
 	@Test
+	void boundsTypedTheOtherWayRoundAreRefused(){
+		for(final String text : new String[]{"bet 1860 and 1850", "from 3 March 1900 to 2 March 1900", "between 12 March 1850 and 11 March 1850"}){
+			final DateShorthandReader.SyntaxException exception = Assertions.assertThrows(DateShorthandReader.SyntaxException.class,
+				() -> DateStructureBuilder.fromShorthand(text, null), text);
+			Assertions.assertEquals(DateShorthandReader.Reason.REVERSED_BOUNDS, exception.getReason());
+		}
+
+		//in order, equal, overlapping or open dates are fine
+		Assertions.assertNotNull(DateStructureBuilder.fromShorthand("bet 1850 and 1860", null));
+		Assertions.assertNotNull(DateStructureBuilder.fromShorthand("from 1850 to 1850", null));
+		Assertions.assertNotNull(DateStructureBuilder.fromShorthand("bet jun 1850 and 1850", null));
+		Assertions.assertNotNull(DateStructureBuilder.fromShorthand("from 1860", null));
+		//the Julian date 1 January 1700 is later than the Gregorian one of 1 January 1700
+		Assertions.assertNotNull(DateStructureBuilder.fromShorthand("bet 1 January 1700 and 1 January 1700", DateReader.ENUM_CALENDAR_JULIAN));
+	}
+
+	@Test
 	void theCalendarIsTheOneGiven(){
 		final FLEFRecord date = DateStructureBuilder.fromShorthand("12 March 1850", DateReader.ENUM_CALENDAR_JULIAN);
 

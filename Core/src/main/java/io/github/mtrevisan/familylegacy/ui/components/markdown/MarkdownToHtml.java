@@ -75,6 +75,10 @@ public final class MarkdownToHtml{
 	private static final Set<String> HTML_TAGS = Set.of("b", "i", "u", "s", "em", "strong", "sub", "sup", "code", "kbd", "br", "mark", "small", "del", "ins");
 	/** How the images of the media records show in the page being converted (the conversion is not shared between threads). */
 	private static final ThreadLocal<Function<String, String>> MEDIA_ADDRESS = new ThreadLocal<>();
+	/** Whether the times of a recording are links in the page being converted. */
+	private static final ThreadLocal<Boolean> TIMECODES = new ThreadLocal<>();
+	/** The scheme of the address of the link of a time of a recording: {@code time:750} is the second 750. */
+	public static final String TIME_SCHEME = "time:";
 	private static final int EMOJI_MAX = 24;
 	private MarkdownToHtml(){}
 
@@ -90,7 +94,15 @@ public final class MarkdownToHtml{
 	 * @return	the HTML document (with its style) of the page.
 	 */
 	public static String document(final String markdown, final Function<String, String> mediaAddress){
-		return "<html><head><style>" + STYLE + "</style></head><body>" + convert(markdown, mediaAddress) + "</body></html>";
+		return document(markdown, mediaAddress, false);
+	}
+
+	/**
+	 * @param timecodes	Whether a time of a recording ({@code [00:12:30]}, see {@link Timecode}) is a link, whose address is {@code time:} and the
+	 * 	seconds ({@link #TIME_SCHEME}).
+	 */
+	public static String document(final String markdown, final Function<String, String> mediaAddress, final boolean timecodes){
+		return "<html><head><style>" + STYLE + "</style></head><body>" + convert(markdown, mediaAddress, timecodes) + "</body></html>";
 	}
 
 	/** @return	the HTML of the body of the page. */
@@ -100,12 +112,20 @@ public final class MarkdownToHtml{
 
 	/** @return	the HTML of the body of the page, with the images of the media records as {@code mediaAddress} says. */
 	public static String convert(final String markdown, final Function<String, String> mediaAddress){
+		return convert(markdown, mediaAddress, false);
+	}
+
+	/** @return	the HTML of the body of the page, with the times of a recording as links if {@code timecodes}. */
+	public static String convert(final String markdown, final Function<String, String> mediaAddress, final boolean timecodes){
 		MEDIA_ADDRESS.set(mediaAddress != null? mediaAddress: id -> null);
+		if(timecodes)
+			TIMECODES.set(Boolean.TRUE);
 		try{
 			return convertWithMedia(markdown);
 		}
 		finally{
 			MEDIA_ADDRESS.remove();
+			TIMECODES.remove();
 		}
 	}
 
@@ -888,6 +908,15 @@ public final class MarkdownToHtml{
 				}
 			}
 			if(c == '['){
+				if(TIMECODES.get() != null && NO_LINKS.get() == null){
+					final int timeEnd = Timecode.timecodeEnd(text, i);
+					if(timeEnd > i){
+						final String time = text.substring(i + 1, timeEnd - 1);
+						out.append("<a href=\"").append(TIME_SCHEME).append(Timecode.parse(time)).append("\">[").append(escape(time)).append("]</a>");
+						i = timeEnd;
+						continue;
+					}
+				}
 				final int reference = footnoteReference(text, i, out);
 				if(reference > i){
 					i = reference;

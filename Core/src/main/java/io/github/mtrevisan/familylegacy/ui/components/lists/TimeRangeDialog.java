@@ -79,6 +79,7 @@ public class TimeRangeDialog extends JDialog{
 
 	private boolean isSaved;
 	private long loadTicket;
+	private SwingWorker<byte[], Void> loadWorker;
 
 
 	public static TimeRangeDialog create(final Window parent){
@@ -144,12 +145,14 @@ public class TimeRangeDialog extends JDialog{
 
 	private void loadAudioWaveform(final String uri){
 		final long ticket = ++loadTicket;
+		if(loadWorker != null)
+			loadWorker.cancel(true);
 		waveformPanel.setAudioData(null, 0);
 		if(StringUtils.isBlank(uri))
 			return;
 
 		//the whole audio is read and converted off the event dispatch thread
-		new SwingWorker<byte[], Void>(){
+		loadWorker = new SwingWorker<>(){
 			@Override
 			protected byte[] doInBackground() throws Exception{
 				final File file = new File(uri);
@@ -187,7 +190,19 @@ public class TimeRangeDialog extends JDialog{
 					waveformPanel.setAudioData(null, 0);
 				}
 			}
-		}.execute();
+		};
+		loadWorker.execute();
+	}
+
+	@Override
+	public void dispose(){
+		if(loadWorker != null){
+			loadTicket ++;
+			loadWorker.cancel(true);
+			loadWorker = null;
+		}
+
+		super.dispose();
 	}
 
 	public void save(){

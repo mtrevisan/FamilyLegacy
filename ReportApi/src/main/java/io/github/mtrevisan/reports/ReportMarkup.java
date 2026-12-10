@@ -255,7 +255,7 @@ public final class ReportMarkup{
 		int start = 0;
 		while(matcher.find()){
 			split(text.substring(start, matcher.start()), style, stage + 1, spans);
-			final String content = (current.kind() == Kind.URL_BARE || current.kind() == Kind.URL_ANGLE? matcher.group(1): matcher.group(1));
+			final String content = matcher.group(1);
 			split(content, styled(style, current.kind(), matcher), stage + 1, spans);
 			start = matcher.end();
 		}

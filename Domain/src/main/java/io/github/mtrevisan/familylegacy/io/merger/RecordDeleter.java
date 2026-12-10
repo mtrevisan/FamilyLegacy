@@ -29,7 +29,9 @@ import io.github.mtrevisan.familylegacy.io.model.FLEFModel;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecord;
 
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
 
 
 /**
@@ -63,11 +65,34 @@ public final class RecordDeleter{
 	 * @return	The ids of the deleted records, the given one first; empty if there is no such record.
 	 */
 	public List<String> delete(final FLEFModel model, final String id){
-		final List<FLEFRecord> deleted = rules.delete(RecordStore.of(model, references), id);
+		return deleteReporting(model, id).deletedIds();
+	}
+
+	/**
+	 * Deletes the record and, in cascade, what depends on it, telling what the user should look at afterwards.
+	 *
+	 * @param model	The model (changed in place).
+	 * @param id	The id of the record to delete.
+	 * @return	What was deleted and the extracts left without media part and text.
+	 */
+	public Outcome deleteReporting(final FLEFModel model, final String id){
+		final Set<String> emptied = new LinkedHashSet<>();
+		final List<FLEFRecord> deleted = rules.delete(RecordStore.of(model, references), id, emptied);
 		final List<String> ids = new ArrayList<>(deleted.size());
 		for(final FLEFRecord record : deleted)
 			ids.add(record.getId());
-		return ids;
+		ids.forEach(emptied::remove);
+		return new Outcome(ids, List.copyOf(emptied));
 	}
+
+
+	/**
+	 * The result of a deletion.
+	 *
+	 * @param deletedIds	The ids of the deleted records, the given one first; empty if there is no such record.
+	 * @param emptiedExtractIds	The ids of the extracts (kept) whose media parts referenced a deleted media and that are left with neither a
+	 * 	media part nor a text, which the protocol requires of an extract: the user has to give them a text or delete them.
+	 */
+	public record Outcome(List<String> deletedIds, List<String> emptiedExtractIds){}
 
 }

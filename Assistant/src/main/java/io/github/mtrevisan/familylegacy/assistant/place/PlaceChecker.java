@@ -172,8 +172,8 @@ public final class PlaceChecker{
 
 		final Set<String> related = new HashSet<>();
 		for(final PlaceData.Relation relation : data.relations()){
-			related.add(relation.subjectId() + "|" + relation.targetId());
-			related.add(relation.targetId() + "|" + relation.subjectId());
+			related.add(pairKey(relation.subjectId(), relation.targetId()));
+			related.add(pairKey(relation.targetId(), relation.subjectId()));
 		}
 		final Map<String, Set<String>> parents = parents(data);
 
@@ -185,8 +185,8 @@ public final class PlaceChecker{
 				for(int j = i + 1; j < group.size(); j ++){
 					final PlaceData.Place left = group.get(i);
 					final PlaceData.Place right = group.get(j);
-					final String pair = (left.id().compareTo(right.id()) < 0? left.id() + "|" + right.id(): right.id() + "|" + left.id());
-					if(related.contains(left.id() + "|" + right.id()) || !seen.add(pair))
+					final String pair = (left.id().compareTo(right.id()) < 0? pairKey(left.id(), right.id()): pairKey(right.id(), left.id()));
+					if(related.contains(pairKey(left.id(), right.id())) || !seen.add(pair))
 						continue;
 
 					final PlaceFinding finding = duplicate(left, right, entry.getKey(), parents, byId);
@@ -195,6 +195,11 @@ public final class PlaceChecker{
 				}
 		}
 		return findings;
+	}
+
+	/** @return the ordered pair of identifiers, as a key. */
+	private static String pairKey(final String first, final String second){
+		return first + "|" + second;
 	}
 
 	private static PlaceFinding duplicate(final PlaceData.Place left, final PlaceData.Place right, final String name,

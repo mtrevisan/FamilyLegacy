@@ -509,10 +509,10 @@ public final class ValidationReportDialog extends JDialog{
 				.append(StringUtils.LF);
 			for(final FLEFValidator.ValidationError e : group.errors()){
 				sb.append("  • ")
-					.append(e.severity() == FLEFValidator.Severity.WARNING? "[" + I18N.t("text.validate.warning") + "] ": StringUtils.EMPTY)
+					.append(e.severity() == FLEFValidator.Severity.WARNING? ComponentOrientations.isolated("[" + I18N.t("text.validate.warning") + "]") + StringUtils.SPACE: StringUtils.EMPTY)
 					.append(e.message());
 				if(e.hasRecord())
-					sb.append("   [").append(e.recordId()).append(']');
+					sb.append("   ").append(ComponentOrientations.isolated("[" + e.recordId() + "]"));
 				sb.append(StringUtils.LF);
 			}
 		}

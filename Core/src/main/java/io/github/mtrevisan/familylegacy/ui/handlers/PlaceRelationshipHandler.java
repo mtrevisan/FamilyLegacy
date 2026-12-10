@@ -30,6 +30,7 @@ import io.github.mtrevisan.familylegacy.io.model.readers.PlaceRelationshipReader
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecord;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecordHelper;
 import io.github.mtrevisan.familylegacy.ui.api.RecordDialog;
+import io.github.mtrevisan.familylegacy.ui.helpers.GUIHelper;
 
 import java.awt.Window;
 import java.util.List;
@@ -74,7 +75,7 @@ public class PlaceRelationshipHandler extends AbstractRecordTypeHandler<RecordDi
 	public String getDisplayText(final FLEFRecord record, final FLEFModel model){
 		final List<FLEFRecord> subjects = FLEFRecordHelper.extractRecordsFromOneOfReference(record, PlaceRelationshipReader.TAG_SUBJECT, model);
 		final FLEFRecord subject = (subjects.isEmpty()? null: subjects.getFirst());
-		String subjectDisplayText = "--";
+		String subjectDisplayText = GUIHelper.EMPTY_TEXT;
 		if(subject != null){
 			final RecordTypeHandler<?> subjectHandler = HandlerRegistry.getHandler(subject.getTag());
 			subjectDisplayText = subjectHandler.getDisplayText(subject, model);
@@ -82,7 +83,7 @@ public class PlaceRelationshipHandler extends AbstractRecordTypeHandler<RecordDi
 
 		final List<FLEFRecord> targets = FLEFRecordHelper.extractRecordsFromOneOfReference(record, PlaceRelationshipReader.TAG_TARGET, model);
 		final FLEFRecord target = (targets.isEmpty()? null: targets.getFirst());
-		String objectDisplayText = "--";
+		String objectDisplayText = GUIHelper.EMPTY_TEXT;
 		if(target != null){
 			final RecordTypeHandler<?> objectHandler = HandlerRegistry.getHandler(target.getTag());
 			objectDisplayText = objectHandler.getDisplayText(target, model);

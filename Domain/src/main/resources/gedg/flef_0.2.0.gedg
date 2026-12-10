@@ -100,9 +100,17 @@
 //   innermost open block. A single-line value cannot end with `{`; such a value MUST be written as a text block (`"""`).
 //   Likewise, a single-line value cannot be exactly `"""`.
 // - Ids are case-sensitive, but a file MUST NOT contain two Ids that differ only in case.
-// - Record kinds, field names, and enum tokens are case-sensitive and lowercase.
+// - Record kinds, field names, and enum tokens are written in lowercase: a writer MUST write record kinds and field names in lowercase,
+//   and MUST write the enum tokens it creates in lowercase. A reader MAY also accept them in other cases (this implementation does:
+//   it reads `INDIVIDUAL I1 { NAME { ... } }` as `individual I1 { name { ... } }`, and compares enum tokens ignoring the case). A
+//   token read in other case is written back in lowercase (the application normalizes the enum tokens when it opens a file).
 // - Records may appear in any order; references may point to records that appear later in the file.
-// - The header block MUST be the first block of the file and MUST appear exactly once.
+// - The header block MUST be the first block of the file and MUST appear exactly once. A reader MAY tolerate a file that does not
+//   comply (a second header replaces the first, a header that is not the first block is accepted, a missing header is accepted); this
+//   implementation reports each case as a warning when it opens such a file, and gives a file without header the header of a new file.
+// - Reader-side tolerances (a writer MUST NOT write them): a line that starts with `#` or `//` where a path is expected is a comment
+//   and is skipped (inside a text block, and after a path, `#` and `//` are ordinary text); and the legacy layout in which every
+//   record is inside one `records { ... }` block is read as if the records were top-level blocks.
 // Assignments:
 // - An assignment is `<path> <value>` and terminates at the end of the line. One assignment per line.
 // - A structured value is written as a block: `<path> { <assignments> }`.
@@ -120,8 +128,18 @@
 // - An `Xref<T>` value is written as the bare Id of a record of kind T. The Id prefix carries no meaning; validators check the
 //   kind of the referenced record, not its prefix.
 // - A single-line value runs to the end of the line and is trimmed at both ends; an empty or whitespace-only value is invalid.
-// - A multi-line value is enclosed in triple quotes (`"""` … `"""`): the opening `"""` is followed by a
-//   line break, incidental indentation (up to the closing `"""`) is stripped, and no escape sequences are processed.
+// - A multi-line value is enclosed in triple quotes (`"""` … `"""`) and works like a Java text block. The opening `"""` is followed
+//   by a line break (the text starts on the next line). The closing `"""` is the first group of three quotes that is not escaped
+//   (a backslash escapes the character that follows it). Then, in this order: line breaks become LF; the incidental indentation is
+//   stripped (the smallest indentation of the non-blank lines and of the line that holds the closing `"""`); the trailing whitespace
+//   of every line is stripped; and the escape sequences are translated: `\\`, `\"`, `\'`, `\n`, `\r`, `\t`, `\b`, `\f`, `\s` (a space),
+//   an octal escape (`\0` to `\377`) and `\` followed by a line break (a line continuation: both are removed). An unknown escape is
+//   kept as written (`\x` stays `\x`). A text that ends with a line break has the closing `"""` on a line of its own.
+//   A single-line value is verbatim: its backslashes and quotes are ordinary characters and no escape sequence is processed.
+//   A writer writes a value as a text block when it contains a line break, is empty, starts or ends with a space or a tab, starts
+//   with `{` or `"""`, ends with `{`, or belongs to a record that also has a block. In a text block a writer MUST write a backslash
+//   as `\\`, the whitespace that ends a line (and the whitespace that starts the last line) as `\s` or `\t`, the first quote of every
+//   three consecutive quotes as `\"`, and every quote that touches the closing `"""` as `\"`.
 // - In an `enum | Text` position, a bare token is an enum member if the protocol version declared in HEADER.PROTOCOL.VERSION
 //   defines it; otherwise it is a custom value. Custom values MUST match ([a-z][a-z0-9_]*:)?[a-z][a-z0-9_]* so that they can later be promoted to
 //   enum members without rewriting data. Validators SHOULD warn about unknown tokens (especially near-misses of enum members)
@@ -186,6 +204,10 @@
 // - Fields unknown to a reader MUST be preserved unchanged when the file is written back, and MUST NOT be interpreted.
 //   References inside unknown fields are not maintained by deletion, merge, or renaming.
 // - A reader MUST accept a file whose HEADER.PROTOCOL.VERSION has the same MAJOR version as its own and a higher MINOR or PATCH version.
+// - A writer that rewrites a file declares the version it writes: HEADER.PROTOCOL.VERSION is raised to the writer's own version when
+//   it is lower (the data of an older layout have then been migrated), and is never lowered. This implementation does it when it opens
+//   the file, and also gives a file without header the header of a new file; since every write of an opened file follows that
+//   opening, the opening is the only place where the version is raised (it is not raised again at save time).
 // - While MAJOR is 0, the MINOR version plays the role of MAJOR: a reader MAY refuse a file with a higher MINOR version.
 // - A reader MAY refuse a file with a higher MAJOR version.
 // - New MINOR versions only add optional fields, enum members, and record kinds; anything else requires a new MAJOR version.
@@ -1315,6 +1337,9 @@ struct Approximate {
   }
   cultural_norm*: Xref<CulturalNormRecord>   // the cultural norms that justify the estimate; required when BASIS is conventional, forbidden otherwise
   margin?: Duration                          // plus/minus margin, expressed in the units (years, months, days) of the CALENDAR of the enclosing date (e.g. 'P2Y' = plus/minus 2 years)
+
+  require if basis == conventional: cultural_norm         // CULTURAL_NORM is required when BASIS is conventional
+  require cultural_norm only if basis in (conventional)   // and forbidden otherwise
 }
 
 // A single point in time expressed at an explicitly declared level of precision. The granularity is determined by the selected representation

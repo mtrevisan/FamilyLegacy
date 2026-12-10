@@ -30,10 +30,8 @@ import io.github.mtrevisan.familylegacy.io.model.record.RecordLookup;
 
 import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 
 
 /**
@@ -58,7 +56,6 @@ import java.util.Set;
  */
 public final class PreferredSex{
 
-	private static final int NO_RANK = 0;
 	/** Key of the index of the sex attributes by individual in {@link RecordLookup#derived(Object, java.util.function.Supplier)}. */
 	private static final Object SEX_INDEX_KEY = new Object();
 
@@ -141,21 +138,11 @@ public final class PreferredSex{
 	}
 
 	private static FLEFRecord select(final List<FLEFRecord> competing, final RecordLookup model){
-		if(competing.isEmpty())
-			return null;
-
-		final FLEFRecord concluded = concludedAssertion(competing, model);
-		if(concluded != null)
-			return concluded;
-
 		final List<FLEFRecord> candidates = new ArrayList<>(competing.size());
 		for(final FLEFRecord assertion : competing)
 			if(isInformative(assertion))
 				candidates.add(assertion);
-		if(candidates.size() == 1)
-			return candidates.getFirst();
-
-		return strictlyMostConfident(candidates);
+		return PreferredAssertion.select(competing, candidates, model);
 	}
 
 	/** @return	All the {@code sex} attributes of the individual, the informative or not. */
@@ -174,107 +161,6 @@ public final class PreferredSex{
 
 	private static boolean isInformative(final FLEFRecord assertion){
 		return (SexType.fromRaw(FLEFRecordHelper.getChildValue(assertion, IndividualAttributeReader.TAG_VALUE)) != SexType.UNKNOWN);
-	}
-
-
-	/** Step 1: the preferred assertion of the strongest, most recent, applicable conclusion. */
-	private static FLEFRecord concludedAssertion(final List<FLEFRecord> competing, final RecordLookup model){
-		final Set<String> competingIds = new HashSet<>(competing.size() << 1);
-		for(final FLEFRecord assertion : competing)
-			competingIds.add(assertion.getId());
-		if(competingIds.size() < 2)
-			return null;
-
-		FLEFRecord bestPreferred = null;
-		int bestRank = NO_RANK;
-		String bestDate = null;
-		final List<FLEFRecord> conclusions = model.getRecordsByType(ConclusionReader.TYPE);
-		for(final FLEFRecord conclusion : conclusions){
-			final int rank = rankOfStatus(ConclusionReader.extractProofStatus(conclusion));
-			if(rank == NO_RANK || rank < bestRank)
-				continue;
-
-			final String preferredId = armValue(FLEFRecordHelper.findChild(conclusion, ConclusionReader.TAG_PREFERRED));
-			if(preferredId == null || !competingIds.contains(preferredId) || countResolved(conclusion, competingIds) < 2)
-				continue;
-
-			final String date = latestAuditDate(conclusion);
-			if(rank > bestRank || isMoreRecent(date, bestDate)){
-				bestRank = rank;
-				bestDate = date;
-				bestPreferred = model.getRecordById(preferredId);
-			}
-		}
-		return bestPreferred;
-	}
-
-	private static int countResolved(final FLEFRecord conclusion, final Set<String> competingIds){
-		final Set<String> resolved = new HashSet<>(4);
-		for(final FLEFRecord target : FLEFRecordHelper.findChildren(conclusion, ConclusionReader.TAG_RESOLVES)){
-			final String id = armValue(target);
-			if(id != null && competingIds.contains(id))
-				resolved.add(id);
-		}
-		return resolved.size();
-	}
-
-	private static int rankOfStatus(final String status){
-		if(ConclusionReader.ENUM_PROOF_STATUS_PROVEN.equals(status))
-			return 2;
-		if(ConclusionReader.ENUM_PROOF_STATUS_SUPPORTED.equals(status))
-			return 1;
-		return NO_RANK;
-	}
-
-	/** @return	The latest of the creation and update dates of the audit (the ISO instants compare as text), {@code null} if it has none. */
-	private static String latestAuditDate(final FLEFRecord record){
-		String latest = FLEFRecordHelper.getChildValue(record, AuditReader.TAG_AUDIT + "." + AuditReader.TAG_CREATION_DATE);
-		final List<FLEFRecord> updates = FLEFRecordHelper.findChildren(record, AuditReader.TAG_AUDIT + "." + AuditReader.TAG_UPDATE);
-		for(final FLEFRecord update : updates){
-			final String date = FLEFRecordHelper.getChildValue(update, AuditReader.TAG_DATE);
-			if(isMoreRecent(date, latest))
-				latest = date;
-		}
-		return latest;
-	}
-
-	private static boolean isMoreRecent(final String date, final String than){
-		return (date != null && (than == null || date.compareTo(than) > 0));
-	}
-
-
-	/** Step 3: the assertion with the strictly highest confidence, {@code null} if there is none (a tie, or no confidence at all). */
-	private static FLEFRecord strictlyMostConfident(final List<FLEFRecord> candidates){
-		FLEFRecord best = null;
-		int bestRank = NO_RANK;
-		boolean tie = false;
-		for(final FLEFRecord candidate : candidates){
-			final int rank = rankOfConfidence(FLEFRecordHelper.getChildValue(candidate, IndividualAttributeReader.TAG_CONFIDENCE));
-			if(rank > bestRank){
-				bestRank = rank;
-				best = candidate;
-				tie = false;
-			}
-			else if(rank == bestRank)
-				tie = true;
-		}
-		return (best != null && !tie? best: null);
-	}
-
-	private static int rankOfConfidence(final String confidence){
-		if(ConfidenceReader.ENUM_HIGH.equals(confidence))
-			return 3;
-		if(ConfidenceReader.ENUM_MEDIUM.equals(confidence))
-			return 2;
-		if(ConfidenceReader.ENUM_LOW.equals(confidence))
-			return 1;
-		return NO_RANK;
-	}
-
-
-	/** @return	The value of the alternative a "oneof" holds (an Xref), {@code null} if there is none. */
-	private static String armValue(final FLEFRecord union){
-		return (union == null || union.getChildren().isEmpty()? null: union.getChildren().getFirst().getValue());
 	}
 
 }

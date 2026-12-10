@@ -26,6 +26,7 @@ package io.github.mtrevisan.familylegacy.ui.tools.research;
 
 import io.github.mtrevisan.familylegacy.i18n.I18N;
 import io.github.mtrevisan.familylegacy.io.model.FLEFModel;
+import io.github.mtrevisan.familylegacy.io.model.readers.AuditStamp;
 import io.github.mtrevisan.familylegacy.io.model.readers.NoteReader;
 import io.github.mtrevisan.familylegacy.io.model.readers.ResearchQuestionReader;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecord;
@@ -87,6 +88,16 @@ final class GpsProofStatementDialog extends JDialog{
 	}
 
 
+	/** @return	The research note with the proof statement, with the audit the protocol requires of a note. */
+	static FLEFRecord createNote(final String title, final String statement){
+		return FLEFRecord.createChildWithTag(NoteReader.TAG_NOTE)
+			.addChild(FLEFRecord.createChildWithTagAndValue(NoteReader.TAG_TITLE, title))
+			.addChild(FLEFRecord.createChildWithTagAndValue(NoteReader.TAG_KIND, NoteReader.ENUM_KIND_RESEARCH))
+			.addChild(FLEFRecord.createChildWithTagAndValue(NoteReader.TAG_TEXT, statement))
+			.addChild(FLEFRecord.createChildWithTagAndValue(NoteReader.TAG_MIME, "text/markdown"))
+			.addChild(AuditStamp.now());
+	}
+
 	/** Keeps the text as the research note "Proof statement" of the question, replacing the one a previous save made. */
 	private void save(){
 		final String title = I18N.t("text.gps.statement.note_title");
@@ -98,11 +109,7 @@ final class GpsProofStatementDialog extends JDialog{
 			}
 
 		if(note == null){
-			question.addChild(FLEFRecord.createChildWithTag(NoteReader.TAG_NOTE)
-				.addChild(FLEFRecord.createChildWithTagAndValue(NoteReader.TAG_TITLE, title))
-				.addChild(FLEFRecord.createChildWithTagAndValue(NoteReader.TAG_KIND, NoteReader.ENUM_KIND_RESEARCH))
-				.addChild(FLEFRecord.createChildWithTagAndValue(NoteReader.TAG_TEXT, text.getText()))
-				.addChild(FLEFRecord.createChildWithTagAndValue(NoteReader.TAG_MIME, "text/markdown")));
+			question.addChild(createNote(title, text.getText()));
 		}
 		else{
 			FLEFRecordHelper.updateChildValue(note, NoteReader.TAG_TEXT, text.getText());

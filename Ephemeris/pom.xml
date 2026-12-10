@@ -119,7 +119,7 @@
 												the print-module-deps output of jdeps on the shaded jar of Core, plus the ones that are
 												loaded dynamically (locale data, charsets, zip file system); update it if the code starts using other modules -->
 											<arg value="--add-modules"/>
-											<arg value="java.base,java.compiler,java.desktop,java.management,java.naming,java.net.http,java.prefs,java.rmi,java.scripting,java.security.jgss,java.sql,java.xml,java.xml.crypto,jdk.unsupported,jdk.localedata,jdk.charsets,jdk.zipfs"/>
+											<arg value="java.base,java.compiler,java.desktop,java.management,java.naming,java.net.http,java.prefs,java.rmi,java.scripting,java.security.jgss,java.sql,java.xml,java.xml.crypto,jdk.xml.dom,jdk.unsupported,jdk.localedata,jdk.charsets,jdk.zipfs"/>
 											<!-- the default options plus the compression of the runtime image -->
 											<arg value="--jlink-options"/>
 											<arg value="--strip-native-commands --strip-debug --no-man-pages --no-header-files --compress=zip-9"/>
@@ -224,7 +224,7 @@
 												<arg value="--icon"/>
 												<arg value="${package.coreTarget}/app-icon/FamilyLegacy.ico"/>
 												<arg value="--add-modules"/>
-												<arg value="java.base,java.compiler,java.desktop,java.management,java.naming,java.net.http,java.prefs,java.rmi,java.scripting,java.security.jgss,java.sql,java.xml,java.xml.crypto,jdk.unsupported,jdk.localedata,jdk.charsets,jdk.zipfs"/>
+												<arg value="java.base,java.compiler,java.desktop,java.management,java.naming,java.net.http,java.prefs,java.rmi,java.scripting,java.security.jgss,java.sql,java.xml,java.xml.crypto,jdk.xml.dom,jdk.unsupported,jdk.localedata,jdk.charsets,jdk.zipfs"/>
 												<arg value="--jlink-options"/>
 												<arg value="--strip-native-commands --strip-debug --no-man-pages --no-header-files --compress=zip-9"/>
 												<arg value="--java-options"/>
@@ -365,7 +365,7 @@
 											<arg value="${package.coreTarget}/app-icon/FamilyLegacy.ico"/>
 											<!-- Lista moduli: aggiornala con l'output di target/jdeps-modules.txt -->
 											<arg value="--add-modules"/>
-											<arg value="java.base,java.compiler,java.desktop,java.naming,java.net.http,java.prefs,java.rmi,java.scripting,java.security.jgss,java.sql,java.xml.crypto,jdk.xml.dom"/>
+											<arg value="java.base,java.compiler,java.desktop,java.management,java.naming,java.net.http,java.prefs,java.rmi,java.scripting,java.security.jgss,java.sql,java.xml,java.xml.crypto,jdk.xml.dom,jdk.unsupported,jdk.localedata,jdk.charsets,jdk.zipfs"/>
 											<arg value="--jlink-options"/>
 											<arg value="--strip-native-commands --strip-debug --no-man-pages --no-header-files --compress=zip-9"/>
 											<arg value="--java-options"/>

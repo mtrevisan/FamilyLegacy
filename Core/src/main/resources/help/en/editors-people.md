@@ -54,6 +54,8 @@ On OK the type is required, and the attribute must belong to an individual; for 
 3. otherwise the one with the strictly highest **Confidence**;
 4. otherwise the sex is undetermined (shown as unknown).
 
+The same rule picks **the** birth and **the** death of a person wherever they are shown or used (the people list, the boxes of the tree, the reports, the timelines, the search): with two births that disagree and no conclusion or confidence that settles it, the person has no birth for those views (the events themselves are all still listed in the dossier and the editors).
+
 An assertion whose value is *unknown* says nothing, so a *male* and an *unknown* give *male*. Nothing is ever deleted: the other assertions stay in the file. Files written before the sex became an attribute are converted when they are opened: the sex of the person becomes a *sex* attribute, dated as the person, with the note *Migrated from the sex of the individual* in its audit.
 
 ## Group

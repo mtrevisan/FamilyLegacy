@@ -27,10 +27,10 @@ package io.github.mtrevisan.familylegacy.individual;
 import io.github.mtrevisan.calendars.CalendarType;
 import io.github.mtrevisan.familylegacy.i18n.I18N;
 import io.github.mtrevisan.familylegacy.io.model.FLEFModel;
-import io.github.mtrevisan.familylegacy.io.model.readers.ConclusionReader;
 import io.github.mtrevisan.familylegacy.io.model.readers.EventReader;
 import io.github.mtrevisan.familylegacy.io.model.readers.IndividualReader;
 import io.github.mtrevisan.familylegacy.io.model.readers.PlaceCitationReader;
+import io.github.mtrevisan.familylegacy.io.model.readers.PreferredAssertion;
 import io.github.mtrevisan.familylegacy.io.model.readers.PreferredSex;
 import io.github.mtrevisan.familylegacy.io.model.readers.RelationshipReader;
 import io.github.mtrevisan.familylegacy.io.model.readers.SexType;
@@ -48,7 +48,6 @@ import org.apache.commons.lang3.StringUtils;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
@@ -64,7 +63,6 @@ public final class IndividualSummary{
 
 	/** Keys of the indexes kept by the model ({@link FLEFModel#derived(Object, java.util.function.Supplier)}). */
 	private static final Object RELATIONSHIPS_KEY = new Object();
-	private static final Object CONCLUSIONS_KEY = new Object();
 
 	private static final String TAG_HTML_OPEN = "<html>";
 	private static final String TAG_HTML_CLOSE = "</html>";
@@ -203,9 +201,9 @@ public final class IndividualSummary{
 			: null);
 
 		final StringJoiner sj = new StringJoiner(StringUtils.SPACE);
-		sj.add(birthInfo != null? birthInfo.year(): NO_DATA);
+		sj.add(birthInfo != null? orNoData(birthInfo.year()): NO_DATA);
 		sj.add(TAG_FIGURE_DASH);
-		sj.add(deathInfo != null? deathInfo.year(): NO_DATA);
+		sj.add(deathInfo != null? orNoData(deathInfo.year()): NO_DATA);
 		lifeText = sj.toString();
 		ageText = (age != null? OPEN_PARENTHESIS + age + StringUtils.SPACE + I18N.t("dialog.individual.years_old.abbreviation") + CLOSE_PARENTHESIS: null);
 		if(ageText != null)
@@ -282,11 +280,11 @@ public final class IndividualSummary{
 		final String deathCause = (deathInfo != null? deathInfo.deathCause(): null);
 		if(birthPlace != null || deathPlace != null || deathCause != null){
 			tooltip.add(TAG_HTML_OPEN);
-			tooltip.add(birthInfo != null? birthInfo.date(): NO_DATA);
+			tooltip.add(birthInfo != null? orNoData(birthInfo.date()): NO_DATA);
 			if(birthPlace != null)
 				tooltip.add(TAG_BR + birthPlace);
 			tooltip.add(TAG_BR + TAG_FIGURE_DASH + TAG_BR);
-			tooltip.add(deathInfo != null? deathInfo.date(): NO_DATA);
+			tooltip.add(deathInfo != null? orNoData(deathInfo.date()): NO_DATA);
 			if(deathPlace != null)
 				tooltip.add(TAG_BR + deathPlace);
 			if(deathCause != null)
@@ -294,9 +292,9 @@ public final class IndividualSummary{
 			tooltip.add(TAG_HTML_CLOSE);
 		}
 		else{
-			tooltip.add(birthInfo != null? birthInfo.date(): NO_DATA);
+			tooltip.add(birthInfo != null? orNoData(birthInfo.date()): NO_DATA);
 			tooltip.add(StringUtils.SPACE + TAG_FIGURE_DASH + StringUtils.SPACE);
-			tooltip.add(deathInfo != null? deathInfo.date(): NO_DATA);
+			tooltip.add(deathInfo != null? orNoData(deathInfo.date()): NO_DATA);
 		}
 		return tooltip;
 	}
@@ -395,7 +393,7 @@ public final class IndividualSummary{
 	}
 
 	/**
-	 * The date of the preferred birth (the preferred assertion, if a conclusion selects one, otherwise the earliest birth), reduced
+	 * The date of the preferred birth (the preferred assertion: see {@link PreferredAssertion}), reduced
 	 * to its representative date when it is approximate or bounded.
 	 *
 	 * @return	The date, or {@code null} if the birth is unknown or hidden by the privacy policy.
@@ -461,8 +459,9 @@ public final class IndividualSummary{
 	}
 
 	/**
-	 * Resolves the preferred birth or death event using applicable ConclusionRecords,
-	 * falling back to heuristic date selection if no formal conclusion exists.
+	 * Resolves the preferred birth or death event as the protocol says ("Preferred assertion"): the preferred event of the applicable
+	 * conclusion with the strongest proof status (and, among equals, the most recent), otherwise the only one, otherwise the one with
+	 * the strictly highest confidence, otherwise it is undetermined ({@code null}).
 	 */
 	private static EventInfo resolvePreferredEvent(final List<EventInfo> events, final FLEFModel model,
 			final boolean isBirth){
@@ -470,80 +469,29 @@ public final class IndividualSummary{
 			return null;
 
 		final List<EventInfo> candidates = new ArrayList<>();
+		final List<FLEFRecord> competing = new ArrayList<>();
 		for(final EventInfo e : events)
-			if((isBirth? EventReader.isTypeBirth(e.type()): EventReader.isTypeDeath(e.type()))
-				&& e.representativeDate() != null)
+			if(isBirth? EventReader.isTypeBirth(e.type()): EventReader.isTypeDeath(e.type())){
 				candidates.add(e);
+				competing.add(e.record());
+			}
 		if(candidates.isEmpty())
 			return null;
 
-		// Evaluate ConclusionRecords for preferred assertion selection: only those about this kind of event that name a preferred one
-		//(an index of the model, in the order of the conclusions: the same one the scan of all of them would find)
-		final Map<String, List<ConclusionChoice>> choices = model.derived(CONCLUSIONS_KEY,
-			() -> conclusionChoices(model)).get(isBirth? EventReader.ENUM_TYPE_BIRTH: EventReader.ENUM_TYPE_DEATH);
-		EventInfo preferredEvent = null;
-		if(!choices.isEmpty()){
-			final List<int[]> hits = new ArrayList<>();
-			final List<String> statuses = new ArrayList<>();
-			for(int c = 0; c < candidates.size(); c ++){
-				final List<ConclusionChoice> forCandidate = choices.get(candidates.get(c).eventId());
-				if(forCandidate != null)
-					for(final ConclusionChoice choice : forCandidate){
-						hits.add(new int[]{choice.order(), c, statuses.size()});
-						statuses.add(choice.status());
-					}
-			}
-			//the conclusions are looked at in their order, and for each of them the candidates in theirs
-			hits.sort(Comparator.<int[]>comparingInt(h -> h[0]).thenComparingInt(h -> h[1]));
-			String bestStatus = null;
-			for(final int[] hit : hits){
-				final String status = statuses.get(hit[2]);
-				if(preferredEvent == null || isProofStatusStronger(status, bestStatus)){
-					preferredEvent = candidates.get(hit[1]);
-					bestStatus = status;
-				}
-			}
-		}
-
-		if(preferredEvent != null)
-			return preferredEvent;
-
-		// Fallback to default heuristic (min for birth, max for death)
-		return (isBirth
-			? candidates.stream().min(Comparator.comparing(e -> e.representativeDate().jdn())).orElse(null)
-			: candidates.stream().max(Comparator.comparing(e -> e.representativeDate().jdn())).orElse(null));
-	}
-
-private record ConclusionChoice(int order, String status){}
-
-/** @return	By kind of event (birth, death) and by the id of the preferred event, the conclusions that choose it, in the order of the model. */
-private static Map<String, Map<String, List<ConclusionChoice>>> conclusionChoices(final FLEFModel model){
-	final Map<String, Map<String, List<ConclusionChoice>>> index = new HashMap<>();
-	index.put(EventReader.ENUM_TYPE_BIRTH, new HashMap<>());
-	index.put(EventReader.ENUM_TYPE_DEATH, new HashMap<>());
-	int order = 0;
-	for(final FLEFRecord conclusion : model.getRecordsByType(ConclusionReader.TYPE)){
-		order ++;
-		final String issue = FLEFRecordHelper.getChildValue(conclusion, ConclusionReader.TAG_ISSUE);
-		if(issue == null)
-			continue;
-
-		final FLEFRecord preferred = FLEFRecordHelper.findChild(conclusion, ConclusionReader.TAG_PREFERRED);
+		final FLEFRecord preferred = PreferredAssertion.select(competing, competing, model);
 		if(preferred == null)
-			continue;
-		final FLEFRecord ref = preferred.getTheOnlyChild();
-		if(ref == null || ref.getValue() == null)
-			continue;
+			return null;
 
-		final String lowerIssue = issue.toLowerCase(Locale.ROOT);
-		final String status = FLEFRecordHelper.getChildValue(conclusion, ConclusionReader.TAG_PROOF_STATUS);
-		for(final Map.Entry<String, Map<String, List<ConclusionChoice>>> kind : index.entrySet())
-			if(lowerIssue.contains(kind.getKey()))
-				kind.getValue().computeIfAbsent(ref.getValue(), k -> new ArrayList<>(1))
-					.add(new ConclusionChoice(order, status));
+		for(final EventInfo candidate : candidates)
+			if(candidate.record() == preferred)
+				return candidate;
+		return null;
 	}
-	return index;
-}
+
+	/** @return	The text, or the placeholder of the missing data if there is none (an undated lone birth is still the birth). */
+	private static String orNoData(final String text){
+		return (StringUtils.isNotBlank(text)? text: NO_DATA);
+	}
 
 /** @return	The relationships of the model by individual (subject and target), in the order of the model. */
 private static Map<String, List<FLEFRecord>> relationshipsByIndividual(final FLEFModel model){
@@ -562,20 +510,6 @@ private static Map<String, List<FLEFRecord>> relationshipsByIndividual(final FLE
 	}
 	return index;
 }
-
-private static boolean isProofStatusStronger(final String newStatus, final String currentStatus){
-		return rankOfStatus(newStatus) > rankOfStatus(currentStatus);
-	}
-
-	private static int rankOfStatus(final String status){
-		if(ConclusionReader.ENUM_PROOF_STATUS_PROVEN.equals(status))
-			return 3;
-		if(ConclusionReader.ENUM_PROOF_STATUS_SUPPORTED.equals(status))
-			return 2;
-		if(ConclusionReader.ENUM_PROOF_STATUS_CONFLICTING_EVIDENCE.equals(status))
-			return 1;
-		return 0;
-	}
 
 
 	private record EventInfo(

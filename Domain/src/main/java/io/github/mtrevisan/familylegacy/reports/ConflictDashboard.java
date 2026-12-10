@@ -45,6 +45,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
+import java.util.concurrent.CancellationException;
 
 
 /**
@@ -153,6 +154,8 @@ public record ConflictDashboard(List<Entry> entries){
 
 		if(finder != null)
 			for(final ReportConflict conflict : finder.find(model)){
+				if(Thread.currentThread().isInterrupted())
+					throw new CancellationException();
 				if(!isVisible(model, conflict))
 					continue;
 
@@ -161,6 +164,8 @@ public record ConflictDashboard(List<Entry> entries){
 			}
 
 		for(final FLEFRecord conclusion : PrivacyService.visible(model, model.getRecordsByType(ConclusionReader.TYPE))){
+			if(Thread.currentThread().isInterrupted())
+				throw new CancellationException();
 			final Set<String> resolves = new LinkedHashSet<>();
 			for(final FLEFRecord target : FLEFRecordHelper.findChildren(conclusion, ConclusionReader.TAG_RESOLVES))
 				resolves.add(refOf(target));

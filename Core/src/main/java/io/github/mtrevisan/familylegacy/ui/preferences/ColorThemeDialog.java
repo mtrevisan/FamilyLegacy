@@ -33,7 +33,7 @@ import io.github.mtrevisan.familylegacy.i18n.I18N;
 import io.github.mtrevisan.familylegacy.ui.helpers.GUIHelper;
 import io.github.mtrevisan.familylegacy.ui.helpers.ThemeColors;
 import net.miginfocom.swing.MigLayout;
-import org.apache.commons.lang3.StringUtils;
+import org.apache.commons.lang3.Strings;
 
 import javax.swing.BorderFactory;
 import javax.swing.JColorChooser;
@@ -254,7 +254,7 @@ public final class ColorThemeDialog extends JDialog{
 
 	private static String itemName(final String name){
 		if(name.startsWith("ROLE_"))
-			return I18N.tf("dialog.colors.membership_role", StringUtils.removeStart(name, "ROLE_"));
+			return I18N.tf("dialog.colors.membership_role", Strings.CS.removeStart(name, "ROLE_"));
 		return I18N.t("dialog.colors.role." + name.toLowerCase(Locale.ROOT));
 	}
 

@@ -35,10 +35,12 @@ import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecord;
 import io.github.mtrevisan.familylegacy.quality.IncomingMedia;
 import io.github.mtrevisan.familylegacy.ui.components.projections.actions.ToolContext;
 import io.github.mtrevisan.familylegacy.ui.components.projections.actions.ToolOperation;
+import io.github.mtrevisan.familylegacy.ui.helpers.ComponentOrientations;
 import io.github.mtrevisan.familylegacy.ui.helpers.MessageDialogs;
 import io.github.mtrevisan.familylegacy.ui.helpers.ProgressDialog;
 import io.github.mtrevisan.familylegacy.ui.tools.maintenance.merge.RecordMergeWorkflow;
 import org.apache.commons.lang3.StringUtils;
+import org.apache.commons.lang3.Strings;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -277,7 +279,7 @@ public final class ImportIntoOpenFileTool implements ToolOperation{
 
 		private static String name(final FLEFRecord record){
 			final String name = FileJoin.nameOf(record);
-			return (StringUtils.equals(name, record.getId())? "[" + record.getId() + "]": name + " [" + record.getId() + "]");
+			return (Strings.CS.equals(name, record.getId())? ComponentOrientations.isolated("[" + record.getId() + "]"): name + StringUtils.SPACE + ComponentOrientations.isolated("[" + record.getId() + "]"));
 		}
 
 		/** Does the work out of the event dispatch thread, behind a progress dialog that the user can abandon with ESC. */

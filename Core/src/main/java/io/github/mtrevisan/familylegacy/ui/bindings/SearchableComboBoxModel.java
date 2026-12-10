@@ -33,6 +33,7 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.EnumSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 import java.util.function.Function;
 
@@ -100,13 +101,13 @@ public class SearchableComboBoxModel<E> extends DefaultComboBoxModel<E>{
 		if(trimmed.isBlank())
 			visible = null;
 		else{
-			final String query = trimmed.trim().toLowerCase();
+			final String query = trimmed.trim().toLowerCase(Locale.ROOT);
 			final int total = super.getSize();
 			final List<E> matches = new ArrayList<>(total);
 			for(int i = 0; i < total; i ++){
 				final E item = super.getElementAt(i);
 				final String label = labelProvider.apply(item);
-				if(StringUtils.isNotEmpty(label) && SearchMatcher.score(query, label.toLowerCase(), NO_MODES).passes())
+				if(StringUtils.isNotEmpty(label) && SearchMatcher.score(query, label.toLowerCase(Locale.ROOT), NO_MODES).passes())
 					matches.add(item);
 			}
 			visible = matches;

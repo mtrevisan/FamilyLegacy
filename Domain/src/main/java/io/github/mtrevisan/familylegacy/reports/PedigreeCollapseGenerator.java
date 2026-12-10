@@ -208,7 +208,9 @@ public final class PedigreeCollapseGenerator{
 				times.merge(entry.getKey(), entry.getValue(), Long::sum);
 				inGenerations.computeIfAbsent(entry.getKey(), k -> new TreeSet<>()).add(generation);
 			}
-			levels.add(new Level(generation, 1L << generation, known, next.size()));
+			//(a person with more than two parents, an error of the file, must not give more known ancestors than there are places)
+			final long possible = 1L << generation;
+			levels.add(new Level(generation, possible, Math.min(known, possible), next.size()));
 			current = next;
 		}
 

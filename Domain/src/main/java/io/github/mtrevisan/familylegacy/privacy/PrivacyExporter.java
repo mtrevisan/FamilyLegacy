@@ -156,7 +156,7 @@ public final class PrivacyExporter{
 
 			final FLEFRecord copy = FLEFRecord.createEmpty();
 			record.deepCopyTo(copy);
-			prune(copy);
+			prune(copy, copy);
 			if(!first || hasHeader)
 				out.write(StringUtils.LF);
 			flef.writeRecord(copy, out, 0);
@@ -186,7 +186,7 @@ public final class PrivacyExporter{
 
 			final FLEFRecord copy = FLEFRecord.createEmpty();
 			record.deepCopyTo(copy);
-			prune(copy);
+			prune(copy, copy);
 			result.addRecord(copy);
 		}
 		return new Result(result, hiddenIds.size(), omittedNodes);
@@ -204,9 +204,13 @@ public final class PrivacyExporter{
 			}
 	}
 
-	private void prune(final FLEFRecord node){
+	/**
+	 * @param copy	The copy of the record, that is being pruned.
+	 * @param node	The node of the copy whose children are examined.
+	 */
+	private void prune(final FLEFRecord copy, final FLEFRecord node){
 		for(final FLEFRecord child : new ArrayList<>(node.getChildren())){
-			if(isOmitted(child)){
+			if(isOmitted(copy, child)){
 				node.removeChild(child);
 				omittedNodes ++;
 				continue;
@@ -216,7 +220,7 @@ public final class PrivacyExporter{
 				child.setValue(redact(child.getValue()));
 
 			final boolean hadChildren = child.hasChildren();
-			prune(child);
+			prune(copy, child);
 			//a wrapper left empty by the removals carries nothing
 			if(hadChildren && !child.hasChildren() && StringUtils.isEmpty(child.getValue())){
 				node.removeChild(child);
@@ -225,9 +229,16 @@ public final class PrivacyExporter{
 		}
 	}
 
-	/** Whether the nested node references an omitted record or declares a privacy hidden by the policy. */
-	private boolean isOmitted(final FLEFRecord child){
-		return (hiddenIds.contains(child.getValue()) || policy.hides(resolver.describe(child).level()));
+	/**
+	 * Whether the nested node references an omitted record, or its effective level is hidden by the policy: the most restrictive of its
+	 * own {@code privacy}, the one of the structures that contain it and the one of the individuals and groups it references (a
+	 * structure, not a plain field, carries them).
+	 */
+	private boolean isOmitted(final FLEFRecord container, final FLEFRecord child){
+		if(hiddenIds.contains(child.getValue()))
+			return true;
+
+		return policy.hides(child.hasChildren()? resolver.effectiveLevel(container, child): resolver.describe(child).level());
 	}
 
 	private String redact(final String text){

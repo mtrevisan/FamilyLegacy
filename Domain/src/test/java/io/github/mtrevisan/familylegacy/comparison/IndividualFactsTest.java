@@ -69,8 +69,8 @@ class IndividualFactsTest{
 		event("I1", EventReader.ENUM_TYPE_BIRTH, "P1", "1850-03-01");
 		event("I2", EventReader.ENUM_TYPE_BIRTH, null, "1851-04-02");
 		event("I3", EventReader.ENUM_TYPE_BIRTH, "P1", "1850-03-01");
-		//a witness of the birth of I2 is not born in it
-		event("I1", EventReader.ENUM_TYPE_BIRTH, "P2", "1700-01-01", EventParticipationReader.ENUM_ROLE_WITNESS, "I2");
+		//a witness of the birth of someone else (I10) is not born in it
+		event("I10", EventReader.ENUM_TYPE_BIRTH, "P2", "1700-01-01", EventParticipationReader.ENUM_ROLE_WITNESS, "I2");
 
 		model.addRecord(child("R1", "I1", "I10"));
 		model.addRecord(child("R2", "I2", "I11"));

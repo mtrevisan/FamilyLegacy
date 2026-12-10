@@ -67,8 +67,14 @@ public class FLEFModel implements RecordLookup{
 	private final Map<String, FLEFRecord> questionsById = new HashMap<>();
 	private final Set<String> duplicateIds = new LinkedHashSet<>();
 
-	/** Indexes derived from the records (see {@link #derived(Object, Supplier)}), dropped at every change of the model. */
+	/**
+	 * Indexes derived from the records (see {@link #derived(Object, Supplier)}), dropped at every change of the model.
+	 * <p>This is the only map of the model that may be read from another thread (a background reader asking for an index); the other
+	 * maps are plain {@link HashMap}s, for the event dispatch thread only.</p>
+	 */
 	private final Map<Object, Object> derivedIndexes = new ConcurrentHashMap<>();
+	/** Counts the calls of {@link #invalidateDerived()}: a value computed before one of them is stale and must not be kept. */
+	private volatile long derivedVersion;
 
 	/** The free tags of the records: of the application, not of the file (see {@link RecordTags}); shared by the read-only views. */
 	private RecordTags tags = new RecordTags();
@@ -91,14 +97,18 @@ public class FLEFModel implements RecordLookup{
 	public <T> T derived(final Object key, final Supplier<T> builder){
 		Object value = derivedIndexes.get(key);
 		if(value == null){
+			final long version = derivedVersion;
 			value = builder.get();
-			derivedIndexes.put(key, value);
+			//(a builder that gives nothing is not kept; a value computed before an invalidation is given, but not kept)
+			if(value != null && version == derivedVersion)
+				derivedIndexes.put(key, value);
 		}
 		return (T)value;
 	}
 
 	/** Drops the indexes of {@link #derived(Object, Supplier)}: the records changed. */
 	public void invalidateDerived(){
+		derivedVersion ++;
 		derivedIndexes.clear();
 	}
 
@@ -338,6 +348,49 @@ public class FLEFModel implements RecordLookup{
 		}
 
 		return record;
+	}
+
+	/**
+	 * Removes the records with the given ids, in one pass over the list of the records (taking them out one by one costs a walk of the
+	 * whole list each). The tags of the removed records are cleared, as in {@link #removeRecord(String)}.
+	 *
+	 * @param ids	The ids of the records to remove; the ones that are not in the model are ignored.
+	 * @return	The number of records removed.
+	 */
+	public int removeAllRecords(final Set<String> ids){
+		if(ids == null || ids.isEmpty())
+			return 0;
+
+		invalidateDerived();
+		final Set<FLEFRecord> removed = Collections.newSetFromMap(new IdentityHashMap<>());
+		for(final String id : ids){
+			if(id == null)
+				continue;
+
+			tags.clear(id);
+			final FLEFRecord record = recordsById.remove(id);
+			placesById.remove(id);
+			eventsById.remove(id);
+			questionsById.remove(id);
+			if(record != null)
+				removed.add(record);
+		}
+		if(removed.isEmpty())
+			return 0;
+
+		records.removeIf(removed::contains);
+		final Set<String> types = new HashSet<>();
+		for(final FLEFRecord record : removed)
+			types.add(record.getTag());
+		for(final String type : types){
+			final List<FLEFRecord> list = recordsByType.get(type);
+			if(list != null){
+				list.removeIf(removed::contains);
+				if(list.isEmpty())
+					recordsByType.remove(type);
+			}
+		}
+		return removed.size();
 	}
 
 	public boolean hasRecord(final String id){

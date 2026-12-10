@@ -108,6 +108,9 @@ import java.util.function.Consumer;
  */
 public final class GUIHelper{
 
+	/** The text shown in place of the display text of a record (or of a part of it) that has nothing to show. */
+	public static final String EMPTY_TEXT = "--";
+
 	/**
 	 * Number formats used across the dialogs: the groups of three digits and the decimal part are separated as the language of the
 	 * application does it (a comma and a dot in English, a dot and a comma in Italian), the same as every number in a message.

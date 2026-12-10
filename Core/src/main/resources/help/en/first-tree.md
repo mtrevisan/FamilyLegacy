@@ -6,7 +6,7 @@ The example follows Anna Rossi, born in Padova in 1976, whose parents are Giovan
 
 ## 1. A new file
 
-**File > New file...** (`Ctrl+N`) asks where to create the file and opens it empty. Choose a folder of its own: the file and the folder `.meta` that the application writes next to it belong together (see [Files](files.md#one-folder-for-each-project)). The view is empty because nobody exists yet.
+**File > New file...** (`Ctrl+N`) asks where to create the file and opens it empty: the **start page** offers the first steps (add the first person, enter a family in one go, import). Choose a folder of its own: the file and the folder `.meta` that the application writes next to it belong together (see [Files](files.md#one-folder-for-each-project)). The view is empty because nobody exists yet.
 
 ## 2. A person and the two generations around them
 

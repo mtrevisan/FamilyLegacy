@@ -410,24 +410,6 @@ class DocumentSavingTest{
 
 
 	@Test
-	void theFileIsAskedAtStartupAndCancellingLeavesTheDocumentWithoutAFileAndWithoutWarnings() throws Exception{
-		Assumptions.assumeFalse(GraphicsEnvironment.isHeadless(), "The window needs a display");
-		final FamilyLegacyFrame frame = frame(new AtomicInteger(), null);
-		try{
-			final Thread chooser = pressOneOf(UIManager.getString("FileChooser.cancelButtonText"));
-			SwingUtilities.invokeAndWait(frame::offerFileAtStartup);
-			chooser.join(20_000);
-			flushEventQueue();
-			Assertions.assertNull(frame.fileController().currentFile());
-			//not a refusal: the first change asks again
-			Assertions.assertFalse(history(frame).isModified());
-		}
-		finally{
-			close(frame);
-		}
-	}
-
-	@Test
 	void aBookmarkOfARecordThatIsNotInTheFileIsNotApplied() throws Exception{
 		Assumptions.assumeFalse(GraphicsEnvironment.isHeadless(), "The window needs a display");
 		final FamilyLegacyFrame frame = frame(new AtomicInteger(), null);
@@ -498,7 +480,7 @@ class DocumentSavingTest{
 	}
 
 	@Test
-	void backupAndRestoreAreInTheFileMenuAndEnabledWhenThereIsAModel() throws Exception{
+	void backupAndRestoreAreInTheFileMenuAndBackupNeedsRecords() throws Exception{
 		Assumptions.assumeFalse(GraphicsEnvironment.isHeadless(), "The window needs a display");
 		final FamilyLegacyFrame frame = frame(new AtomicInteger(), null);
 		try{
@@ -511,7 +493,8 @@ class DocumentSavingTest{
 					continue;
 				if(I18N.t("menu.file.backup").equals(item.getText())){
 					backup = true;
-					Assertions.assertTrue(item.isEnabled());
+					//a file with no record has nothing to back up
+					Assertions.assertFalse(item.isEnabled());
 				}
 				if(I18N.t("menu.file.restore").equals(item.getText())){
 					restore = true;

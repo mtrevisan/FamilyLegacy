@@ -269,6 +269,9 @@ public final class FamilyChartBuilder{
 		while(!pending.isEmpty()){
 			final String id = pending.poll();
 			final long number = numbers.get(id);
+			//the line is too long for the number to fit a long (more than 62 generations): its ancestors are left unnumbered
+			if(number > (Long.MAX_VALUE - 1L) / 2L)
+				continue;
 			final List<String> up = new ArrayList<>();
 			for(final String parent : parentsOf(id))
 				if(ancestorLine.contains(parent) && generation.get(parent) == generation.get(id) - 1)

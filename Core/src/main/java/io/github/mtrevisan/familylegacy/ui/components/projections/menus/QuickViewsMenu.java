@@ -82,7 +82,7 @@ final class QuickViewsMenu{
 		final ToolContext context = (individualId != null? ToolContexts.withMutator(model, listener, panel, individualId): null);
 		for(final Map.Entry<QuickViews.Kind, JMenuItem> entry : items.entrySet())
 			entry.getValue()
-				.setEnabled(context != null && new QuickViewTool(entry.getKey()).isEnabled(context));
+				.setEnabled(new QuickViewTool(entry.getKey()).isEnabled(context));
 		PopupMenuHelper.syncSubmenuState(menu);
 	}
 

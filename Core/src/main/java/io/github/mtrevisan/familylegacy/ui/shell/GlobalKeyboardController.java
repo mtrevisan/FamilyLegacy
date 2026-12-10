@@ -25,23 +25,16 @@
 package io.github.mtrevisan.familylegacy.ui.shell;
 
 import io.github.mtrevisan.familylegacy.ui.components.projections.common.SpatialNavigation;
+import io.github.mtrevisan.familylegacy.ui.helpers.ArrowKeyOwners;
 import io.github.mtrevisan.familylegacy.ui.helpers.ShortcutRegistry;
 
 import javax.swing.AbstractAction;
-import javax.swing.AbstractButton;
 import javax.swing.ActionMap;
 import javax.swing.InputMap;
-import javax.swing.JComboBox;
 import javax.swing.JComponent;
 import javax.swing.JFrame;
-import javax.swing.JList;
 import javax.swing.JRootPane;
-import javax.swing.JSlider;
-import javax.swing.JTabbedPane;
-import javax.swing.JTable;
-import javax.swing.JTree;
 import javax.swing.KeyStroke;
-import javax.swing.text.JTextComponent;
 import java.awt.Component;
 import java.awt.KeyboardFocusManager;
 import java.awt.event.ActionEvent;
@@ -109,9 +102,7 @@ public final class GlobalKeyboardController{
 
 			final Component focusOwner = currentKeyboardFocusManager.getFocusOwner();
 			//components that use the arrows and Enter themselves must keep them
-			if(focusOwner instanceof JTextComponent || focusOwner instanceof JTable || focusOwner instanceof JList<?>
-					|| focusOwner instanceof JTree || focusOwner instanceof JComboBox<?> || focusOwner instanceof JSlider
-					|| focusOwner instanceof JTabbedPane || focusOwner instanceof AbstractButton)
+			if(ArrowKeyOwners.usesArrows(focusOwner))
 				return false;
 
 			return switch(e.getKeyCode()){

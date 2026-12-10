@@ -1355,8 +1355,13 @@ public class RecordSelectionDialog extends JDialog{
 	 */
 	private void deleteRecord(final FLEFRecord record){
 		final FLEFGrammar grammar = MergeGrammar.instance();
-		if(grammar != null)
-			new RecordDeleter(grammar).delete(model, record.getId());
+		if(grammar != null){
+			final RecordDeleter.Outcome outcome = new RecordDeleter(grammar).deleteReporting(model, record.getId());
+			//an extract needs a media part or a text: the ones left with none are kept for the user to complete or delete
+			if(!outcome.emptiedExtractIds().isEmpty())
+				MessageDialogs.show(this, I18N.tf("message.delete.record.empty_extracts", String.join(", ", outcome.emptiedExtractIds())),
+					I18N.t("confirmation.delete.record.title"), JOptionPane.WARNING_MESSAGE);
+		}
 		else
 			model.removeRecord(record.getId());
 	}

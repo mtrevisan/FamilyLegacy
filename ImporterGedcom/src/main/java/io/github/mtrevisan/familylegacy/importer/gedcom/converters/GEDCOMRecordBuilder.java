@@ -1323,13 +1323,12 @@ public final class GEDCOMRecordBuilder{
 		final String period = GEDCOMHelper.findFirstValue(node, GEDCOMMapper.TAG_DATE);
 		if(period != null)
 			observation.append("Period: ").append(period);
+		//the notes of the GEDCOM structure are notes of the activity (the protocol has note* in ResearchActivityRecord)
+		final List<FLEFRecord> notes = new ArrayList<>();
 		for(GEDCOMNode noteNode : GEDCOMHelper.findChildren(node, GEDCOMMapper.TAG_NOTE)){
-			final String noteText = StringUtils.trimToNull(GEDCOMHelper.extractFullText(resolveNote(noteNode, noteRawMap)));
-			if(noteText != null){
-				if(!observation.isEmpty())
-					observation.append(StringUtils.LF);
-				observation.append(noteText);
-			}
+			final FLEFRecord note = NoteBuilder.createNoteStruct(null, GEDCOMHelper.extractFullText(resolveNote(noteNode, noteRawMap)), noteNode);
+			if(note != null)
+				notes.add(note);
 		}
 
 		final FLEFRecord activity = FLEFRecord.createMainRecord(IDGenerator.nextId(ResearchActivityReader.ID_PREFIX),
@@ -1342,29 +1341,18 @@ public final class GEDCOMRecordBuilder{
 			.addChild(FLEFRecord.createChildWithTag(ResearchActivityReader.TAG_TARGET)
 				.addChild(FLEFRecord.createChildWithTagAndValue(targetTag, targetId)))
 			.addChild(FLEFRecord.createChildWithTagAndValue(ResearchActivityReader.TAG_RESULT, ResearchActivityReader.ENUM_RESULT_NEGATIVE));
-		final FLEFRecord observationField = FLEFRecord.createChildWithTagAndValue(ResearchActivityReader.TAG_OBSERVATION,
-			observation.toString());
 		if(!observation.isEmpty())
-			activity.addChild(observationField);
+			activity.addChild(FLEFRecord.createChildWithTagAndValue(ResearchActivityReader.TAG_OBSERVATION, observation.toString()));
 		for(GEDCOMNode sourNode : GEDCOMHelper.findChildren(node, GEDCOMMapper.TAG_SOURCE))
 			attachSource(activity, model, sourNode, noteRawMap);
-		// an activity cannot have notes: those of the citations (see attachSource) are appended to its observation
-		final List<FLEFRecord> citationNotes = FLEFRecordHelper.findChildren(activity, NoteReader.TAG_NOTE);
-		if(!citationNotes.isEmpty()){
-			activity.getChildren()
-				.removeAll(citationNotes);
-			for(final FLEFRecord citationNote : citationNotes){
-				if(!observation.isEmpty())
-					observation.append(StringUtils.LF);
-				observation.append(FLEFRecordHelper.getChildValue(citationNote, NoteReader.TAG_TEXT));
-			}
-			observationField.setValue(observation.toString());
-			// the observation goes before the sources
-			if(!activity.getChildren().contains(observationField))
-				activity.getChildren()
-					.add(activity.getChildren().indexOf(FLEFRecordHelper.findChild(activity,
-						ResearchActivityReader.TAG_RESULT)) + 1, observationField);
-		}
+		//the notes of the citations (see attachSource) are notes of the activity too: they follow the sources, as the notes of the structure
+		final List<FLEFRecord> citationNotes = new ArrayList<>(FLEFRecordHelper.findChildren(activity, NoteReader.TAG_NOTE));
+		activity.getChildren()
+			.removeAll(citationNotes);
+		for(final FLEFRecord note : notes)
+			activity.addChild(note);
+		for(final FLEFRecord citationNote : citationNotes)
+			activity.addChild(citationNote);
 		activity.addChild(AuditBuilder.build(node));
 		model.addRecord(activity);
 		return activity;

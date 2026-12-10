@@ -301,6 +301,11 @@ public final class MapWarperTileOverlayPainter implements ChronomapLayer{
 
 				SwingUtilities.invokeLater(map::repaint);
 			}
+			else if(!probeTile.isLoaded()){
+				//the probe tile was dropped (e.g. cancelled by a pan/zoom) or is still pending: do not blacklist, the next paint re-probes
+				LOGGER.debug("MapWarper map {} probe at OSM zoom {} not loaded, will retry", mapId(), osmZoom);
+				SwingUtilities.invokeLater(map::repaint);
+			}
 			else{
 				blacklistedZooms.add(osmZoom);
 
@@ -334,10 +339,11 @@ public final class MapWarperTileOverlayPainter implements ChronomapLayer{
 				|| mapMaxY < viewportBounds.getY() || mapMinY > viewportBounds.getY() + viewportBounds.getHeight())
 			return;
 
-		final int minX = (int)Math.floor(mapMinX / tileSize);
-		final int maxX = (int)Math.ceil(mapMaxX / tileSize);
-		final int minY = (int)Math.floor(mapMinY / tileSize);
-		final int maxY = (int)Math.ceil(mapMaxY / tileSize);
+		final java.awt.Dimension mapSizeInTiles = mapFactory.getMapSize(jxZoom);
+		final int minX = Math.max((int)Math.floor(mapMinX / tileSize), 0);
+		final int maxX = Math.min((int)Math.ceil(mapMaxX / tileSize), mapSizeInTiles.width - 1);
+		final int minY = Math.max((int)Math.floor(mapMinY / tileSize), 0);
+		final int maxY = Math.min((int)Math.ceil(mapMaxY / tileSize), mapSizeInTiles.height - 1);
 
 		for(int x = minX; x <= maxX; x ++)
 			for(int y = minY; y <= maxY; y ++){
@@ -351,7 +357,7 @@ public final class MapWarperTileOverlayPainter implements ChronomapLayer{
 					final int py = (int)(y * tileSize - viewportBounds.getY());
 					g2.drawImage(image, px, py, tileSize, tileSize, null);
 				}
-				else if(listenedTiles.add(tile))
+				else if(!tile.isLoaded() && listenedTiles.add(tile))
 					tile.addPropertyChangeListener("loaded", evt -> {
 						listenedTiles.remove(tile);
 

@@ -26,6 +26,7 @@ package io.github.mtrevisan.familylegacy.ui.tools.maintenance.merge;
 
 import io.github.mtrevisan.familylegacy.i18n.I18N;
 import io.github.mtrevisan.familylegacy.io.FLEFValidator;
+import io.github.mtrevisan.familylegacy.io.FLEFWriter;
 import io.github.mtrevisan.familylegacy.io.grammar.typedefinitions.FLEFGrammar;
 import io.github.mtrevisan.familylegacy.io.merger.manual.MergeDecision;
 import io.github.mtrevisan.familylegacy.io.merger.manual.MergeField;
@@ -37,6 +38,7 @@ import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecord;
 import io.github.mtrevisan.familylegacy.ui.api.RecordDialog;
 import io.github.mtrevisan.familylegacy.ui.components.comparison.DiffKind;
 import io.github.mtrevisan.familylegacy.ui.components.comparison.DiffPainters;
+import io.github.mtrevisan.familylegacy.ui.components.comparison.RecordAlignment;
 import io.github.mtrevisan.familylegacy.ui.components.comparison.RecordAlignment.Rows;
 import io.github.mtrevisan.familylegacy.ui.components.projections.actions.ToolDialogs;
 import io.github.mtrevisan.familylegacy.ui.handlers.HandlerRegistry;
@@ -102,13 +104,6 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
 
-import static io.github.mtrevisan.familylegacy.ui.components.comparison.RecordAlignment.alignBlocks;
-import static io.github.mtrevisan.familylegacy.ui.components.comparison.RecordAlignment.displayOrder;
-import static io.github.mtrevisan.familylegacy.ui.components.comparison.RecordAlignment.isDelimiter;
-import static io.github.mtrevisan.familylegacy.ui.components.comparison.RecordAlignment.linesOf;
-import static io.github.mtrevisan.familylegacy.ui.components.comparison.RecordAlignment.pairBlocks;
-import static io.github.mtrevisan.familylegacy.ui.components.comparison.RecordAlignment.sideBySide;
-import static io.github.mtrevisan.familylegacy.ui.components.comparison.RecordAlignment.similarity;
 
 
 /**
@@ -204,7 +199,7 @@ public final class MergeRecordReviewDialog extends JDialog{
 
 	/** The lines of the text that are not empty. */
 	private static String[] logicalLines(final String text){
-		return linesOf(logical(text));
+		return RecordAlignment.linesOf(logical(text));
 	}
 
 	/** The buttons beside the texts: the ones of the section in the first column, the ones of its blocks, each at its first line, after. */
@@ -261,9 +256,9 @@ public final class MergeRecordReviewDialog extends JDialog{
 		for(final String line : lines){
 			block.add(line);
 			final String stripped = line.strip();
-			if(stripped.equals("}"))
+			if(stripped.equals(FLEFWriter.TAG_CLOSE_CURLY_BRACE))
 				depth = Math.max(0, depth - 1);
-			else if(stripped.endsWith("{"))
+			else if(stripped.endsWith(FLEFWriter.TAG_OPEN_CURLY_BRACE))
 				depth ++;
 			if(depth == 0){
 				blocks.add(block);
@@ -278,7 +273,7 @@ public final class MergeRecordReviewDialog extends JDialog{
 	/** How many lines of the source are a reference to a record that is not the one the target has there: for the tests. */
 	static int referenceConflicts(final FLEFRecord source, final FLEFRecord target, final FLEFModel model){
 		final Rows rows = new Rows();
-		alignBlocks(source, target, 0, rows, model);
+		RecordAlignment.alignBlocks(source, target, 0, rows, model);
 		int count = 0;
 		for(final DiffKind kind : rows.sourceKind)
 			if(kind == DiffKind.REFERENCE)
@@ -291,9 +286,9 @@ public final class MergeRecordReviewDialog extends JDialog{
 			final FLEFModel model){
 		final Rows rows = new Rows();
 		if(source != null && target != null)
-			alignBlocks(source, target, 0, rows, model);
+			RecordAlignment.alignBlocks(source, target, 0, rows, model);
 		else
-			sideBySide(source, target, 0, rows);
+			RecordAlignment.sideBySide(source, target, 0, rows);
 		final Placed placed = place(rows, source, target, "individual", model, resultLines);
 		return List.of(placed.source(), placed.result(), placed.target());
 	}
@@ -319,13 +314,13 @@ public final class MergeRecordReviewDialog extends JDialog{
 		if(record == null)
 			return block;
 
-		final int againstTarget = (targetRecord != null? Math.max(0, similarity(record, targetRecord, model)): 0);
-		final int againstSource = (sourceRecord != null? Math.max(0, similarity(record, sourceRecord, model)): 0);
+		final int againstTarget = (targetRecord != null? Math.max(0, RecordAlignment.similarity(record, targetRecord, model)): 0);
+		final int againstSource = (sourceRecord != null? Math.max(0, RecordAlignment.similarity(record, sourceRecord, model)): 0);
 		if(againstTarget == 0 && againstSource == 0)
 			return block;
 
 		final Rows aligned = new Rows();
-		alignBlocks(record, (againstTarget >= againstSource? targetRecord: sourceRecord), 0, aligned, model);
+		RecordAlignment.alignBlocks(record, (againstTarget >= againstSource? targetRecord: sourceRecord), 0, aligned, model);
 		final List<String> lines = new ArrayList<>();
 		for(final String line : aligned.source)
 			if(line != null)
@@ -389,8 +384,8 @@ public final class MergeRecordReviewDialog extends JDialog{
 
 			//what was written: it faces the side it is most like
 			final FLEFRecord record = ((targetFree || sourceFree)? parseBlock(recordTag, block): null);
-			final int againstTarget = (record != null && targetFree? Math.max(0, similarity(record, targetRecord, model)): 0);
-			final int againstSource = (record != null && sourceFree? Math.max(0, similarity(record, sourceRecord, model)): 0);
+			final int againstTarget = (record != null && targetFree? Math.max(0, RecordAlignment.similarity(record, targetRecord, model)): 0);
+			final int againstSource = (record != null && sourceFree? Math.max(0, RecordAlignment.similarity(record, sourceRecord, model)): 0);
 			if(againstTarget == 0 && againstSource == 0){
 				below.addAll(inDisplayOrder(block, sourceRecord, targetRecord, recordTag, model));
 				continue;
@@ -399,7 +394,7 @@ public final class MergeRecordReviewDialog extends JDialog{
 			final boolean useTarget = (againstTarget >= againstSource);
 			final List<Integer> baseRows = (useTarget? targetRows: sourceRows);
 			final Rows aligned = new Rows();
-			alignBlocks(record, (useTarget? targetRecord: sourceRecord), 0, aligned, model);
+			RecordAlignment.alignBlocks(record, (useTarget? targetRecord: sourceRecord), 0, aligned, model);
 			int base = 0;
 			int anchor = baseRows.getFirst() - 1;
 			for(int k = 0; k < aligned.size(); k ++){
@@ -633,14 +628,14 @@ public final class MergeRecordReviewDialog extends JDialog{
 			//the colour is of the line, not of the section: only the side that has nothing is coloured as a whole
 			sourceArea.setBackground(source != null? ThemeColors.field(): colorAbsent());
 			targetArea.setBackground(target != null? ThemeColors.field(): colorAbsent());
-			initialLines = linesOf(initialText);
+			initialLines = RecordAlignment.linesOf(initialText);
 			initialLogical = logical(initialText);
 
-			sourceLines = linesOf(sourceText);
+			sourceLines = RecordAlignment.linesOf(sourceText);
 			if(source != null && target != null)
-				alignBlocks(source, target, 0, rows, model);
+				RecordAlignment.alignBlocks(source, target, 0, rows, model);
 			else
-				sideBySide(source, target, 0, rows);
+				RecordAlignment.sideBySide(source, target, 0, rows);
 			for(int line = 0; line < rows.size(); line ++){
 				final DiffKind sourceKind = rows.sourceKind.get(line);
 				if(sourceKind == DiffKind.CONFLICT || sourceKind == DiffKind.REFERENCE){
@@ -849,7 +844,7 @@ public final class MergeRecordReviewDialog extends JDialog{
 		 * conflict of the two sides is red until the section is decided, then it has the colour of the side it came from.
 		 */
 		private void paintResult(){
-			final String[] lines = linesOf(resultArea.getText());
+			final String[] lines = RecordAlignment.linesOf(resultArea.getText());
 			final Map<String, Integer> initial = new HashMap<>();
 			for(final String line : initialLines)
 				initial.merge(line, 1, Integer::sum);
@@ -857,7 +852,7 @@ public final class MergeRecordReviewDialog extends JDialog{
 			final DiffKind[] marks = new DiffKind[lines.length];
 			for(int i = 0; i < lines.length; i ++){
 				final String line = lines[i];
-				if(line.isBlank() || isDelimiter(line))
+				if(line.isBlank() || RecordAlignment.isDelimiter(line))
 					continue;
 
 				final Integer left = initial.get(line);
@@ -1110,7 +1105,7 @@ public final class MergeRecordReviewDialog extends JDialog{
 		final Defaults defaults = new Defaults(field, composed);
 
 		//the occurrences are shown in the order of the target, each beside the one it is the same thing as, wherever it was
-		for(final int[] step : displayOrder(pairBlocks(source, target, model, true, tag -> !field.isRepeated()), target.size())){
+		for(final int[] step : RecordAlignment.displayOrder(RecordAlignment.pairBlocks(source, target, model, true, tag -> !field.isRepeated()), target.size())){
 			final FLEFRecord sourceInstance = (step[0] >= 0? source.get(step[0]): null);
 			final FLEFRecord targetInstance = (step[1] >= 0? target.get(step[1]): null);
 			if(sourceInstance != null && targetInstance != null){

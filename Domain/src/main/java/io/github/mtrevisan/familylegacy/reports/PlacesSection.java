@@ -37,7 +37,6 @@ import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecordHelper;
 import io.github.mtrevisan.familylegacy.reports.index.EventIndex;
 import io.github.mtrevisan.familylegacy.reports.index.ReportFormatters;
 import io.github.mtrevisan.reports.ReportSection;
-import org.apache.commons.lang3.StringUtils;
 
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -155,10 +154,10 @@ public final class PlacesSection implements SectionBuilder{
 
 	private void appendPlace(final List<ReportSection> out, final PlaceEntry entry){
 		final FLEFRecord place = entry.place();
-		final FLEFRecord primary = primaryNameNode(place);
+		final FLEFRecord primary = RecordNames.primaryNode(place, PlaceReader.TAG_NAME);
 
 		out.add(new ReportSection.Heading(2,
-			ReportFormatters.escape(nameValue(primary, place))));
+			ReportFormatters.escape(RecordNames.value(primary, place))));
 
 		appendBasicInfo(out, place);
 		appendNames(out, place, primary);
@@ -206,19 +205,7 @@ public final class PlacesSection implements SectionBuilder{
 			final String locale = FLEFRecordHelper.getChildValue(nameNode, NameReader.TAG_LOCALE);
 
 			if(nameNode != primary){
-				final StringBuilder line = new StringBuilder();
-				line.append("**").append(ctx.labels.sections().name());
-				if(type != null && !type.isBlank())
-					line.append(StringUtils.SPACE)
-						.append('(')
-						.append(ReportFormatters.escape(type))
-						.append(')');
-				line.append(":** ").append(ReportFormatters.escape(ReportFormatters.orEmpty(value)));
-				if(locale != null && !locale.isBlank())
-					line.append(" — *")
-						.append(ReportFormatters.escape(locale))
-						.append('*');
-				rows.add(line.toString());
+				rows.add(RecordNames.line(ctx, type, value, locale));
 			}
 
 			for(final FLEFRecord variant : FLEFRecordHelper.findChildren(nameNode, NameReader.TAG_PART_VARIANT)){
@@ -249,7 +236,7 @@ public final class PlacesSection implements SectionBuilder{
 			final FLEFRecord target = (targetId != null? ctx.visible(ctx.model.getRecordById(targetId)): null);
 			//(two records of the same place, with the same name, are told once)
 			final String key = FLEFRecordHelper.getChildValue(rel, PlaceRelationshipReader.TAG_TYPE)
-				+ "|" + (target != null? nameValue(primaryNameNode(target), target): targetId)
+				+ "|" + (target != null? RecordNames.value(RecordNames.primaryNode(target, PlaceReader.TAG_NAME), target): targetId)
 				+ "|" + GenealogicalDateHelper.formatDateStructure(rel, PlaceRelationshipReader.TAG_VALID_FROM, ctx.labels, contextLabels)
 				+ "|" + GenealogicalDateHelper.formatDateStructure(rel, PlaceRelationshipReader.TAG_VALID_TO, ctx.labels, contextLabels);
 			if(told.add(key))
@@ -261,7 +248,7 @@ public final class PlacesSection implements SectionBuilder{
 		final String type = FLEFRecordHelper.getChildValue(rel, PlaceRelationshipReader.TAG_TYPE);
 		final String targetId = FLEFRecordHelper.getChildValue(rel, PlaceRelationshipReader.TAG_TARGET_PLACE);
 		final FLEFRecord target = (targetId != null? ctx.visible(ctx.model.getRecordById(targetId)): null);
-		final String targetName = (target != null? nameValue(primaryNameNode(target), target): targetId);
+		final String targetName = (target != null? RecordNames.value(RecordNames.primaryNode(target, PlaceReader.TAG_NAME), target): targetId);
 
 		final StringBuilder heading = new StringBuilder();
 		final String relLabel = ReportFormatters.orEmpty(ctx.labels.enumValue("enum.place_relationship.type", type));
@@ -318,7 +305,7 @@ public final class PlacesSection implements SectionBuilder{
 		final FLEFRecord subject = (subjectId != null
 			? ctx.visible(ctx.model.getRecordById(subjectId)): null);
 		final String subjectName = (subject != null
-			? nameValue(primaryNameNode(subject), subject): subjectId);
+			? RecordNames.value(RecordNames.primaryNode(subject, PlaceReader.TAG_NAME), subject): subjectId);
 
 		//(the section says that the place contains it: "administrative part of" before its name would read the other way round)
 		out.add(new ReportSection.Heading(4, ReportFormatters.escape(ReportFormatters.orEmpty(subjectName))));
@@ -438,42 +425,6 @@ public final class PlacesSection implements SectionBuilder{
 	/* ======================================================================
 	 *                          Name helpers
 	 * ====================================================================== */
-
-	/**
-	 * Returns the {@code name} node to be used as the section heading: the
-	 * first {@code official} name when available, otherwise the first
-	 * non-blank name, otherwise {@code null}.
-	 */
-	private static FLEFRecord primaryNameNode(final FLEFRecord place){
-		final List<FLEFRecord> names = FLEFRecordHelper.findChildren(place, PlaceReader.TAG_NAME);
-		if(names.isEmpty())
-			return null;
-
-		for(final FLEFRecord n : names){
-			final String type = FLEFRecordHelper.getChildValue(n, NameReader.TAG_TYPE);
-			if(NameReader.ENUM_TYPE_OFFICIAL.equalsIgnoreCase(type)){
-				final String v = FLEFRecordHelper.getChildValue(n, NameReader.TAG_VALUE);
-				if(v != null && !v.isBlank())
-					return n;
-			}
-		}
-		for(final FLEFRecord n : names){
-			final String v = FLEFRecordHelper.getChildValue(n, NameReader.TAG_VALUE);
-			if(v != null && !v.isBlank())
-				return n;
-		}
-		return null;
-	}
-
-	/** Returns the trimmed display value of a name node, or the place ID as fallback. */
-	private static String nameValue(final FLEFRecord nameNode, final FLEFRecord place){
-		if(nameNode != null){
-			final String v = FLEFRecordHelper.getChildValue(nameNode, NameReader.TAG_VALUE);
-			if(v != null && !v.isBlank())
-				return v.trim();
-		}
-		return ReportFormatters.orEmpty(place.getId());
-	}
 
 
 	/* ======================================================================

@@ -283,7 +283,7 @@ public final class StoriesBookGenerator{
 				final List<FLEFRecord> linked = new ArrayList<>();
 				for(final String id : RecordAddress.links(NoteReader.extractText(child))){
 					final FLEFRecord record = model.getRecordById(id);
-					if(record != null && ctx.isVisible(record))
+					if(ctx.isVisible(record))
 						linked.add(record);
 				}
 				final String noteTitle = ReportFormatters.noteTitle(child);

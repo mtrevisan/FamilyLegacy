@@ -205,4 +205,16 @@ class TaskProposalsTest{
 		Assertions.assertEquals(Set.of("I2"), TaskBoard.list(model).getFirst().relatedIds());
 	}
 
+	@Test
+	void createWritesRelatedOnlyForTheKindsOfResearchTarget(){
+		final FLEFModel model = model();
+		final TaskProposal proposal = new TaskProposal("origin|x", TaskTopic.CONFLICT, "d", "r", "normal", null,
+			List.of("I1", "RQ1", "RA1"), List.of(), null);
+
+		final FLEFRecord task = TaskProposals.create(model, proposal, CLOCK);
+
+		Assertions.assertEquals(List.of("individual"), FLEFRecordHelper.findChildren(task, ResearchTaskReader.TAG_RELATED).stream()
+			.map(related -> related.getChildren().getFirst().getTag().toLowerCase(java.util.Locale.ROOT)).toList());
+	}
+
 }

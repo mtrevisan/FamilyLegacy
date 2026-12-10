@@ -71,7 +71,7 @@ public class PartHandler extends AbstractRecordTypeHandler<RecordDialog>{
 	@Override
 	public String getDisplayText(final FLEFRecord record, final FLEFModel model){
 		if(record == null)
-			return "--";
+			return GUIHelper.EMPTY_TEXT;
 
 		final String type = NameReader.extractPartType(record);
 		final String value = NameReader.extractPartValue(record);
@@ -84,7 +84,7 @@ public class PartHandler extends AbstractRecordTypeHandler<RecordDialog>{
 		if(StringUtils.isNotEmpty(value))
 			sb.append(GUIHelper.limitTextLength(value));
 		else
-			sb.append("--");
+			sb.append(GUIHelper.EMPTY_TEXT);
 
 		// If it is a low-level element with no meaningful ID, the variant count is shown
 		int variantCount = 0;

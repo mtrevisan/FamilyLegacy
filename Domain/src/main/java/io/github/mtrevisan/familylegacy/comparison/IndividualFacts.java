@@ -192,10 +192,10 @@ public final class IndividualFacts{
 			put(facts, "sex", sex.getRawSex());
 
 		//the events the individual is the main one of (a witness of a birth is not born in it)
-		final FLEFRecord birth = eventOf(index, participations, person, List.of(EventReader.ENUM_TYPE_BIRTH));
+		final FLEFRecord birth = EventHelper.preferredPrincipalEvent(index.eventsOf(person), participations, person, EventReader.ENUM_TYPE_BIRTH, model);
 		put(facts, "birth_date", EventHelper.eventDateRaw(birth));
 		put(facts, "birth_place", EventSummary.placeName(birth, model));
-		final FLEFRecord death = eventOf(index, participations, person, List.of(EventReader.ENUM_TYPE_DEATH));
+		final FLEFRecord death = EventHelper.preferredPrincipalEvent(index.eventsOf(person), participations, person, EventReader.ENUM_TYPE_DEATH, model);
 		put(facts, "death_date", EventHelper.eventDateRaw(death));
 		put(facts, "death_place", EventSummary.placeName(death, model));
 		final FLEFRecord burial = eventOf(index, participations, person, List.of(EventReader.ENUM_TYPE_BURIAL));

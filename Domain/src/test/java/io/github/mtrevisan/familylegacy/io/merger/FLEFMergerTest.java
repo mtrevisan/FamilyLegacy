@@ -54,24 +54,12 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
-
 class FLEFMergerTest{
 
 	private static final Clock CLOCK = Clock.fixed(Instant.parse("2026-10-26T10:00:00Z"), ZoneOffset.UTC);
 	private static final String NOW = "2026-10-26T10:00:00Z";
 
-	private static final String HEADER = """
-		header {
-			protocol {
-				name Family LEgacy Format
-				version 0.2.0
-			}
-			date 2026-01-01T00:00:00Z
-		}
-		""";
-
 	private static FLEFGrammar grammar;
-
 
 	@BeforeAll
 	static void loadGrammar() throws IOException{
@@ -80,12 +68,11 @@ class FLEFMergerTest{
 		}
 	}
 
-
 	@Test
 	void collidingIdsOfTheIncomingFileAreRenamed(){
-		final FLEFModel base = parse(person("I1", "Mario", "Rossi", "male"));
-		final FLEFModel incoming = parse(person("I1", "Giulia", "Bianchi", "female")
-			+ person("I2", "Anna", "Verdi", "female")
+		final FLEFModel base = FlefFixtures.parse(FlefFixtures.person("I1", "Mario", "Rossi", "male"));
+		final FLEFModel incoming = FlefFixtures.parse(FlefFixtures.person("I1", "Giulia", "Bianchi", "female")
+			+ FlefFixtures.person("I2", "Anna", "Verdi", "female")
 			+ """
 			relationship R1 {
 				subject.individual I2
@@ -120,11 +107,11 @@ class FLEFMergerTest{
 
 	@Test
 	void theSameResearchMergedTwiceGivesOneCopy(){
-		final String file = person("I1", "Mario", "Rossi", "male")
-			+ birth("E1", "EP1", "I1", "15 JUN 1900", "P1")
-			+ place("P1", "Treviso");
-		final FLEFModel base = parse(file + source("S1", "Parish book of births"));
-		final FLEFModel incoming = parse(file.replace("audit.creation.date 2020-01-01T00:00:00Z",
+		final String file = FlefFixtures.person("I1", "Mario", "Rossi", "male")
+			+ FlefFixtures.birth("E1", "EP1", "I1", "15 JUN 1900", "P1")
+			+ FlefFixtures.place("P1", "Treviso");
+		final FLEFModel base = FlefFixtures.parse(file + source("S1", "Parish book of births"));
+		final FLEFModel incoming = FlefFixtures.parse(file.replace("audit.creation.date 2020-01-01T00:00:00Z",
 				"audit.creation.date 2021-01-01T00:00:00Z")
 			.replace("\tplace.place P1\n", "\tplace.place P1\n\tsource {\n\t\tsource S1\n\t\tstance supports\n\t}\n")
 			+ source("S1", "Parish book of births"));
@@ -153,10 +140,10 @@ class FLEFMergerTest{
 
 	@Test
 	void namesakesOfDifferentGenerationsAreNotMerged(){
-		final FLEFModel model = parse(person("I1", "Giovanni", "Trevisan", "male")
-			+ birth("E1", "EP1", "I1", "3 MAR 1870", null)
-			+ person("I2", "Giovanni", "Trevisan", "male")
-			+ birth("E2", "EP2", "I2", "9 SEP 1901", null));
+		final FLEFModel model = FlefFixtures.parse(FlefFixtures.person("I1", "Giovanni", "Trevisan", "male")
+			+ FlefFixtures.birth("E1", "EP1", "I1", "3 MAR 1870", null)
+			+ FlefFixtures.person("I2", "Giovanni", "Trevisan", "male")
+			+ FlefFixtures.birth("E2", "EP2", "I2", "9 SEP 1901", null));
 
 		final MergeReport report = merger().deduplicate(model);
 
@@ -167,15 +154,15 @@ class FLEFMergerTest{
 	@Test
 	void aChildNamedAfterADeadSiblingIsNotMerged(){
 		// same name, same parents, born about two years apart: the second was born after the first died
-		final String parents = person("F", "Pietro", "Trevisan", "male") + person("M", "Maria", "Zanon", "female")
-			+ child("R1", "I1", "F") + child("R2", "I1", "M") + child("R3", "I2", "F") + child("R4", "I2", "M");
-		final FLEFModel model = parse(parents
-			+ person("I1", "Beatrice", "Trevisan", "female")
-			+ birth("E1", "EP1", "I1", "8 JUN 1806", null)
-			+ death("E2", "EP2", "I1", "31 AUG 1807")
-			+ person("I2", "Beatrice", "Trevisan", "female")
-			+ birth("E3", "EP3", "I2", "19 MAR 1808", null)
-			+ death("E4", "EP4", "I2", "25 MAY 1810"));
+		final String parents = FlefFixtures.person("F", "Pietro", "Trevisan", "male") + FlefFixtures.person("M", "Maria", "Zanon", "female")
+			+ FlefFixtures.child("R1", "I1", "F") + FlefFixtures.child("R2", "I1", "M") + FlefFixtures.child("R3", "I2", "F") + FlefFixtures.child("R4", "I2", "M");
+		final FLEFModel model = FlefFixtures.parse(parents
+			+ FlefFixtures.person("I1", "Beatrice", "Trevisan", "female")
+			+ FlefFixtures.birth("E1", "EP1", "I1", "8 JUN 1806", null)
+			+ FlefFixtures.death("E2", "EP2", "I1", "31 AUG 1807")
+			+ FlefFixtures.person("I2", "Beatrice", "Trevisan", "female")
+			+ FlefFixtures.birth("E3", "EP3", "I2", "19 MAR 1808", null)
+			+ FlefFixtures.death("E4", "EP4", "I2", "25 MAY 1810"));
 
 		final MergeReport report = merger().deduplicate(model);
 
@@ -188,15 +175,15 @@ class FLEFMergerTest{
 		// a couple without dates: names and spouse alone are not enough, the same entry of the same register is
 		final String citation = "\tsource {\n\t\tsource S1\n\t\tlocator p. 12, n. 3\n\t\tstance supports\n\t}\n";
 		final String file = source("S1", "Marriages of San Martino 1850-1870")
-			+ person("I1", "Mario", "Rossi", "male").replace("\tsex male\n", "\tsex male\n" + citation)
-			+ person("I2", "Maria", "Bianchi", "female").replace("\tsex female\n", "\tsex female\n" + citation)
+			+ FlefFixtures.person("I1", "Mario", "Rossi", "male").replace("\tsex male\n", "\tsex male\n" + citation)
+			+ FlefFixtures.person("I2", "Maria", "Bianchi", "female").replace("\tsex female\n", "\tsex female\n" + citation)
 			+ "relationship R1 {\n\tsubject.individual I1\n\ttarget.individual I2\n\ttype spouse\n"
 			+ "\taudit.creation.date 2020-01-01T00:00:00Z\n}\n";
-		final FLEFModel withoutCitations = parse(file.replace(citation, ""));
-		final FLEFModel withCitations = parse(file);
+		final FLEFModel withoutCitations = FlefFixtures.parse(file.replace(citation, ""));
+		final FLEFModel withCitations = FlefFixtures.parse(file);
 
-		final MergeReport weak = merger().merge(withoutCitations, parse(file.replace(citation, "")));
-		final MergeReport strong = merger().merge(withCitations, parse(file));
+		final MergeReport weak = merger().merge(withoutCitations, FlefFixtures.parse(file.replace(citation, "")));
+		final MergeReport strong = merger().merge(withCitations, FlefFixtures.parse(file));
 
 		Assertions.assertEquals(4, weak.mergedModel().getRecordsByType(IndividualReader.TYPE).size());
 		Assertions.assertEquals(2, weak.decisionsNeedingReview().size());
@@ -207,10 +194,10 @@ class FLEFMergerTest{
 
 	@Test
 	void aJurisdictionWrittenInTheNameAgreesWithTheHierarchy(){
-		final FLEFModel base = parse(village("P1", "San Martino") + place("P2", "Treviso")
+		final FLEFModel base = FlefFixtures.parse(village("P1", "San Martino") + FlefFixtures.place("P2", "Treviso")
 			+ partOf("PR1", "P1", "P2"));
-		final FLEFModel sameJurisdiction = parse(village("P1", "San Martino, Treviso"));
-		final FLEFModel otherJurisdiction = parse(village("P1", "San Martino") + place("P2", "Padova")
+		final FLEFModel sameJurisdiction = FlefFixtures.parse(village("P1", "San Martino, Treviso"));
+		final FLEFModel otherJurisdiction = FlefFixtures.parse(village("P1", "San Martino") + FlefFixtures.place("P2", "Padova")
 			+ partOf("PR1", "P1", "P2"));
 
 		final MergeReport same = merger().merge(base, sameJurisdiction);
@@ -227,11 +214,11 @@ class FLEFMergerTest{
 	@Test
 	void aPlaceUsedForTheSameBirthIsTheSamePlace(){
 		// the incoming copy of the village adds its coordinates: name and type alone leave the identity uncertain
-		final FLEFModel base = parse(person("I1", "Mario", "Rossi", "male")
-			+ birth("E1", "EP1", "I1", "15 JUN 1900", "P1")
+		final FLEFModel base = FlefFixtures.parse(FlefFixtures.person("I1", "Mario", "Rossi", "male")
+			+ FlefFixtures.birth("E1", "EP1", "I1", "15 JUN 1900", "P1")
 			+ village("P1", "San Martino"));
-		final FLEFModel incoming = parse(person("I1", "Mario", "Rossi", "male")
-			+ birth("E1", "EP1", "I1", "15 JUN 1900", "P1")
+		final FLEFModel incoming = FlefFixtures.parse(FlefFixtures.person("I1", "Mario", "Rossi", "male")
+			+ FlefFixtures.birth("E1", "EP1", "I1", "15 JUN 1900", "P1")
 			+ village("P1", "San Martino").replace("\ttype village\n", "\ttype village\n\tlocation.coordinates +45.7+012.2/\n"));
 
 		final MergeReport report = merger().merge(base, incoming);
@@ -248,7 +235,7 @@ class FLEFMergerTest{
 
 	@Test
 	void placesLinkedBySuccessionAreKeptApart(){
-		final FLEFModel model = parse(place("P1", "Treviso") + place("P2", "Treviso")
+		final FLEFModel model = FlefFixtures.parse(FlefFixtures.place("P1", "Treviso") + FlefFixtures.place("P2", "Treviso")
 			+ "place_relationship PR1 {\n\tsubject.place P2\n\ttarget.place P1\n\ttype successor_of\n"
 			+ "\taudit.creation.date 2020-01-01T00:00:00Z\n}\n");
 
@@ -262,7 +249,7 @@ class FLEFMergerTest{
 	void aCallNumberIdentifiesAnItemOfItsRepository(){
 		final String repository = "repository R1 {\n\tname.value Archivio parrocchiale di San Martino\n"
 			+ "\taudit.creation.date 2020-01-01T00:00:00Z\n}\n";
-		final FLEFModel model = parse(repository
+		final FLEFModel model = FlefFixtures.parse(repository
 			+ register("S1", "vol. 3") + register("S2", "vol. 3")
 			+ register("S3", "vol. 4"));
 
@@ -280,7 +267,7 @@ class FLEFMergerTest{
 	void aCallNumberThatIsAnIdentifierOfTheCitationIdentifiesAnItemOfItsRepository(){
 		final String repository = "repository R1 {\n\tname.value Archivio parrocchiale di San Martino\n"
 			+ "\taudit.creation.date 2020-01-01T00:00:00Z\n}\n";
-		final FLEFModel model = parse(repository
+		final FLEFModel model = FlefFixtures.parse(repository
 			+ registerWithIdentifier("S1", "vol. 3") + registerWithIdentifier("S2", "VOL.  3")
 			+ registerWithIdentifier("S3", "vol. 4"));
 
@@ -295,7 +282,7 @@ class FLEFMergerTest{
 	@Test
 	void sourcesWithTheSameIsbnWrittenInTwoWaysAreOneSource(){
 		//the same book: ISBN-10 with hyphens, and its ISBN-13
-		final FLEFModel model = parse(sourceWithIdentifiers("S1", "Rossi Family History", "isbn", "0-306-40615-2")
+		final FLEFModel model = FlefFixtures.parse(sourceWithIdentifiers("S1", "Rossi Family History", "isbn", "0-306-40615-2")
 			+ sourceWithIdentifiers("S2", "The Rossi Family: a history", "isbn", "978-0-306-40615-7")
 			+ sourceWithIdentifiers("S3", "Rossi Family History", "isbn", "978-0-19-953556-9"));
 
@@ -309,7 +296,7 @@ class FLEFMergerTest{
 
 	@Test
 	void aDoiIsTheSameWithOrWithoutItsPrefix(){
-		final FLEFModel model = parse(sourceWithIdentifiers("S1", "A study of the Rossi family", "doi", "10.1000/182")
+		final FLEFModel model = FlefFixtures.parse(sourceWithIdentifiers("S1", "A study of the Rossi family", "doi", "10.1000/182")
 			+ sourceWithIdentifiers("S2", "A Study of the Rossi Family", "doi", "https://doi.org/10.1000/182"));
 
 		final MergeReport report = merger().deduplicate(model);
@@ -320,11 +307,11 @@ class FLEFMergerTest{
 	@Test
 	void aPlaceMergedByHandUnitesItsRelationships(){
 		final String citation = "\tsource {\n\t\tsource S1\n\t\tstance supports\n\t}\n";
-		final FLEFModel model = parse(source("S1", "Atlante del Veneto")
-			+ place("P1", "Treviso") + place("P2", "Treviso") + place("P3", "Treviso") + place("P9", "Veneto")
+		final FLEFModel model = FlefFixtures.parse(source("S1", "Atlante del Veneto")
+			+ FlefFixtures.place("P1", "Treviso") + FlefFixtures.place("P2", "Treviso") + FlefFixtures.place("P3", "Treviso") + FlefFixtures.place("P9", "Veneto")
 			+ partOf("PR1", "P1", "P9") + partOf("PR2", "P2", "P9").replace("\ttype administrative_part_of\n",
 				"\ttype administrative_part_of\n" + citation)
-			+ place("P8", "Ohio") + partOf("PR3", "P3", "P8"));
+			+ FlefFixtures.place("P8", "Ohio") + partOf("PR3", "P3", "P8"));
 		final RecordAbsorber absorber = new RecordAbsorber(grammar, CLOCK);
 
 		// the Treviso in Ohio is a namesake, not a candidate
@@ -343,7 +330,7 @@ class FLEFMergerTest{
 
 	@Test
 	void aRejectedIdentityIsNotProposedAgain(){
-		final FLEFModel model = parse(place("P1", "Treviso") + place("P2", "Treviso"));
+		final FLEFModel model = FlefFixtures.parse(FlefFixtures.place("P1", "Treviso") + FlefFixtures.place("P2", "Treviso"));
 		final RecordAbsorber absorber = new RecordAbsorber(grammar, CLOCK);
 		Assertions.assertEquals(1, absorber.candidates(model, "P1", FLEFMerger.DEFAULT_REVIEW_THRESHOLD).size());
 
@@ -373,10 +360,10 @@ class FLEFMergerTest{
 	@Test
 	void anUncertainPairBecomesAnIdentityHypothesis(){
 		// same name and birth year, nothing else: possibly cousins named after the same grandfather
-		final FLEFModel model = parse(person("I1", "Giovanni", "Trevisan", "male")
-			+ birth("E1", "EP1", "I1", "1870", null)
-			+ person("I2", "Giovanni", "Trevisan", "male")
-			+ birth("E2", "EP2", "I2", "1870", null));
+		final FLEFModel model = FlefFixtures.parse(FlefFixtures.person("I1", "Giovanni", "Trevisan", "male")
+			+ FlefFixtures.birth("E1", "EP1", "I1", "1870", null)
+			+ FlefFixtures.person("I2", "Giovanni", "Trevisan", "male")
+			+ FlefFixtures.birth("E2", "EP2", "I2", "1870", null));
 
 		final MergeReport report = merger().deduplicate(model);
 		final FLEFModel merged = report.mergedModel();
@@ -393,10 +380,10 @@ class FLEFMergerTest{
 
 	@Test
 	void oppositeSexesAreNeverTheSamePerson(){
-		final FLEFModel model = parse(person("I1", "Andrea", "Rossi", "male")
-			+ birth("E1", "EP1", "I1", "15 JUN 1900", null)
-			+ person("I2", "Andrea", "Rossi", "female")
-			+ birth("E2", "EP2", "I2", "15 JUN 1900", null));
+		final FLEFModel model = FlefFixtures.parse(FlefFixtures.person("I1", "Andrea", "Rossi", "male")
+			+ FlefFixtures.birth("E1", "EP1", "I1", "15 JUN 1900", null)
+			+ FlefFixtures.person("I2", "Andrea", "Rossi", "female")
+			+ FlefFixtures.birth("E2", "EP2", "I2", "15 JUN 1900", null));
 
 		final MergeReport report = merger().deduplicate(model);
 
@@ -406,10 +393,10 @@ class FLEFMergerTest{
 
 	@Test
 	void twinsKeepTheirOwnBirthEvents(){
-		final FLEFModel model = parse(person("I1", "Mario", "Rossi", "male")
-			+ birth("E1", "EP1", "I1", "15 JUN 1900", null)
-			+ person("I2", "Luigi", "Rossi", "male")
-			+ birth("E2", "EP2", "I2", "15 JUN 1900", null));
+		final FLEFModel model = FlefFixtures.parse(FlefFixtures.person("I1", "Mario", "Rossi", "male")
+			+ FlefFixtures.birth("E1", "EP1", "I1", "15 JUN 1900", null)
+			+ FlefFixtures.person("I2", "Luigi", "Rossi", "male")
+			+ FlefFixtures.birth("E2", "EP2", "I2", "15 JUN 1900", null));
 
 		final MergeReport report = merger().deduplicate(model);
 
@@ -419,10 +406,10 @@ class FLEFMergerTest{
 
 	@Test
 	void theAcceptedHypothesisIsDeletedWithItsCascade(){
-		final FLEFModel model = parse(person("I1", "Mario", "Rossi", "male")
-			+ birth("E1", "EP1", "I1", "15 JUN 1900", null)
-			+ person("I2", "Mario", "Rossi", "male")
-			+ birth("E2", "EP2", "I2", "15 JUN 1900", null)
+		final FLEFModel model = FlefFixtures.parse(FlefFixtures.person("I1", "Mario", "Rossi", "male")
+			+ FlefFixtures.birth("E1", "EP1", "I1", "15 JUN 1900", null)
+			+ FlefFixtures.person("I2", "Mario", "Rossi", "male")
+			+ FlefFixtures.birth("E2", "EP2", "I2", "15 JUN 1900", null)
 			+ """
 			identity_hypothesis IH1 {
 				identity.individual I1
@@ -463,10 +450,10 @@ class FLEFMergerTest{
 
 	@Test
 	void singularFieldsAreNotAssignedTwiceAndPrivacyStaysStrictest(){
-		final FLEFModel model = parse(person("I1", "Mario", "Rossi", "unknown")
-			+ birth("E1", "EP1", "I1", "15 JUN 1900", null)
-			+ person("I2", "Mario", "Rossi", "male").replace("\tsex male\n", "\tsex male\n\tprivacy.level confidential\n")
-			+ birth("E2", "EP2", "I2", "15 JUN 1900", null));
+		final FLEFModel model = FlefFixtures.parse(FlefFixtures.person("I1", "Mario", "Rossi", "unknown")
+			+ FlefFixtures.birth("E1", "EP1", "I1", "15 JUN 1900", null)
+			+ FlefFixtures.person("I2", "Mario", "Rossi", "male").replace("\tsex male\n", "\tsex male\n\tprivacy.level confidential\n")
+			+ FlefFixtures.birth("E2", "EP2", "I2", "15 JUN 1900", null));
 
 		final MergeReport report = merger().deduplicate(model);
 		final FLEFRecord survivor = report.mergedModel().getRecordsByType(IndividualReader.TYPE).getFirst();
@@ -485,11 +472,11 @@ class FLEFMergerTest{
 
 	@Test
 	void competingBirthsAreReported(){
-		final String file = person("I1", "Mario", "Rossi", "male")
-			+ birth("E1", "EP1", "I1", "15 JUN 1900", null)
-			+ death("E2", "EP2", "I1", "2 FEB 1970");
-		final FLEFModel base = parse(file);
-		final FLEFModel incoming = parse(file.replace("15 JUN 1900", "16 JUN 1900"));
+		final String file = FlefFixtures.person("I1", "Mario", "Rossi", "male")
+			+ FlefFixtures.birth("E1", "EP1", "I1", "15 JUN 1900", null)
+			+ FlefFixtures.death("E2", "EP2", "I1", "2 FEB 1970");
+		final FLEFModel base = FlefFixtures.parse(file);
+		final FLEFModel incoming = FlefFixtures.parse(file.replace("15 JUN 1900", "16 JUN 1900"));
 
 		final MergeReport report = merger().merge(base, incoming);
 
@@ -528,9 +515,9 @@ class FLEFMergerTest{
 
 	@Test
 	void aManualMergeFollowsTheProtocol(){
-		final FLEFModel model = parse(person("I1", "Mario", "Rossi", "male")
-			+ birth("E1", "EP1", "I1", "15 JUN 1900", null)
-			+ person("I2", "Mario Giuseppe", "Rossi", "male")
+		final FLEFModel model = FlefFixtures.parse(FlefFixtures.person("I1", "Mario", "Rossi", "male")
+			+ FlefFixtures.birth("E1", "EP1", "I1", "15 JUN 1900", null)
+			+ FlefFixtures.person("I2", "Mario Giuseppe", "Rossi", "male")
 			+ """
 			event_participation EP2 {
 				participant.individual I2
@@ -559,13 +546,8 @@ class FLEFMergerTest{
 			FLEFRecordHelper.getChildValue(model.getRecordById("I1"), "audit.update.comment"));
 	}
 
-
 	private static FLEFMerger merger(){
 		return new FLEFMerger(grammar, FLEFMerger.DEFAULT_AUTO_THRESHOLD, FLEFMerger.DEFAULT_REVIEW_THRESHOLD, CLOCK);
-	}
-
-	private static FLEFModel parse(final String records){
-		return new FLEFParser().parse(HEADER + records);
 	}
 
 	private static FLEFModel parseResource(final String resource) throws IOException{
@@ -585,61 +567,8 @@ class FLEFMergerTest{
 		return null;
 	}
 
-	private static String person(final String id, final String given, final String family, final String sex){
-		return "individual " + id + " {\n"
-			+ "\tname {\n"
-			+ "\t\tpart {\n\t\t\ttype given\n\t\t\tvalue " + given + "\n\t\t}\n"
-			+ "\t\tpart {\n\t\t\ttype family\n\t\t\tvalue " + family + "\n\t\t}\n"
-			+ "\t}\n"
-			+ "\tsex " + sex + StringUtils.LF
-			+ "\taudit.creation.date 2020-01-01T00:00:00Z\n"
-			+ "}\n";
-	}
-
-	private static String birth(final String eventId, final String participationId, final String individualId, final String date,
-			final String placeId){
-		return event(eventId, participationId, individualId, EventReader.ENUM_TYPE_BIRTH, date, placeId);
-	}
-
-	private static String death(final String eventId, final String participationId, final String individualId, final String date){
-		return event(eventId, participationId, individualId, "death", date, null);
-	}
-
-	private static String event(final String eventId, final String participationId, final String individualId, final String type,
-			final String date, final String placeId){
-		return "event " + eventId + " {\n"
-			+ "\ttype " + type + StringUtils.LF
-			+ "\tdate.value.point {\n\t\tvalue.full_date " + date + "\n\t\tcalendar gregorian\n\t}\n"
-			+ (placeId != null? "\tplace.place " + placeId + StringUtils.LF: StringUtils.EMPTY)
-			+ "\taudit.creation.date 2020-01-01T00:00:00Z\n"
-			+ "}\n"
-			+ "event_participation " + participationId + " {\n"
-			+ "\tparticipant.individual " + individualId + StringUtils.LF
-			+ "\tevent " + eventId + StringUtils.LF
-			+ "\trole principal\n"
-			+ "\taudit.creation.date 2020-01-01T00:00:00Z\n"
-			+ "}\n";
-	}
-
-	private static String child(final String id, final String childId, final String parentId){
-		return "relationship " + id + " {\n"
-			+ "\tsubject.individual " + childId + StringUtils.LF
-			+ "\ttarget.individual " + parentId + StringUtils.LF
-			+ "\ttype biological_child\n"
-			+ "\taudit.creation.date 2020-01-01T00:00:00Z\n"
-			+ "}\n";
-	}
-
-	private static String place(final String id, final String name){
-		return "place " + id + " {\n"
-			+ "\tname.value " + name + StringUtils.LF
-			+ "\ttype city\n"
-			+ "\taudit.creation.date 2020-01-01T00:00:00Z\n"
-			+ "}\n";
-	}
-
 	private static String village(final String id, final String name){
-		return place(id, name).replace("\ttype city\n", "\ttype village\n");
+		return FlefFixtures.place(id, name).replace("\ttype city\n", "\ttype village\n");
 	}
 
 	private static String partOf(final String id, final String placeId, final String parentId){

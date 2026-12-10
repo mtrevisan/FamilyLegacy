@@ -24,6 +24,7 @@
  */
 package io.github.mtrevisan.familylegacy.io.grammar.contraints;
 
+import io.github.mtrevisan.familylegacy.i18n.I18N;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecord;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecordHelper;
 import io.github.mtrevisan.familylegacy.io.model.record.RecordLookup;
@@ -77,8 +78,7 @@ public final class ConditionalValueInConstraint extends Constraint{
 		final FLEFRecord child = FLEFRecordHelper.findChild(record, field);
 		final String value = (child != null? child.getValue(): null);
 		if(value != null && !isAllowed(value.strip()))
-			errors.add(String.format("Constraint violation at '%s': field '%s' must be one of %s because '%s' is '%s' (found: %s)",
-				contextPath, field, allowedValues, conditionField, conditionValue, value));
+			errors.add(I18N.tf("text.validate.message.conditional_value_in", contextPath, field, allowedValues, conditionField, conditionValue, value));
 	}
 
 	private boolean isAllowed(final String value){

@@ -80,9 +80,7 @@ public final class IllinoisSolver{
 				y0 = y1;
 				x1 = x2;
 				y1 = y2;
-				if(side == 1)
-					// Illinois modification: scale down stagnant bracket
-					y0 *= 0.5;
+				//the retained endpoint changes at every step: no stagnation, no scaling
 				side = 1;
 			}
 			else{

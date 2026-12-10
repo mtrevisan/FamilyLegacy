@@ -332,7 +332,7 @@ private static boolean tagMatches(final String tag, final String path, final int
 
 			final String referencedId = reference.getValue();
 			if(StringUtils.isEmpty(referencedId)){
-				System.err.println("No referenced ID found from reference " + reference + " from record " + record);
+				LOGGER.debug("No referenced ID found from reference {} from record {}", reference, record);
 
 				continue;
 			}
@@ -731,7 +731,8 @@ private static boolean tagMatches(final String tag, final String path, final int
 			if(!cursor.valid)
 				return false;
 
-			if(cursor.index >= 0 || cursor.wildcard){
+			//a wildcard removes every match, like the tag alone
+			if(cursor.index >= 0 && !cursor.wildcard){
 				removeChild(parent, path);
 
 				return true;

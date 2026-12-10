@@ -42,6 +42,8 @@ public final class ImportReasons{
 	public static final String NAME_DETAIL = "import.discard.name_detail";
 	/** Date information that was lost. */
 	public static final String DATE_DETAIL = "import.discard.date_detail";
+	/** A date whose first bound was later than the second one: the bounds were put in order, the text of the file is kept as the original text. */
+	public static final String DATE_REVERSED = "import.discard.date_reversed";
 	/** Source or citation data with no FLEF field. */
 	public static final String SOURCE_DETAIL = "import.discard.source_detail";
 	/** A role stated by a citation that contradicts the event it is in (a witness of one's own birth): an error of the file. */

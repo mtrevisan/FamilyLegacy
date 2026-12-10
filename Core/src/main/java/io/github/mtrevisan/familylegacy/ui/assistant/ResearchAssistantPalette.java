@@ -277,7 +277,7 @@ final class ResearchAssistantPalette extends JDialog{
 	/** What happened to the findings since the user acted on one (kept until the palette is closed), or empty. */
 	private String notice = "";
 	/** Whether the constructor is done (the state can be read). */
-	private boolean initialized;
+	private final boolean initialized;
 	/** The state of the last palette, to restore the selection once the findings are computed (or {@code null}). */
 	private State restoreOnLoad;
 

@@ -42,7 +42,10 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 import java.util.zip.GZIPInputStream;
 
 
@@ -68,11 +71,26 @@ public class FLEFParser{
 	private ProgressListener progressListener = ProgressListener.NOOP;
 	private int lastReportedPercent = -1;
 	private final List<String> warnings = new ArrayList<>();
+	/** The warnings not kept because there were more than {@link #MAX_WARNINGS}. */
+	private int suppressedWarnings;
+	/** The last position given to {@link #lineOf(int)} and its line, so that the next (usually later) one does not scan from the start. */
+	private int lastLinePosition;
+	private int lastLine = 1;
+	/** The ids found twice (the last record replaced the previous). */
+	private final List<String> duplicateIds = new ArrayList<>();
+	/** The ids that differ only in case from an id found before (the protocol forbids them), as `first / second`. */
+	private final List<String> caseClashIds = new ArrayList<>();
+	/** The ids found so far, folded to lower case, to find the ids that differ only in case. */
+	private final Map<String, String> idsFolded = new HashMap<>();
+	private int headerCount;
+	private boolean migrated;
 	/** The tags are the same few words repeated for every node: a single instance of each is kept. */
 	private final StringPool tags = new StringPool(2048);
 	/** The short values repeat too (the types, the calendars, ...). */
 	private final StringPool values = new StringPool(4096);
 	private static final int MAX_POOLED_VALUE_LENGTH = 32;
+	/** The most warnings kept (the others are counted). */
+	private static final int MAX_WARNINGS = 1000;
 
 
 	/**
@@ -202,6 +220,15 @@ public class FLEFParser{
 		position = 0;
 
 		warnings.clear();
+		suppressedWarnings = 0;
+		lastLinePosition = 0;
+		lastLine = 1;
+		duplicateIds.clear();
+		caseClashIds.clear();
+		idsFolded.clear();
+		headerCount = 0;
+		migrated = false;
+		int blockCount = 0;
 		final FLEFModel root = new FLEFModel();
 
 		// A byte order mark at the start of the file may be present, and is ignored
@@ -215,6 +242,11 @@ public class FLEFParser{
 
 			final String tag = record.getTag();
 			if(Strings.CI.equals(FLEFGrammarParser.FIELD_HEADER, tag)){
+				headerCount ++;
+				if(headerCount > 1)
+					warn(I18N.tf("parser.warning.header_repeated", lineOf(recordPosition)));
+				else if(blockCount > 0)
+					warn(I18N.tf("parser.warning.header_not_first", lineOf(recordPosition)));
 				SingularFieldIndex.mergeSingularBlocks(record);
 				root.setHeader(record);
 			}
@@ -223,8 +255,7 @@ public class FLEFParser{
 				final List<FLEFRecord> children = record.getChildren();
 				for(final FLEFRecord child : children){
 					if(child.getId() == null){
-						warnings.add("Record '" + child.getTag() + "' without an id inside `records { }` at position " + recordPosition
-							+ " skipped");
+						warn(I18N.tf("parser.warning.record_without_id", child.getTag(), lineOf(recordPosition)));
 						continue;
 					}
 
@@ -237,20 +268,99 @@ public class FLEFParser{
 				SingularFieldIndex.mergeSingularBlocks(record);
 				addParsedRecord(root, record);
 			}
-			else
+			else{
+				//the text that follows a closing brace on the same line would be read as a new record: it cannot be ignored safely
+				//(it might be a field of the record that was closed), so the file is refused with the line
+				if(followsClosingBrace(recordPosition))
+					throw new IllegalArgumentException(I18N.tf("parser.error.text_after_brace", lineOf(recordPosition)));
 				throw new RuntimeException("Unexpected tag: " + tag + " at position " + recordPosition);
+			}
+
+			blockCount ++;
 
 			skipIgnored();
 		}
 
+		if(headerCount == 0)
+			warn(I18N.t("parser.warning.header_missing"));
+		if(suppressedWarnings > 0)
+			//(past the cap, on purpose)
+			warnings.add(I18N.tf("parser.warning.more", suppressedWarnings));
+
 		//the files written before the sex became an individual attribute
-		SexMigration.migrate(root);
+		int migratedCount = SexMigration.migrate(root);
 		//the files written with the enum values that the grammar renamed or removed
-		EnumValuesMigration.migrate(root);
+		migratedCount += EnumValuesMigration.migrate(root);
 		//the files written when the extracts were structures inside the citations
-		ExtractMigration.migrate(root);
+		migratedCount += ExtractMigration.migrate(root);
+		migrated = (migratedCount > 0);
 
 		return root;
+	}
+
+	/**
+	 * The ids found twice at the top level by the last parse: the last record replaces the previous one, so the previous one is lost
+	 * as soon as the file is written back.
+	 */
+	public List<String> getDuplicateIds(){
+		return List.copyOf(duplicateIds);
+	}
+
+	/**
+	 * The ids that differ only in case from another id of the last parse (the protocol forbids them), each as {@code first / second}.
+	 */
+	public List<String> getCaseClashIds(){
+		return List.copyOf(caseClashIds);
+	}
+
+	/** @return	Whether the last parse found no header block (the protocol requires exactly one). */
+	public boolean isHeaderMissing(){
+		return (headerCount == 0);
+	}
+
+	/** @return	Whether a migration of an old layout changed the model read by the last parse. */
+	public boolean isMigrated(){
+		return migrated;
+	}
+
+	/** @return	Whether the first thing before the position on its line (blanks apart) is a closing brace. */
+	private boolean followsClosingBrace(final int pos){
+		for(int i = pos - 1; i >= 0; i --){
+			final char c = text.charAt(i);
+			if(c == '\n' || c == '\r')
+				return false;
+			if(!Character.isWhitespace(c))
+				return (c == TAG_CLOSE_CURLY_BRACE);
+		}
+		return false;
+	}
+
+	/** @return	The 1-based line of the text that contains the position. */
+	private int lineOf(final int pos){
+		final int end = Math.min(pos, length);
+		//the warnings come in the order of the text: go on from the last one (from the start if the position is before it)
+		int line = 1;
+		int i = 0;
+		if(end >= lastLinePosition){
+			line = lastLine;
+			i = lastLinePosition;
+		}
+		for(; i < end; i ++){
+			final char c = text.charAt(i);
+			if(c == '\n' || c == '\r' && (i + 1 >= length || text.charAt(i + 1) != '\n'))
+				line ++;
+		}
+		lastLinePosition = end;
+		lastLine = line;
+		return line;
+	}
+
+	/** Keeps the warning, unless there are already {@link #MAX_WARNINGS} of them (they are only counted: a file can have one per line). */
+	private void warn(final String warning){
+		if(warnings.size() < MAX_WARNINGS)
+			warnings.add(warning);
+		else
+			suppressedWarnings ++;
 	}
 
 	/**
@@ -264,7 +374,16 @@ public class FLEFParser{
 		final String id = record.getId();
 		if(model.hasRecord(id)){
 			model.markDuplicateId(id);
-			warnings.add("Duplicate record ID '" + id + "': the last one replaces the previous");
+			duplicateIds.add(id);
+			warn(I18N.tf("parser.warning.duplicate_id", id));
+		}
+		else{
+			final String folded = id.toLowerCase(Locale.ROOT);
+			final String previous = idsFolded.putIfAbsent(folded, id);
+			if(previous != null){
+				caseClashIds.add(previous + " / " + id);
+				warn(I18N.tf("parser.warning.case_clash_id", previous, id));
+			}
 		}
 		model.addRecord(record);
 	}
@@ -334,7 +453,11 @@ public class FLEFParser{
 				consume(TAG_OPEN_CURLY_BRACE);
 				parseBlock(currentRecord);
 			}
+			else if(value.isEmpty())
+				warn(I18N.tf("parser.warning.empty_value", text.substring(tagStart, tagEnd), lineOf(tagStart)));
 		}
+		else
+			warn(I18N.tf("parser.warning.empty_value", text.substring(tagStart, tagEnd), lineOf(tagStart)));
 
 		return record;
 	}
@@ -347,6 +470,7 @@ public class FLEFParser{
 		while(!eof()){
 			if(peek() == TAG_CLOSE_CURLY_BRACE){
 				consume(TAG_CLOSE_CURLY_BRACE);
+				warnIfTextFollows("parser.warning.text_after_brace");
 				parent.addChildren(parsed);
 
 				return;
@@ -362,6 +486,20 @@ public class FLEFParser{
 		}
 
 		throw error("Missing closing brace");
+	}
+
+	/** Records a warning if there is text (other than whitespace) after the character just read, on the same line. */
+	private void warnIfTextFollows(final String key){
+		for(int i = position; i < length; i ++){
+			final char c = text.charAt(i);
+			if(c == '\n' || c == '\r')
+				return;
+			if(!Character.isWhitespace(c)){
+				warn(I18N.tf(key, lineOf(i)));
+
+				return;
+			}
+		}
 	}
 
 	/**
@@ -444,9 +582,13 @@ public class FLEFParser{
 
 			advance();
 		}
-		final String res = (position - start <= MAX_POOLED_VALUE_LENGTH
-			? values.exact(text, start, position)
-			: text.substring(start, position));
+		//the value is trimmed at both ends
+		int end = position;
+		while(end > start && Character.isWhitespace(text.charAt(end - 1)))
+			end --;
+		final String res = (end - start <= MAX_POOLED_VALUE_LENGTH
+			? values.exact(text, start, end)
+			: text.substring(start, end));
 
 		skipLineBreak();
 
@@ -477,6 +619,7 @@ public class FLEFParser{
 	private String readMultilineString(){
 		expectTripleQuotes();
 		advanceBy(3);
+		warnIfTextFollows("parser.warning.text_after_quotes");
 
 		// Find the closing triple quotes
 		final int end = indexOfClosingTripleQuotes();
@@ -499,7 +642,7 @@ public class FLEFParser{
 	private int getCloseIndent(final int end){
 		int startOfCloseLine = end;
 		// Find the start of the line that contains the closing quotes
-		while(startOfCloseLine > 0 && text.charAt(startOfCloseLine - 1) != '\n')
+		while(startOfCloseLine > 0 && text.charAt(startOfCloseLine - 1) != '\n' && text.charAt(startOfCloseLine - 1) != '\r')
 			startOfCloseLine --;
 		// Compute the leading whitespace (indent) of the line containing the closing delimiter (from its start to 'end')
 		int closeIndent = 0;
@@ -592,6 +735,22 @@ public class FLEFParser{
 		return new String(buffer, 0, translateEscapes(buffer, written));
 	}
 
+	/** @return the value of the four hexadecimal digits at the position, {@code -1} if they are not there */
+	private static int hexValueAt(final char[] buffer, final int start, final int length){
+		if(start + 4 > length)
+			return -1;
+
+		int value = 0;
+		for(int i = start; i < start + 4; i ++){
+			final int digit = Character.digit(buffer[i], 16);
+			if(digit < 0 || buffer[i] > 'f')
+				return -1;
+
+			value = (value << 4) | digit;
+		}
+		return value;
+	}
+
 	/** @return whether the characters have nothing but whitespace (as the lines that {@link String#trim()} makes empty) */
 	private static boolean isBlank(final char[] buffer, final int start, final int end){
 		for(int i = start; i < end; i ++)
@@ -641,6 +800,17 @@ public class FLEFParser{
 					case 'f' -> {
 						buffer[written ++] = '\f';
 						i ++;
+					}
+					//a character given by its code, backslash-u and four hex digits (what the writer uses for the whitespace that would be stripped)
+					case 'u' -> {
+						final int code = hexValueAt(buffer, i + 2, length);
+						if(code >= 0){
+							buffer[written ++] = (char)code;
+							i += 5;
+						}
+						else
+							//not four hexadecimal digits: left as it is
+							buffer[written ++] = c;
 					}
 					case '\'' -> {
 						buffer[written ++] = '\'';

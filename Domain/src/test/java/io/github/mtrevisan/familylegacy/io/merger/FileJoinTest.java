@@ -24,7 +24,6 @@
  */
 package io.github.mtrevisan.familylegacy.io.merger;
 
-import io.github.mtrevisan.familylegacy.io.FLEFParser;
 import io.github.mtrevisan.familylegacy.io.FLEFValidator;
 import io.github.mtrevisan.familylegacy.io.grammar.FLEFGrammarParser;
 import io.github.mtrevisan.familylegacy.io.grammar.typedefinitions.FLEFGrammar;
@@ -33,7 +32,6 @@ import io.github.mtrevisan.familylegacy.io.model.ModelHistory;
 import io.github.mtrevisan.familylegacy.io.model.readers.EventReader;
 import io.github.mtrevisan.familylegacy.io.model.readers.IndividualReader;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecord;
-import org.apache.commons.lang3.StringUtils;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -47,25 +45,13 @@ import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Set;
 
-
 /** Adding a file to the open one: what is the same is united, what is new is added, and the user is told whether the trees join. */
 class FileJoinTest{
 
 	private static final Clock CLOCK = Clock.fixed(Instant.parse("2026-12-09T10:00:00Z"), ZoneOffset.UTC);
 	private static final String TAG = "Imported on 2026-12-09";
 
-	private static final String HEADER = """
-		header {
-			protocol {
-				name Family LEgacy Format
-				version 0.2.0
-			}
-			date 2026-01-01T00:00:00Z
-		}
-		""";
-
 	private static FLEFGrammar grammar;
-
 
 	@BeforeAll
 	static void loadGrammar() throws IOException{
@@ -74,19 +60,17 @@ class FileJoinTest{
 		}
 	}
 
-
 	/** Mario (born in 1900, with a son Luigi) is in both files; the other one adds Mario's other son Pietro, and a family of its own. */
 	private static FLEFModel open(){
-		return parse(person("I1", "Mario", "Rossi", "male") + birth("E1", "EP1", "I1", "15 JUN 1900", "P1") + place("P1", "Treviso")
-			+ person("I2", "Luigi", "Rossi", "male") + child("R1", "I2", "I1"));
+		return FlefFixtures.parse(FlefFixtures.person("I1", "Mario", "Rossi", "male") + FlefFixtures.birth("E1", "EP1", "I1", "15 JUN 1900", "P1") + FlefFixtures.place("P1", "Treviso")
+			+ FlefFixtures.person("I2", "Luigi", "Rossi", "male") + FlefFixtures.child("R1", "I2", "I1"));
 	}
 
 	private static FLEFModel incoming(){
-		return parse(person("I1", "Mario", "Rossi", "male") + birth("E1", "EP1", "I1", "15 JUN 1900", "P1") + place("P1", "Treviso")
-			+ person("I7", "Pietro", "Rossi", "male") + child("R1", "I7", "I1")
-			+ person("I8", "Carlo", "Neri", "male") + person("I9", "Dina", "Neri", "female") + child("R2", "I9", "I8"));
+		return FlefFixtures.parse(FlefFixtures.person("I1", "Mario", "Rossi", "male") + FlefFixtures.birth("E1", "EP1", "I1", "15 JUN 1900", "P1") + FlefFixtures.place("P1", "Treviso")
+			+ FlefFixtures.person("I7", "Pietro", "Rossi", "male") + FlefFixtures.child("R1", "I7", "I1")
+			+ FlefFixtures.person("I8", "Carlo", "Neri", "male") + FlefFixtures.person("I9", "Dina", "Neri", "female") + FlefFixtures.child("R2", "I9", "I8"));
 	}
-
 
 	@Test
 	void theSamePersonIsUnitedAndTheOthersAreAddedWithoutChangingTheIdsOfTheOpenFile(){
@@ -131,8 +115,8 @@ class FileJoinTest{
 
 	@Test
 	void withoutAnyoneInCommonNothingJoins(){
-		final FLEFModel open = parse(person("I1", "Anna", "Verdi", "female"));
-		final FileJoin.Preview preview = FileJoin.preview(grammar, open, parse(person("I1", "Carlo", "Neri", "male")),
+		final FLEFModel open = FlefFixtures.parse(FlefFixtures.person("I1", "Anna", "Verdi", "female"));
+		final FileJoin.Preview preview = FileJoin.preview(grammar, open, FlefFixtures.parse(FlefFixtures.person("I1", "Carlo", "Neri", "male")),
 			FileJoin.Mode.UNITE_CERTAIN, CLOCK);
 
 		Assertions.assertEquals(0, preview.connectivity().unitedPeople());
@@ -190,8 +174,8 @@ class FileJoinTest{
 	@Test
 	void aBranchThatJoinsNobodyCanBeLeftOutWithEverythingThatBelongsToIt(){
 		final FLEFModel open = open();
-		final FLEFModel other = parse(person("I8", "Carlo", "Neri", "male") + birth("E5", "EP5", "I8", "1 JAN 1870", "P5") + place("P5", "Udine")
-			+ person("I9", "Dina", "Neri", "female") + child("R2", "I9", "I8"));
+		final FLEFModel other = FlefFixtures.parse(FlefFixtures.person("I8", "Carlo", "Neri", "male") + FlefFixtures.birth("E5", "EP5", "I8", "1 JAN 1870", "P5") + FlefFixtures.place("P5", "Udine")
+			+ FlefFixtures.person("I9", "Dina", "Neri", "female") + FlefFixtures.child("R2", "I9", "I8"));
 		final FileJoin.Preview preview = FileJoin.preview(grammar, open, other, FileJoin.Mode.UNITE_CERTAIN, CLOCK);
 		final String root = preview.connectivity().separate().getFirst().representativeId();
 		final int before = open.getRecordCount();
@@ -251,55 +235,6 @@ class FileJoinTest{
 		Assertions.assertTrue(history.undo());
 		Assertions.assertEquals(before, open.getRecordCount());
 		Assertions.assertFalse(history.canUndo());
-	}
-
-
-	private static FLEFModel parse(final String records){
-		return new FLEFParser().parse(HEADER + records);
-	}
-
-	private static String person(final String id, final String given, final String family, final String sex){
-		return "individual " + id + " {\n"
-			+ "\tname {\n"
-			+ "\t\tpart {\n\t\t\ttype given\n\t\t\tvalue " + given + "\n\t\t}\n"
-			+ "\t\tpart {\n\t\t\ttype family\n\t\t\tvalue " + family + "\n\t\t}\n"
-			+ "\t}\n"
-			+ "\tsex " + sex + StringUtils.LF
-			+ "\taudit.creation.date 2020-01-01T00:00:00Z\n"
-			+ "}\n";
-	}
-
-	private static String birth(final String eventId, final String participationId, final String individualId, final String date,
-			final String placeId){
-		return "event " + eventId + " {\n"
-			+ "\ttype " + EventReader.ENUM_TYPE_BIRTH + StringUtils.LF
-			+ "\tdate.value.point {\n\t\tvalue.full_date " + date + "\n\t\tcalendar gregorian\n\t}\n"
-			+ "\tplace.place " + placeId + StringUtils.LF
-			+ "\taudit.creation.date 2020-01-01T00:00:00Z\n"
-			+ "}\n"
-			+ "event_participation " + participationId + " {\n"
-			+ "\tparticipant.individual " + individualId + StringUtils.LF
-			+ "\tevent " + eventId + StringUtils.LF
-			+ "\trole principal\n"
-			+ "\taudit.creation.date 2020-01-01T00:00:00Z\n"
-			+ "}\n";
-	}
-
-	private static String child(final String id, final String childId, final String parentId){
-		return "relationship " + id + " {\n"
-			+ "\tsubject.individual " + childId + StringUtils.LF
-			+ "\ttarget.individual " + parentId + StringUtils.LF
-			+ "\ttype biological_child\n"
-			+ "\taudit.creation.date 2020-01-01T00:00:00Z\n"
-			+ "}\n";
-	}
-
-	private static String place(final String id, final String name){
-		return "place " + id + " {\n"
-			+ "\tname.value " + name + StringUtils.LF
-			+ "\ttype city\n"
-			+ "\taudit.creation.date 2020-01-01T00:00:00Z\n"
-			+ "}\n";
 	}
 
 }

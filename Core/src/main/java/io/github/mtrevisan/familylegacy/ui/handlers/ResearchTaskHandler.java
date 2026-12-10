@@ -77,7 +77,7 @@ public class ResearchTaskHandler extends AbstractRecordTypeHandler<RecordDialog>
 	@Override
 	public String getDisplayText(final FLEFRecord record, final FLEFModel model){
 		if(record == null)
-			return "--";
+			return GUIHelper.EMPTY_TEXT;
 
 		String description = ResearchTaskReader.extractDescription(record);
 		String status = ResearchTaskReader.extractStatus(record);

@@ -98,5 +98,6 @@ In the text of a note and in the text of a translation (the Markdown editor). Th
 | `Arrows`, `Enter`, `Esc` | In the grid of the table size: change the size, choose, close the grid |
 | `Enter` | In a list: the next item (on an empty item, the end of the list) |
 | `Tab`, `Shift+Tab` | In a list: indent and outdent the item |
+| `Ctrl+click` | On a sentence that follows a time of a recording (`[00:12:30]`): opens the recording at that time (see [Sources](editors-sources.md#note)) |
 
 On macOS, `Ctrl` is replaced by `Cmd` where the system convention says so.

@@ -24,6 +24,7 @@
  */
 package io.github.mtrevisan.familylegacy.io.grammar.contraints;
 
+import io.github.mtrevisan.familylegacy.i18n.I18N;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecord;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecordHelper;
 import io.github.mtrevisan.familylegacy.io.model.record.RecordLookup;
@@ -78,16 +79,13 @@ public final class InConstraint extends Constraint{
 			final String fieldValue = fieldNode.getValue();
 
 			if(StringUtils.isEmpty(fieldValue)){
-				errors.add(String.format("Constraint violation at '%s': field '%s' has no value, record %s",
-					contextPath, field, record));
+				errors.add(I18N.tf("text.validate.message.in_no_value", contextPath, field, record));
 
 				continue;
 			}
 
 			if(!containerValues.contains(fieldValue))
-				errors.add(String.format(
-					"Constraint violation at '%s': '%s' (value: %s) must be one of the values in '%s' %s, record %s",
-					contextPath, field, fieldValue, containerField, containerValues, record));
+				errors.add(I18N.tf("text.validate.message.in_not_member", contextPath, field, fieldValue, containerField, containerValues, record));
 		}
 	}
 

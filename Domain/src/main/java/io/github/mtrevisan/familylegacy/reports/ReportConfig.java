@@ -45,7 +45,7 @@ public record ReportConfig(
 	ReportLanguage language,
 	// Privacy
 	PrivacyPolicy privacyPolicy,
-	/** What is done with the individuals that may be living (it has no effect if the privacy policy shows everything). */
+	// What is done with the individuals that may be living (it has no effect if the privacy policy shows everything).
 	LivingPrivacy livingPrivacy,
 	boolean showPrivacyDetails,
 	boolean audit,
@@ -60,15 +60,15 @@ public record ReportConfig(
 	// Additional sections
 	boolean indirectRelations,
 	CollateralScope collateralScope,
-	/** How many generations the ancestor and descendant reports follow, the root not counted; 0 for all of them. */
+	// How many generations the ancestor and descendant reports follow, the root not counted; 0 for all of them.
 	int generations,
-	/** The generation the ancestor and descendant reports start from, the root being 0 (the earlier ones are left out); with the same value of generations it is a single generation. */
+	// The generation the ancestor and descendant reports start from, the root being 0 (the earlier ones are left out); with the same value of generations it is a single generation.
 	int firstGeneration,
-	/** Whether the generations of the ancestor and descendant reports go from the nearest to the root or from the farthest. */
+	// Whether the generations of the ancestor and descendant reports go from the nearest to the root or from the farthest.
 	GenerationOrder generationOrder,
-	/** How the persons of the Family Book are put in order. */
+	// How the persons of the Family Book are put in order.
 	PersonOrder personOrder,
-	/** How the dates are written. */
+	// How the dates are written.
 	ReportDateFormat dateFormat,
 	boolean notes,
 	boolean sources,
@@ -82,14 +82,14 @@ public record ReportConfig(
 	boolean groupAttributes,
 	boolean historicEvents,
 	boolean repositories,
-	/** Whether the sources a cited source is derived from (its originals) are listed too, even if nothing cites them. */
+	// Whether the sources a cited source is derived from (its originals) are listed too, even if nothing cites them.
 	boolean includeOriginalSources,
-	/** Whether the sources are grouped by their kind (census, church register...) instead of one alphabetical list. */
+	// Whether the sources are grouped by their kind (census, church register...) instead of one alphabetical list.
 	boolean groupSourcesByKind,
 	boolean eventFullParticipants,
 	boolean coverageReport,
 	boolean timeline,
-	/** Whether the table of the lifespans of the persons (who lived when, and who at the same time) is in the report: the persons of an ancestor, descendant, Family Book or group report. */
+	// Whether the table of the lifespans of the persons (who lived when, and who at the same time) is in the report: the persons of an ancestor, descendant, Family Book or group report.
 	boolean lifespanComparison,
 	// Indexes
 	boolean indexIndividuals,
@@ -98,65 +98,65 @@ public record ReportConfig(
 	boolean includeDescriptions,
 	boolean includePictures,
 	// Narrative style
-	/** How the persons of an ancestor or descendant report are numbered. */
+	// How the persons of an ancestor or descendant report are numbered.
 	NumberingSystem numbering,
-	/** Whether the direct ancestors of the subject are in bold wherever they are mentioned. */
+	// Whether the direct ancestors of the subject are in bold wherever they are mentioned.
 	boolean boldDirectAncestors,
-	/** Whether a person that has a number in the report shows it in brackets wherever the person is mentioned in another chapter. */
+	//** Whether a person that has a number in the report shows it in brackets wherever the person is mentioned in another chapter. */
 	boolean crossReferences,
-	/** How the given names of the persons are written. */
+	// How the given names of the persons are written.
 	GivenNameStyle givenNames,
-	/** What is written for a person with no name; empty to leave what the file has (the identifier). */
+	// What is written for a person with no name; empty to leave what the file has (the identifier).
 	String unknownName,
-	/** Whether the index of the individuals has the years of birth and death. */
+	// Whether the index of the individuals has the years of birth and death.
 	boolean indexYears,
 	// Placement of notes, sources and media
 	TextPlacement notesPlacement,
-	/** Where the text a source cites (the extract, its note, its crop) is written. */
+	// Where the text a source cites (the extract, its note, its crop) is written.
 	TextPlacement sourcesPlacement,
-	/** A text longer than this number of lines is long, for the placements that depend on it. */
+	// A text longer than this number of lines is long, for the placements that depend on it.
 	int longTextLines,
-	/** Whether only the best sources of what is told are cited (the others are left out). */
+	// Whether only the best sources of what is told are cited (the others are left out).
 	boolean principalSourcesOnly,
-	/** Whether the citations tell the locator (the page, the folio...) of the source. */
+	// Whether the citations tell the locator (the page, the folio...) of the source.
 	boolean sourceLocator,
 	MediaPlacement mediaPlacement,
-	/** How many images are on a page of the media, 0 if the layout is left to the renderer. */
+	// How many images are on a page of the media, 0 if the layout is left to the renderer.
 	int imagesPerPage,
-	/** The largest image embedded, in megapixels (a larger one is reduced); 0 for the images as they are. */
+	// The largest image embedded, in megapixels (a larger one is reduced); 0 for the images as they are.
 	int maxImageMegapixels,
-	/** The longest side of the preferred image of a person, in pixels; 0 for the image as it is. */
+	// The longest side of the preferred image of a person, in pixels; 0 for the image as it is.
 	int thumbnailSize,
 	PortraitMode portraitMode,
-	/** Whether the caption of the preferred image of a person is the name of the person. */
+	// Whether the caption of the preferred image of a person is the name of the person.
 	boolean portraitNameTitle,
-	/** Where the preferred image of a person is put in the narrative. */
+	// Where the preferred image of a person is put in the narrative.
 	ImageAlignment portraitAlignment,
-	/** Which conflicts the Conflicts report lists. */
+	// Which conflicts the Conflicts report lists.
 	ConflictFilter conflictFilter,
-	/** Which conflicts the Conflicts report lists, by the confidence given to the competing assertions. */
+	// Which conflicts the Conflicts report lists, by the confidence given to the competing assertions.
 	ConflictConfidence conflictConfidence,
-	/** Which conflicts the Conflicts report lists, by the kind of record in conflict. */
+	// Which conflicts the Conflicts report lists, by the kind of record in conflict.
 	ConflictRecordType conflictRecordType,
-	/** Which hypotheses the Identity Hypotheses report lists, by where they stand. */
+	// Which hypotheses the Identity Hypotheses report lists, by where they stand.
 	HypothesisFilter hypothesisFilter,
-	/** Which hypotheses the Identity Hypotheses report lists, by the kind of record that may be a duplicate. */
+	// Which hypotheses the Identity Hypotheses report lists, by the kind of record that may be a duplicate.
 	HypothesisRecordType hypothesisRecordType,
-	/** The level of the place hierarchy the Surnames by Place report groups the surnames by. */
+	// The level of the place hierarchy the Surnames by Place report groups the surnames by.
 	SurnamePlaceLevel surnamePlaceLevel,
-	/** Whether the Surnames by Place report splits the period of a surname by century. */
+	// Whether the Surnames by Place report splits the period of a surname by century.
 	SurnamePeriod surnamePeriod,
-	/** Whether the Surnames by Place report counts the surnames of all the names of an individual. */
+	// Whether the Surnames by Place report counts the surnames of all the names of an individual.
 	boolean surnameAllNames,
-	/** Whether the Surnames by Place report puts the surnames that may be the same one side by side. */
+	// Whether the Surnames by Place report puts the surnames that may be the same one side by side.
 	boolean surnameSimilar,
-	/** Whether the stories (the notes of kind story) are in the report, and where: they are chosen apart from the other notes. */
+	// Whether the stories (the notes of kind story) are in the report, and where: they are chosen apart from the other notes.
 	StoryPlacement stories,
-	/** Whether the research notes (the notes of kind research: reasoning, findings and comments of the research) are in the report, among the notes. */
+	// Whether the research notes (the notes of kind research: reasoning, findings and comments of the research) are in the report, among the notes.
 	boolean researchNotes,
-	/** How the sources that the notes cite are cited in the text and listed in the bibliography at the end. */
+	// How the sources that the notes cite are cited in the text and listed in the bibliography at the end.
 	CitationStyle citationStyle,
-	/** Whether the Stories Book tells, for each individual that has no story of its own, one written on the spot from the facts of the file. */
+	// Whether the Stories Book tells, for each individual that has no story of its own, one written on the spot from the facts of the file.
 	boolean generatedStories
 ){
 

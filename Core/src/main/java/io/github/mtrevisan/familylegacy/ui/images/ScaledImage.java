@@ -57,8 +57,13 @@ import java.util.List;
 import java.util.function.BiConsumer;
 import java.util.function.Function;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 
 public class ScaledImage extends JLabel{
+
+	private static final Logger LOGGER = LoggerFactory.getLogger(ScaledImage.class);
 
 	private static final int NO_CROP_COORD = -1;
 
@@ -274,15 +279,15 @@ public class ScaledImage extends JLabel{
 			if(isCurved()){
 				try{
 					rotateCurvedImage();
-
-					g2.drawImage(viewportImage,
-						0, 0,
-						viewportWidth, viewportHeight,
-						null);
 				}
 				catch(final ZeroException ze){
-					ze.printStackTrace();
+					//keep the last rendered viewport image
+					LOGGER.warn("Cannot rotate the curved image", ze);
 				}
+				g2.drawImage(viewportImage,
+					0, 0,
+					viewportWidth, viewportHeight,
+					null);
 			}
 			else
 				g2.drawImage(image,

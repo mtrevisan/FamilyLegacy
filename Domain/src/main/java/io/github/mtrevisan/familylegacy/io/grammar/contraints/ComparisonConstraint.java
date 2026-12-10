@@ -24,6 +24,7 @@
  */
 package io.github.mtrevisan.familylegacy.io.grammar.contraints;
 
+import io.github.mtrevisan.familylegacy.i18n.I18N;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecord;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecordHelper;
 import io.github.mtrevisan.familylegacy.io.model.record.RecordLookup;
@@ -72,27 +73,25 @@ public final class ComparisonConstraint extends Constraint{
 
 		// If one of the two is a required field and is missing, error
 		if(leftIsField && leftValue == null){
-			errors.add(String.format("Constraint violation at '%s': field '%s' not found", contextPath, left));
+			errors.add(I18N.tf("text.validate.message.field_not_found", contextPath, left));
 
 			return;
 		}
 		if(rightIsField && rightValue == null){
-			errors.add(String.format("Constraint violation at '%s': field '%s' not found", contextPath, right));
+			errors.add(I18N.tf("text.validate.message.field_not_found", contextPath, right));
 
 			return;
 		}
 
 		if(ordering && !(isInteger(leftValue) && isInteger(rightValue))){
-			errors.add(String.format("Constraint violation at '%s': '%s %s %s' failed (values: %s, %s): the values are not comparable numerically",
-				contextPath, left, operator, right, leftValue, rightValue));
+			errors.add(I18N.tf("text.validate.message.comparison_not_numeric", contextPath, left, operator, right, leftValue, rightValue));
 
 			return;
 		}
 
 		final boolean valid = compare(leftValue, rightValue, operator);
 		if(!valid)
-			errors.add(String.format("Constraint violation at '%s': '%s %s %s' failed (values: %s, %s)",
-				contextPath, left, operator, right, leftValue, rightValue));
+			errors.add(I18N.tf("text.validate.message.comparison_failed", contextPath, left, operator, right, leftValue, rightValue));
 	}
 
 	static boolean isOrdering(final String op){

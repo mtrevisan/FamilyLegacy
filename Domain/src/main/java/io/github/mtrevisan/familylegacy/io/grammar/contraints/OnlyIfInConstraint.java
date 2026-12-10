@@ -24,6 +24,7 @@
  */
 package io.github.mtrevisan.familylegacy.io.grammar.contraints;
 
+import io.github.mtrevisan.familylegacy.i18n.I18N;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecord;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecordHelper;
 import io.github.mtrevisan.familylegacy.io.model.record.RecordLookup;
@@ -72,10 +73,8 @@ public final class OnlyIfInConstraint extends Constraint{
 
 		final FLEFRecord condChild = FLEFRecordHelper.findChild(record, conditionField);
 		final String conditionValue = (condChild != null? condChild.getValue(): null);
-		if(conditionValue == null || !allowedValues.contains(conditionValue))
-			errors.add(String.format(
-				"Constraint violation at '%s': field '%s' is allowed only if '%s' is one of %s (found: %s), record %s",
-				contextPath, field, conditionField, allowedValues, conditionValue, record));
+		if(conditionValue == null || allowedValues.stream().noneMatch(conditionValue::equalsIgnoreCase))
+			errors.add(I18N.tf("text.validate.message.only_if_in", contextPath, field, conditionField, allowedValues, conditionValue, record));
 	}
 
 	@Override

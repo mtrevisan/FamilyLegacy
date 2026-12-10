@@ -24,7 +24,13 @@
  */
 package io.github.mtrevisan.familylegacy.io.model.readers;
 
+import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecord;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecordHelper;
+import io.github.mtrevisan.familylegacy.util.SoftwareInfo;
+
+import java.time.Instant;
+import java.time.format.DateTimeFormatter;
+import java.time.temporal.ChronoUnit;
 
 
 /**
@@ -56,6 +62,13 @@ public final class HeaderReader{
 
 	public static final String TYPE = "HEADER";
 
+	/** The name of the protocol, as the header of every file declares it. */
+	public static final String PROTOCOL_NAME = "Family LEgacy Format";
+	/** The version of the protocol this software reads and writes. */
+	public static final String PROTOCOL_VERSION = "0.2.0";
+
+	/** The tag of the block of the header (the grammar names it the same: the model cannot depend on the grammar). */
+	public static final String TAG_HEADER = "header";
 	public static final String TAG_PROTOCOL = "protocol";
 	public static final String TAG_NAME = "name";
 	public static final String TAG_PROTOCOL_NAME = FLEFRecordHelper.composePath(TAG_PROTOCOL, TAG_NAME);
@@ -74,5 +87,23 @@ public final class HeaderReader{
 
 
 	private HeaderReader(){}
+
+
+	/**
+	 * @return	The header of a file written now by this software: the protocol (name and version), the software and the date, which are
+	 * 	what the protocol requires of every file.
+	 */
+	public static FLEFRecord create(){
+		return FLEFRecord.createChildWithTag(TAG_HEADER)
+			.addChild(FLEFRecord.createChildWithTag(TAG_PROTOCOL)
+				.addChild(FLEFRecord.createChildWithTagAndValue(TAG_NAME, PROTOCOL_NAME))
+				.addChild(FLEFRecord.createChildWithTagAndValue(TAG_VERSION, PROTOCOL_VERSION)))
+			.addChild(FLEFRecord.createChildWithTag(TAG_SOURCE)
+				.addChild(FLEFRecord.createChildWithTagAndValue(TAG_NAME, SoftwareInfo.NAME))
+				.addChild(FLEFRecord.createChildWithTagAndValue(TAG_VERSION, SoftwareInfo.version()))
+				.addChild(FLEFRecord.createChildWithTagAndValue(TAG_SOURCE_ORGANIZATION, SoftwareInfo.ORGANIZATION)))
+			.addChild(FLEFRecord.createChildWithTagAndValue(TAG_DATE,
+				DateTimeFormatter.ISO_INSTANT.format(Instant.now().truncatedTo(ChronoUnit.SECONDS))));
+	}
 
 }

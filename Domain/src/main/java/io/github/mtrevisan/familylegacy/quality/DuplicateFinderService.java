@@ -36,6 +36,7 @@ import io.github.mtrevisan.familylegacy.io.model.readers.IndividualReader;
 import io.github.mtrevisan.familylegacy.io.model.readers.NameReader;
 import io.github.mtrevisan.familylegacy.io.model.readers.PlaceCitationReader;
 import io.github.mtrevisan.familylegacy.io.model.readers.PlaceReader;
+import io.github.mtrevisan.familylegacy.io.model.readers.PreferredAssertion;
 import io.github.mtrevisan.familylegacy.io.model.readers.PreferredSex;
 import io.github.mtrevisan.familylegacy.io.model.readers.RelationshipReader;
 import io.github.mtrevisan.familylegacy.io.model.readers.SexType;
@@ -96,7 +97,7 @@ public final class DuplicateFinderService{
 
 	private static final Pattern PUNCTUATION_RUN = Pattern.compile("[\\p{Punct}]+");
 	private static final Pattern COMBINING_MARKS = Pattern.compile("\\p{M}+");
-	private static final Pattern YEAR = Pattern.compile("(\\d{3,4})");
+	private static final Pattern YEAR = Pattern.compile("(?<!\\d)(\\d{3,4})(?!\\d)");
 	public static final int DEFAULT_THRESHOLD = 55;
 	public static final int DEFAULT_MAX_RESULTS = 500;
 
@@ -194,19 +195,19 @@ public final class DuplicateFinderService{
 		Set<String> attributeKeys,
 		Set<String> sourceIds,
 		Set<String> placeIds,
-		/** The names of the parents (normalized), to compare the parents that do not share an identifier. */
+		// The names of the parents (normalized), to compare the parents that do not share an identifier.
 		Set<String> parentNames,
-		/** The names of the spouses (normalized). */
+		// The names of the spouses (normalized).
 		Set<String> spouseNames,
-		/** The names of the places of the events (normalized). */
+		// The names of the places of the events (normalized).
 		Set<String> placeNames,
-		/** The occupations (normalized). */
+		// The occupations (normalized).
 		Set<String> occupations,
-		/** The names of the children (normalized). */
+		// The names of the children (normalized).
 		Set<String> childNames,
-		/** The text of the attributes other than the occupations (residence, religion, ...), by type (normalized). */
+		// The text of the attributes other than the occupations (residence, religion, ...), by type (normalized).
 		Map<String, Set<String>> attributeTexts,
-		/** The titles of the cited sources (normalized). */
+		// The titles of the cited sources (normalized).
 		Set<String> sourceTitles){}
 
 	/** One matched feature, with its contribution to the total score. */
@@ -536,8 +537,8 @@ public final class DuplicateFinderService{
 
 		// Events.
 		final Set<String> eventIds = new LinkedHashSet<>();
-		Integer birthYear = null;
-		Integer deathYear = null;
+		final List<FLEFRecord> birthEvents = new ArrayList<>(1);
+		final List<FLEFRecord> deathEvents = new ArrayList<>(1);
 		for(final FLEFRecord participation : participationsByIndividual.getOrDefault(id, List.of())){
 			final String eventId = FLEFRecordHelper.getChildValue(participation, EventParticipationReader.TAG_EVENT);
 			if(eventId == null)
@@ -550,12 +551,16 @@ public final class DuplicateFinderService{
 			if(eventType == null)
 				continue;
 			final String type = eventType.toLowerCase(Locale.ROOT);
-			final Integer year = extractYearFromEvent(event);
-			if(EventReader.ENUM_TYPE_BIRTH.equals(type) && birthYear == null)
-				birthYear = year;
-			else if(EventReader.ENUM_TYPE_DEATH.equals(type) && deathYear == null)
-				deathYear = year;
+			if(EventReader.ENUM_TYPE_BIRTH.equals(type))
+				birthEvents.add(event);
+			else if(EventReader.ENUM_TYPE_DEATH.equals(type))
+				deathEvents.add(event);
 		}
+		//"the" birth and "the" death are the preferred ones (the protocol rules)
+		final FLEFRecord birth = PreferredAssertion.select(birthEvents, model);
+		final FLEFRecord death = PreferredAssertion.select(deathEvents, model);
+		final Integer birthYear = (birth != null? extractYearFromEvent(birth): null);
+		final Integer deathYear = (death != null? extractYearFromEvent(death): null);
 
 		// Attributes.
 		final Set<String> attributeKeys = new LinkedHashSet<>();

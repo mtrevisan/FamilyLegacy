@@ -39,6 +39,7 @@ import io.github.mtrevisan.familylegacy.ui.components.projections.group.GroupDat
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 
@@ -100,7 +101,7 @@ final class BoxSample{
 	private void attribute(final String individualId, final String type, final String value){
 		sequence ++;
 		model.addRecord(FLEFRecord.createMainRecord("A" + sequence, IndividualAttributeReader.TYPE)
-			.addChild(FLEFRecord.createChildWithTagAndValue(IndividualReader.TYPE.toLowerCase(), individualId))
+			.addChild(FLEFRecord.createChildWithTagAndValue(IndividualReader.TYPE.toLowerCase(Locale.ROOT), individualId))
 			.addChild(FLEFRecord.createChildWithTagAndValue(IndividualAttributeReader.TAG_TYPE, type))
 			.addChild(FLEFRecord.createChildWithTagAndValue(IndividualAttributeReader.TAG_VALUE, value)));
 	}

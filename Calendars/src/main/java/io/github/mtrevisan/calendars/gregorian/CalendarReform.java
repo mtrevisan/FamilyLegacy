@@ -125,7 +125,8 @@ public record CalendarReform(int lastJulianYear, int lastJulianMonth, int lastJu
 
 	/**
 	 * @param year the astronomical year
-	 * @return whether the year has a 29 February (the reform never falls in a year when the two rules differ)
+	 * @return whether the year has a 29 February (the year that contains the reform keeps the Julian rule: for example 1700 in Protestant
+	 * Germany and Denmark, where 29 February 1700 existed and was then skipped by the reform)
 	 */
 	public boolean isLeapYear(final int year){
 		return (year > firstGregorianYear

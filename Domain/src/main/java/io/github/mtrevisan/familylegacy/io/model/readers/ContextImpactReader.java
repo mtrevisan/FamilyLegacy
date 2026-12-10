@@ -90,6 +90,8 @@ public final class ContextImpactReader{
 	public static final String ID_PREFIX = "CI";
 
 	public static final String TAG_CONTEXT = "context";
+	public static final String TAG_CONTEXT_CULTURAL_NORM = "cultural_norm";
+	public static final String TAG_CONTEXT_HISTORIC_EVENT = "historic_event";
 	public static final String TAG_TARGET = "target";
 	public static final String TAG_IMPACT_TYPE = "impact_type";
 	public static final String TAG_RATIONALE = "rationale";

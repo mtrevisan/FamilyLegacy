@@ -24,6 +24,7 @@
  */
 package io.github.mtrevisan.familylegacy.io.grammar.typedefinitions;
 
+import io.github.mtrevisan.familylegacy.i18n.I18N;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecord;
 import io.github.mtrevisan.familylegacy.io.model.record.RecordLookup;
 
@@ -77,8 +78,7 @@ public final class UnionType extends TypeDefinition{
 
 		// Ensure the record tag matches one of the defined union branches
 		if(targetType == null){
-			errors.add(String.format("Invalid union choice '%s' under '%s'. Expected one of: %s, found %s, record %s",
-				tag, path, choices.keySet(), tag, record));
+			errors.add(I18N.tf("text.validate.message.union_invalid", tag, path, choices.keySet(), tag, record));
 
 			return;
 		}
@@ -86,7 +86,8 @@ public final class UnionType extends TypeDefinition{
 		// Dereference symbolic types (ScalarType) against the grammar registry
 		if(targetType instanceof ScalarType scalar){
 			final TypeDefinition resolved = grammar.getType(scalar.getName());
-			if(resolved != null)
+			//an alias of a scalar type is kept, as its name tells the check to make
+			if(resolved != null && !(resolved instanceof ScalarType))
 				targetType = resolved;
 		}
 

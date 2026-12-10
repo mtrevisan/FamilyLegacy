@@ -214,18 +214,7 @@ public class ResearchQuestionRecordDialog extends BaseRecordDialog{
 
 	@Override
 	protected JPanel createResearchPanel(){
-		final JPanel panel = GUIHelper.createLabelFieldPanel(10, "[]10[]10[]");
-
-		final JPanel researchActivityPanel = components.getPanel(PanelKey.RESEARCH_ACTIVITY_ON_QUESTION);
-		GUIHelper.addComponent(panel, researchActivityPanel);
-
-		final JPanel researchTaskPanel = components.getPanel(PanelKey.RESEARCH_TASK_ON_QUESTION);
-		GUIHelper.addComponent(panel, researchTaskPanel);
-
-		final JPanel conclusionPanel = components.getPanel(PanelKey.CONCLUSION_ON_RESEARCH);
-		GUIHelper.addComponent(panel, conclusionPanel);
-
-		return panel;
+		return stackOf(10, "[]10[]10[]", PanelKey.RESEARCH_ACTIVITY_ON_QUESTION, PanelKey.RESEARCH_TASK_ON_QUESTION, PanelKey.CONCLUSION_ON_RESEARCH);
 	}
 
 	@Override

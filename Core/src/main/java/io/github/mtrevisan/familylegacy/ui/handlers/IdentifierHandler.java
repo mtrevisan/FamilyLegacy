@@ -86,7 +86,7 @@ public class IdentifierHandler extends AbstractRecordTypeHandler<RecordDialog>{
 	@Override
 	public String getDisplayText(final FLEFRecord record, final FLEFModel model){
 		if(record == null)
-			return "--";
+			return GUIHelper.EMPTY_TEXT;
 
 		final String scheme = StringUtils.trimToEmpty(IdentifierReader.extractScheme(record));
 		final String value = StringUtils.trimToEmpty(IdentifierReader.extractValue(record));

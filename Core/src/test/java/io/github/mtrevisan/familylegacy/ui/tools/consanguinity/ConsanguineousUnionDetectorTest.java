@@ -22,22 +22,18 @@
  * FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
  * OTHER DEALINGS IN THE SOFTWARE.
  */
-package io.github.mtrevisan.familylegacy.assistant.consanguinity;
+package io.github.mtrevisan.familylegacy.ui.tools.consanguinity;
 
 import io.github.mtrevisan.familylegacy.consanguinity.AncestryGraph;
 import io.github.mtrevisan.familylegacy.consanguinity.ConsanguineousUnionDetector;
 import io.github.mtrevisan.familylegacy.consanguinity.ConsanguinityReport;
 import io.github.mtrevisan.familylegacy.consanguinity.ConsanguinityReportText;
-import io.github.mtrevisan.familylegacy.importer.gedcom.GEDCOMNode;
-import io.github.mtrevisan.familylegacy.importer.gedcom.GEDCOMParser;
-import io.github.mtrevisan.familylegacy.importer.gedcom.converters.GEDCOMToFLEFConverter;
 import io.github.mtrevisan.familylegacy.io.model.FLEFModel;
 import org.apache.commons.lang3.StringUtils;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
-import java.io.StringReader;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -48,68 +44,9 @@ import java.util.Set;
 /** The couples whose partners are related, and the individuals whose parents are. */
 public class ConsanguineousUnionDetectorTest{
 
-	//Xavier and Yvonne are first cousins (grandchildren of Gino and Gina), married, with a child (Zeno)
-	private static final String GEDCOM = """
-		0 HEAD
-		1 CHAR UTF-8
-		0 @I1@ INDI
-		1 NAME Gino /Rossi/
-		1 SEX M
-		0 @I2@ INDI
-		1 NAME Gina /Bianchi/
-		1 SEX F
-		0 @I3@ INDI
-		1 NAME Aldo /Rossi/
-		1 SEX M
-		0 @I4@ INDI
-		1 NAME Berta /Rossi/
-		1 SEX F
-		0 @I5@ INDI
-		1 NAME Wanda /Verdi/
-		1 SEX F
-		0 @I6@ INDI
-		1 NAME Walter /Neri/
-		1 SEX M
-		0 @I7@ INDI
-		1 NAME Xavier /Rossi/
-		1 SEX M
-		0 @I8@ INDI
-		1 NAME Yvonne /Neri/
-		1 SEX F
-		0 @I9@ INDI
-		1 NAME Zeno /Rossi/
-		1 SEX M
-		0 @F1@ FAM
-		1 HUSB @I1@
-		1 WIFE @I2@
-		1 CHIL @I3@
-		1 CHIL @I4@
-		0 @F2@ FAM
-		1 HUSB @I3@
-		1 WIFE @I5@
-		1 CHIL @I7@
-		0 @F3@ FAM
-		1 HUSB @I6@
-		1 WIFE @I4@
-		1 CHIL @I8@
-		0 @F4@ FAM
-		1 HUSB @I7@
-		1 WIFE @I8@
-		1 CHIL @I9@
-		1 MARR
-		2 DATE 1 JAN 1900
-		""";
-
-
-	private static FLEFModel convert() throws IOException{
-		final List<GEDCOMNode> roots = new GEDCOMParser().parse(new StringReader(GEDCOM));
-		return new GEDCOMToFLEFConverter().convert(roots);
-	}
-
-
 	@Test
 	void theMarriageOfFirstCousinsIsReported() throws IOException{
-		final ConsanguinityReport report = ConsanguineousUnionDetector.detect(convert());
+		final ConsanguinityReport report = ConsanguineousUnionDetector.detect(CousinMarriage.model());
 
 		Assertions.assertEquals(1, report.unions().size());
 		final ConsanguinityReport.ConsanguineousUnion union = report.unions().getFirst();
@@ -124,7 +61,7 @@ public class ConsanguineousUnionDetectorTest{
 
 	@Test
 	void theSearchTellsHowFarItIsAndGivesTheSameReport() throws IOException{
-		final FLEFModel model = convert();
+		final FLEFModel model = CousinMarriage.model();
 		final List<Double> values = new ArrayList<>();
 
 		final ConsanguinityReport report = ConsanguineousUnionDetector.detect(model, values::add);
@@ -143,7 +80,7 @@ public class ConsanguineousUnionDetectorTest{
 
 	@Test
 	void theChildOfFirstCousinsIsInbred() throws IOException{
-		final ConsanguinityReport report = ConsanguineousUnionDetector.detect(convert());
+		final ConsanguinityReport report = ConsanguineousUnionDetector.detect(CousinMarriage.model());
 
 		Assertions.assertEquals(1, report.inbredIndividuals().size());
 		final ConsanguinityReport.InbredIndividual zeno = report.inbredIndividuals().getFirst();
@@ -154,7 +91,7 @@ public class ConsanguineousUnionDetectorTest{
 
 	@Test
 	void theTextOfTheReportSaysWhoAndHowMuch() throws IOException{
-		final FLEFModel model = convert();
+		final FLEFModel model = CousinMarriage.model();
 		final ConsanguinityReport report = ConsanguineousUnionDetector.detect(model);
 
 		final String text = ConsanguinityReportText.format(report, id -> ConsanguineousUnionDetector.nameOf(model, id));

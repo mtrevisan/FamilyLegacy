@@ -42,7 +42,7 @@ import java.util.TreeSet;
  * <p>
  * After merging the two copies of a person, the two copies' birth events, parent relationships, and attributes of that person refer
  * to the same records: when they also agree on every asserted value they are the same assertion stated twice, and are collapsed
- * uniting their citations and notes. Assertions that differ in any value (e.g. two birth dates) are competing assertions: they are
+ * uniting their citations and notes. Assertions that differ in any value (e.g. two birthdates) are competing assertions: they are
  * all preserved, to be resolved by a ConclusionRecord.
  * <p>
  * Two events are the same only if they also have the same principals (twins have distinct birth events with the same date and

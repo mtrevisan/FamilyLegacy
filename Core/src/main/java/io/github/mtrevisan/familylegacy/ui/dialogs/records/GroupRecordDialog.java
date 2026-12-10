@@ -39,16 +39,11 @@ import io.github.mtrevisan.familylegacy.ui.components.projections.common.Placeho
 import io.github.mtrevisan.familylegacy.ui.dialogs.BaseRecordDialog;
 import io.github.mtrevisan.familylegacy.ui.dialogs.PanelKey;
 import io.github.mtrevisan.familylegacy.ui.dialogs.RecordDialogBuilder;
-import io.github.mtrevisan.familylegacy.ui.handlers.ConclusionHandler;
-import io.github.mtrevisan.familylegacy.ui.handlers.ContextImpactHandler;
 import io.github.mtrevisan.familylegacy.ui.handlers.EventParticipationHandler;
 import io.github.mtrevisan.familylegacy.ui.handlers.GroupAttributeHandler;
 import io.github.mtrevisan.familylegacy.ui.handlers.GroupHandler;
-import io.github.mtrevisan.familylegacy.ui.handlers.IdentityHypothesisHandler;
 import io.github.mtrevisan.familylegacy.ui.handlers.NameHandler;
 import io.github.mtrevisan.familylegacy.ui.handlers.RelationshipHandler;
-import io.github.mtrevisan.familylegacy.ui.handlers.ResearchQuestionHandler;
-import io.github.mtrevisan.familylegacy.ui.handlers.ResearchTaskHandler;
 import io.github.mtrevisan.familylegacy.ui.helpers.GUIHelper;
 
 import javax.swing.JPanel;
@@ -127,11 +122,8 @@ public class GroupRecordDialog extends BaseRecordDialog{
 			.withComponent(PanelKey.RELATIONSHIP_ON_OBJECT, RelationshipHandler.TYPE, I18N.t("dialog.component.group.relationships_on_target"))
 			.withComponent(PanelKey.RELATIONSHIP_ON_SUBJECT, RelationshipHandler.TYPE, I18N.t("dialog.component.relationships_on_subject"))
 			.withComponent(PanelKey.EVENT_PARTICIPATION_ON_PARTICIPANT, EventParticipationHandler.TYPE, I18N.t("dialog.component.event.participations"))
-			.withComponent(PanelKey.CONTEXT_IMPACT_ON_TARGET, ContextImpactHandler.TYPE, I18N.t("dialog.component.context.impacts"))
-			.withComponent(PanelKey.CONCLUSION_ON_RESOLVES, ConclusionHandler.TYPE, I18N.t("dialog.component.conclusions"))
-			.withComponent(PanelKey.IDENTITY_HYPOTHESIS_ON_IDENTITY, IdentityHypothesisHandler.TYPE, I18N.t("dialog.component.identity.hypotheses"))
-			.withComponent(PanelKey.RESEARCH_QUESTION_ON_TARGET, ResearchQuestionHandler.TYPE, I18N.t("dialog.component.research.questions"))
-			.withComponent(PanelKey.RESEARCH_TASK_ON_RELATED, ResearchTaskHandler.TYPE, I18N.t("dialog.component.research.tasks"))
+			.with(RecordPanels::contextImpactsOnTarget)
+			.with(RecordPanels::researchWithIdentity)
 			.withComponent(PanelKey.SOURCE, GroupReader.TAG_SOURCE, I18N.t("dialog.component.sources_with_citations"))
 			//the stories of the group are apart from its notes
 			.withComponent(PanelKey.storyPanel(storiesApart), GroupReader.TAG_NOTE, storiesApart? I18N.t("dialog.component.stories"): null)
@@ -170,64 +162,27 @@ public class GroupRecordDialog extends BaseRecordDialog{
 
 	@Override
 	protected JPanel createAttributesPanel(){
-		final JPanel panel = GUIHelper.createLabelFieldPanel(10, "[]");
-
-		final JPanel groupAttributePanel = components.getPanel(PanelKey.GROUP_ATTRIBUTE);
-		GUIHelper.addComponent(panel, groupAttributePanel);
-
-		return panel;
+		return stackOf(10, "[]", PanelKey.GROUP_ATTRIBUTE);
 	}
 
 	@Override
 	protected JPanel createRelationshipsPanel(){
-		final JPanel panel = GUIHelper.createLabelFieldPanel(10, "[]15[]");
-
-		final JPanel relationshipAsSubjectPanel = components.getPanel(PanelKey.RELATIONSHIP_ON_SUBJECT);
-		GUIHelper.addComponent(panel, relationshipAsSubjectPanel);
-
-		final JPanel relationshipAsTargetPanel = components.getPanel(PanelKey.RELATIONSHIP_ON_OBJECT);
-		GUIHelper.addComponent(panel, relationshipAsTargetPanel);
-
-		return panel;
+		return stackOf(10, "[]15[]", PanelKey.RELATIONSHIP_ON_SUBJECT, PanelKey.RELATIONSHIP_ON_OBJECT);
 	}
 
 	@Override
 	protected JPanel createParticipationsPanel(){
-		final JPanel panel = GUIHelper.createLabelFieldPanel(10, "[]");
-
-		final JPanel eventParticipationPanel = components.getPanel(PanelKey.EVENT_PARTICIPATION_ON_PARTICIPANT);
-		GUIHelper.addComponent(panel, eventParticipationPanel);
-
-		return panel;
+		return stackOf(10, "[]", PanelKey.EVENT_PARTICIPATION_ON_PARTICIPANT);
 	}
 
 	@Override
 	protected JPanel createContextPanel(){
-		final JPanel panel = GUIHelper.createLabelFieldPanel(10, "[]");
-
-		final JPanel contextPanel = components.getPanel(PanelKey.CONTEXT_IMPACT_ON_TARGET);
-		GUIHelper.addComponent(panel, contextPanel);
-
-		return panel;
+		return stackOf(10, "[]", PanelKey.CONTEXT_IMPACT_ON_TARGET);
 	}
 
 	@Override
 	protected JPanel createResearchPanel(){
-		final JPanel panel = GUIHelper.createLabelFieldPanel(10, "[]15[]15[]10[]");
-
-		final JPanel conclusionPanel = components.getPanel(PanelKey.CONCLUSION_ON_RESOLVES);
-		GUIHelper.addComponent(panel, conclusionPanel);
-
-		final JPanel identityHypothesisPanel = components.getPanel(PanelKey.IDENTITY_HYPOTHESIS_ON_IDENTITY);
-		GUIHelper.addComponent(panel, identityHypothesisPanel);
-
-		final JPanel researchQuestionPanel = components.getPanel(PanelKey.RESEARCH_QUESTION_ON_TARGET);
-		GUIHelper.addComponent(panel, researchQuestionPanel);
-
-		// research tasks that name this record
-		GUIHelper.addComponent(panel, components.getPanel(PanelKey.RESEARCH_TASK_ON_RELATED));
-
-		return panel;
+		return stackOf(10, "[]15[]15[]10[]", PanelKey.CONCLUSION_ON_RESOLVES, PanelKey.IDENTITY_HYPOTHESIS_ON_IDENTITY, PanelKey.RESEARCH_QUESTION_ON_TARGET, PanelKey.RESEARCH_TASK_ON_RELATED);
 	}
 
 	@Override

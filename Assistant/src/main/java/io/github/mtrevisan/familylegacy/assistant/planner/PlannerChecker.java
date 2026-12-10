@@ -336,10 +336,10 @@ public final class PlannerChecker{
 
 	private PlannerFinding step(final GapData.Question question, final Candidate candidate){
 		final Step step = candidate.step();
-		final String name = candidate.person().name() + " [" + candidate.person().id() + "]";
+		final String name = Sentences.labelled(candidate.person().name(), candidate.person().id());
 		final String task = where(I18N.tf("planner.step." + step.key + ".task", name, candidate.year()), candidate);
 		final String why = I18N.tf("planner.step." + step.key + ".why", name, candidate.year(), candidate.count());
-		final String title = (question.title() != null && !question.title().isBlank()? question.title() + " [" + question.id() + "]": question.id());
+		final String title = (question.title() != null && !question.title().isBlank()? Sentences.labelled(question.title(), question.id()): question.id());
 		final String level = level(candidate.usefulness(), tuning);
 
 		final Diagnostic diagnostic = new Diagnostic(Diagnostic.Severity.INFORMATION, AssistantCategory.RESEARCH,
@@ -418,7 +418,7 @@ public final class PlannerChecker{
 		}
 
 		final GapData.Person person = best.getValue().getFirst().person();
-		final String name = person.name() + " [" + person.id() + "]";
+		final String name = Sentences.labelled(person.name(), person.id());
 		final String kind = I18N.t("enum.source.kind." + best.getKey().kind(), best.getKey().kind());
 		final String cited = (person.sourceKinds().isEmpty()
 			? I18N.tf("planner.source_kind.none_cited", name)
@@ -445,7 +445,7 @@ public final class PlannerChecker{
 		for(final List<Candidate> candidates : byPerson.values()){
 			final GapData.Person person = candidates.getFirst().person();
 			final int usefulness = Math.max(1, candidates.stream().mapToInt(Candidate::usefulness).max().orElse(0) - LEAD_DISCOUNT);
-			final String name = person.name() + " [" + person.id() + "]";
+			final String name = Sentences.labelled(person.name(), person.id());
 			for(final GapData.RepositoryLead lead : person.leads().subList(0, Math.min(MAX_LEADS_PER_PERSON, person.leads().size())))
 				findings.add(recommendation("planner.repository", question, person, lead.repository(), usefulness,
 					I18N.tf("planner.repository.title", lead.repository(), name),
@@ -466,7 +466,7 @@ public final class PlannerChecker{
 	}
 
 	private static String questionTitle(final GapData.Question question){
-		return (question.title() != null && !question.title().isBlank()? question.title() + " [" + question.id() + "]": question.id());
+		return (question.title() != null && !question.title().isBlank()? Sentences.labelled(question.title(), question.id()): question.id());
 	}
 
 
@@ -496,8 +496,8 @@ public final class PlannerChecker{
 				case ConfidenceReader.ENUM_MEDIUM -> HYPOTHESIS_MEDIUM;
 				default -> HYPOTHESIS_LOW;
 			};
-			final String firstName = first.name() + " [" + first.id() + "]";
-			final String secondName = second.name() + " [" + second.id() + "]";
+			final String firstName = Sentences.labelled(first.name(), first.id());
+			final String secondName = Sentences.labelled(second.name(), second.id());
 			final List<String> reasons = new ArrayList<>();
 			reasons.add(I18N.tf("planner.identity.reason.confidence", I18N.t("enum.confidence." + confidence)));
 			if(asked.contains(first.id()) || asked.contains(second.id())){
@@ -554,9 +554,9 @@ public final class PlannerChecker{
 			final String year = (person.birthYear() != null? String.valueOf(person.birthYear()): StringUtils.EMPTY);
 			final String level = level(usefulness, tuning);
 			final Diagnostic diagnostic = new Diagnostic(Diagnostic.Severity.INFORMATION, AssistantCategory.RESEARCH,
-				I18N.tf("planner.brick_wall.title", person.name() + " [" + person.id() + "]"),
+				I18N.tf("planner.brick_wall.title", Sentences.labelled(person.name(), person.id())),
 				Sentences.join(I18N.tf((person.birthYear() != null? "planner.brick_wall.explanation.year": "planner.brick_wall.explanation"),
-					person.name() + " [" + person.id() + "]", String.valueOf(descendants), year),
+					Sentences.labelled(person.name(), person.id()), String.valueOf(descendants), year),
 					I18N.tf("gap.usefulness", I18N.t("gap.usefulness." + level), String.valueOf(usefulness))),
 				List.of(person.id()), null, DiagnosticKeys.of("planner.brick_wall", List.of(person.id()), descendants))
 				.withRank(usefulness);

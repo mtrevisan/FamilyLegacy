@@ -24,6 +24,7 @@
  */
 package io.github.mtrevisan.familylegacy.ui.tools.maintenance.merge;
 
+import io.github.mtrevisan.familylegacy.io.FLEFWriter;
 import io.github.mtrevisan.familylegacy.io.merger.manual.TagSuggester;
 import io.github.mtrevisan.familylegacy.io.merger.manual.TagSuggester.Suggestion;
 import io.github.mtrevisan.familylegacy.ui.helpers.ThemedColor;
@@ -554,6 +555,10 @@ public final class AutocompleteController{
 
 	private static void insertSmartNewline(final JTextArea area, final int indentSize){
 		try{
+			//typing Enter over a selection replaces it, as in any text editor
+			if(area.getSelectionStart() != area.getSelectionEnd())
+				area.replaceSelection(StringUtils.EMPTY);
+
 			final int caret = area.getCaretPosition();
 			final String text = area.getText();
 
@@ -576,12 +581,12 @@ public final class AutocompleteController{
 				&& (text.charAt(lookahead) == ' ' || text.charAt(lookahead) == '\t'))
 				lookahead ++;
 			final boolean closeBraceAhead = (lookahead < text.length()
-				&& text.charAt(lookahead) == '}');
+				&& text.startsWith(FLEFWriter.TAG_CLOSE_CURLY_BRACE, lookahead));
 
 			final String innerIndent = currentIndent + StringUtils.SPACE.repeat(indentSize);
 
-			if(content.endsWith("{") && !closeBraceAhead){
-				final String insertion = StringUtils.LF + innerIndent + StringUtils.LF + currentIndent + "}";
+			if(content.endsWith(FLEFWriter.TAG_OPEN_CURLY_BRACE) && !closeBraceAhead){
+				final String insertion = StringUtils.LF + innerIndent + StringUtils.LF + currentIndent + FLEFWriter.TAG_CLOSE_CURLY_BRACE;
 				area.getDocument().insertString(caret, insertion, null);
 				area.setCaretPosition(caret + 1 + innerIndent.length());
 			}
@@ -592,7 +597,7 @@ public final class AutocompleteController{
 				area.getDocument().insertString(caret, insertion, null);
 				area.setCaretPosition(caret + 1 + innerIndent.length());
 			}
-			else if(content.equals("}")){
+			else if(content.equals(FLEFWriter.TAG_CLOSE_CURLY_BRACE)){
 				final String outerIndent = currentIndent.substring(0,
 					Math.max(0, currentIndent.length() - indentSize));
 				area.getDocument().insertString(caret, StringUtils.LF + outerIndent, null);
@@ -662,6 +667,9 @@ public final class AutocompleteController{
 					while(removed < unit && selStart - removed > 0
 						&& area.getText(selStart - removed - 1, 1).equals(StringUtils.SPACE))
 						removed ++;
+					//a tab counts as one level
+					if(removed == 0 && selStart > 0 && area.getText(selStart - 1, 1).equals("\t"))
+						removed = 1;
 					if(removed > 0){
 						area.getDocument().remove(selStart - removed, removed);
 						area.setCaretPosition(selStart - removed);
@@ -672,9 +680,11 @@ public final class AutocompleteController{
 
 			final String text = area.getText();
 			final int firstLineStart = text.lastIndexOf('\n', selStart - 1) + 1;
-			final int lastLineEnd = (text.indexOf('\n', selEnd) < 0
+			//a selection that ends right after a line break does not include the line that follows
+			final int effectiveEnd = (text.charAt(selEnd - 1) == '\n'? selEnd - 1: selEnd);
+			final int lastLineEnd = (text.indexOf('\n', effectiveEnd) < 0
 				? text.length()
-				: text.indexOf('\n', selEnd));
+				: text.indexOf('\n', effectiveEnd));
 
 			final String block = text.substring(firstLineStart, lastLineEnd);
 			final String[] lines = (block.isEmpty()? new String[]{block}: StringUtils.splitPreserveAllTokens(block, '\n'));
@@ -687,10 +697,14 @@ public final class AutocompleteController{
 					out.repeat(StringUtils.SPACE, unit)
 						.append(lines[i]);
 				else{
+					//a tab counts as one level
 					int removed = 0;
-					while(removed < unit && removed < lines[i].length()
-						&& lines[i].charAt(removed) == ' ')
-						removed ++;
+					if(lines[i].startsWith("\t"))
+						removed = 1;
+					else
+						while(removed < unit && removed < lines[i].length()
+							&& lines[i].charAt(removed) == ' ')
+							removed ++;
 					out.append(lines[i].substring(removed));
 				}
 			}

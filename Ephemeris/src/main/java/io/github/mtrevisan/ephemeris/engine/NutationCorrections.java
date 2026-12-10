@@ -70,7 +70,7 @@ public final class NutationCorrections{
 	};
 	// `l'`: Mean anomaly of the Sun
 	private static final double[] SUN_MEAN_ANOMALY = {
-		1287102.740744, 129596581.0481, -0.5532, 0.000136, -0.00001149
+		1287104.793048, 129596581.0481, -0.5532, 0.000136, -0.00001149
 	};
 	// `F`: Mean argument of latitude of the Moon
 	private static final double[] MOON_ARGUMENT_LATITUDE = {

@@ -30,14 +30,16 @@ import io.github.mtrevisan.familylegacy.io.model.readers.NoteReader;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecord;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecordHelper;
 import org.apache.commons.lang3.StringUtils;
-import org.apache.commons.lang3.Strings;
 import org.apache.commons.text.CaseUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Set;
+import java.util.Locale;
+import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -51,6 +53,9 @@ public final class RecordIdReplacer{
 	private static final Logger LOGGER = LoggerFactory.getLogger(RecordIdReplacer.class);
 
 
+	private static final String FLEF_LINK_PREFIX = FLEFModel.FLEF_LINK_PREFIX;
+	/** The link to a record, as in {@code flef:I12}: the id is the longest run of the characters that can belong to an id. */
+	private static final Pattern FLEF_LINK = Pattern.compile(Pattern.quote(FLEF_LINK_PREFIX) + "([A-Za-z0-9_-]+)");
 	private static final String TAG_NOTE_TEXT = NoteReader.TAG_TEXT;
 	private static final String TAG_NOTE_TRANSLATION_TEXT = FLEFRecordHelper.composePath(NoteReader.TAG_TRANSLATION, NoteReader.TAG_TEXT);
 
@@ -61,7 +66,6 @@ public final class RecordIdReplacer{
 	/**
 	 * Redirects, in the model, to {@code newId} every reference to {@code oldId}, strictly across pre-indexed Xref paths derived from the grammar,
 	 * together with the {@code flef:} links in notes, then removes the record {@code oldId}.
-	 * Highly optimized to avoid global record lookups per path iteration.
 	 *
 	 * @param model the model to change
 	 * @param oldId the ID to replace
@@ -75,58 +79,97 @@ public final class RecordIdReplacer{
 		if(StringUtils.isEmpty(oldId) || oldId.equals(newId))
 			return;
 
-		final FLEFRecord newRecord = model.getRecordById(newId);
-		if(newRecord == null)
-			throw new IllegalArgumentException("Record does not exist: " + newId);
-		final String newRecordType = newRecord.getTag();
-		final String newTargetRecordType = CaseUtils.toCamelCase(newRecordType, true, '_')
-			+ XrefPathIndex.RECORD_UNION_NAME;
-		final Set<String> xrefPaths = XrefPathIndex.getPaths(newTargetRecordType);
-		if(xrefPaths.isEmpty())
+		replaceAll(model, Map.of(oldId, newId));
+	}
+
+	/**
+	 * Like {@link #replace(FLEFModel, String, String)} for many records at once: the records of the model are walked once (not once per
+	 * replaced id), which is what merging thousands of duplicates needs.
+	 *
+	 * @param model the model to change
+	 * @param replacements the ID to replace, with the target ID (of an existing record) of each
+	 * @throws IllegalArgumentException if a target ID is not a record of this model (nothing is changed)
+	 */
+	public static void replaceAll(final FLEFModel model, final Map<String, String> replacements){
+		if(!XrefPathIndex.isInitialized())
+			throw new IllegalStateException("Xref paths index is not initialized");
+
+		//the replacements by the Xref paths of the type of the target (the paths that can hold such a reference)
+		final Map<String, Map<String, String>> byTargetType = new LinkedHashMap<>();
+		final Map<String, String> all = new LinkedHashMap<>();
+		for(final Map.Entry<String, String> entry : replacements.entrySet()){
+			final String oldId = entry.getKey();
+			final String newId = entry.getValue();
+			if(StringUtils.isEmpty(oldId) || oldId.equals(newId))
+				continue;
+
+			final FLEFRecord newRecord = model.getRecordById(newId);
+			if(newRecord == null)
+				throw new IllegalArgumentException("Record does not exist: " + newId);
+
+			final String newTargetRecordType = CaseUtils.toCamelCase(newRecord.getTag(), true, '_')
+				+ XrefPathIndex.RECORD_UNION_NAME;
+			byTargetType.computeIfAbsent(newTargetRecordType, k -> new HashMap<>())
+				.put(oldId, newId);
+			all.put(oldId, newId);
+		}
+		if(all.isEmpty())
 			return;
+
+		//the paths to search by the (lower case) type of the record that holds them
+		final List<XrefTarget> targets = new ArrayList<>(byTargetType.size());
+		for(final Map.Entry<String, Map<String, String>> entry : byTargetType.entrySet()){
+			final Map<String, List<String>> pathsByRecordType = new HashMap<>();
+			for(final String path : XrefPathIndex.getPaths(entry.getKey())){
+				final int searchRecordTypeIndex = path.indexOf('.');
+				pathsByRecordType.computeIfAbsent(path.substring(0, searchRecordTypeIndex).toLowerCase(Locale.ROOT), k -> new ArrayList<>())
+					.add(path.substring(searchRecordTypeIndex + 1));
+			}
+			if(!pathsByRecordType.isEmpty())
+				targets.add(new XrefTarget(pathsByRecordType, entry.getValue()));
+		}
 
 		// Iterate once through all records in the model to update structural Xref fields
 		for(final FLEFRecord record : model.getRecords()){
-			final String recordType = record.getTag();
-			for(final String path : xrefPaths){
-				final int searchRecordTypeIndex = path.indexOf('.');
-				final String searchRecordType = path.substring(0, searchRecordTypeIndex);
-				if(!Strings.CI.equals(searchRecordType, recordType))
+			final String recordType = (record.getTag() != null? record.getTag().toLowerCase(Locale.ROOT): null);
+			for(final XrefTarget target : targets){
+				final List<String> searchPaths = target.pathsByRecordType().get(recordType);
+				if(searchPaths == null)
 					continue;
 
-				final String searchPath = path.substring(searchRecordTypeIndex + 1);
-				final List<FLEFRecord> targetNodes = FLEFRecordHelper.findChildren(record, searchPath);
-				for(final FLEFRecord node : targetNodes)
-					if(oldId.equals(node.getValue())){
-						node.setValue(newId);
+				for(final String searchPath : searchPaths)
+					for(final FLEFRecord node : FLEFRecordHelper.findChildren(record, searchPath)){
+						final String newId = target.replacements().get(node.getValue());
+						if(newId != null){
+							LOGGER.debug("Updated Xref ID from {} to {} in record {}, path {}", node.getValue(), newId, record.getId(),
+								searchPath);
 
-						LOGGER.info("Updated Xref ID from {} to {} in record {}, path {}", oldId, newId, record.getId(),
-							searchPath);
+							node.setValue(newId);
+						}
 					}
 			}
 		}
 
-		// Construct the markdown link pattern for FLEF: URI references (e.g., flef:I12); the id ends at the first character that cannot
-		// belong to an id, so that flef:I1 does not match flef:I12
-		final Pattern flefLinkOld = Pattern.compile(Pattern.quote(FLEFModel.FLEF_LINK_PREFIX + oldId) + "(?![A-Za-z0-9_-])");
-		final String flefLinkNew = Matcher.quoteReplacement(FLEFModel.FLEF_LINK_PREFIX + newId);
-		// Iterate through all records to update flef: links inside NoteStructure text fields and translations
+		// Iterate through all records to update flef: links inside NoteStructure text fields and translations; the id of a link ends at the
+		// first character that cannot belong to an id, so that flef:I1 does not match flef:I12
 		for(final FLEFRecord record : model.getRecords())
-			updateNoteLinksRecursive(record, flefLinkOld, flefLinkNew);
+			updateNoteLinksRecursive(record, all);
 
-		// The old record is now unreferenced: remove it from the records and from every index
-		model.tags().merge(oldId, newId);
-		model.removeRecord(oldId);
+		// The old records are now unreferenced: remove them from the records and from every index
+		for(final Map.Entry<String, String> entry : all.entrySet())
+			model.tags().merge(entry.getKey(), entry.getValue());
+		model.removeAllRecords(all.keySet());
+
+		LOGGER.info("Replaced {} records", all.size());
 	}
 
 	/**
 	 * Recursively searches for note nodes and updates markdown flef: URI references in their text and translations.
 	 *
-	 * @param record      the current FLEF record being inspected
-	 * @param flefLinkOld the pattern of the old {@code flef:} link
-	 * @param flefLinkNew the replacement {@code flef:} link
+	 * @param record       the current FLEF record being inspected
+	 * @param replacements the ID to replace, with the new ID of each
 	 */
-	private static void updateNoteLinksRecursive(final FLEFRecord record, final Pattern flefLinkOld, final String flefLinkNew){
+	private static void updateNoteLinksRecursive(final FLEFRecord record, final Map<String, String> replacements){
 		if(record == null)
 			return;
 
@@ -136,14 +179,14 @@ public final class RecordIdReplacer{
 			textNodes.addAll(FLEFRecordHelper.findChildren(record, TAG_NOTE_TRANSLATION_TEXT));
 			for(final FLEFRecord textNode : textNodes){
 				final String text = textNode.getValue();
-				if(text == null)
+				if(text == null || !text.contains(FLEF_LINK_PREFIX))
 					continue;
 
-				final String updatedText = flefLinkOld.matcher(text).replaceAll(flefLinkNew);
+				final String updatedText = replaceLinks(text, replacements);
 				if(!updatedText.equals(text)){
 					textNode.setValue(updatedText);
 
-					LOGGER.info("Updated markdown note link to {} in record {}", flefLinkNew, record.getId());
+					LOGGER.debug("Updated markdown note link in record {}", record.getId());
 				}
 			}
 		}
@@ -153,8 +196,23 @@ public final class RecordIdReplacer{
 		for(int i = 0, childrenSize = children.size(); i < childrenSize; i ++){
 			final FLEFRecord child = children.get(i);
 
-			updateNoteLinksRecursive(child, flefLinkOld, flefLinkNew);
+			updateNoteLinksRecursive(child, replacements);
 		}
 	}
+
+	private static String replaceLinks(final String text, final Map<String, String> replacements){
+		final Matcher matcher = FLEF_LINK.matcher(text);
+		final StringBuilder sb = new StringBuilder(text.length());
+		while(matcher.find()){
+			final String newId = replacements.get(matcher.group(1));
+			matcher.appendReplacement(sb, Matcher.quoteReplacement(newId != null? FLEF_LINK_PREFIX + newId: matcher.group()));
+		}
+		matcher.appendTail(sb);
+		return sb.toString();
+	}
+
+
+	/** The Xref paths (by the lower case type of the record that holds them, relative to it) that can refer to some records, and the replacements. */
+	private record XrefTarget(Map<String, List<String>> pathsByRecordType, Map<String, String> replacements){}
 
 }

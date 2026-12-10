@@ -31,10 +31,11 @@ import io.github.mtrevisan.familylegacy.colors.ColorRole;
 import io.github.mtrevisan.familylegacy.i18n.I18N;
 import io.github.mtrevisan.familylegacy.io.model.FLEFModel;
 import io.github.mtrevisan.familylegacy.io.model.readers.GeoCoordinate;
+import io.github.mtrevisan.familylegacy.io.model.readers.PreferredSex;
+import io.github.mtrevisan.familylegacy.io.model.readers.SexType;
 import io.github.mtrevisan.familylegacy.privacy.PrivacyService;
 import io.github.mtrevisan.familylegacy.ui.components.lists.PrivacyBadge;
 import io.github.mtrevisan.familylegacy.ui.handlers.IndividualHandler;
-import io.github.mtrevisan.familylegacy.ui.helpers.ThemeColors;
 import io.github.mtrevisan.familylegacy.ui.helpers.ThemedColor;
 import org.apache.commons.lang3.StringUtils;
 import org.jxmapviewer.JXMapViewer;
@@ -51,7 +52,6 @@ import java.awt.Rectangle;
 import java.awt.RenderingHints;
 import java.awt.Shape;
 import java.awt.geom.Ellipse2D;
-import java.awt.geom.Path2D;
 import java.awt.geom.Point2D;
 import java.awt.geom.Rectangle2D;
 import java.util.ArrayList;
@@ -238,7 +238,7 @@ public final class ChronomapOverlayPainter implements ChronomapLayer{
 		final List<ClusterHit> clusters = new ArrayList<>();
 		for(final List<Integer> group : cluster(xs, ys, CLUSTER_CELL_PX)){
 			if(group.size() == 1){
-				singles.add(mergeable.get(group.get(0)));
+				singles.add(mergeable.get(group.getFirst()));
 				continue;
 			}
 
@@ -636,7 +636,7 @@ public final class ChronomapOverlayPainter implements ChronomapLayer{
 
 	private void drawMarker(final Graphics2D g, final int x, final int y, final String id, final Color color,
 			final boolean selected){
-		final Shape shape = markerShape(shapeOf(id), x, y, MARKER_RADIUS);
+		final Shape shape = markerShape(x, y, MARKER_RADIUS);
 		g.setColor(color);
 		g.fill(shape);
 
@@ -648,47 +648,9 @@ public final class ChronomapOverlayPainter implements ChronomapLayer{
 		g.setStroke(new BasicStroke(1f));
 	}
 
-	/** The number of different shapes of a marker. */
-	public static final int SHAPES = 4;
-
-	/**
-	 * @param id	The owner of a marker.
-	 * @return	The shape of its marker (0 to {@link #SHAPES} - 1): the colour is not the only sign of the owner, two owners with the same
-	 * 	colour are told apart by the shape most of the time.
-	 */
-	public static int shapeOf(final String id){
-		return (id.hashCode() * 0x9E3779B9) >>> 30;
-	}
-
-	/**
-	 * @param variant	The shape, from {@link #shapeOf(String)}: a disc, a square, a diamond, a triangle.
-	 * @param x	The x of the centre.
-	 * @param y	The y of the centre.
-	 * @param radius	The radius of the marker.
-	 * @return	The outline of the marker.
-	 */
-	public static Shape markerShape(final int variant, final double x, final double y, final double radius){
-		return switch(Math.floorMod(variant, SHAPES)){
-			case 1 -> new Rectangle2D.Double(x - radius + 1, y - radius + 1, 2 * radius - 2, 2 * radius - 2);
-			case 2 -> {
-				final Path2D.Double diamond = new Path2D.Double();
-				diamond.moveTo(x, y - radius - 1);
-				diamond.lineTo(x + radius + 1, y);
-				diamond.lineTo(x, y + radius + 1);
-				diamond.lineTo(x - radius - 1, y);
-				diamond.closePath();
-				yield diamond;
-			}
-			case 3 -> {
-				final Path2D.Double triangle = new Path2D.Double();
-				triangle.moveTo(x, y - radius - 1);
-				triangle.lineTo(x + radius + 1, y + radius);
-				triangle.lineTo(x - radius - 1, y + radius);
-				triangle.closePath();
-				yield triangle;
-			}
-			default -> new Ellipse2D.Double(x - radius, y - radius, 2 * radius, 2 * radius);
-		};
+	/** @return	The outline of a marker: a dot. */
+	public static Shape markerShape(final double x, final double y, final double radius){
+		return new Ellipse2D.Double(x - radius, y - radius, 2 * radius, 2 * radius);
 	}
 
 	/**
@@ -759,13 +721,29 @@ public final class ChronomapOverlayPainter implements ChronomapLayer{
 	}
 
 	/**
-	 * Returns the stable color assigned to the given owner. The color is
-	 * derived from a hash of the id, so it is the same across sessions and
-	 * across views: a marker that appears on the 2D map and on the 3D globe
-	 * for the same person has the same color in both.
+	 * Returns the colour of the dot of the given owner: the one of the sex of the person (blue, pink, grey when it is not known), the
+	 * same in the 2D map and in the 3D globe, and following the colour theme.
 	 */
 	public Color colorFor(final String id){
-		return ThemeColors.label(id.hashCode(), () -> Color.getHSBColor(Math.floorMod(id.hashCode(), 360) / 360f, 0.70f, 0.75f));
+		SexType sex;
+		try{
+			sex = PreferredSex.of(model.getRecordById(id), model);
+		}
+		catch(final RuntimeException ignored){
+			sex = SexType.UNKNOWN;
+		}
+		final ColorRole role = switch(sex){
+			case MALE -> ColorRole.SEX_MALE;
+			case FEMALE -> ColorRole.SEX_FEMALE;
+			default -> null;
+		};
+		if(role == null)
+			return new Color(0x8C8C8C);
+
+		//the colour of the box is a pastel: it is made vivid, to read as a dot on a map
+		final int rgb = ColorPalette.rgb(role);
+		final float[] hsb = Color.RGBtoHSB((rgb >> 16) & 0xFF, (rgb >> 8) & 0xFF, rgb & 0xFF, null);
+		return Color.getHSBColor(hsb[0], Math.min(1f, hsb[1] * 2.5f + 0.2f), 0.8f);
 	}
 
 	/**

@@ -31,6 +31,7 @@ import io.github.mtrevisan.familylegacy.io.model.readers.RepositoryCitationReade
 import io.github.mtrevisan.familylegacy.io.model.readers.RepositoryReader;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecord;
 import io.github.mtrevisan.familylegacy.ui.api.RecordDialog;
+import io.github.mtrevisan.familylegacy.ui.helpers.GUIHelper;
 import org.apache.commons.lang3.StringUtils;
 
 import java.awt.Window;
@@ -85,12 +86,12 @@ public class RepositoryCitationHandler extends AbstractRecordTypeHandler<RecordD
 	@Override
 	public String getDisplayText(final FLEFRecord record, final FLEFModel model){
 		if(record == null)
-			return "--";
+			return GUIHelper.EMPTY_TEXT;
 
 		final String repositoryId = RepositoryCitationReader.extractRepository(record);
 		final FLEFRecord repository = model.getRecordById(repositoryId);
 		final StringBuilder text = new StringBuilder("“ ")
-			.append(repository != null? RepositoryHandler.getInstance().getDisplayText(repository, model): "--");
+			.append(repository != null? RepositoryHandler.getInstance().getDisplayText(repository, model): GUIHelper.EMPTY_TEXT);
 		//where the source is found in the repository
 		final List<String> identifiers = new ArrayList<>(0);
 		for(final FLEFRecord identifier : RepositoryCitationReader.extractIdentifiers(record)){

@@ -77,7 +77,7 @@ public class ResearchActivityHandler extends AbstractRecordTypeHandler<RecordDia
 	@Override
 	public String getDisplayText(final FLEFRecord record, final FLEFModel model){
 		if(record == null)
-			return "--";
+			return GUIHelper.EMPTY_TEXT;
 
 		final String action = ResearchActivityReader.extractAction(record);
 		final String type = ResearchActivityReader.extractActivityType(record);

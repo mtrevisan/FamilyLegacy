@@ -24,6 +24,7 @@
  */
 package io.github.mtrevisan.familylegacy.io.grammar.typedefinitions;
 
+import io.github.mtrevisan.familylegacy.i18n.I18N;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecord;
 import io.github.mtrevisan.familylegacy.io.model.record.RecordLookup;
 
@@ -71,8 +72,7 @@ import java.util.List;
 			}
 
 		if(!matchesAny)
-			errors.add(String.format("Record at '%s' does not match any allowed alternation type, record %s",
-				path, record));
+			errors.add(I18N.tf("text.validate.message.alternation_no_match", path, record));
 	}
 
 	@Override

@@ -213,7 +213,7 @@ class HistoricalTimelineTest{
 	void anIndividualThatIsNotThereHasNothing(){
 		Assertions.assertTrue(HistoricalTimeline.build(model(), "I99", HistoricalTimeline.Options.defaults()).items().isEmpty());
 		Assertions.assertTrue(HistoricalTimeline.build(model(), null, HistoricalTimeline.Options.defaults()).items().isEmpty());
-		Assertions.assertFalse(Lifetime.of(List.of()).isKnown());
+		Assertions.assertFalse(Lifetime.of(List.of(), null).isKnown());
 	}
 
 	@Test

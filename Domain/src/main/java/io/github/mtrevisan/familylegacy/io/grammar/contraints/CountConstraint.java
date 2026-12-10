@@ -24,6 +24,7 @@
  */
 package io.github.mtrevisan.familylegacy.io.grammar.contraints;
 
+import io.github.mtrevisan.familylegacy.i18n.I18N;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecord;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecordHelper;
 import io.github.mtrevisan.familylegacy.io.model.record.RecordLookup;
@@ -59,8 +60,7 @@ public final class CountConstraint extends Constraint{
 			final List<String> errors){
 		//the occurrences are counted, not collected in a list
 		if(FLEFRecordHelper.countChildren(record, field) != count)
-			errors.add(String.format("Constraint violation at '%s': field '%s' should be present %d times, record %s",
-				contextPath, field, count, record));
+			errors.add(I18N.tf("text.validate.message.count", contextPath, field, String.valueOf(count), record));
 	}
 
 	@Override

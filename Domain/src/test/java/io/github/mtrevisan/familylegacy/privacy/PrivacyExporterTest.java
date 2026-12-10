@@ -92,6 +92,23 @@ class PrivacyExporterTest{
 	}
 
 	@Test
+	void aNestedStructureThatReferencesAHiddenIndividualIsOmittedAsAWhole(){
+		final FLEFModel model = parse(record("individual", "I1", "\tprivacy.level confidential\n")
+			+ record("individual", "I2", PUBLIC_INDIVIDUAL + "\tnote {\n\t\ttext about\n\t}\n\tnote {\n\t\ttext plain\n\t}\n"));
+		//a structure that references the confidential individual is confidential, with everything it contains
+		FLEFRecordHelper.findChildren(model.getRecordById("I2"), "note").getFirst()
+			.addChild(FLEFRecord.createChildWithTagAndValue("individual", "I1"));
+
+		final PrivacyExporter.Result result = PrivacyExporter.filter(model, PrivacyPolicy.HIDE_CONFIDENTIAL);
+
+		final FLEFRecord kept = result.model().getRecordById("I2");
+		Assertions.assertEquals(1, FLEFRecordHelper.findChildren(kept, "note").size());
+		Assertions.assertEquals("plain", FLEFRecordHelper.getChildValue(FLEFRecordHelper.findChildren(kept, "note").getFirst(), "text"));
+		//the model is unchanged
+		Assertions.assertEquals(2, FLEFRecordHelper.findChildren(model.getRecordById("I2"), "note").size());
+	}
+
+	@Test
 	void restrictedRecordsAreKeptUnderHideConfidential(){
 		final FLEFModel model = parse(record("individual", "I1", "\tprivacy.level restricted\n"));
 

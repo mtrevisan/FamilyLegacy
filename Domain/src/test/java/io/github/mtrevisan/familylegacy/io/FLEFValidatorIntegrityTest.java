@@ -149,7 +149,7 @@ class FLEFValidatorIntegrityTest{
 
 		Assertions.assertEquals(1, model.getRecordCount());
 		Assertions.assertTrue(model.getDuplicateIds().contains("N1"));
-		Assertions.assertEquals(1, parser.getWarnings().size());
+		Assertions.assertEquals(2, parser.getWarnings().size()); //(the missing header is one)
 
 		final List<FLEFValidator.ValidationError> errors = new FLEFValidator(grammar).validateIntegrityStructured(model);
 		Assertions.assertEquals(1, errors.size(), errors.toString());
@@ -189,7 +189,7 @@ class FLEFValidatorIntegrityTest{
 			""");
 
 		Assertions.assertEquals(1, model.getRecordCount());
-		Assertions.assertEquals(1, parser.getWarnings().size());
+		Assertions.assertEquals(2, parser.getWarnings().size()); //(the missing header is one)
 	}
 
 	@Test

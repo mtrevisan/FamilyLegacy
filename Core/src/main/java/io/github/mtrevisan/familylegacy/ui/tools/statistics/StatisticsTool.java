@@ -38,6 +38,7 @@ import org.slf4j.LoggerFactory;
 
 import javax.swing.JOptionPane;
 import javax.swing.SwingWorker;
+import java.util.concurrent.CancellationException;
 import java.util.concurrent.ExecutionException;
 
 
@@ -78,7 +79,12 @@ public final class StatisticsTool implements ToolOperation{
 			@Override
 			protected Statistics doInBackground(){
 				return new StatisticsCalculator(model)
-					.compute(progress::update);
+					.compute((percent, message) -> {
+						//the computation stops at its next progress step once the user has abandoned it
+						if(isCancelled())
+							throw new CancellationException();
+						progress.update(percent, message);
+					});
 			}
 
 			@Override
@@ -111,7 +117,7 @@ public final class StatisticsTool implements ToolOperation{
 
 	@Override
 	public boolean isEnabled(final ToolContext context){
-		return (context != null && context.hasModel());
+		return (context != null && context.hasAnyRecords());
 	}
 
 }

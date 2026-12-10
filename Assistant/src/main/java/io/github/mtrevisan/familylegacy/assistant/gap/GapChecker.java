@@ -194,7 +194,7 @@ public final class GapChecker{
 			group.add(finding(Diagnostic.Severity.INFORMATION, key, List.of(person.id()), usefulness,
 				new GapDraft(GapDraft.Kind.QUESTION, I18N.tf("gap.draft.death.title", person.name()),
 					I18N.tf("gap.draft.death.question", person.name()), List.of(person.id()), null),
-				person.name() + " [" + person.id() + "]", String.valueOf(year), age, String.valueOf(parentYear), generationYears));
+				Sentences.labelled(person.name(), person.id()), String.valueOf(year), age, String.valueOf(parentYear), generationYears));
 		}
 		findings.addAll(group);
 	}
@@ -260,14 +260,14 @@ public final class GapChecker{
 				group.add(finding(Diagnostic.Severity.INFORMATION, "no_birth_place", List.of(person.id()), usefulness + 5,
 					new GapDraft(GapDraft.Kind.QUESTION, I18N.tf("gap.draft.birth.title", person.name()),
 						I18N.tf("gap.draft.birth_place.question", person.name(), places), List.of(person.id()), null),
-					person.name() + " [" + person.id() + "]", sons, person.eventCount(), places));
+					Sentences.labelled(person.name(), person.id()), sons, person.eventCount(), places));
 				continue;
 			}
 
 			group.add(finding(Diagnostic.Severity.INFORMATION, "no_birth", List.of(person.id()), usefulness,
 				new GapDraft(GapDraft.Kind.QUESTION, I18N.tf("gap.draft.birth.title", person.name()),
 					I18N.tf("gap.draft.birth.question", person.name()), List.of(person.id()), null),
-				person.name() + " [" + person.id() + "]", sons, person.eventCount()));
+				Sentences.labelled(person.name(), person.id()), sons, person.eventCount()));
 		}
 		findings.addAll(group);
 	}
@@ -348,7 +348,7 @@ public final class GapChecker{
 						tuning.get(AssistantTuning.Parameter.GAP_CENSUS_WITHOUT_RESIDENCE),
 					new GapDraft(GapDraft.Kind.TASK, "", I18N.tf("gap.draft.census.task", person.name()), List.of(person.id()),
 						ResearchTaskReader.ENUM_PRIORITY_LOW),
-					person.name() + " [" + person.id() + "]"));
+					Sentences.labelled(person.name(), person.id())));
 	}
 
 	/** The open questions that nobody works on, or that have run out of things to do. */
@@ -366,7 +366,7 @@ public final class GapChecker{
 						? tuning.get(AssistantTuning.Parameter.GAP_QUESTION_WITHOUT_ACTIVITIES): tuning.get(AssistantTuning.Parameter.GAP_QUESTION_ON_HOLD)),
 					new GapDraft(GapDraft.Kind.TASK, "", I18N.tf("gap.draft.activity.task", question.title()),
 						List.of(question.id()), ResearchTaskReader.ENUM_PRIORITY_NORMAL),
-					question.title() + " [" + question.id() + "]", question.status()));
+					Sentences.labelled(question.title(), question.id()), question.status()));
 				continue;
 			}
 
@@ -378,7 +378,7 @@ public final class GapChecker{
 						tuning.get(AssistantTuning.Parameter.GAP_QUESTION_STALLED),
 					new GapDraft(GapDraft.Kind.TASK, "", I18N.tf("gap.draft.stalled.task", question.title()),
 						List.of(question.id()), ResearchTaskReader.ENUM_PRIORITY_NORMAL),
-					question.title() + " [" + question.id() + "]", activities.size()));
+					Sentences.labelled(question.title(), question.id()), activities.size()));
 		}
 	}
 
@@ -394,7 +394,7 @@ public final class GapChecker{
 			if(activity.result() == null){
 				findings.add(finding(Diagnostic.Severity.INFORMATION, "activities_without_result", List.of(activity.id()),
 						tuning.get(AssistantTuning.Parameter.GAP_ACTIVITY_WITHOUT_RESULT), null,
-					activity.action() + " [" + activity.id() + "]"));
+					Sentences.labelled(activity.action(), activity.id())));
 				continue;
 			}
 
@@ -406,7 +406,7 @@ public final class GapChecker{
 				findings.add(finding(Diagnostic.Severity.INFORMATION, "no_follow_up", ids, tuning.get(AssistantTuning.Parameter.GAP_NO_FOLLOW_UP),
 					new GapDraft(GapDraft.Kind.TASK, "", I18N.tf("gap.draft.follow_up.task", activity.action(), activity.result()),
 						activity.questionIds(), ResearchTaskReader.ENUM_PRIORITY_NORMAL),
-					activity.action() + " [" + activity.id() + "]", activity.result()));
+					Sentences.labelled(activity.action(), activity.id()), activity.result()));
 			}
 		}
 	}
@@ -422,7 +422,7 @@ public final class GapChecker{
 			final int bonus = (ResearchTaskReader.ENUM_PRIORITY_HIGH.equals(task.priority())? 15: (ResearchTaskReader.ENUM_PRIORITY_NORMAL.equals(task.priority())? 5: 0));
 			final List<String> ids = new ArrayList<>(List.of(task.id()));
 			ids.addAll(task.questionIds());
-			findings.add(finding(Diagnostic.Severity.WARNING, "overdue_task", ids, tuning.get(AssistantTuning.Parameter.GAP_OVERDUE_TASK) + bonus, null, task.description() + " [" + task.id() + "]", days));
+			findings.add(finding(Diagnostic.Severity.WARNING, "overdue_task", ids, tuning.get(AssistantTuning.Parameter.GAP_OVERDUE_TASK) + bonus, null, Sentences.labelled(task.description(), task.id()), days));
 		}
 	}
 

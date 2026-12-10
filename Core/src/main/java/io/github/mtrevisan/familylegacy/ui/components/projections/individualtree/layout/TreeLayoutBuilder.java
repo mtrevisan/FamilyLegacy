@@ -81,8 +81,10 @@ public final class TreeLayoutBuilder{
 
 
 	public static final int GENERATION_SEPARATOR_SIZE = 20;
-	/** Canvas insets shared with the Sugiyama view, so both views have the same extents. */
-	/** The vertical tree has no margin above and below, and a few pixels at the sides: the boxes at the ends of a wide row are not cut by the edge. */
+	/**
+	 * Canvas insets shared with the Sugiyama view, so both views have the same extents.
+	 * The vertical tree has no margin above and below, and a few pixels at the sides: the boxes at the ends of a wide row are not cut by the edge.
+	 */
 	public static final String VERTICAL_INSETS = "0 10 0 10";
 	public static final int HORIZONTAL_INSETS = 10;
 
@@ -286,7 +288,7 @@ public final class TreeLayoutBuilder{
 			final double fatherCenter = (fatherSpan * column + (fatherSpan - 1) * gap) / 2.;
 			final double motherCenter = fatherSpan * (column + gap) + (motherSpan * column + (motherSpan - 1) * gap) / 2.;
 			final double alignment = ((fatherCenter + motherCenter) / 2. - panel / 2.) / (spanSize - panel);
-			final double clamped = Math.max(0., Math.min(1., alignment));
+			final double clamped = Math.clamp(alignment, 0., 1.);
 			layout.setComponentConstraints(placement.panel, cellConstraints(isVertical, depth, maxDepth, placement.dimension,
 				placement.span, clamped));
 		}

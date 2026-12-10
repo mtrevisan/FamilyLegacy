@@ -40,14 +40,11 @@ import io.github.mtrevisan.familylegacy.ui.dialogs.PanelKey;
 import io.github.mtrevisan.familylegacy.ui.dialogs.RecordDialogBuilder;
 import io.github.mtrevisan.familylegacy.ui.dialogs.structures.DateField;
 import io.github.mtrevisan.familylegacy.ui.handlers.AgentHandler;
-import io.github.mtrevisan.familylegacy.ui.handlers.ConclusionHandler;
 import io.github.mtrevisan.familylegacy.ui.handlers.ExtractHandler;
 import io.github.mtrevisan.familylegacy.ui.handlers.IdentifierHandler;
 import io.github.mtrevisan.familylegacy.ui.handlers.NameHandler;
 import io.github.mtrevisan.familylegacy.ui.handlers.PlaceCitationHandler;
 import io.github.mtrevisan.familylegacy.ui.handlers.ResearchActivityHandler;
-import io.github.mtrevisan.familylegacy.ui.handlers.ResearchQuestionHandler;
-import io.github.mtrevisan.familylegacy.ui.handlers.ResearchTaskHandler;
 import io.github.mtrevisan.familylegacy.ui.handlers.SourceHandler;
 import io.github.mtrevisan.familylegacy.ui.helpers.GUIHelper;
 import net.miginfocom.swing.MigLayout;
@@ -64,7 +61,9 @@ import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
 import java.awt.Window;
 import java.io.IOException;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 
 /**
@@ -172,9 +171,7 @@ public class SourceRecordDialog extends BaseRecordDialog{
 			.withComponent(PanelKey.DOCUMENT, SourceReader.TAG_MEDIA, I18N.t("dialog.component.media"))
 			.withComponent(PanelKey.SOURCE, SourceReader.TAG_DERIVED_FROM, I18N.t("dialog.component.derived_from"))
 			.withComponent(PanelKey.EXTRACT_ON_SOURCE, ExtractHandler.TYPE, I18N.t("dialog.component.extracts"))
-			.withComponent(PanelKey.CONCLUSION_ON_RESOLVES, ConclusionHandler.TYPE, I18N.t("dialog.component.conclusions"))
-			.withComponent(PanelKey.RESEARCH_QUESTION_ON_TARGET, ResearchQuestionHandler.TYPE, I18N.t("dialog.component.research.questions"))
-			.withComponent(PanelKey.RESEARCH_TASK_ON_RELATED, ResearchTaskHandler.TYPE, I18N.t("dialog.component.research.tasks"))
+			.with(RecordPanels::research)
 			.withComponent(PanelKey.RESEARCH_ACTIVITY_ON_SOURCE, ResearchActivityHandler.TYPE, I18N.t("dialog.component.research.activities"))
 			//the stories are apart from the notes
 			.withComponent(PanelKey.storyPanel(storiesApart), SourceReader.TAG_NOTE, storiesApart? I18N.t("dialog.component.stories"): null)
@@ -309,24 +306,7 @@ public class SourceRecordDialog extends BaseRecordDialog{
 
 	@Override
 	protected JPanel createResearchPanel(){
-		final JPanel panel = GUIHelper.createLabelFieldPanel(10, "[]10[]");
-
-		// conclusion
-		final JPanel conclusionPanel = components.getPanel(PanelKey.CONCLUSION_ON_RESOLVES);
-		GUIHelper.addComponent(panel, conclusionPanel);
-
-		// research question
-		final JPanel researchQuestionPanel = components.getPanel(PanelKey.RESEARCH_QUESTION_ON_TARGET);
-		GUIHelper.addComponent(panel, researchQuestionPanel);
-
-		// research tasks that name this record
-		GUIHelper.addComponent(panel, components.getPanel(PanelKey.RESEARCH_TASK_ON_RELATED));
-
-		// research activity
-		final JPanel researchActivityPanel = components.getPanel(PanelKey.RESEARCH_ACTIVITY_ON_SOURCE);
-		GUIHelper.addComponent(panel, researchActivityPanel);
-
-		return panel;
+		return stackOf(10, "[]10[]", PanelKey.CONCLUSION_ON_RESOLVES, PanelKey.RESEARCH_QUESTION_ON_TARGET, PanelKey.RESEARCH_TASK_ON_RELATED, PanelKey.RESEARCH_ACTIVITY_ON_SOURCE);
 	}
 
 	@Override
@@ -444,6 +424,21 @@ public class SourceRecordDialog extends BaseRecordDialog{
 			GUIHelper.showValidationErrorAndFocus(this,
 				I18N.tf((plainTitle? "validation.required": "validation.at_least_one"), I18N.t("dialog.source.title")),
 				tabbedPane, propertiesPanel, (plainTitle? titleField: titlePanel.getList()));
+
+			return false;
+		}
+
+		//the media of a media part of an extract of this source MUST be a media of the source
+		final ListModel<FLEFRecord> mediaList = ((EntityListPanel)components.getPanel(PanelKey.DOCUMENT)).getList()
+			.getModel();
+		final Set<String> keptMedia = new HashSet<>();
+		for(int i = 0; i < mediaList.getSize(); i ++)
+			keptMedia.add(mediaList.getElementAt(i).getId());
+		final List<String> citingExtracts = SourceHelper.extractsCitingOtherMedia(model, record.getId(), keptMedia);
+		if(!citingExtracts.isEmpty()){
+			GUIHelper.showValidationErrorAndFocus(this,
+				I18N.tf("validation.source.media_cited_by_extracts", String.join(", ", citingExtracts)),
+				tabbedPane, propertiesPanel, ((EntityListPanel)components.getPanel(PanelKey.DOCUMENT)).getList());
 
 			return false;
 		}

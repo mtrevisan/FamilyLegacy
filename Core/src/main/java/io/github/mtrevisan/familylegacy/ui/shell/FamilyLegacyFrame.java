@@ -84,8 +84,11 @@ import javax.swing.JComponent;
 import javax.swing.JDialog;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
+import javax.swing.JMenu;
 import javax.swing.JMenuBar;
+import javax.swing.JMenuItem;
 import javax.swing.JOptionPane;
+import javax.swing.JPanel;
 import javax.swing.JRootPane;
 import javax.swing.JSplitPane;
 import javax.swing.JToolBar;
@@ -96,6 +99,8 @@ import javax.swing.Timer;
 import javax.swing.UIManager;
 import java.awt.AWTEvent;
 import java.awt.BorderLayout;
+import java.awt.CardLayout;
+import java.awt.Component;
 import java.awt.Dimension;
 import java.awt.GraphicsDevice;
 import java.awt.Rectangle;
@@ -131,6 +136,8 @@ public class FamilyLegacyFrame extends JFrame implements QuickViewHost{
 	/** Initial height of the tasks panel, below the views. */
 	private static final int TASKS_HEIGHT = 180;
 	private static final int TASKS_WIDTH = 460;
+	private static final String CARD_VIEWS = "views";
+	private static final String CARD_START = "start";
 
 
 	private final TreeType treeType;
@@ -146,6 +153,8 @@ public class FamilyLegacyFrame extends JFrame implements QuickViewHost{
 	private final BookmarkStore bookmarkStore = new BookmarkStore();
 	/** Where the free tags of the records are kept, for each file (they are not in the file: see {@link RecordTags}). */
 	private final TagStore tagStore = new TagStore();
+	/** The listener that writes the tags (one instance, so that binding the same model again does not register it twice). */
+	private final Runnable tagsSaver = this::saveTags;
 	private final FileMenuController fileController;
 	//the size, position and maximized state of the window are kept for the next session (not by the tests, that replace the terminator)
 	private Runnable terminator = () -> {
@@ -153,6 +162,9 @@ public class FamilyLegacyFrame extends JFrame implements QuickViewHost{
 		System.exit(0);
 	};
 	private final JSplitPane split;
+	/** Holds the views, or the start page while the file has nobody in it. */
+	private final JPanel viewsHost = new JPanel(new CardLayout());
+	private final StartPage startPage;
 	/** The research tasks still to be done, below the views (see {@link #setTasksPanelVisible(boolean)}). */
 	private final TasksPanel tasksPanel;
 	/** The views (with the dossier) above the tasks panel; {@code null} while the panel is hidden. */
@@ -206,7 +218,14 @@ public class FamilyLegacyFrame extends JFrame implements QuickViewHost{
 		//the title says which file is open
 		fileController.setCurrentFileListener(file -> setTitle(file != null? file.getName() + " - " + APP_TITLE: APP_TITLE));
 
-		split = new JSplitPane(JSplitPane.HORIZONTAL_SPLIT, switcher, null);
+		//what to do first, for a file with nobody in it: the buttons start what the menus offer
+		startPage = new StartPage(() -> runMenuItem(I18N.t("menu.individual.add.individual")),
+			() -> runMenuItem(I18N.t("menu.individual.quick_entry")), () -> runMenuItem(I18N.t("menu.file.import")),
+			() -> new GuidedTour(this).start());
+		installSwitcher();
+		history.addChangeListener(this::updateStartPage);
+
+		split = new JSplitPane(JSplitPane.HORIZONTAL_SPLIT, viewsHost, null);
 		split.setResizeWeight(1.);
 		split.setDividerLocation(SWITCHER_WIDTH);
 		split.setContinuousLayout(true);
@@ -356,6 +375,7 @@ public class FamilyLegacyFrame extends JFrame implements QuickViewHost{
 	}
 
 	private void rebuildViews(){
+		updateStartPage();
 		PrivacyService.invalidate();
 		switcher.getRepository()
 			.invalidateIndices();
@@ -795,6 +815,61 @@ public class FamilyLegacyFrame extends JFrame implements QuickViewHost{
 	public void loadRoot(final String individualId){
 		if(individualId != null)
 			switcher.loadRoot(individualId);
+		updateStartPage();
+	}
+
+	/** Puts the views (the current ones) next to the start page, and shows whichever is needed. */
+	private void installSwitcher(){
+		viewsHost.removeAll();
+		viewsHost.add(switcher, CARD_VIEWS);
+		viewsHost.add(startPage, CARD_START);
+		updateStartPage();
+	}
+
+	/** Shows the start page while the file has no individual, the views otherwise. */
+	private void updateStartPage(){
+		final boolean empty = model.getRecords()
+			.stream()
+			.noneMatch(IndividualHandler::isOfType);
+		((CardLayout)viewsHost.getLayout()).show(viewsHost, (empty? CARD_START: CARD_VIEWS));
+	}
+
+	/** @return whether the start page is shown in place of the views */
+	boolean isStartPageShown(){
+		return startPage.isVisible();
+	}
+
+	/**
+	 * Does what the menu item with the given label does, if it is there (at the level of the interface) and enabled.
+	 *
+	 * @param label	the text of the item, as it is written in the menu.
+	 */
+	void runMenuItem(final String label){
+		final JMenuBar bar = getJMenuBar();
+		if(bar == null)
+			return;
+
+		for(int i = 0; i < bar.getMenuCount(); i ++){
+			final JMenu menu = bar.getMenu(i);
+			final JMenuItem item = (menu != null? findItem(menu, label): null);
+			if(item != null){
+				if(item.isEnabled())
+					item.doClick(0);
+				return;
+			}
+		}
+	}
+
+	private static JMenuItem findItem(final JMenu menu, final String label){
+		for(final Component component : menu.getMenuComponents())
+			if(component instanceof JMenu submenu){
+				final JMenuItem found = findItem(submenu, label);
+				if(found != null)
+					return found;
+			}
+			else if(component instanceof JMenuItem item && label.equals(item.getText()))
+				return item;
+		return null;
 	}
 
 	/** @return the Research Assistant, if the application has one */
@@ -829,7 +904,8 @@ public class FamilyLegacyFrame extends JFrame implements QuickViewHost{
 			//the tags of a record that is not in the file any more (it was deleted by other means) are forgotten
 			tags.retainOnly(newModel::hasRecord);
 		}
-		tags.addChangeListener(this::saveTags);
+		tags.removeChangeListener(tagsSaver);
+		tags.addChangeListener(tagsSaver);
 	}
 
 	/** The open document is now in another file (it was saved as): its tags are written next to it, and the bookmarks are the ones copied there. */
@@ -874,11 +950,6 @@ public class FamilyLegacyFrame extends JFrame implements QuickViewHost{
 	public void startGuidedTourOnce(){
 		new GuidedTour(this)
 			.startOnce();
-	}
-
-	/** Asks the file of the empty document the application starts with (see {@link FileMenuController#offerFileAtStartup()}); call it on the event thread. */
-	public void offerFileAtStartup(){
-		fileController.offerFileAtStartup();
 	}
 
 	/** Looks for a newer release, if the user wants it and it is time (see {@link AutomaticUpdatePolicy}); call it on the event thread. */
@@ -929,7 +1000,7 @@ public class FamilyLegacyFrame extends JFrame implements QuickViewHost{
 
 			dossierManager.rebuild(newModel);
 
-			split.setLeftComponent(switcher);
+			installSwitcher();
 			split.setDividerLocation(SWITCHER_WIDTH);
 
 			split.revalidate();

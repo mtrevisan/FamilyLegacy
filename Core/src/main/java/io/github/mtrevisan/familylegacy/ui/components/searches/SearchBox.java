@@ -116,6 +116,13 @@ public final class SearchBox extends JPanel{
 		}
 	}
 
+	@Override
+	public void removeNotify(){
+		timer.stop();
+
+		super.removeNotify();
+	}
+
 	/**
 	 * Creates a box without options: register them with {@link #addOption(SearchMode, String)}.
 	 *

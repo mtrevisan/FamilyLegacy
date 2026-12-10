@@ -37,6 +37,25 @@ import java.util.List;
 class GEDCOMDateConverterTest{
 
 	@Test
+	void reversedBoundsArePutInOrderAndTheTextIsKept(){
+		final FLEFRecord bounded = GEDCOMDateConverter.buildDateStructure("date", "BET 1860 AND 1850");
+		Assertions.assertEquals("1850", FLEFRecordHelper.getChildValue(bounded, "value.bounded.not_before.value.full_date"));
+		Assertions.assertEquals("1860", FLEFRecordHelper.getChildValue(bounded, "value.bounded.not_after.value.full_date"));
+		Assertions.assertEquals("BET 1860 AND 1850", FLEFRecordHelper.getChildValue(bounded, "original_text"));
+
+		final FLEFRecord spanning = GEDCOMDateConverter.buildDateStructure("date", "FROM 3 MAR 1900 TO 2 MAR 1900");
+		Assertions.assertEquals("2 MAR 1900", FLEFRecordHelper.getChildValue(spanning, "value.spanning.from.value.full_date"));
+		Assertions.assertEquals("3 MAR 1900", FLEFRecordHelper.getChildValue(spanning, "value.spanning.to.value.full_date"));
+
+		//bounds in order, or overlapping (a month and a day of it), are left as they are
+		final FLEFRecord inOrder = GEDCOMDateConverter.buildDateStructure("date", "BET 1850 AND 1860");
+		Assertions.assertEquals("1850", FLEFRecordHelper.getChildValue(inOrder, "value.bounded.not_before.value.full_date"));
+		Assertions.assertNull(FLEFRecordHelper.getChildValue(inOrder, "original_text"));
+		final FLEFRecord overlapping = GEDCOMDateConverter.buildDateStructure("date", "BET JUN 1850 AND 1850");
+		Assertions.assertEquals("JUN 1850", FLEFRecordHelper.getChildValue(overlapping, "value.bounded.not_before.value.full_date"));
+	}
+
+	@Test
 	void exactDate(){
 		final FLEFRecord date = GEDCOMDateConverter.buildDateStructure("date", "2 APR 1956");
 

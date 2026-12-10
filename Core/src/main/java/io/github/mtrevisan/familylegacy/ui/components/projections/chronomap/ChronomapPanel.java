@@ -44,16 +44,21 @@ import org.jxmapviewer.viewer.GeoPosition;
 import javax.swing.AbstractAction;
 import javax.swing.ActionMap;
 import javax.swing.ButtonGroup;
+import javax.swing.DefaultListModel;
 import javax.swing.InputMap;
 import javax.swing.JButton;
 import javax.swing.JCheckBox;
 import javax.swing.JCheckBoxMenuItem;
 import javax.swing.JComponent;
 import javax.swing.JFrame;
+import javax.swing.JList;
 import javax.swing.JMenuItem;
 import javax.swing.JPanel;
 import javax.swing.JPopupMenu;
+import javax.swing.JScrollPane;
 import javax.swing.JToggleButton;
+import javax.swing.KeyStroke;
+import javax.swing.ListSelectionModel;
 import javax.swing.SwingUtilities;
 import javax.swing.SwingWorker;
 import javax.swing.UIManager;
@@ -62,6 +67,7 @@ import java.awt.BorderLayout;
 import java.awt.Image;
 import java.awt.event.ActionEvent;
 import java.awt.event.HierarchyEvent;
+import java.awt.event.KeyEvent;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.awt.geom.Point2D;
@@ -118,7 +124,7 @@ public class ChronomapPanel extends JPanel{
 	private static final int MARKER_HIT_RADIUS_PX = 10;
 	/** Zoom level (2D map, smaller is closer) used to center on an individual. */
 	private static final int FOCUS_ZOOM = 4;
-	private static final int BUBBLE_MENU_MAX = 30;
+	private static final int BUBBLE_MENU_ROWS = 20;
 	/** Minimum globe radius, as a fraction of the smaller side of the viewport, used to center on an individual. */
 	private static final double FOCUS_GLOBE_RADIUS_FACTOR = 1.5;
 
@@ -430,20 +436,56 @@ public class ChronomapPanel extends JPanel{
 				return;
 		}
 
+		//the list scrolls when it is long, so that nobody is left out
 		final JPopupMenu menu = new JPopupMenu();
-		int count = 0;
-		for(final String id : bubble.ids()){
-			if(count ++ == BUBBLE_MENU_MAX){
-				final JMenuItem more = new JMenuItem("… " + (bubble.ids().size() - BUBBLE_MENU_MAX));
-				more.setEnabled(false);
-				menu.add(more);
-				break;
+		final List<String> ids = new ArrayList<>(bubble.ids());
+		final DefaultListModel<String> labels = new DefaultListModel<>();
+		for(final String id : ids)
+			labels.addElement(markerLayer.labelFor(id));
+		final JList<String> list = new JList<>(labels);
+		list.setVisibleRowCount(Math.min(ids.size(), BUBBLE_MENU_ROWS));
+		list.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+		list.addMouseListener(new MouseAdapter(){
+			@Override
+			public void mouseReleased(final MouseEvent e){
+				final int row = list.locationToIndex(e.getPoint());
+				if(row < 0 || !list.getCellBounds(row, row).contains(e.getPoint()))
+					return;
+
+				menu.setVisible(false);
+				selection.select(ids.get(row));
 			}
-			final JMenuItem item = new JMenuItem(markerLayer.labelFor(id));
-			item.addActionListener(ev -> selection.select(id));
-			menu.add(item);
-		}
+		});
+		list.addMouseMotionListener(new MouseAdapter(){
+			@Override
+			public void mouseMoved(final MouseEvent e){
+				list.setSelectedIndex(list.locationToIndex(e.getPoint()));
+			}
+		});
+		//keys: arrows move, Enter chooses, Esc closes
+		list.getInputMap(JComponent.WHEN_FOCUSED).put(KeyStroke.getKeyStroke(KeyEvent.VK_ENTER, 0), "choose");
+		list.getActionMap().put("choose", new AbstractAction(){
+			@Override
+			public void actionPerformed(final ActionEvent e){
+				final int row = list.getSelectedIndex();
+				if(row >= 0){
+					menu.setVisible(false);
+					selection.select(ids.get(row));
+				}
+			}
+		});
+		list.getInputMap(JComponent.WHEN_FOCUSED).put(KeyStroke.getKeyStroke(KeyEvent.VK_ESCAPE, 0), "close");
+		list.getActionMap().put("close", new AbstractAction(){
+			@Override
+			public void actionPerformed(final ActionEvent e){
+				menu.setVisible(false);
+			}
+		});
+		list.setSelectedIndex(0);
+		menu.add(new JScrollPane(list));
+		menu.setFocusable(true);
 		menu.show(mapViewer, x, y);
+		SwingUtilities.invokeLater(list::requestFocusInWindow);
 	}
 
 	/**
@@ -796,8 +838,7 @@ public class ChronomapPanel extends JPanel{
 				pos.latitude(), pos.longitude(),
 				markerLayer.colorFor(id),
 				markerLayer.shortLabelFor(id),
-				markerLayer.labelFor(id),
-				ChronomapOverlayPainter.shapeOf(id)));
+				markerLayer.labelFor(id)));
 		}
 
 		globePanel.setRoutes(routes);

@@ -25,6 +25,7 @@
 package io.github.mtrevisan.familylegacy.reports;
 
 import io.github.mtrevisan.reports.ReportSection;
+import org.apache.commons.lang3.StringUtils;
 import org.scilab.forge.jlatexmath.TeXConstants;
 import org.scilab.forge.jlatexmath.TeXFormula;
 import org.scilab.forge.jlatexmath.TeXIcon;
@@ -53,7 +54,9 @@ final class MathImages{
 	private static final float FONT_SIZE = 20.f;
 	private static final int PADDING = 4;
 
+	/** The formulas already typeset; the value is {@link #FAILED} for a formula that cannot be typeset, so it is not tried again. */
 	private static final Map<String, Path> CACHE = new HashMap<>();
+	private static final Path FAILED = Path.of(StringUtils.EMPTY);
 	private static Path directory;
 	private static int counter;
 
@@ -66,8 +69,12 @@ final class MathImages{
 	 * @return	The image of the formula, with the formula as its source; {@code null} if the formula cannot be typeset.
 	 */
 	static synchronized ReportSection.Image of(final String latex){
-		final Path file = CACHE.computeIfAbsent(latex, MathImages::render);
-		return (file != null? new ReportSection.Image(file, null, null, latex): null);
+		Path file = CACHE.get(latex);
+		if(file == null){
+			file = render(latex);
+			CACHE.put(latex, (file != null? file: FAILED));
+		}
+		return (file != null && file != FAILED? new ReportSection.Image(file, null, null, latex): null);
 	}
 
 	private static Path render(final String latex){

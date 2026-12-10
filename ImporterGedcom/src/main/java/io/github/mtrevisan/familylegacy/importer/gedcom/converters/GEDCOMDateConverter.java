@@ -28,10 +28,12 @@ import io.github.mtrevisan.calendars.CalendarType;
 import io.github.mtrevisan.calendars.gregorian.GregorianCalendarParser;
 import io.github.mtrevisan.calendars.gregorian.GregorianDateInput;
 import io.github.mtrevisan.calendars.spi.CalendarMetadata;
+import io.github.mtrevisan.familylegacy.importer.ImportReasons;
 import io.github.mtrevisan.familylegacy.importer.gedcom.DateInfo;
 import io.github.mtrevisan.familylegacy.importer.gedcom.GEDCOM7Normalizer;
 import io.github.mtrevisan.familylegacy.importer.gedcom.GEDCOMDateParser;
 import io.github.mtrevisan.familylegacy.importer.gedcom.GEDCOMHelper;
+import io.github.mtrevisan.familylegacy.importer.gedcom.GEDCOMImportContext;
 import io.github.mtrevisan.familylegacy.importer.gedcom.GEDCOMNode;
 import io.github.mtrevisan.familylegacy.io.model.readers.date.DateReader;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecord;
@@ -159,13 +161,22 @@ public final class GEDCOMDateConverter{
 		if(dateInfo == null || dateInfo.isPhraseOnly())
 			return List.of();
 
-		final List<FLEFRecord> values = buildDateValues(dateInfo);
+		final boolean[] reordered = new boolean[1];
+		final List<FLEFRecord> values = buildDateValues(dateInfo, reordered);
+		//the bounds were in reverse order and have been put in order (the protocol requires NOT_BEFORE <= NOT_AFTER and FROM <= TO): the
+		//text of the file is kept as the original text of the date, and the change is reported
+		String originalText = dateInfo.getPhrase();
+		if(reordered[0]){
+			if(StringUtils.isBlank(originalText))
+				originalText = gedcomDate.trim();
+			GEDCOMImportContext.discard(ImportReasons.DATE_REVERSED, gedcomDate.trim(), tag.toUpperCase(Locale.ROOT));
+		}
 		final List<FLEFRecord> structures = new ArrayList<>(values.size());
 		for(final FLEFRecord value : values){
 			final FLEFRecord dateStructure = FLEFRecord.createChildWithTag(tag)
 				.addChild(value);
-			if(StringUtils.isNotBlank(dateInfo.getPhrase()))
-				dateStructure.addChild(FLEFRecord.createChildWithTagAndValue(DateReader.TAG_ASSISTANT_FINDING_IDAL_TEXT, dateInfo.getPhrase()));
+			if(StringUtils.isNotBlank(originalText))
+				dateStructure.addChild(FLEFRecord.createChildWithTagAndValue(DateReader.TAG_ASSISTANT_FINDING_IDAL_TEXT, originalText));
 			structures.add(dateStructure);
 		}
 		return structures;
@@ -272,7 +283,7 @@ public final class GEDCOMDateConverter{
 	}
 
 	/** Builds the {@code DateValue}s of a date, one for each alternative; empty if any alternative cannot be normalized. */
-	private static List<FLEFRecord> buildDateValues(final DateInfo dateInfo){
+	private static List<FLEFRecord> buildDateValues(final DateInfo dateInfo, final boolean[] reordered){
 		final List<FLEFRecord> contents = new ArrayList<>();
 		switch(dateInfo.getType()){
 			case POINT -> {
@@ -283,12 +294,13 @@ public final class GEDCOMDateConverter{
 			case BOUNDED -> {
 				for(final String start : alternatives(dateInfo.getNotBefore()))
 					for(final String end : alternatives(dateInfo.getNotAfter()))
-						contents.add(buildRange(DateReader.TAG_BOUNDED, DateReader.TAG_NOT_BEFORE, start, DateReader.TAG_NOT_AFTER, end));
+						contents.add(buildOrderedRange(DateReader.TAG_BOUNDED, DateReader.TAG_NOT_BEFORE, start, DateReader.TAG_NOT_AFTER, end,
+							reordered));
 			}
 			default -> {
 				for(final String start : alternatives(dateInfo.getFrom()))
 					for(final String end : alternatives(dateInfo.getTo()))
-						contents.add(buildRange(DateReader.TAG_SPANNING, DateReader.TAG_FROM, start, DateReader.TAG_TO, end));
+						contents.add(buildOrderedRange(DateReader.TAG_SPANNING, DateReader.TAG_FROM, start, DateReader.TAG_TO, end, reordered));
 			}
 		}
 
@@ -330,6 +342,28 @@ public final class GEDCOMDateConverter{
 				result.add(part);
 		}
 		return result;
+	}
+
+	/**
+	 * Builds a bounded or spanning date whose bounds are in order: when the first one is later than the second one (a contradiction, as
+	 * the days of the two bounds do not even overlap) the bounds are swapped.
+	 *
+	 * @param reordered	Set to {@code true} when the bounds were swapped.
+	 */
+	private static FLEFRecord buildOrderedRange(final String kind, final String startTag, final String start, final String endTag,
+			final String end, final boolean[] reordered){
+		if(start != null && end != null && isReversed(start, end)){
+			reordered[0] = true;
+			return buildRange(kind, startTag, end, endTag, start);
+		}
+		return buildRange(kind, startTag, start, endTag, end);
+	}
+
+	/** @return	Whether the whole first date comes after the whole second one; a date that cannot be read is not checked. */
+	private static boolean isReversed(final String start, final String end){
+		final long[] first = singleDayRange(start, false);
+		final long[] second = singleDayRange(end, false);
+		return (first != null && second != null && first[0] > second[1]);
 	}
 
 	private static FLEFRecord buildRange(final String kind, final String startTag, final String start, final String endTag,

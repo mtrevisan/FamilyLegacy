@@ -262,10 +262,9 @@ public final class Reigns{
 		final String irregular = IRREGULAR_GENITIVES.get(word);
 		if(irregular != null)
 			return irregular;
-		if(word.endsWith("us"))
-			return word.substring(0, word.length() - 2) + "i";
-		if(word.endsWith("es"))
-			return word.substring(0, word.length() - 2) + "is";
+		final boolean us = word.endsWith("us");
+		if(us || word.endsWith("es"))
+			return word.substring(0, word.length() - 2) + (us? "i": "is");
 		return word;
 	}
 

@@ -28,7 +28,6 @@ import io.github.mtrevisan.familylegacy.events.EventHelper;
 import io.github.mtrevisan.familylegacy.events.EventSummary;
 import io.github.mtrevisan.familylegacy.events.EventTimeline;
 import io.github.mtrevisan.familylegacy.io.model.FLEFModel;
-import io.github.mtrevisan.familylegacy.io.model.readers.EventParticipationReader;
 import io.github.mtrevisan.familylegacy.io.model.readers.EventReader;
 import io.github.mtrevisan.familylegacy.io.model.readers.IndividualReader;
 import io.github.mtrevisan.familylegacy.io.model.readers.Name;
@@ -77,7 +76,7 @@ public record PeopleList(List<Row> rows){
 	 * @param citations	How many citations the individual, its events, attributes and relationships carry.
 	 * @param hasParents	Whether at least one parent is known.
 	 * @param documented	Whether a supporting citation backs the individual (see {@link DocumentationCoverage}).
-	 * @param tags	The free tags of the individual (see {@link RecordTags}), sorted.
+	 * @param tags	The free tags of the individual (see {@link io.github.mtrevisan.familylegacy.io.model.RecordTags}), sorted.
 	 */
 	public record Row(FLEFRecord individual, String name, List<NameSegment> nameSegments, String allNames, String birthDate, long birthKey, String birthPlace, String deathDate,
 			long deathKey, int citations, boolean hasParents, boolean documented, List<String> tags){
@@ -181,8 +180,8 @@ public record PeopleList(List<Row> rows){
 
 		final List<Row> rows = new ArrayList<>(individuals.size());
 		for(final FLEFRecord person : individuals){
-			final FLEFRecord birth = principalEvent(index, participations, person, EventReader.ENUM_TYPE_BIRTH);
-			final FLEFRecord death = principalEvent(index, participations, person, EventReader.ENUM_TYPE_DEATH);
+			final FLEFRecord birth = EventHelper.preferredPrincipalEvent(index.eventsOf(person), participations, person, EventReader.ENUM_TYPE_BIRTH, model);
+			final FLEFRecord death = EventHelper.preferredPrincipalEvent(index.eventsOf(person), participations, person, EventReader.ENUM_TYPE_DEATH, model);
 			final List<NameSegment> segments = nameSegments(person);
 			rows.add(new Row(person, join(segments), segments, allNamesOf(person), StringUtils.defaultString(EventHelper.eventDateRaw(birth)), sortKey(birth),
 				StringUtils.defaultString(EventSummary.placeName(birth, model)), StringUtils.defaultString(EventHelper.eventDateRaw(death)),
@@ -215,21 +214,6 @@ public record PeopleList(List<Row> rows){
 	private static int count(final FLEFRecord record){
 		return FLEFRecordHelper.findChildren(record, SourceCitationReader.TAG_SOURCE)
 			.size();
-	}
-
-	/** @return	The first event of the type that the individual is the main one of (a witness of a birth is not born in it), {@code null} if none. */
-	private static FLEFRecord principalEvent(final RelationIndex index, final Map<String, List<EventHelper.Participation>> participations,
-			final FLEFRecord person, final String type){
-		for(final FLEFRecord event : index.eventsOf(person)){
-			if(!type.equalsIgnoreCase(EventHelper.eventType(event)))
-				continue;
-
-			for(final EventHelper.Participation participation : participations.getOrDefault(event.getId(), List.of()))
-				if(person.getId().equals(participation.participantId())
-						&& (StringUtils.isBlank(participation.role()) || EventParticipationReader.ENUM_ROLE_PRINCIPAL.equals(participation.role())))
-					return event;
-		}
-		return null;
 	}
 
 	private static List<NameSegment> nameSegments(final FLEFRecord person){

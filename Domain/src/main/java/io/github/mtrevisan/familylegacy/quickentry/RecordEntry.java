@@ -65,7 +65,8 @@ import java.util.Map;
  * <p>
  * The creation is <b>atomic</b>, like the other quick entries: the records are built apart and added together, and what was added to the
  * file before (a new source) is taken back if something is wrong. The relationships are left to the caller, which creates them through
- * the view that must know them (see {@link #relationshipsOf}); each cites the source too.
+ * the view that must know them (see {@link Created#relationships()}, or {@link #addRelationships} for whoever has no view); each cites the
+ * source too.
  */
 public final class RecordEntry{
 
@@ -417,7 +418,7 @@ public final class RecordEntry{
 			return;
 
 		final FLEFRecord record = model.getRecordById(source.existingId());
-		if(record == null || !SourceReader.isOfType(record))
+		if(!SourceReader.isOfType(record))
 			throw new IllegalArgumentException("Not a source of the file: " + source.existingId());
 	}
 
@@ -426,7 +427,7 @@ public final class RecordEntry{
 			return;
 
 		final FLEFRecord record = model.getRecordById(mediaId);
-		if(record == null || !MediaReader.isOfType(record))
+		if(!MediaReader.isOfType(record))
 			throw new IllegalArgumentException("Not a media of the file: " + mediaId);
 	}
 

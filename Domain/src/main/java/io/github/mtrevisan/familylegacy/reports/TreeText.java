@@ -24,6 +24,7 @@
  */
 package io.github.mtrevisan.familylegacy.reports;
 
+import io.github.mtrevisan.familylegacy.events.EventHelper;
 import io.github.mtrevisan.familylegacy.io.model.readers.EventReader;
 import io.github.mtrevisan.familylegacy.io.model.readers.date.DateReader;
 import io.github.mtrevisan.familylegacy.io.model.readers.date.NormalizedDate;
@@ -84,25 +85,23 @@ final class TreeText{
 	}
 
 	private NormalizedDate birthOf(final FLEFRecord person){
-		return births.computeIfAbsent(person, p -> {
-			for(final FLEFRecord event : ctx.index.eventsOf(p))
-				if(EventReader.ENUM_TYPE_BIRTH.equalsIgnoreCase(FLEFRecordHelper.getChildValue(event, EventReader.TAG_TYPE))){
-					final TemporalSpan span = DateReader.extractTemporalSpan(FLEFRecordHelper.findChild(event, EventReader.TAG_DATE));
-					if(span != null && span.start() != null)
-						return span.start();
-				}
-			return null;
-		});
+		//(null is a valid, cached, result: persons with no date of birth are not recomputed on every comparison)
+		if(births.containsKey(person))
+			return births.get(person);
+
+		NormalizedDate birth = null;
+		final FLEFRecord event = EventHelper.preferredOfType(ctx.index.eventsOf(person), EventReader.ENUM_TYPE_BIRTH, ctx.model);
+		if(event != null){
+			final TemporalSpan span = DateReader.extractTemporalSpan(FLEFRecordHelper.findChild(event, EventReader.TAG_DATE));
+			birth = (span != null? span.start(): null);
+		}
+		births.put(person, birth);
+		return birth;
 	}
 
 	private Integer yearOf(final FLEFRecord person, final String type){
-		for(final FLEFRecord event : ctx.index.eventsOf(person))
-			if(type.equalsIgnoreCase(FLEFRecordHelper.getChildValue(event, EventReader.TAG_TYPE))){
-				final Integer year = GenealogicalDateHelper.yearOrNull(event);
-				if(year != null)
-					return year;
-			}
-		return null;
+		final FLEFRecord event = EventHelper.preferredOfType(ctx.index.eventsOf(person), type, ctx.model);
+		return (event != null? GenealogicalDateHelper.yearOrNull(event): null);
 	}
 
 }

@@ -42,6 +42,11 @@ public final class Sentences{
 	private Sentences(){}
 
 
+	/** @return	The label followed by the record identifier in square brackets, e.g. {@code Mario Rossi [I12]}. */
+	public static String labelled(final String label, final String id){
+		return label + " [" + id + "]";
+	}
+
 	/** @return two sentences, one after the other */
 	public static String join(final String first, final String second){
 		return I18N.tf("assistant.sentences.join", first, second);

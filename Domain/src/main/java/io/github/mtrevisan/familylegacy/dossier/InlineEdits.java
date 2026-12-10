@@ -86,7 +86,7 @@ public final class InlineEdits{
 				: Kind.NONE);
 
 		final FLEFRecord focus = entry.focus();
-		if(focus != null && NoteReader.isOfType(focus))
+		if(NoteReader.isOfType(focus))
 			return (isNoteEditable(focus)? Kind.NOTE: Kind.NONE);
 		if(entry.tab() != null)
 			//(a row that is about something of the record, as a name or the privacy: not the record as a whole)

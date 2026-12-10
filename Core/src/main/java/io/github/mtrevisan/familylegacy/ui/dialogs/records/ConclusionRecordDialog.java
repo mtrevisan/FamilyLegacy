@@ -269,12 +269,7 @@ public class ConclusionRecordDialog extends BaseRecordDialog{
 
 	@Override
 	protected JPanel createResearchPanel(){
-		final JPanel panel = GUIHelper.createLabelFieldPanel(10, "[]10[]");
-
-		final JPanel researchQuestionPanel = components.getPanel(PanelKey.RESEARCH_QUESTION);
-		GUIHelper.addComponent(panel, researchQuestionPanel);
-
-		return panel;
+		return stackOf(10, "[]10[]", PanelKey.RESEARCH_QUESTION);
 	}
 
 	@Override

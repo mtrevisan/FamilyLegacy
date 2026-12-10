@@ -30,8 +30,7 @@ import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecord;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecordHelper;
 import org.apache.commons.lang3.StringUtils;
 
-import java.time.LocalDate;
-import java.util.Locale;
+import java.time.DateTimeException;
 import java.util.function.UnaryOperator;
 
 
@@ -260,10 +259,9 @@ public class DateService{
 		if(fullDate != null){
 			final String calendar = FLEFRecordHelper.getChildValue(singleDateRecord, DateReader.TAG_CALENDAR);
 			final String date = fullDate.getValue();
-			final CalendarType calendarType = (calendar != null? CalendarType.valueOf(calendar.toUpperCase(Locale.ROOT)): CalendarType.GREGORIAN);
-			final long dateJdn = calendarType.parseToJdn(date);
-			final LocalDate prolepticDate = CalendarType.jdnToProlepticGregorianLocalDate(dateJdn);
-			return applyApproximatePrefix(singleDateRecord, String.valueOf(prolepticDate.getYear()));
+			final Integer year = prolepticYearOf(calendar, date);
+			//a custom calendar (or a date that cannot be read) has no year to show: its text is shown as it is
+			return (year != null? applyApproximatePrefix(singleDateRecord, String.valueOf(year)): StringUtils.defaultString(date));
 		}
 
 		final FLEFRecord decade = FLEFRecordHelper.findChild(valueContainer, DateReader.TAG_DECADE);
@@ -301,9 +299,32 @@ public class DateService{
 			return null;
 
 		final String calendar = FLEFRecordHelper.getChildValue(singleDateRecord, DateReader.TAG_CALENDAR);
-		final CalendarType calendarType = (calendar != null? CalendarType.valueOf(calendar.toUpperCase(Locale.ROOT)): CalendarType.GREGORIAN);
-		return CalendarType.jdnToProlepticGregorianLocalDate(calendarType.parseToJdn(fullDate.getValue()))
-			.getYear();
+		return prolepticYearOf(calendar, fullDate.getValue());
+	}
+
+	/**
+	 * @param calendar	The code of the calendar, {@code null} for the Gregorian one.
+	 * @param date	The date in the notation of the calendar.
+	 * @return	The proleptic Gregorian year of the date, {@code null} if the calendar is unknown or custom (it has no parser), or the date is
+	 * 	missing or cannot be read.
+	 */
+	private static Integer prolepticYearOf(final String calendar, final String date){
+		if(StringUtils.isBlank(date))
+			return null;
+
+		final CalendarType calendarType = (calendar != null
+			? CalendarType.findByCode(calendar).orElse(null)
+			: CalendarType.GREGORIAN);
+		if(calendarType == null)
+			return null;
+
+		try{
+			return CalendarType.jdnToProlepticGregorianLocalDate(calendarType.parseToJdn(date))
+				.getYear();
+		}
+		catch(final IllegalArgumentException | UnsupportedOperationException | DateTimeException ignored){
+			return null;
+		}
 	}
 
 	/** @return	{@code middle±radius} if both limits are plain years, the radius covering the whole interval; {@code null} otherwise. */

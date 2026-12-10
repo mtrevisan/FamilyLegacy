@@ -51,7 +51,7 @@ public final class ContextBoardTool implements ToolOperation{
 
 	@Override
 	public boolean isEnabled(final ToolContext context){
-		return (context != null);
+		return (context != null && context.hasAnyIndividuals());
 	}
 
 }

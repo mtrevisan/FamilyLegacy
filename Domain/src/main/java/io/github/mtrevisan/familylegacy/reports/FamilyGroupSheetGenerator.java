@@ -24,6 +24,7 @@
  */
 package io.github.mtrevisan.familylegacy.reports;
 
+import io.github.mtrevisan.familylegacy.events.EventHelper;
 import io.github.mtrevisan.familylegacy.io.model.FLEFModel;
 import io.github.mtrevisan.familylegacy.io.model.readers.EventReader;
 import io.github.mtrevisan.familylegacy.io.model.readers.PlaceCitationReader;
@@ -179,10 +180,7 @@ public final class FamilyGroupSheetGenerator{
 	}
 
 	static FLEFRecord event(final ReportContext ctx, final FLEFRecord person, final String type){
-		for(final FLEFRecord event : ctx.index.eventsOf(person))
-			if(type.equalsIgnoreCase(FLEFRecordHelper.getChildValue(event, EventReader.TAG_TYPE)))
-				return event;
-		return null;
+		return EventHelper.preferredOfType(ctx.index.eventsOf(person), type, ctx.model);
 	}
 
 	static String date(final ReportContext ctx, final FLEFRecord event){

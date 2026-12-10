@@ -60,6 +60,12 @@
 										<exclude>com/ibm/icu/impl/data/icudata/translit/**</exclude>
 										<exclude>com/ibm/icu/impl/data/icudata/brkitr/**</exclude>
 										<exclude>com/ibm/icu/impl/data/icudata/unames.icu</exclude>
+										<!-- display names of languages/regions/units/time zones (currencies are read by DecimalFormatSymbols): never asked for (MessageFormat with
+											plural, number and ordinal only; the locale files, plurals and rbnf stay because the languages are dynamic) -->
+										<exclude>com/ibm/icu/impl/data/icudata/lang/**</exclude>
+										<exclude>com/ibm/icu/impl/data/icudata/region/**</exclude>
+										<exclude>com/ibm/icu/impl/data/icudata/unit/**</exclude>
+										<exclude>com/ibm/icu/impl/data/icudata/zone/**</exclude>
 									</excludes>
 								</filter>
 								<!-- development-only resources (test data, docs, old grammars): not needed at runtime -->
@@ -82,6 +88,8 @@
 								<filter>
 									<artifact>${project.groupId}:Domain</artifact>
 									<excludes>
+										<exclude>docs/**</exclude>
+										<exclude>other.rar</exclude>
 										<exclude>gedg/flef_0.0.*</exclude>
 										<exclude>gedg/flef_0.1.*</exclude>
 										<exclude>gedg/gedcom_*</exclude>

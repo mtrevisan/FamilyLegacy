@@ -60,6 +60,8 @@ import java.util.Locale;
 public final class ComponentOrientations{
 
 	private static final String KEEP_LEFT_TO_RIGHT = "flef.keepLeftToRight";
+	private static final char FIRST_STRONG_ISOLATE = '\u2068';
+	private static final char POP_DIRECTIONAL_ISOLATE = '\u2069';
 
 	private static boolean installed;
 	private static ComponentOrientation orientation = ComponentOrientation.LEFT_TO_RIGHT;
@@ -97,6 +99,15 @@ public final class ComponentOrientations{
 	/** @return	The direction of the text of a language (the standard one of Java knows only a few of them, so the one of the reports is used). */
 	public static ComponentOrientation orientationOf(final Locale locale){
 		return (ReportDocument.isRightToLeft(locale)? ComponentOrientation.RIGHT_TO_LEFT: ComponentOrientation.LEFT_TO_RIGHT);
+	}
+
+	/**
+	 * @param text	A text that is not part of the sentence it is put into (an identifier, a code).
+	 * @return	The text between a first-strong isolate and its end, so that its direction does not reorder the characters around it
+	 * 	(a {@code [id]} inside a right-to-left sentence would have its brackets turned).
+	 */
+	public static String isolated(final String text){
+		return FIRST_STRONG_ISOLATE + text + POP_DIRECTIONAL_ISOLATE;
 	}
 
 	/** @return	Whether the interface is written from right to left. */

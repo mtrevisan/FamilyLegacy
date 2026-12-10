@@ -286,7 +286,7 @@ final class ApplicationMenuBar{
 	}
 
 	/**
-	 * Builds the "Open Recent" submenu from the recent files manager.
+	 * Builds the "Open Recent" submenu from the recent files' manager.
 	 * <p>
 	 * The submenu is rebuilt every time it is opened, so it reflects the
 	 * current list without needing a listener on the manager. A "Clear

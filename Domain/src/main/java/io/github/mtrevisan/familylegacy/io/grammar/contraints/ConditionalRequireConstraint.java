@@ -24,12 +24,12 @@
  */
 package io.github.mtrevisan.familylegacy.io.grammar.contraints;
 
+import io.github.mtrevisan.familylegacy.i18n.I18N;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecord;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecordHelper;
 import io.github.mtrevisan.familylegacy.io.model.record.RecordLookup;
 
 import java.util.List;
-import java.util.Objects;
 
 
 /**
@@ -68,16 +68,13 @@ public final class ConditionalRequireConstraint extends Constraint{
 		final FLEFRecord condChild = FLEFRecordHelper.findChild(record, conditionField);
 
 		// Skip validation if condition field is missing or value does not match
-		if(condChild == null || !Objects.equals(condChild.getValue(), conditionValue))
+		if(condChild == null || !conditionValue.equalsIgnoreCase(condChild.getValue()))
 			return;
 
 		// Validate mandatory presence of required fields when condition evaluates to true
 		for(final String reqField : requiredFields)
 			if(FLEFRecordHelper.findChild(record, reqField) == null)
-				errors.add(String.format(
-					"Constraint violation at '%s': field '%s' is required because '%s' is '%s'",
-					contextPath, reqField, conditionField, conditionValue
-				));
+				errors.add(I18N.tf("text.validate.message.conditional_require", contextPath, reqField, conditionField, conditionValue));
 	}
 
 	@Override

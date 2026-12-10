@@ -73,6 +73,9 @@ final class FanGraphPanel extends JPanel{
 
 	private FanGraph graph = FanGraph.empty();
 	private final Map<String, Point2D> positions = new HashMap<>();
+	/** The size of the panel the positions were computed for (0 if they are stale): they are the same until the graph or the size changes. */
+	private int positionsWidth;
+	private int positionsHeight;
 	private String selectedId;
 	private Consumer<String> onSelect = id -> {};
 	private Consumer<String> onCentre = id -> {};
@@ -122,6 +125,8 @@ final class FanGraphPanel extends JPanel{
 
 	void setGraph(final FanGraph graph){
 		this.graph = graph;
+		positionsWidth = 0;
+		positionsHeight = 0;
 		if(selectedId != null && graph.nodes().stream().noneMatch(node -> node.personId().equals(selectedId)))
 			selectedId = null;
 		repaint();
@@ -233,6 +238,11 @@ final class FanGraphPanel extends JPanel{
 
 	/** Puts the subject in the middle, the strongest people on an inner ring and the others on an outer one. */
 	private void computePositions(){
+		if(positionsWidth == getWidth() && positionsHeight == getHeight() && !positions.isEmpty())
+			return;
+
+		positionsWidth = getWidth();
+		positionsHeight = getHeight();
 		positions.clear();
 		final double centerX = getWidth() / 2.;
 		final double centerY = getHeight() / 2.;

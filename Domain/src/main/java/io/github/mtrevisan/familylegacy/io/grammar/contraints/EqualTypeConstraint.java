@@ -24,6 +24,7 @@
  */
 package io.github.mtrevisan.familylegacy.io.grammar.contraints;
 
+import io.github.mtrevisan.familylegacy.i18n.I18N;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecord;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecordHelper;
 import io.github.mtrevisan.familylegacy.io.model.record.RecordLookup;
@@ -65,8 +66,7 @@ public final class EqualTypeConstraint extends Constraint{
 		final String ref1 = field1.getValue();
 		final String ref2 = field2.getValue();
 		if(ref1 == null || ref2 == null){
-			errors.add(String.format("Constraint violation at '%s': invalid reference in %s or %s",
-				contextPath, fields.get(0), fields.get(1)));
+			errors.add(I18N.tf("text.validate.message.equal_type_invalid_reference", contextPath, fields.get(0), fields.get(1)));
 
 			return;
 		}
@@ -79,16 +79,14 @@ public final class EqualTypeConstraint extends Constraint{
 		final String type1 = target1.getTag();
 		final String type2 = target2.getTag();
 		if(!Strings.CI.equals(type1, type2))
-			errors.add(String.format(
-				"Constraint violation at '%s': %s (%s) and %s (%s) must be of the same type",
-				contextPath, fields.get(0), type1, fields.get(1), type2));
+			errors.add(I18N.tf("text.validate.message.equal_type_mismatch", contextPath, fields.get(0), type1, fields.get(1), type2));
 	}
 
 	private static FLEFRecord extractOnlyChild(final FLEFRecord record, final String fieldName, final String contextPath,
 			final List<String> errors){
 		final FLEFRecord parentField = FLEFRecordHelper.findChild(record, fieldName);
 		if(parentField == null || parentField.getChildren().size() != 1 || parentField.getTheOnlyChild().isEmpty()){
-			errors.add(String.format("Constraint violation at '%s': field '%s' is empty", contextPath, fieldName));
+			errors.add(I18N.tf("text.validate.message.field_empty", contextPath, fieldName));
 
 			return null;
 		}

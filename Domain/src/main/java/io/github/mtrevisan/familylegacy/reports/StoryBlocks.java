@@ -356,13 +356,13 @@ final class StoryBlocks{
 				final String term = String.join(StringUtils.EMPTY, pending.paragraph).strip();
 				pending.paragraph.clear();
 				pending.blocks.add(new ReportSection.Paragraph("**" + term + "**"));
-				pending.blocks.add(new ReportSection.Quote(stripped.substring(2).strip()));
+				pending.blocks.add(quote(stripped));
 				continue;
 			}
 			if(stripped.startsWith(": ") && !pending.blocks.isEmpty() && pending.blocks.getLast() instanceof ReportSection.Quote
 					&& pending.paragraph.isEmpty()){
 				//(another definition of the same term)
-				pending.blocks.add(new ReportSection.Quote(stripped.substring(2).strip()));
+				pending.blocks.add(quote(stripped));
 				continue;
 			}
 
@@ -441,6 +441,11 @@ final class StoryBlocks{
 	 * @return	The image of a paragraph that is only {@code ![alt](file)}, if the file is there (a path of the disk, or a {@code file:} address; the spaces
 	 * 	and the parentheses are encoded); {@code null} if the paragraph is something else, or the file is not.
 	 */
+	/** The definition that follows the marker (two characters) of a {@code : } line. */
+	private static ReportSection quote(final String stripped){
+		return new ReportSection.Quote(stripped.substring(2).strip());
+	}
+
 	private static ReportSection imageOf(final String paragraph){
 		final Matcher matcher = IMAGE.matcher(paragraph);
 		if(!matcher.matches())

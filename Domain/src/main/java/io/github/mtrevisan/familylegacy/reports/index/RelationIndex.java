@@ -166,6 +166,7 @@ public final class RelationIndex{
 		final Set<String> seen = new HashSet<>();
 		for(final FLEFRecord r : direct)
 			seen.add(r.getId());
+		final Set<String> directIds = new HashSet<>(seen);
 
 		// Layer 1: siblings of each direct ancestor.
 		if(scope.ordinal() >= CollateralScope.SIBLINGS.ordinal()){
@@ -184,7 +185,7 @@ public final class RelationIndex{
 			final int snap = out.size();
 			for(int i = 0; i < snap; i ++){
 				final FLEFRecord r = out.get(i);
-				if(direct.contains(r))
+				if(directIds.contains(r.getId()))
 					continue;
 				for(final FLEFRecord d : descendantsByGeneration(r))
 					if(seen.add(d.getId()))
@@ -244,6 +245,7 @@ public final class RelationIndex{
 		final Set<String> seen = new HashSet<>();
 		for(final FLEFRecord r : direct)
 			seen.add(r.getId());
+		final Set<String> directIds = new HashSet<>(seen);
 
 		// Layer 1: spouses of each descendant.
 		if(scope.ordinal() >= CollateralScope.SPOUSES.ordinal()){
@@ -269,7 +271,7 @@ public final class RelationIndex{
 			final int snap = out.size();
 			for(int i = 0; i < snap; i ++){
 				final FLEFRecord r = out.get(i);
-				if(direct.contains(r))
+				if(directIds.contains(r.getId()))
 					continue;
 				for(final FLEFRecord d : descendantsByGeneration(r))
 					if(seen.add(d.getId()))

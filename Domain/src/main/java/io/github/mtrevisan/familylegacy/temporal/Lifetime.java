@@ -24,9 +24,15 @@
  */
 package io.github.mtrevisan.familylegacy.temporal;
 
+import io.github.mtrevisan.calendars.CalendarType;
 import io.github.mtrevisan.familylegacy.io.model.readers.EventReader;
+import io.github.mtrevisan.familylegacy.io.model.readers.PreferredAssertion;
 import io.github.mtrevisan.familylegacy.io.model.readers.date.TemporalSpan;
+import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecord;
+import io.github.mtrevisan.familylegacy.io.model.record.RecordLookup;
 
+import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
 import java.util.List;
 
 
@@ -50,12 +56,20 @@ public record Lifetime(long start, long end, boolean startEstimated, boolean end
 
 
 	/**
+	 * The birth and the death are "the" preferred ones, as the protocol says (see {@link PreferredAssertion}): with competing births
+	 * and no conclusion that tells which one counts, there is no birth (the start is estimated).
+	 *
 	 * @param entries	The events and the attributes of the individual.
+	 * @param model	Where the conclusions are looked up.
 	 * @return	Its lifetime: {@link #UNKNOWN} if none of them is dated.
 	 */
-	public static Lifetime of(final List<TemporalEntry> entries){
-		TemporalEntry birth = null;
-		TemporalEntry death = null;
+	public static Lifetime of(final List<TemporalEntry> entries, final RecordLookup model){
+		TemporalEntry birth = preferredOf(entries, EventReader.ENUM_TYPE_BIRTH, model);
+		TemporalEntry death = preferredOf(entries, EventReader.ENUM_TYPE_DEATH, model);
+		if(birth != null && !isDated(birth.span().minJdn()))
+			birth = null;
+		if(death != null && !isDated(lastDay(death.span())))
+			death = null;
 		long earliest = Long.MAX_VALUE;
 		long latest = Long.MIN_VALUE;
 		for(final TemporalEntry entry : entries){
@@ -65,14 +79,10 @@ public record Lifetime(long start, long end, boolean startEstimated, boolean end
 			if(datedStart){
 				earliest = Math.min(earliest, span.minJdn());
 				latest = Math.max(latest, span.minJdn());
-				if(birth == null && entry.hasType(EventReader.ENUM_TYPE_BIRTH))
-					birth = entry;
 			}
 			if(isDated(last)){
 				latest = Math.max(latest, last);
 				earliest = Math.min(earliest, last);
-				if(death == null && entry.hasType(EventReader.ENUM_TYPE_DEATH))
-					death = entry;
 			}
 		}
 		if(earliest == Long.MAX_VALUE || latest == Long.MIN_VALUE)
@@ -81,6 +91,31 @@ public record Lifetime(long start, long end, boolean startEstimated, boolean end
 		final long start = (birth != null? birth.span().minJdn(): earliest);
 		final long end = (death != null? lastDay(death.span()): latest);
 		return new Lifetime(start, Math.max(start, end), birth == null, death == null, birth, death);
+	}
+
+	/**
+	 * @param entries	The entries of an individual.
+	 * @param type	The type of event (birth or death).
+	 * @param model	Where the conclusions are looked up.
+	 * @return	The entry of the preferred event of the type (see {@link PreferredAssertion}), {@code null} if there is none or it is
+	 * 	undetermined.
+	 */
+	public static TemporalEntry preferredOf(final List<TemporalEntry> entries, final String type, final RecordLookup model){
+		final List<FLEFRecord> records = new ArrayList<>(2);
+		final List<TemporalEntry> matching = new ArrayList<>(2);
+		for(final TemporalEntry entry : entries)
+			if(entry.sourceRecord() != null && entry.hasType(type)){
+				records.add(entry.sourceRecord());
+				matching.add(entry);
+			}
+		final FLEFRecord preferred = PreferredAssertion.select(records, model);
+		if(preferred == null)
+			return null;
+
+		for(final TemporalEntry entry : matching)
+			if(entry.sourceRecord() == preferred)
+				return entry;
+		return null;
 	}
 
 	/**
@@ -120,7 +155,8 @@ public record Lifetime(long start, long end, boolean startEstimated, boolean end
 		if(startEstimated || !isDated(jdn) || jdn < start || (!endEstimated && jdn > end))
 			return null;
 
-		return (int)((jdn - start) / 365.2425);
+		return (int)ChronoUnit.YEARS.between(CalendarType.jdnToProlepticGregorianLocalDate(start),
+			CalendarType.jdnToProlepticGregorianLocalDate(jdn));
 	}
 
 }

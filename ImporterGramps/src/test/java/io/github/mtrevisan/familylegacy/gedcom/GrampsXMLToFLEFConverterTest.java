@@ -225,6 +225,58 @@ class GrampsXMLToFLEFConverterTest{
 	}
 
 	@Test
+	void aRangeWhoseBoundsAreReversedIsPutInOrderAndReported() throws IOException{
+		final String xml = "<database><header><created date=\"2025-03-18\" version=\"6.0.0\"/></header><events>"
+			+ "<event handle=\"_c\" id=\"E3\" change=\"1\"><type>Census</type><daterange start=\"1881-12-31\" stop=\"1880-01-01\"/></event>"
+			+ "<event handle=\"_d\" id=\"E4\" change=\"1\"><type>Residence</type><datespan start=\"1890-00-00\" stop=\"1880-00-00\"/></event>"
+			+ "<event handle=\"_e\" id=\"E5\" change=\"1\"><type>Census</type><daterange start=\"1880-06-00\" stop=\"1880-00-00\"/></event>"
+			+ "</events></database>";
+
+		final ImportReport report = new ImportReport();
+		final FLEFModel model = GrampsXMLToFLEFConverter.convert(xml.getBytes(StandardCharsets.UTF_8), (percent, message) -> {}, report);
+
+		Assertions.assertEquals("1 JAN 1880",
+			FLEFRecordHelper.getChildValue(record(model, "E3"), "date.value.bounded.not_before.value.full_date"));
+		Assertions.assertEquals("31 DEC 1881",
+			FLEFRecordHelper.getChildValue(record(model, "E3"), "date.value.bounded.not_after.value.full_date"));
+		Assertions.assertNotNull(FLEFRecordHelper.getChildValue(record(model, "E3"), "date.original_text"));
+		Assertions.assertEquals("1880", FLEFRecordHelper.getChildValue(record(model, "E4"), "date.value.spanning.from.value.full_date"));
+		Assertions.assertEquals("1890", FLEFRecordHelper.getChildValue(record(model, "E4"), "date.value.spanning.to.value.full_date"));
+		//a month inside the year is not reversed
+		Assertions.assertEquals("JUN 1880",
+			FLEFRecordHelper.getChildValue(record(model, "E5"), "date.value.bounded.not_before.value.full_date"));
+		Assertions.assertEquals(2, report.issues().stream()
+			.filter(issue -> ImportReasons.DATE_REVERSED.equals(issue.reasonKey()))
+			.count());
+	}
+
+	@Test
+	void aDivorceBeforeTheMarriageExchangesTheValidityDatesAndIsReported() throws IOException{
+		final String xml = "<database><header><created date=\"2025-03-18\" version=\"6.0.0\"/></header>"
+			+ "<events>"
+			+ "<event handle=\"_m\" id=\"E1\" change=\"1\"><type>Marriage</type><dateval val=\"1900-01-01\"/></event>"
+			+ "<event handle=\"_d\" id=\"E2\" change=\"1\"><type>Divorce</type><dateval val=\"1890-01-01\"/></event>"
+			+ "</events>"
+			+ "<people><person handle=\"_i1\" id=\"I1\" change=\"1\"><gender>M</gender><name type=\"Birth Name\"><first>A</first></name></person>"
+			+ "<person handle=\"_i2\" id=\"I2\" change=\"1\"><gender>F</gender><name type=\"Birth Name\"><first>B</first></name></person></people>"
+			+ "<families><family handle=\"_f\" id=\"F1\" change=\"1\"><rel type=\"Married\"/><father hlink=\"_i1\"/><mother hlink=\"_i2\"/>"
+			+ "<eventref hlink=\"_m\" role=\"Family\"/><eventref hlink=\"_d\" role=\"Family\"/></family></families></database>";
+
+		final ImportReport report = new ImportReport();
+		final FLEFModel model = GrampsXMLToFLEFConverter.convert(xml.getBytes(StandardCharsets.UTF_8), (percent, message) -> {}, report);
+
+		final FLEFRecord relationship = model.getRecordsByType(RelationshipReader.TYPE).stream()
+			.filter(r -> FLEFRecordHelper.getChildValue(r, RelationshipReader.TAG_TYPE).endsWith("spouse"))
+			.findFirst()
+			.orElseThrow();
+		Assertions.assertTrue(FLEFRecordHelper.getChildValue(relationship, "valid_from.value.point.value.full_date").contains("1890"));
+		Assertions.assertTrue(FLEFRecordHelper.getChildValue(relationship, "valid_to.value.point.value.full_date").contains("1900"));
+		Assertions.assertEquals(1, report.issues().stream()
+			.filter(issue -> ImportReasons.DATE_REVERSED.equals(issue.reasonKey()))
+			.count());
+	}
+
+	@Test
 	void theGenderIsASexAttributeOfTheIndividual() throws IOException{
 		final FLEFModel model = convert();
 

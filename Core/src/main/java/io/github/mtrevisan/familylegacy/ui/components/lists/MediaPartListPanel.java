@@ -38,10 +38,13 @@ import io.github.mtrevisan.familylegacy.ui.bindings.BindingsHelper;
 import io.github.mtrevisan.familylegacy.ui.components.media.MediaViewerDialog;
 import io.github.mtrevisan.familylegacy.ui.components.searches.service.RecordSelectionDialog;
 import io.github.mtrevisan.familylegacy.ui.handlers.MediaHandler;
+import io.github.mtrevisan.familylegacy.ui.helpers.GUIHelper;
 import io.github.mtrevisan.familylegacy.ui.helpers.MessageDialogs;
 import io.github.mtrevisan.familylegacy.ui.helpers.PagedDocuments;
 import io.github.mtrevisan.familylegacy.ui.helpers.ResourceHelper;
 import org.apache.commons.lang3.StringUtils;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import javax.swing.JOptionPane;
 import java.awt.Rectangle;
@@ -55,6 +58,8 @@ import java.util.Locale;
  * Panel for managing document parts with image cropping, page, and time range functionality.
  */
 public class MediaPartListPanel extends AbstractListPanel<FLEFRecord>{
+
+	private static final Logger LOGGER = LoggerFactory.getLogger(MediaPartListPanel.class);
 
 	public static final String EXTENSION_PDF = ResourceHelper.EXTENSION_PDF;
 
@@ -184,7 +189,7 @@ public class MediaPartListPanel extends AbstractListPanel<FLEFRecord>{
 					extractCrop(documentPart);
 			}
 			catch(final IOException ioe){
-				ioe.printStackTrace();
+				LOGGER.warn("Cannot read the image", ioe);
 
 				MessageDialogs.show(parent,
 					I18N.tf("error.image", MediaPathDisplay.display(uri)),
@@ -224,7 +229,7 @@ public class MediaPartListPanel extends AbstractListPanel<FLEFRecord>{
 			return documentHandler.getDisplayText(documentPart, model);
 		}
 
-		return "--";
+		return GUIHelper.EMPTY_TEXT;
 	}
 
 	@Override
@@ -266,7 +271,7 @@ public class MediaPartListPanel extends AbstractListPanel<FLEFRecord>{
 								extractCrop(documentPart);
 						}
 						catch(final IOException ioe){
-							ioe.printStackTrace();
+							LOGGER.warn("Cannot read the image", ioe);
 
 							MessageDialogs.show(parent,
 								I18N.tf("error.image", MediaPathDisplay.display(uri)),

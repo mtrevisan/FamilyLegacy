@@ -178,7 +178,7 @@ public final class HistoricalTimeline{
 
 		final List<TemporalEntry> dated = new ArrayList<>(events);
 		dated.addAll(attributes);
-		final Lifetime lifetime = Lifetime.of(dated);
+		final Lifetime lifetime = Lifetime.of(dated, model);
 
 		final HistoricalPlaceScope placeScope = new HistoricalPlaceScope(model, placesOf(events));
 		final Map<String, String> linked = linkedContexts(indices, individualId, events, attributes);

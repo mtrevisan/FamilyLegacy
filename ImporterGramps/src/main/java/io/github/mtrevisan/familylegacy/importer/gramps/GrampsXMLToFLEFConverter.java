@@ -62,6 +62,7 @@ import io.github.mtrevisan.familylegacy.io.model.readers.RepositoryCitationReade
 import io.github.mtrevisan.familylegacy.io.model.readers.RepositoryReader;
 import io.github.mtrevisan.familylegacy.io.model.readers.SourceCitationReader;
 import io.github.mtrevisan.familylegacy.io.model.readers.SourceReader;
+import io.github.mtrevisan.familylegacy.io.model.readers.date.ValidityOrder;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecord;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecordHelper;
 import io.github.mtrevisan.familylegacy.util.SoftwareInfo;
@@ -117,8 +118,6 @@ import java.util.regex.Pattern;
  */
 public final class GrampsXMLToFLEFConverter{
 
-	private static final String PROTOCOL_NAME = "Family LEgacy Format";
-	private static final String PROTOCOL_VERSION = "0.2.0";
 
 	private static final String ROLE_PRINCIPAL = EventParticipationReader.ENUM_ROLE_PRINCIPAL;
 	private static final String PRIVACY_RESTRICTED = PrivacyReader.ENUM_LEVEL_RESTRICTED;
@@ -470,6 +469,8 @@ public final class GrampsXMLToFLEFConverter{
 		if(date == null)
 			return;
 
+		if(GrampsDates.reversed(date))
+			discard(ImportReasons.DATE_REVERSED, GrampsDates.text(date), about);
 		final String quality = GrampsDates.ignoredQuality(date);
 		if(quality != null)
 			discard(ImportReasons.DATE_DETAIL, "quality=" + quality, about);
@@ -1093,8 +1094,8 @@ public final class GrampsXMLToFLEFConverter{
 
 		final FLEFRecord header = FLEFRecord.createChildWithTag(TAG_HEADER)
 			.addChild(FLEFRecord.createChildWithTag(HeaderReader.TAG_PROTOCOL)
-				.addChild(child(HeaderReader.TAG_NAME, PROTOCOL_NAME))
-				.addChild(child(HeaderReader.TAG_VERSION, PROTOCOL_VERSION)))
+				.addChild(child(HeaderReader.TAG_NAME, HeaderReader.PROTOCOL_NAME))
+				.addChild(child(HeaderReader.TAG_VERSION, HeaderReader.PROTOCOL_VERSION)))
 			//the software that writes this file is this one, whatever wrote the Gramps file
 			.addChild(FLEFRecord.createChildWithTag(HeaderReader.TAG_SOURCE)
 				.addChild(child(HeaderReader.TAG_NAME, SoftwareInfo.NAME))
@@ -1882,6 +1883,9 @@ public final class GrampsXMLToFLEFConverter{
 			else if((GRAMPS_EVENT_DIVORCE.equals(eventType) || GRAMPS_EVENT_ANNULMENT.equals(eventType)) && FLEFRecordHelper.findChild(relationship, RelationshipReader.TAG_VALID_TO) == null)
 				date(relationship, RelationshipReader.TAG_VALID_TO, dateOf(event), event);
 		}
+		//a divorce dated before the marriage: the two dates exchange their roles, and the change is reported
+		if(ValidityOrder.swapIfReversed(relationship, RelationshipReader.TAG_VALID_FROM, RelationshipReader.TAG_VALID_TO))
+			discard(ImportReasons.DATE_REVERSED, RelationshipReader.TAG_VALID_FROM + " / " + RelationshipReader.TAG_VALID_TO, family);
 		if(RelationshipReader.ENUM_TYPE_SPOUSE.equals(type) && !List.of("married", TYPE_UNKNOWN).contains(kind.toLowerCase(Locale.ROOT)))
 			relationship.addChild(note(t("title.relationship_type"), kind, family));
 		relationship.addChild(audit(isoOf(family)));

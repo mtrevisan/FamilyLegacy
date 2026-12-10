@@ -364,7 +364,7 @@ public abstract class AbstractListPanel<T> extends JPanel{
 				if(restoring[0])
 					return;
 
-				final List<T> before = last.get(0);
+				final List<T> before = last.getFirst();
 				final List<T> after = getItems();
 				last.set(0, after);
 				if(before.equals(after))
@@ -447,7 +447,7 @@ public abstract class AbstractListPanel<T> extends JPanel{
 				label.setIcon(getItemIcon(item));
 			}
 			else{
-				label.setText("--");
+				label.setText(GUIHelper.EMPTY_TEXT);
 				label.setIcon(null);
 			}
 

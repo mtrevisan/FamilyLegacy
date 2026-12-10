@@ -24,6 +24,7 @@
  */
 package io.github.mtrevisan.familylegacy.io.grammar.contraints;
 
+import io.github.mtrevisan.familylegacy.i18n.I18N;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecord;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecordHelper;
 import io.github.mtrevisan.familylegacy.io.model.record.RecordLookup;
@@ -50,7 +51,7 @@ public final class NotBlankConstraint extends Constraint{
 	@Override
 	public void validate(final String contextPath, final FLEFRecord record, final RecordLookup model, final List<String> errors){
 		if(FLEFRecordHelper.findChild(record, field) != null && StringUtils.isBlank(FLEFRecordHelper.getChildValue(record, field)))
-			errors.add(String.format("Constraint violation at '%s': '%s' must not be blank", contextPath, field));
+			errors.add(I18N.tf("text.validate.message.not_blank", contextPath, field));
 	}
 
 	@Override

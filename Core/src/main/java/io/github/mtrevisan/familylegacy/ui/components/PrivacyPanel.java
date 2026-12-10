@@ -35,6 +35,7 @@ import io.github.mtrevisan.familylegacy.ui.helpers.DatePicker;
 import io.github.mtrevisan.familylegacy.ui.helpers.GUIHelper;
 import org.apache.commons.lang3.StringUtils;
 
+import javax.swing.JComponent;
 import javax.swing.JPanel;
 import javax.swing.JTabbedPane;
 import javax.swing.SwingUtilities;
@@ -142,9 +143,39 @@ public class PrivacyPanel extends JPanel{
 	 * Validates the format of the EXPIRES date: empty, or a date and time with the offset from UTC (the protocol type {@code DateTime}).
 	 */
 	public boolean validateData(){
-		if(DatePicker.isDateTime(expiresField.getText()))
-			return true;
+		final String level = StringUtils.trimToNull((String)levelCombo.getSelectedItem());
+		final String reason = StringUtils.trimToNull(getReason());
+		final String expires = StringUtils.trimToNull(expiresField.getText());
 
+		//the level is required by the protocol: a reason or an expiration date alone make an invalid structure
+		if(lacksLevel(level, reason, expires)){
+			showError(I18N.tf("validation.privacy.level_required", I18N.t("dialog.privacy.level")), levelCombo);
+			return false;
+		}
+
+		if(!DatePicker.isDateTime(expiresField.getText())){
+			showError(I18N.tf("validation.date_time", I18N.t("dialog.privacy.expires")), expiresField);
+			return false;
+		}
+
+		//the reason SHOULD be omitted when the level is public
+		if(reason != null && PrivacyReader.ENUM_LEVEL_PUBLIC.equals(level))
+			reasonCombo.setSelectedIndex(0);
+
+		return true;
+	}
+
+	/** @return	Whether a reason or an expiration date is given without the level, which the protocol requires. */
+	static boolean lacksLevel(final String level, final String reason, final String expires){
+		return (StringUtils.isBlank(level) && (StringUtils.isNotBlank(reason) || StringUtils.isNotBlank(expires)));
+	}
+
+	private String getReason(){
+		final Object reason = reasonCombo.getSelectedItem();
+		return (reason != null? reason.toString(): null);
+	}
+
+	private void showError(final String message, final JComponent focus){
 		//the field may be on a tab that is not the one shown
 		final JTabbedPane tabs = (JTabbedPane)SwingUtilities.getAncestorOfClass(JTabbedPane.class, this);
 		if(tabs != null){
@@ -154,10 +185,7 @@ public class PrivacyPanel extends JPanel{
 			if(tab != null)
 				tabs.setSelectedComponent(tab);
 		}
-		GUIHelper.showValidationErrorAndFocus(this, I18N.tf("validation.date_time", I18N.t("dialog.privacy.expires")), null, null,
-			expiresField);
-
-		return false;
+		GUIHelper.showValidationErrorAndFocus(this, message, null, null, focus);
 	}
 
 

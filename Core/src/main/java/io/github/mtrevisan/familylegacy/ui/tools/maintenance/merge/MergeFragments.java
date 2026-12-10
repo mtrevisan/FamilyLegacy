@@ -25,6 +25,7 @@
 package io.github.mtrevisan.familylegacy.ui.tools.maintenance.merge;
 
 import io.github.mtrevisan.familylegacy.io.FLEFParser;
+import io.github.mtrevisan.familylegacy.io.FLEFWriter;
 import io.github.mtrevisan.familylegacy.io.model.FLEFModel;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecord;
 import org.apache.commons.lang3.StringUtils;
@@ -99,11 +100,11 @@ final class MergeFragments{
 		if(StringUtils.isBlank(text))
 			return List.of();
 
-		final String wrapped = "records {" + StringUtils.LF
-			+ recordTag + StringUtils.SPACE + SYNTHETIC_ID + " {" + StringUtils.LF
+		final String wrapped = "records " + FLEFWriter.TAG_OPEN_CURLY_BRACE + StringUtils.LF
+			+ recordTag + StringUtils.SPACE + SYNTHETIC_ID + StringUtils.SPACE + FLEFWriter.TAG_OPEN_CURLY_BRACE + StringUtils.LF
 			+ text + StringUtils.LF
-			+ "}" + StringUtils.LF
-			+ "}" + StringUtils.LF;
+			+ FLEFWriter.TAG_CLOSE_CURLY_BRACE + StringUtils.LF
+			+ FLEFWriter.TAG_CLOSE_CURLY_BRACE + StringUtils.LF;
 
 		final FLEFModel model = new FLEFParser().parse(wrapped);
 		final FLEFRecord synthetic = model.getRecordById(SYNTHETIC_ID);

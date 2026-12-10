@@ -38,6 +38,11 @@ public final class AddCitationTool implements ToolOperation{
 	}
 
 	@Override
+	public boolean isEnabled(final ToolContext context){
+		return (context != null && context.hasAnyRecords());
+	}
+
+	@Override
 	public void run(final ToolContext context){
 		final AddCitationDialog dialog = new AddCitationDialog(context);
 		dialog.setVisible(true);

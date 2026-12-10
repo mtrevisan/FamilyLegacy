@@ -38,6 +38,7 @@ import org.slf4j.LoggerFactory;
 
 import javax.swing.JOptionPane;
 import javax.swing.SwingWorker;
+import java.util.concurrent.CancellationException;
 import java.util.concurrent.ExecutionException;
 
 
@@ -72,7 +73,11 @@ public final class ConsanguinityReportTool implements ToolOperation{
 		final SwingWorker<ConsanguinityReport, Void> worker = new SwingWorker<>(){
 			@Override
 			protected ConsanguinityReport doInBackground(){
-				return ConsanguineousUnionDetector.detect(model);
+				//the computation stops at its next progress step once the user has abandoned it
+				return ConsanguineousUnionDetector.detect(model, fraction -> {
+					if(isCancelled())
+						throw new CancellationException();
+				});
 			}
 
 			@Override

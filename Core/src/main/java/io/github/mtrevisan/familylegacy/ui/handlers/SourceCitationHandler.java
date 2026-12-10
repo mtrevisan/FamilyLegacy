@@ -31,6 +31,7 @@ import io.github.mtrevisan.familylegacy.io.model.readers.SourceReader;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecord;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecordHelper;
 import io.github.mtrevisan.familylegacy.ui.api.RecordDialog;
+import io.github.mtrevisan.familylegacy.ui.helpers.GUIHelper;
 
 import java.awt.Window;
 
@@ -82,14 +83,14 @@ public class SourceCitationHandler extends AbstractRecordTypeHandler<RecordDialo
 	@Override
 	public String getDisplayText(final FLEFRecord record, final FLEFModel model){
 		if(record == null)
-			return "--";
+			return GUIHelper.EMPTY_TEXT;
 
 		final String sourceId = SourceCitationReader.extractSource(record);
 		final FLEFRecord source = model.getRecordById(sourceId);
 		final String stance = FLEFRecordHelper.getChildValue(record, SourceCitationReader.TAG_STANCE);
-		final String stanceText = (stance != null? I18N.t("enum.source_citation.stance." + stance): "--");
+		final String stanceText = (stance != null? I18N.t("enum.source_citation.stance." + stance): GUIHelper.EMPTY_TEXT);
 		return "“ [" + stanceText + "] "
-			+ (source != null? SourceHandler.getInstance().getDisplayText(source, model): "--");
+			+ (source != null? SourceHandler.getInstance().getDisplayText(source, model): GUIHelper.EMPTY_TEXT);
 	}
 
 	@Override

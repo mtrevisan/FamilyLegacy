@@ -46,6 +46,7 @@ import io.github.mtrevisan.familylegacy.ui.handlers.HandlerRegistry;
 import io.github.mtrevisan.familylegacy.ui.handlers.PersonalNameHandler;
 import io.github.mtrevisan.familylegacy.ui.handlers.RecordTypeHandler;
 import io.github.mtrevisan.familylegacy.ui.handlers.SourceCitationHandler;
+import io.github.mtrevisan.familylegacy.ui.helpers.GUIHelper;
 import io.github.mtrevisan.familylegacy.ui.helpers.MessageDialogs;
 import io.github.mtrevisan.familylegacy.ui.helpers.ThemedColor;
 import org.apache.commons.lang3.StringUtils;
@@ -374,10 +375,10 @@ public class EntityListPanel extends AbstractListPanel<FLEFRecord>{
 	@Override
 	protected String getDisplayText(final FLEFRecord record){
 		if(record == null)
-			return "--";
+			return GUIHelper.EMPTY_TEXT;
 
 		final RecordTypeHandler<?> handler = findHandler(record);
-		return (handler != null? handler.getDisplayText(record, model): "--");
+		return (handler != null? handler.getDisplayText(record, model): GUIHelper.EMPTY_TEXT);
 	}
 
 	@Override

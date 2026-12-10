@@ -28,6 +28,7 @@ import io.github.mtrevisan.familylegacy.io.model.FLEFModel;
 import io.github.mtrevisan.familylegacy.io.model.readers.EventParticipationReader;
 import io.github.mtrevisan.familylegacy.io.model.readers.EventReader;
 import io.github.mtrevisan.familylegacy.io.model.readers.PlaceCitationReader;
+import io.github.mtrevisan.familylegacy.io.model.readers.PreferredAssertion;
 import io.github.mtrevisan.familylegacy.io.model.readers.date.DateReader;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecord;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecordHelper;
@@ -224,6 +225,56 @@ public final class EventHelper{
 					.add(p);
 		}
 		return result;
+	}
+
+	/**
+	 * @param events	The events of an individual.
+	 * @param type	The type of event.
+	 * @param model	Where the conclusions are looked up.
+	 * @return	The event of the type: for a birth or a death it is the preferred one (see {@link PreferredAssertion}, {@code null} if it
+	 * 	is undetermined), for any other type the first; {@code null} if there is none.
+	 */
+	public static FLEFRecord preferredOfType(final List<FLEFRecord> events, final String type, final FLEFModel model){
+		final boolean single = (EventReader.isTypeBirth(type) || EventReader.isTypeDeath(type));
+		List<FLEFRecord> candidates = null;
+		for(final FLEFRecord event : events)
+			if(type.equalsIgnoreCase(eventType(event))){
+				if(!single)
+					return event;
+
+				if(candidates == null)
+					candidates = new ArrayList<>(2);
+				candidates.add(event);
+			}
+		return (candidates != null? PreferredAssertion.select(candidates, model): null);
+	}
+
+	/**
+	 * @param personEvents	The events of the individual.
+	 * @param participations	The participations by event (see {@link #participationsByEvent(FLEFModel)}).
+	 * @param person	The individual.
+	 * @param type	The type of event (birth or death).
+	 * @param model	Where the conclusions are looked up.
+	 * @return	The preferred event of the type that the individual is the main one of (a witness of a birth is not born in it), following
+	 * 	the protocol rules of {@link PreferredAssertion}; {@code null} if there is none or it is undetermined.
+	 */
+	public static FLEFRecord preferredPrincipalEvent(final List<FLEFRecord> personEvents,
+			final Map<String, List<Participation>> participations, final FLEFRecord person, final String type, final FLEFModel model){
+		List<FLEFRecord> candidates = null;
+		for(final FLEFRecord event : personEvents){
+			if(!type.equalsIgnoreCase(eventType(event)))
+				continue;
+
+			for(final Participation participation : participations.getOrDefault(event.getId(), List.of()))
+				if(person.getId().equals(participation.participantId())
+						&& (StringUtils.isBlank(participation.role()) || EventParticipationReader.ENUM_ROLE_PRINCIPAL.equals(participation.role()))){
+					if(candidates == null)
+						candidates = new ArrayList<>(2);
+					candidates.add(event);
+					break;
+				}
+		}
+		return (candidates != null? PreferredAssertion.select(candidates, model): null);
 	}
 
 }

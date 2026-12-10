@@ -135,7 +135,7 @@ public final class CitationAnalysisTool implements ToolOperation{
 	@Override
 	public boolean isEnabled(final ToolContext context){
 		//a file with no source at all has something to report too: its assertions are all uncited
-		return (context != null && context.hasModel());
+		return (context != null && context.hasAnyRecords());
 	}
 
 }

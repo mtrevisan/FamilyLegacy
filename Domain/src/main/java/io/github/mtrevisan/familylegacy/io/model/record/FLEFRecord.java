@@ -129,6 +129,10 @@ public class FLEFRecord{
 				.max()
 				.orElse(0);
 		next ++;
+		//(the reserved counter is global and the model may hold higher or equal numbers, for instance after another file was opened or after an
+		//import: skip the ones already in use)
+		while(model != null && model.getRecordById(prefix + next) != null)
+			next ++;
 
 		RESERVED_IDS.put(prefix, next);
 

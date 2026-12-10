@@ -31,6 +31,7 @@ import io.github.mtrevisan.familylegacy.io.merger.manual.MergePlan;
 import io.github.mtrevisan.familylegacy.io.merger.manual.RecordMerger;
 import io.github.mtrevisan.familylegacy.io.model.FLEFModel;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecord;
+import io.github.mtrevisan.familylegacy.ui.helpers.ComponentOrientations;
 import io.github.mtrevisan.familylegacy.ui.helpers.MessageDialogs;
 import org.apache.commons.lang3.StringUtils;
 
@@ -182,7 +183,7 @@ public final class RecordMergeWorkflow{
 			return I18N.t("dialog.merge.record.none");
 
 		final String id = record.getId();
-		return (id != null? "[" + id + "] ": StringUtils.EMPTY) + record.getTag();
+		return (id != null? ComponentOrientations.isolated("[" + id + "]") + StringUtils.SPACE: StringUtils.EMPTY) + record.getTag();
 	}
 
 }

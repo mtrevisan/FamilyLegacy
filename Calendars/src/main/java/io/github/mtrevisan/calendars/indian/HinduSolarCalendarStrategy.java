@@ -151,6 +151,10 @@ public class HinduSolarCalendarStrategy implements CalendarConverterPlugin{
 		final double sankranti = HinduAstronomy.sankranti(approximate, sign);
 
 		final long day = HinduAstronomy.civilDay(sankranti);
+		//the start of the civil day that contains the sankranti never follows it: the month starts on the next day
+		if(criticalTime == CriticalTime.START_OF_DAY)
+			return day + 1;
+
 		return (criticalTime(day) >= sankranti? day: day + 1);
 	}
 

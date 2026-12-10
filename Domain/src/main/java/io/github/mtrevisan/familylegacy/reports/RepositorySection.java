@@ -24,16 +24,12 @@
  */
 package io.github.mtrevisan.familylegacy.reports;
 
-import io.github.mtrevisan.familylegacy.io.model.readers.IndividualReader;
-import io.github.mtrevisan.familylegacy.io.model.readers.NameReader;
-import io.github.mtrevisan.familylegacy.io.model.readers.PlaceCitationReader;
 import io.github.mtrevisan.familylegacy.io.model.readers.RepositoryCitationReader;
 import io.github.mtrevisan.familylegacy.io.model.readers.RepositoryReader;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecord;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecordHelper;
 import io.github.mtrevisan.familylegacy.reports.index.ReportFormatters;
 import io.github.mtrevisan.reports.ReportSection;
-import org.apache.commons.lang3.StringUtils;
 
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
@@ -128,122 +124,18 @@ public final class RepositorySection implements SectionBuilder{
 
 	private void appendRepository(final List<ReportSection> out, final FLEFRecord repo){
 		out.add(new ReportSection.Heading(2, ReportFormatters.escape(
-			primaryName(repo))));
+			RepositoryBlocks.primaryName(repo))));
 
-		appendNames(out, repo);
-		appendCustodian(out, repo);
-		appendPlace(out, repo);
-		appendContacts(out, repo);
+		RepositoryBlocks.names(ctx, out, repo);
+		RepositoryBlocks.custodian(ctx, out, repo);
+		RepositoryBlocks.place(ctx, out, repo);
+		RepositoryBlocks.contacts(ctx, out, repo);
 
 		if(ctx.writesNotes())
 			out.addAll(ctx.citations().notes(repo));
 		if(ctx.config.sources())
 			out.addAll(ctx.citations().citations(repo));
 		out.addAll(ctx.citations().audit(repo));
-	}
-
-
-	private void appendNames(final List<ReportSection> out, final FLEFRecord repo){
-		final List<FLEFRecord> names = FLEFRecordHelper.findChildren(repo, RepositoryReader.TAG_NAME);
-		if(names.size() <= 1)
-			return;
-
-		final FLEFRecord primary = primaryNameNode(repo);
-		final List<String> rows = new ArrayList<>();
-		for(final FLEFRecord n : names){
-			if(n == primary)
-				continue;
-			final String type = FLEFRecordHelper.getChildValue(n, NameReader.TAG_TYPE);
-			final String value = FLEFRecordHelper.getChildValue(n, NameReader.TAG_VALUE);
-			final String locale = FLEFRecordHelper.getChildValue(n, NameReader.TAG_LOCALE);
-			if(StringUtils.isEmpty(value))
-				continue;
-			final StringBuilder line = new StringBuilder();
-			line.append("**").append(ctx.labels.sections().name());
-			if(type != null && !type.isBlank())
-				line.append(StringUtils.SPACE)
-					.append('(')
-					.append(ReportFormatters.escape(type))
-					.append(')');
-			line.append(":** ")
-				.append(ReportFormatters.escape(value));
-			if(locale != null && !locale.isBlank())
-				line.append(" — *")
-					.append(ReportFormatters.escape(locale))
-					.append('*');
-			rows.add(line.toString());
-		}
-		if(!rows.isEmpty())
-			out.add(new ReportSection.BulletList(rows));
-	}
-
-
-	private void appendCustodian(final List<ReportSection> out, final FLEFRecord repo){
-		final String custId = repo.extractReferencedId(RepositoryReader.TAG_CUSTODIAN, IndividualReader.TYPE);
-		if(custId == null)
-			return;
-		final FLEFRecord cust = ctx.visible(ctx.model.getRecordById(custId));
-		if(cust == null)
-			return;
-		out.add(new ReportSection.Paragraph(
-			"**" + ctx.labels.sections().repositoryCustodian() + ":** "
-				+ ReportFormatters.escape(ctx.displayText(cust))));
-	}
-
-
-	private void appendPlace(final List<ReportSection> out, final FLEFRecord repo){
-		final String place = PlaceCitationReader.extractPlace(repo, ctx.model);
-		if(place == null)
-			return;
-		out.add(new ReportSection.Paragraph(
-			"**" + ctx.labels.sections().place() + ":** " + ReportFormatters.escape(place)));
-	}
-
-
-	private void appendContacts(final List<ReportSection> out, final FLEFRecord repo){
-		final List<String> rows = new ArrayList<>();
-		for(final FLEFRecord contact : ctx.visibleChildren(repo, RepositoryReader.TAG_CONTACT)){
-			final String rendered = ReportFormatters.renderContact(contact, ctx.labels);
-			if(rendered != null)
-				rows.add(rendered);
-		}
-		if(!rows.isEmpty())
-			out.add(new ReportSection.BulletList(rows));
-	}
-
-
-	/* ======================================================================
-	 *                          Name helpers
-	 * ====================================================================== */
-
-	private static FLEFRecord primaryNameNode(final FLEFRecord repo){
-		final List<FLEFRecord> names = FLEFRecordHelper.findChildren(repo, RepositoryReader.TAG_NAME);
-		if(names.isEmpty())
-			return null;
-		for(final FLEFRecord n : names){
-			final String type = FLEFRecordHelper.getChildValue(n, NameReader.TAG_TYPE);
-			if(NameReader.ENUM_TYPE_OFFICIAL.equalsIgnoreCase(type)){
-				final String v = FLEFRecordHelper.getChildValue(n, NameReader.TAG_VALUE);
-				if(v != null && !v.isBlank())
-					return n;
-			}
-		}
-		for(final FLEFRecord n : names){
-			final String v = FLEFRecordHelper.getChildValue(n, NameReader.TAG_VALUE);
-			if(v != null && !v.isBlank())
-				return n;
-		}
-		return null;
-	}
-
-	private static String primaryName(final FLEFRecord repo){
-		final FLEFRecord n = primaryNameNode(repo);
-		if(n != null){
-			final String v = FLEFRecordHelper.getChildValue(n, NameReader.TAG_VALUE);
-			if(v != null && !v.isBlank())
-				return v.trim();
-		}
-		return ReportFormatters.orEmpty(repo.getId());
 	}
 
 }

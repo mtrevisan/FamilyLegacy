@@ -274,7 +274,7 @@ public final class MarkdownReportRenderer implements ReportRenderer{
 
 	private static void writeQuote(final BufferedWriter w, final ReportSection.Quote q) throws IOException{
 		boolean first = true;
-		for(final String paragraph : q.text().split("\n\n")){
+		for(final String paragraph : StringUtils.splitByWholeSeparator(q.text(), "\n\n")){
 			if(paragraph.isBlank())
 				continue;
 
@@ -282,7 +282,7 @@ public final class MarkdownReportRenderer implements ReportRenderer{
 				w.write(">");
 				w.newLine();
 			}
-			for(final String line : paragraph.strip().split("\n")){
+			for(final String line : StringUtils.splitPreserveAllTokens(paragraph.strip(), '\n')){
 				w.write("> ");
 				w.write(linkify(line));
 				w.newLine();

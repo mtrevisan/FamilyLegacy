@@ -36,16 +36,11 @@ import io.github.mtrevisan.familylegacy.ui.dialogs.BaseRecordDialog;
 import io.github.mtrevisan.familylegacy.ui.dialogs.PanelKey;
 import io.github.mtrevisan.familylegacy.ui.dialogs.RecordDialogBuilder;
 import io.github.mtrevisan.familylegacy.ui.dialogs.structures.DateField;
-import io.github.mtrevisan.familylegacy.ui.handlers.ConclusionHandler;
-import io.github.mtrevisan.familylegacy.ui.handlers.ContextImpactHandler;
 import io.github.mtrevisan.familylegacy.ui.handlers.PlaceHandler;
 import io.github.mtrevisan.familylegacy.ui.handlers.PlaceRelationshipHandler;
-import io.github.mtrevisan.familylegacy.ui.handlers.ResearchQuestionHandler;
-import io.github.mtrevisan.familylegacy.ui.handlers.ResearchTaskHandler;
 import io.github.mtrevisan.familylegacy.ui.helpers.GUIHelper;
 import io.github.mtrevisan.familylegacy.ui.helpers.MessageDialogs;
 
-import javax.swing.BorderFactory;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import java.awt.Window;
@@ -134,10 +129,8 @@ public class PlaceRelationshipRecordDialog extends BaseRecordDialog{
 
 		// Build common panels using the builder
 		components = new RecordDialogBuilder(this, model, this.record)
-			.withComponent(PanelKey.CONTEXT_IMPACT_ON_TARGET, ContextImpactHandler.TYPE, I18N.t("dialog.component.context.impacts"))
-			.withComponent(PanelKey.CONCLUSION_ON_RESOLVES, ConclusionHandler.TYPE, I18N.t("dialog.component.conclusions"))
-			.withComponent(PanelKey.RESEARCH_QUESTION_ON_TARGET, ResearchQuestionHandler.TYPE, I18N.t("dialog.component.research.questions"))
-			.withComponent(PanelKey.RESEARCH_TASK_ON_RELATED, ResearchTaskHandler.TYPE, I18N.t("dialog.component.research.tasks"))
+			.with(RecordPanels::contextImpactsOnTarget)
+			.with(RecordPanels::research)
 			.withComponent(PanelKey.SOURCE, PlaceRelationshipReader.TAG_SOURCE, I18N.t("dialog.component.sources_with_citations"))
 			.withComponent(PanelKey.NOTE, PlaceRelationshipReader.TAG_NOTE, null)
 			.withComponent(PanelKey.AUDIT, PlaceRelationshipReader.TAG_AUDIT, null)
@@ -181,14 +174,8 @@ public class PlaceRelationshipRecordDialog extends BaseRecordDialog{
 		// type
 		GUIHelper.addLabeledComponent(propertiesPanel, GUIHelper.requiredLabel("dialog.place_relationship.part.type"), typeCombo);
 
-		// validity range:
-		final JPanel validityPanel = GUIHelper.createLabelFieldPanel(5, "[]5[]");
-		validityPanel.setBorder(BorderFactory.createTitledBorder(I18N.t("dialog.validity.range")));
-		// valid from
-		GUIHelper.addLabeledComponent(validityPanel, I18N.l("dialog.valid_from"), validFromField);
-		// valid to
-		GUIHelper.addLabeledComponent(validityPanel, I18N.l("dialog.valid_to"), validToField);
-		GUIHelper.addComponent(propertiesPanel, validityPanel);
+		// validity range
+		GUIHelper.addComponent(propertiesPanel, ValidityDates.panel(validFromField, validToField));
 
 		// confidence
 		GUIHelper.addLabeledComponent(propertiesPanel, I18N.l("dialog.place_relationship.confidence"), confidenceCombo);
@@ -198,30 +185,12 @@ public class PlaceRelationshipRecordDialog extends BaseRecordDialog{
 
 	@Override
 	protected JPanel createContextPanel(){
-		final JPanel panel = GUIHelper.createLabelFieldPanel(10, "[]");
-
-		final JPanel contextPanel = components.getPanel(PanelKey.CONTEXT_IMPACT_ON_TARGET);
-		GUIHelper.addComponent(panel, contextPanel);
-
-		return panel;
+		return stackOf(10, "[]", PanelKey.CONTEXT_IMPACT_ON_TARGET);
 	}
 
 	@Override
 	protected JPanel createResearchPanel(){
-		final JPanel panel = GUIHelper.createLabelFieldPanel(10, "[]10[]10[]");
-
-		// conclusion
-		final JPanel conclusionPanel = components.getPanel(PanelKey.CONCLUSION_ON_RESOLVES);
-		GUIHelper.addComponent(panel, conclusionPanel);
-
-		// research question
-		final JPanel researchQuestionPanel = components.getPanel(PanelKey.RESEARCH_QUESTION_ON_TARGET);
-		GUIHelper.addComponent(panel, researchQuestionPanel);
-
-		// research tasks that name this record
-		GUIHelper.addComponent(panel, components.getPanel(PanelKey.RESEARCH_TASK_ON_RELATED));
-
-		return panel;
+		return stackOf(10, "[]10[]10[]", PanelKey.CONCLUSION_ON_RESOLVES, PanelKey.RESEARCH_QUESTION_ON_TARGET, PanelKey.RESEARCH_TASK_ON_RELATED);
 	}
 
 	@Override
@@ -240,12 +209,7 @@ public class PlaceRelationshipRecordDialog extends BaseRecordDialog{
 
 	@Override
 	protected JPanel createNotesPanel(){
-		final JPanel panel = GUIHelper.createLabelFieldPanel(10, "[]");
-
-		final JPanel notePanel = components.getPanel(PanelKey.NOTE);
-		GUIHelper.addComponent(panel, notePanel);
-
-		return panel;
+		return stackOf(10, "[]", PanelKey.NOTE);
 	}
 
 	@Override
@@ -266,13 +230,7 @@ public class PlaceRelationshipRecordDialog extends BaseRecordDialog{
 	public PlaceRelationshipRecordDialog withSubject(final FLEFRecord subject){
 		super.withParentEntity(subject);
 
-		if(parentEntity != null && !parentEntity.isEmpty()){
-			subjectField.setEntity(FLEFRecord.createMainRecord(parentEntity.getText(), parentEntity.getPath()));
-
-			final boolean showAll = (parentEntity == null || parentEntity.isEmpty());
-			GUIHelper.setComponentEnabled(subjectField, showAll);
-			GUIHelper.setComponentEnabled(targetField, true);
-		}
+		RelationEnds.pin(parentEntity, subjectField, targetField);
 
 		return this;
 	}
@@ -280,13 +238,7 @@ public class PlaceRelationshipRecordDialog extends BaseRecordDialog{
 	public PlaceRelationshipRecordDialog withTarget(final FLEFRecord target){
 		super.withParentEntity(target);
 
-		if(parentEntity != null && !parentEntity.isEmpty()){
-			targetField.setEntity(FLEFRecord.createMainRecord(parentEntity.getText(), parentEntity.getPath()));
-
-			final boolean showAll = (parentEntity == null || parentEntity.isEmpty());
-			GUIHelper.setComponentEnabled(subjectField, true);
-			GUIHelper.setComponentEnabled(targetField, showAll);
-		}
+		RelationEnds.pin(parentEntity, targetField, subjectField);
 
 		return this;
 	}
@@ -309,28 +261,8 @@ public class PlaceRelationshipRecordDialog extends BaseRecordDialog{
 
 	@Override
 	protected boolean validData(){
-		if(!subjectField.hasData()){
-			GUIHelper.showValidationErrorAndFocus(this,
-				I18N.tf("validation.required", I18N.t("dialog.place_relationship.subject")),
-				tabbedPane, propertiesPanel, subjectField);
-
+		if(!RelationEnds.valid(this, tabbedPane, propertiesPanel, "dialog.place_relationship", subjectField, targetField, validFromField, validToField))
 			return false;
-		}
-
-		if(!targetField.hasData()){
-			GUIHelper.showValidationErrorAndFocus(this,
-				I18N.tf("validation.required", I18N.t("dialog.place_relationship.target")),
-				tabbedPane, propertiesPanel, targetField);
-
-			return false;
-		}
-
-		if(subjectField.equals(targetField)){
-			GUIHelper.showValidationErrorAndFocus(this,
-				I18N.tf("validation.required_not_same", I18N.t("dialog.place_relationship.subject"), I18N.t("dialog.place_relationship.target")),
-				tabbedPane, propertiesPanel, subjectField);
-			return false;
-		}
 		if(!typeCombo.isValued()){
 			GUIHelper.showValidationErrorAndFocus(this,
 				I18N.tf("validation.required", I18N.t("dialog.place_relationship.part.type")),

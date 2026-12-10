@@ -33,38 +33,6 @@ import java.util.Map;
 import java.util.Set;
 import java.util.function.UnaryOperator;
 
-import static io.github.mtrevisan.familylegacy.reports.ReportOption.AUDIT;
-import static io.github.mtrevisan.familylegacy.reports.ReportOption.BOLD_DIRECT_ANCESTORS;
-import static io.github.mtrevisan.familylegacy.reports.ReportOption.CONFLICT_CONFIDENCE;
-import static io.github.mtrevisan.familylegacy.reports.ReportOption.CONFLICT_FILTER;
-import static io.github.mtrevisan.familylegacy.reports.ReportOption.CONFLICT_RECORD_TYPE;
-import static io.github.mtrevisan.familylegacy.reports.ReportOption.CONTEXT_AND_RESEARCH;
-import static io.github.mtrevisan.familylegacy.reports.ReportOption.DATE_FORMAT;
-import static io.github.mtrevisan.familylegacy.reports.ReportOption.DIRECT_RELATIONS;
-import static io.github.mtrevisan.familylegacy.reports.ReportOption.EVIDENCE;
-import static io.github.mtrevisan.familylegacy.reports.ReportOption.GENERATED_STORIES;
-import static io.github.mtrevisan.familylegacy.reports.ReportOption.GENERATIONS;
-import static io.github.mtrevisan.familylegacy.reports.ReportOption.GIVEN_NAMES;
-import static io.github.mtrevisan.familylegacy.reports.ReportOption.GROUP_SOURCES_BY_KIND;
-import static io.github.mtrevisan.familylegacy.reports.ReportOption.HEADER;
-import static io.github.mtrevisan.familylegacy.reports.ReportOption.HYPOTHESIS_FILTER;
-import static io.github.mtrevisan.familylegacy.reports.ReportOption.HYPOTHESIS_RECORD_TYPE;
-import static io.github.mtrevisan.familylegacy.reports.ReportOption.INDEX_INDIVIDUALS;
-import static io.github.mtrevisan.familylegacy.reports.ReportOption.INDEX_PLACES;
-import static io.github.mtrevisan.familylegacy.reports.ReportOption.INDEX_YEARS;
-import static io.github.mtrevisan.familylegacy.reports.ReportOption.INDIRECT_RELATIONS;
-import static io.github.mtrevisan.familylegacy.reports.ReportOption.INTRODUCTION;
-import static io.github.mtrevisan.familylegacy.reports.ReportOption.NOTES;
-import static io.github.mtrevisan.familylegacy.reports.ReportOption.RESEARCH_NOTES;
-import static io.github.mtrevisan.familylegacy.reports.ReportOption.SHOW_PRIVACY_DETAILS;
-import static io.github.mtrevisan.familylegacy.reports.ReportOption.SOURCES;
-import static io.github.mtrevisan.familylegacy.reports.ReportOption.STORIES;
-import static io.github.mtrevisan.familylegacy.reports.ReportOption.SURNAME_ALL_NAMES;
-import static io.github.mtrevisan.familylegacy.reports.ReportOption.SURNAME_PERIOD;
-import static io.github.mtrevisan.familylegacy.reports.ReportOption.SURNAME_PLACE_LEVEL;
-import static io.github.mtrevisan.familylegacy.reports.ReportOption.SURNAME_SIMILAR;
-import static io.github.mtrevisan.familylegacy.reports.ReportOption.UNKNOWN_NAME;
-
 
 /**
  * The table of the {@link ReportDefinition} of each {@link ReportType}: to add a report type, add its constant to {@link ReportType} and one
@@ -87,17 +55,17 @@ public final class ReportDefinitions{
 		recordReport(ReportType.SOURCE, ReportSubject.SOURCE, AS_CHOSEN);
 		recordReport(ReportType.RESEARCH_QUESTION, ReportSubject.RESEARCH_QUESTION, AS_CHOSEN);
 		//the research of the question is the argument itself: the "Research" section of the other reports would tell it again
-		recordReport(ReportType.GPS_PROOF, ReportSubject.RESEARCH_QUESTION, base -> base.with(CONTEXT_AND_RESEARCH, false));
+		recordReport(ReportType.GPS_PROOF, ReportSubject.RESEARCH_QUESTION, base -> base.with(ReportOption.CONTEXT_AND_RESEARCH, false));
 		recordReport(ReportType.BIBLIOGRAPHY, ReportSubject.ANY_RECORD, ReportBuilder::withSourcesFocus, true);
 		recordReport(ReportType.RESEARCH_PROGRESS, ReportSubject.ANY_RECORD, ReportBuilder::withResearchFocus);
 		define(ReportType.RELATIONSHIP, ReportSubject.INDIVIDUAL,
 			(type, model, root, config, listener) -> new ReportGenerator(model, root, config, type).generate(listener),
 			base -> ReportBuilder.withNarrative(base, base.introduction(), false, false, false, true, true)
-				.with(INDEX_PLACES, false),
+				.with(ReportOption.INDEX_PLACES, false),
 			(type, root) -> (root == null || ReportContext.rootKindOf(root) == ReportContext.RootKind.INDIVIDUAL?
 				//the relations of a person, with the front matter and the index of the individuals: nothing of the life
-				allBut(HEADER, INTRODUCTION, DIRECT_RELATIONS, INDIRECT_RELATIONS, INDEX_INDIVIDUALS, INDEX_YEARS, GIVEN_NAMES, UNKNOWN_NAME,
-					BOLD_DIRECT_ANCESTORS):
+				allBut(ReportOption.HEADER, ReportOption.INTRODUCTION, ReportOption.DIRECT_RELATIONS, ReportOption.INDIRECT_RELATIONS, ReportOption.INDEX_INDIVIDUALS, ReportOption.INDEX_YEARS, ReportOption.GIVEN_NAMES, ReportOption.UNKNOWN_NAME,
+					ReportOption.BOLD_DIRECT_ANCESTORS):
 				ReportBuilder.recordReportNotApplicable(type, root)),
 			false);
 
@@ -116,48 +84,48 @@ public final class ReportDefinitions{
 		define(ReportType.FAMILY_GROUP_SHEET, ReportSubject.INDIVIDUAL,
 			(type, model, root, config, listener) -> new FamilyGroupSheetGenerator(model, root, config).generate(listener), AS_CHOSEN,
 			//the parents and the children of each union: only the front matter and the way the dates are written have a meaning
-			(type, root) -> allBut(HEADER, DATE_FORMAT, GIVEN_NAMES, UNKNOWN_NAME), false);
+			(type, root) -> allBut(ReportOption.HEADER, ReportOption.DATE_FORMAT, ReportOption.GIVEN_NAMES, ReportOption.UNKNOWN_NAME), false);
 		define(ReportType.END_OF_LINE, ReportSubject.INDIVIDUAL,
 			(type, model, root, config, listener) -> new EndOfLineGenerator(model, root, config).generate(listener), AS_CHOSEN,
 			//the ancestors with no known parents, as far as the generations asked
-			(type, root) -> allBut(HEADER, DATE_FORMAT, GENERATIONS, GIVEN_NAMES, UNKNOWN_NAME), false);
+			(type, root) -> allBut(ReportOption.HEADER, ReportOption.DATE_FORMAT, ReportOption.GENERATIONS, ReportOption.GIVEN_NAMES, ReportOption.UNKNOWN_NAME), false);
 		define(ReportType.PEDIGREE_COLLAPSE, ReportSubject.INDIVIDUAL,
 			(type, model, root, config, listener) -> new PedigreeCollapseGenerator(model, root, config).generate(listener), AS_CHOSEN,
 			//the ancestors by generation, with the names of the ones that repeat
-			(type, root) -> allBut(HEADER, GENERATIONS, GIVEN_NAMES, UNKNOWN_NAME), false);
+			(type, root) -> allBut(ReportOption.HEADER, ReportOption.GENERATIONS, ReportOption.GIVEN_NAMES, ReportOption.UNKNOWN_NAME), false);
 		define(ReportType.KINSHIP, ReportSubject.INDIVIDUAL,
 			(type, model, root, config, listener) -> new KinshipReportGenerator(model, root, config).generate(listener), AS_CHOSEN,
 			//the blood relatives of a person with the dates of birth and death
-			(type, root) -> allBut(HEADER, DATE_FORMAT, GENERATIONS, GIVEN_NAMES, UNKNOWN_NAME), false);
+			(type, root) -> allBut(ReportOption.HEADER, ReportOption.DATE_FORMAT, ReportOption.GENERATIONS, ReportOption.GIVEN_NAMES, ReportOption.UNKNOWN_NAME), false);
 		define(ReportType.FAN, ReportSubject.INDIVIDUAL,
 			(type, model, root, config, listener) -> new FanReportGenerator(model, root, config).generate(listener), AS_CHOSEN,
 			//the people who appear with a person, with the kinship, the roles, the period and the places
-			(type, root) -> allBut(HEADER, GIVEN_NAMES, UNKNOWN_NAME), false);
+			(type, root) -> allBut(ReportOption.HEADER, ReportOption.GIVEN_NAMES, ReportOption.UNKNOWN_NAME), false);
 
 		//reports of the whole file: only the front matter (and the names) have a meaning, the privacy policy hides what it hides
 		define(ReportType.FULL_BIBLIOGRAPHY, ReportSubject.WHOLE_FILE,
 			(type, model, root, config, listener) -> new FullBibliographyGenerator(model, config).generate(listener), AS_CHOSEN,
 			//a catalogue of the sources: the front matter, the notes, the citations and the evidence of the sources
-			(type, root) -> allBut(SHOW_PRIVACY_DETAILS, AUDIT, HEADER, NOTES, RESEARCH_NOTES, STORIES, SOURCES, EVIDENCE, GROUP_SOURCES_BY_KIND,
-				GIVEN_NAMES, UNKNOWN_NAME), true);
+			(type, root) -> allBut(ReportOption.SHOW_PRIVACY_DETAILS, ReportOption.AUDIT, ReportOption.HEADER, ReportOption.NOTES, ReportOption.RESEARCH_NOTES, ReportOption.STORIES, ReportOption.SOURCES, ReportOption.EVIDENCE, ReportOption.GROUP_SOURCES_BY_KIND,
+				ReportOption.GIVEN_NAMES, ReportOption.UNKNOWN_NAME), true);
 		fileReport(ReportType.TO_VERIFY, (model, config, listener) -> new ToVerifyGenerator(model, config).generate(listener),
-			only(HEADER, GIVEN_NAMES, UNKNOWN_NAME));
+			only(ReportOption.HEADER, ReportOption.GIVEN_NAMES, ReportOption.UNKNOWN_NAME));
 		fileReport(ReportType.TAGGED_RECORDS, (model, config, listener) -> new TaggedRecordsGenerator(model, config).generate(listener),
-			only(HEADER, GIVEN_NAMES, UNKNOWN_NAME));
+			only(ReportOption.HEADER, ReportOption.GIVEN_NAMES, ReportOption.UNKNOWN_NAME));
 		fileReport(ReportType.CONFLICTS,
 			(model, config, listener) -> new ConflictReportGenerator(model, config, ConflictFinder.provided()).generate(listener),
-			only(HEADER, GIVEN_NAMES, UNKNOWN_NAME, CONFLICT_FILTER, CONFLICT_CONFIDENCE, CONFLICT_RECORD_TYPE));
+			only(ReportOption.HEADER, ReportOption.GIVEN_NAMES, ReportOption.UNKNOWN_NAME, ReportOption.CONFLICT_FILTER, ReportOption.CONFLICT_CONFIDENCE, ReportOption.CONFLICT_RECORD_TYPE));
 		fileReport(ReportType.IDENTITY_HYPOTHESES,
 			(model, config, listener) -> new IdentityHypothesesGenerator(model, config).generate(listener),
-			only(HEADER, GIVEN_NAMES, UNKNOWN_NAME, HYPOTHESIS_FILTER, HYPOTHESIS_RECORD_TYPE));
+			only(ReportOption.HEADER, ReportOption.GIVEN_NAMES, ReportOption.UNKNOWN_NAME, ReportOption.HYPOTHESIS_FILTER, ReportOption.HYPOTHESIS_RECORD_TYPE));
 		fileReport(ReportType.SURNAMES, (model, config, listener) -> new SurnamesGenerator(model, config).generate(listener),
-			only(HEADER, GIVEN_NAMES, UNKNOWN_NAME, SURNAME_PLACE_LEVEL, SURNAME_PERIOD, SURNAME_ALL_NAMES, SURNAME_SIMILAR));
+			only(ReportOption.HEADER, ReportOption.GIVEN_NAMES, ReportOption.UNKNOWN_NAME, ReportOption.SURNAME_PLACE_LEVEL, ReportOption.SURNAME_PERIOD, ReportOption.SURNAME_ALL_NAMES, ReportOption.SURNAME_SIMILAR));
 		define(ReportType.STORIES_BOOK, ReportSubject.OPTIONAL_RECORD,
 			(type, model, root, config, listener) -> new StoriesBookGenerator(model, root, config).generate(listener), AS_CHOSEN,
 			//the stories of the file, one chapter each: only the front matter, the way the dates and the names are written have a meaning
-			(type, root) -> allBut(HEADER, DATE_FORMAT, GIVEN_NAMES, UNKNOWN_NAME, GENERATED_STORIES), false);
+			(type, root) -> allBut(ReportOption.HEADER, ReportOption.DATE_FORMAT, ReportOption.GIVEN_NAMES, ReportOption.UNKNOWN_NAME, ReportOption.GENERATED_STORIES), false);
 		fileReport(ReportType.DATABASE_SUMMARY, (model, config, listener) -> new DatabaseSummaryGenerator(model, config).generate(listener),
-			only(HEADER));
+			only(ReportOption.HEADER));
 
 		for(final ReportType type : ReportType.values())
 			if(!DEFINITIONS.containsKey(type))

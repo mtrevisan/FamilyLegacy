@@ -55,7 +55,8 @@ class AgeToBirthTest{
 		"12 March 1841, 1234",
 		"NULL, 34",
 		"March, 34",
-		"12345, 34"})
+		"12345, 34",
+		"0010, 20"})
 	void noBirthIsGuessedFromWhatIsNotAnAgeOrADate(final String date, final String age){
 		Assertions.assertNull(AgeToBirth.birthShorthand(date, age));
 	}

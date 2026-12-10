@@ -66,7 +66,7 @@ import java.util.Set;
 class GEDCOMImportReportTest{
 
 	private static final Set<String> REASONS = Set.of(ImportReasons.IDENTIFIER, ImportReasons.CONTACT_DATA, ImportReasons.PLACE_DETAIL,
-		ImportReasons.NOTE_DETAIL, ImportReasons.MEDIA_DETAIL, ImportReasons.NAME_DETAIL, ImportReasons.DATE_DETAIL,
+		ImportReasons.NOTE_DETAIL, ImportReasons.MEDIA_DETAIL, ImportReasons.NAME_DETAIL, ImportReasons.DATE_DETAIL, ImportReasons.DATE_REVERSED,
 		ImportReasons.SOURCE_DETAIL, ImportReasons.UNMAPPED_TAG, ImportReasons.OTHER);
 
 
@@ -623,6 +623,31 @@ class GEDCOMImportReportTest{
 			""");
 
 		assertReported(result.report(), ImportReasons.SOURCE_DETAIL, "ROLE WITN", "G1 MARR.SOUR.EVEN.ROLE");
+	}
+
+	@Test
+	void aDivorceBeforeTheMarriageExchangesTheValidityDatesAndIsReported() throws IOException{
+		final Result result = convertModel("""
+			0 @I1@ INDI
+			1 NAME Anna /Rossi/
+			0 @I2@ INDI
+			1 NAME Luigi /Rossi/
+			0 @F1@ FAM
+			1 HUSB @I2@
+			1 WIFE @I1@
+			1 MARR
+			2 DATE 1 JAN 1900
+			1 DIV
+			2 DATE 1 JAN 1890
+			""");
+
+		final FLEFRecord relationship = result.model().getRecordsByType(RelationshipReader.TYPE).stream()
+			.filter(r -> FLEFRecordHelper.getChildValue(r, RelationshipReader.TAG_TYPE).endsWith("spouse"))
+			.findFirst()
+			.orElseThrow();
+		Assertions.assertTrue(FLEFRecordHelper.getChildValue(relationship, "valid_from.value.point.value.full_date").contains("1890"));
+		Assertions.assertTrue(FLEFRecordHelper.getChildValue(relationship, "valid_to.value.point.value.full_date").contains("1900"));
+		Assertions.assertEquals(1, issues(result.report(), ImportReasons.DATE_REVERSED).size(), result.report().issues().toString());
 	}
 
 	/** The role of the participation of the individual I1 in the event of the given type. */

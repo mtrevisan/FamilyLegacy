@@ -125,7 +125,11 @@ public final class DateNormalizer{
 		return Problem.NONE;
 	}
 
-	private static Problem singleDateProblem(final FLEFRecord singleDate){
+	/**
+	 * @param singleDate	A {@code SingleDate} (a point, or a bound of a bounded or spanning date).
+	 * @return	Why it cannot be turned into days (see {@link #problem(FLEFRecord)}).
+	 */
+	public static Problem singleDateProblem(final FLEFRecord singleDate){
 		final FLEFRecord container = FLEFRecordHelper.findChild(singleDate, DateReader.TAG_VALUE);
 		if(container == null)
 			return Problem.NONE;
@@ -194,6 +198,16 @@ public final class DateNormalizer{
 	/* ======================================================================
 	 *                       SingleDate variants
 	 * ====================================================================== */
+
+	/**
+	 * Normalizes a {@code SingleDate}, whatever its calendar and precision.
+	 *
+	 * @param singleDate	A {@code SingleDate} (a point, or a bound of a bounded or spanning date).
+	 * @return	The normalized date, or {@code null} if it cannot be read (see {@link #singleDateProblem(FLEFRecord)}).
+	 */
+	public static NormalizedDate normalizeSingleDate(final FLEFRecord singleDate){
+		return normalizeSingleDate(singleDate, null);
+	}
 
 	private static NormalizedDate normalizeSingleDate(final FLEFRecord singleDate, final String originalText){
 		final String calendar = defaultCalendar(FLEFRecordHelper.getChildValue(singleDate, DateReader.TAG_CALENDAR));

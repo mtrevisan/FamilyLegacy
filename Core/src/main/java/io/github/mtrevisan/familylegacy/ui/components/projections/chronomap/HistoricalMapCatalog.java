@@ -213,11 +213,16 @@ final class HistoricalMapCatalog{
 			//a malformed answer is a failure too, otherwise the same cell would be searched again at every panning
 			offline = true;
 			failedAt.put(cell, System.currentTimeMillis());
+			//keep the maps found before the failure
+			save();
 
 			LOGGER.debug("Historical maps of the cell {} not searched: {}", cell, ioe.getMessage());
 		}
 		catch(final InterruptedException ie){
 			Thread.currentThread().interrupt();
+
+			//disposed: nobody is waiting for the notification
+			return;
 		}
 		//the search is over (or failed): the caller can use what it has, whether it is offline or not
 		notifyChange(onChange);
@@ -239,8 +244,6 @@ final class HistoricalMapCatalog{
 			}
 		if(added){
 			snapshot = List.copyOf(maps.values());
-
-			save();
 		}
 		return added;
 	}

@@ -80,6 +80,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.concurrent.CancellationException;
 import java.util.concurrent.CopyOnWriteArrayList;
 
 
@@ -456,7 +457,7 @@ public final class ReportDialog extends JDialog{
 					});
 					if(chosen[0] == null){
 						cancel(true);
-						throw new RuntimeException("Report generation cancelled");
+						throw new CancellationException("Report generation cancelled");
 					}
 
 					final String font = (automatic.equals(chosen[0])? null: chosen[0]);
@@ -468,7 +469,7 @@ public final class ReportDialog extends JDialog{
 				private GenerationResult generate() throws Exception{
 					final ReportProgressListener listener = (percent, message) -> {
 						if(isCancelled())
-							throw new RuntimeException("Report generation cancelled");
+							throw new CancellationException("Report generation cancelled");
 						publish(new ProgressUpdate(percent, message));
 					};
 
@@ -485,7 +486,7 @@ public final class ReportDialog extends JDialog{
 					int i = 0;
 					for(final Map.Entry<String, ReportRenderer> entry : renderers.entrySet()){
 						if(isCancelled())
-							throw new RuntimeException("Report generation cancelled");
+							throw new CancellationException("Report generation cancelled");
 
 						final Path targetFile = outDir.resolve(entry.getKey());
 						written.add(targetFile);

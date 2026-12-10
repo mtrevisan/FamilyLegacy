@@ -31,13 +31,13 @@ import io.github.mtrevisan.familylegacy.io.model.readers.PlaceRelationshipReader
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecord;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecordHelper;
 import io.github.mtrevisan.familylegacy.privacy.PrivacyService;
+import io.github.mtrevisan.familylegacy.util.AtomicFileWriter;
 import org.apache.commons.lang3.StringUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.io.IOException;
-import java.io.InputStream;
-import java.io.OutputStream;
+import java.io.Reader;
 import java.net.URI;
 import java.net.URLEncoder;
 import java.net.http.HttpClient;
@@ -138,12 +138,14 @@ public final class PlaceCoordinateResolver{
 	/** Written by the geocoding thread while the UI thread reads it to show the places as they are resolved. */
 	private final Map<String, Resolved> cache = new ConcurrentHashMap<>();
 	/** The place that contains each place (the street is in the town, the town in the province, ...). */
-	private final Map<String, String> containerOf = new HashMap<>();
+	/** Replaced as a whole (never modified) by the rebuild on the UI thread, read by the geocoding thread. */
+	private volatile Map<String, String> containerOf = Map.of();
 	private final Properties diskCache = new Properties();
 	private final Path diskCacheFile;
 	private final HttpClient httpClient = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build();
 
 	private long lastRequestMs = 0L;
+	private final Object rateLimitLock = new Object();
 
 
 	public PlaceCoordinateResolver(final FLEFModel model, final Path diskCacheFile){
@@ -623,17 +625,19 @@ public final class PlaceCoordinateResolver{
 	}
 
 	private void enforceRateLimit(){
-		final long now = System.currentTimeMillis();
-		final long wait = MIN_REQUEST_INTERVAL_MS - (now - lastRequestMs);
-		if(wait > 0){
-			try{
-				Thread.sleep(wait);
+		synchronized(rateLimitLock){
+			final long now = System.currentTimeMillis();
+			final long wait = MIN_REQUEST_INTERVAL_MS - (now - lastRequestMs);
+			if(wait > 0){
+				try{
+					Thread.sleep(wait);
+				}
+				catch(final InterruptedException ie){
+					Thread.currentThread().interrupt();
+				}
 			}
-			catch(final InterruptedException ie){
-				Thread.currentThread().interrupt();
-			}
+			lastRequestMs = System.currentTimeMillis();
 		}
-		lastRequestMs = System.currentTimeMillis();
 	}
 
 	private void buildHierarchyCache(){
@@ -676,8 +680,9 @@ public final class PlaceCoordinateResolver{
 		}
 
 		//only the containment makes an address (not the ecclesiastical or judicial ones, nor the history of the place), and the administrative one first
-		containerOf.putAll(geographicContainerOf);
-		containerOf.putAll(administrativeContainerOf);
+		final Map<String, String> containers = new HashMap<>(geographicContainerOf);
+		containers.putAll(administrativeContainerOf);
+		containerOf = Map.copyOf(containers);
 
 		while(!queue.isEmpty()){
 			final String parentId = queue.poll();
@@ -756,8 +761,9 @@ public final class PlaceCoordinateResolver{
 		if(diskCacheFile == null || !Files.exists(diskCacheFile))
 			return;
 
-		try(final InputStream is = Files.newInputStream(diskCacheFile)){
-			diskCache.load(is);
+		//what is stored is ASCII (escapes), whatever the age of the file
+		try(final Reader reader = Files.newBufferedReader(diskCacheFile, StandardCharsets.UTF_8)){
+			diskCache.load(reader);
 		}
 		catch(final IOException e){
 			LOGGER.debug("Could not load geocoding cache: {}", e.getMessage());
@@ -770,9 +776,7 @@ public final class PlaceCoordinateResolver{
 
 		try{
 			Files.createDirectories(diskCacheFile.getParent());
-			try(final OutputStream os = Files.newOutputStream(diskCacheFile)){
-				diskCache.store(os, "FamilyLegacy geocoding cache");
-			}
+			AtomicFileWriter.write(diskCacheFile, StandardCharsets.UTF_8, writer -> diskCache.store(writer, "FamilyLegacy geocoding cache"));
 		}
 		catch(final IOException e){
 			LOGGER.debug("Could not save geocoding cache: {}", e.getMessage());

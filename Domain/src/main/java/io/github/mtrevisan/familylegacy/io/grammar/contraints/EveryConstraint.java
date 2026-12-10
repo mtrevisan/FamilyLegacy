@@ -24,6 +24,7 @@
  */
 package io.github.mtrevisan.familylegacy.io.grammar.contraints;
 
+import io.github.mtrevisan.familylegacy.i18n.I18N;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecord;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecordHelper;
 import io.github.mtrevisan.familylegacy.io.model.record.RecordLookup;
@@ -106,15 +107,13 @@ public final class EveryConstraint extends Constraint{
 				continue;
 
 			if(ordering && !(ComparisonConstraint.isInteger(leftValue) && ComparisonConstraint.isInteger(rightValue))){
-				errors.add(String.format("Constraint violation at '%s': '%s' failed for %s %s (values: %s, %s): the values are not comparable numerically",
-					contextPath, this, field, occurrence.getValue(), leftValue, rightValue));
+				errors.add(I18N.tf("text.validate.message.every_not_numeric", contextPath, this, field, occurrence.getValue(), leftValue, rightValue));
 
 				continue;
 			}
 
 			if(!ComparisonConstraint.compare(leftValue, rightValue, operator))
-				errors.add(String.format("Constraint violation at '%s': '%s' failed for %s %s (values: %s, %s), record %s",
-					contextPath, this, field, StringUtils.defaultString(occurrence.getValue()), leftValue, rightValue, record));
+				errors.add(I18N.tf("text.validate.message.every_failed", contextPath, this, field, StringUtils.defaultString(occurrence.getValue()), leftValue, rightValue, record));
 		}
 	}
 

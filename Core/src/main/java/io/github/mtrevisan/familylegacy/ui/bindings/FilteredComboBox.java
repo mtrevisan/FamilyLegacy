@@ -49,6 +49,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.EnumSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Objects;
 import java.util.Set;
 
@@ -130,7 +131,7 @@ public class FilteredComboBox<E> extends JComboBox<E>{
 		if(items != null)
 			for(final E item : items){
 				final String display = (item != null? item.toString(): StringUtils.EMPTY);
-				this.filterCache.add(new FilterItem<>(item, display.toLowerCase()));
+				this.filterCache.add(new FilterItem<>(item, display.toLowerCase(Locale.ROOT)));
 			}
 
 		if(!filterCache.isEmpty())
@@ -191,7 +192,7 @@ public class FilteredComboBox<E> extends JComboBox<E>{
 		isFiltering = true;
 		try{
 			final int caretPosition = editorComponent.getCaretPosition();
-			final String searchText = (textToMatch == null? StringUtils.EMPTY: textToMatch.trim().toLowerCase());
+			final String searchText = (textToMatch == null? StringUtils.EMPTY: textToMatch.trim().toLowerCase(Locale.ROOT));
 
 			final List<E> matches = new ArrayList<>();
 			if(searchText.isEmpty()){

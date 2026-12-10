@@ -42,6 +42,7 @@ import org.apache.commons.lang3.Strings;
 
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.OutputStream;
 import java.io.OutputStreamWriter;
 import java.io.Writer;
 import java.net.URI;
@@ -50,6 +51,7 @@ import java.nio.file.FileSystemNotFoundException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.nio.file.StandardOpenOption;
 import java.time.Instant;
 import java.util.HashMap;
 import java.util.List;
@@ -88,6 +90,9 @@ public final class ProjectArchive{
 	private static final String DEFAULT_NAME = "project";
 	private static final String FILE_SCHEME = "file";
 	private static final String URL_SEPARATOR = "://";
+	/** The most entries an archive may have, and the most bytes they may expand to: a bigger one is taken for a bomb. */
+	private static final int MAX_ENTRIES = 1_000_000;
+	private static final long MAX_EXTRACTED_BYTES = 1L << 40;
 
 
 	/**
@@ -153,6 +158,10 @@ public final class ProjectArchive{
 					final Properties map = new Properties();
 					final Map<Path, String> entries = new HashMap<>();
 					for(final FLEFRecord media : model.getRecordsByType(MediaReader.TYPE)){
+						//a record with no id cannot be linked back: it must not abort the backup
+						if(media.getId() == null)
+							continue;
+
 						final String uri = MediaReader.extractUri(media);
 						if(isRemote(uri)){
 							remote ++;
@@ -244,6 +253,9 @@ public final class ProjectArchive{
 
 			Files.createDirectories(root);
 			final List<? extends ZipEntry> entries = file.stream().toList();
+			if(entries.size() > MAX_ENTRIES)
+				throw new IOException("Too many entries in the archive: " + zip.getFileName());
+			long extracted = 0L;
 			int done = 0;
 			for(final ZipEntry entry : entries){
 				listener.onProgress((int)(100L * (done ++) / entries.size()), I18N.t("progress.restore.extracting"));
@@ -254,8 +266,15 @@ public final class ProjectArchive{
 					throw new IOException("Unsafe name in the archive: " + entry.getName());
 
 				Files.createDirectories(target.getParent());
-				try(final InputStream in = file.getInputStream(entry)){
-					Files.copy(in, target);
+				try(final InputStream in = file.getInputStream(entry); final OutputStream os = Files.newOutputStream(target, StandardOpenOption.CREATE_NEW)){
+					final byte[] buffer = new byte[1 << 16];
+					int read;
+					while((read = in.read(buffer)) >= 0){
+						extracted += read;
+						if(extracted > MAX_EXTRACTED_BYTES)
+							throw new IOException("The archive expands to too much data: " + zip.getFileName());
+						os.write(buffer, 0, read);
+					}
 				}
 			}
 		}

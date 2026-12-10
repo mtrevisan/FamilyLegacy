@@ -24,6 +24,7 @@
  */
 package io.github.mtrevisan.familylegacy.io.grammar.contraints;
 
+import io.github.mtrevisan.familylegacy.i18n.I18N;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecord;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecordHelper;
 import io.github.mtrevisan.familylegacy.io.model.record.RecordLookup;
@@ -69,16 +70,13 @@ public final class MemberOfConstraint extends Constraint{
 		for(final FLEFRecord fieldNode : fieldNodes){
 			final String fieldTag = getFirstChildTag(fieldNode);
 			if(fieldTag == null){
-				errors.add(String.format("Constraint violation at '%s': field '%s' has no target tag, record %s",
-					contextPath, field, record));
+				errors.add(I18N.tf("text.validate.message.member_of_no_tag", contextPath, field, record));
 
 				continue;
 			}
 
 			if(!containerTags.contains(fieldTag))
-				errors.add(String.format(
-					"Constraint violation at '%s': tag '%s' of field '%s' must be one of the tags in '%s' %s, record %s",
-					contextPath, fieldTag, field, containerField, containerTags, record));
+				errors.add(I18N.tf("text.validate.message.member_of_not_member", contextPath, fieldTag, field, containerField, containerTags, record));
 		}
 	}
 

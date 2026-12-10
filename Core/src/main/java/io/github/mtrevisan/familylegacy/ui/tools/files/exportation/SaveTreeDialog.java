@@ -77,11 +77,15 @@ import java.awt.GridBagLayout;
 import java.awt.Insets;
 import java.awt.Window;
 import java.io.File;
+import java.io.IOException;
 import java.io.OutputStream;
 import java.io.OutputStreamWriter;
 import java.io.Writer;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashSet;
@@ -89,6 +93,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 import java.util.TreeSet;
+import java.util.concurrent.CancellationException;
 import java.util.concurrent.ExecutionException;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
@@ -456,22 +461,43 @@ public final class SaveTreeDialog{
 			@Override
 			protected Boolean doInBackground() throws Exception{
 				progress.update(5, I18N.t("dialog.save_tree.progress.people"));
+				progress.checkCancelled();
 				final FamilyChart chart = FamilyChartBuilder.build(repository, options);
 				if(chart.persons().isEmpty())
 					return false;
 
+				progress.checkCancelled();
 				progress.update(30, I18N.t("dialog.save_tree.progress.drawing"));
 				final TemporalDrawing.Drawing drawing = FamilyChartDrawing.of(chart);
+				progress.checkCancelled();
 				progress.update(40, I18N.t("dialog.save_tree.progress.writing"));
-				try(final OutputStream out = Files.newOutputStream(file.toPath())){
-					if(asSvg){
-						final Writer writer = new OutputStreamWriter(out, StandardCharsets.UTF_8);
-						writer.write(TemporalSvgWriter.write(drawing));
-						writer.flush();
+				//written aside and moved over the target at the end: a failure or a cancel leaves the target as it was
+				final Path targetPath = file.toPath().toAbsolutePath();
+				final Path temporary = Files.createTempFile(targetPath.getParent(), targetPath.getFileName() + ".", ".tmp");
+				try{
+					try(final OutputStream out = Files.newOutputStream(temporary)){
+						if(asSvg){
+							final Writer writer = new OutputStreamWriter(out, StandardCharsets.UTF_8);
+							writer.write(TemporalSvgWriter.write(drawing));
+							writer.flush();
+						}
+						else
+							TemporalPdfWriter.write(drawing, paper, landscape, out, percent -> {
+								progress.checkCancelled();
+								progress.update(40 + percent * 60 / 100, I18N.t("dialog.save_tree.progress.writing"));
+							}, font);
 					}
-					else
-						TemporalPdfWriter.write(drawing, paper, landscape, out, percent -> progress.update(40 + percent * 60 / 100,
-							I18N.t("dialog.save_tree.progress.writing")), font);
+					progress.checkCancelled();
+					try{
+						Files.move(temporary, targetPath, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+					}
+					catch(final AtomicMoveNotSupportedException ignored){
+						Files.move(temporary, targetPath, StandardCopyOption.REPLACE_EXISTING);
+					}
+				}
+				catch(final IOException | RuntimeException e){
+					Files.deleteIfExists(temporary);
+					throw e;
 				}
 				return true;
 			}
@@ -489,14 +515,21 @@ public final class SaveTreeDialog{
 					Thread.currentThread()
 						.interrupt();
 				}
+				catch(final CancellationException ce){
+					//abandoned by the user (ESC): nothing was written, nothing to tell
+				}
 				catch(final ExecutionException ee){
 					final Throwable cause = (ee.getCause() != null? ee.getCause(): ee);
+					//abandoned by the user (ESC): nothing was written, nothing to tell
+					if(cause instanceof CancellationException)
+						return;
 					LOGGER.error("Unable to save the tree to {}", file, cause);
-					MessageDialogs.show(owner, I18N.tf("error.csv.export", file.getAbsolutePath(), (cause.getMessage() != null? cause.getMessage(): cause.toString())),
+					MessageDialogs.show(owner, I18N.tf("error.file.write", file.getAbsolutePath(), (cause.getMessage() != null? cause.getMessage(): cause.toString())),
 						I18N.t("error.title"), JOptionPane.ERROR_MESSAGE);
 				}
 			}
 		};
+		progress.onCancel(() -> worker.cancel(true));
 		worker.execute();
 		//modal: it blocks the caller until done() closes the dialog
 		progress.setVisible(true);

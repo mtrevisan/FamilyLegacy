@@ -24,6 +24,7 @@
  */
 package io.github.mtrevisan.familylegacy.io.grammar.contraints;
 
+import io.github.mtrevisan.familylegacy.i18n.I18N;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecord;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecordHelper;
 import io.github.mtrevisan.familylegacy.io.model.record.RecordLookup;
@@ -32,7 +33,7 @@ import java.util.List;
 
 
 /**
- * {@code require one_of(fieldA, fieldB, ...)}: one and only one of the listed fields MUST be present.
+ * {@code require one_of(fieldA, fieldB, ...)}: at least one of the listed fields MUST be present (more than one is allowed).
  */
 public final class OneOfConstraint extends Constraint{
 
@@ -57,7 +58,7 @@ public final class OneOfConstraint extends Constraint{
 				count ++;
 
 		if(count == 0)
-			errors.add(String.format("Constraint violation at '%s': expected at least one of %s", contextPath, fields));
+			errors.add(I18N.tf("text.validate.message.one_of", contextPath, fields));
 	}
 
 	@Override

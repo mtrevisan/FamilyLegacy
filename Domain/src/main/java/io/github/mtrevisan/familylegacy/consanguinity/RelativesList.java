@@ -31,6 +31,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.Deque;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -141,6 +142,9 @@ public final class RelativesList{
 			final Set<String> collected){
 		final Deque<String> ids = new ArrayDeque<>();
 		final Deque<Integer> depths = new ArrayDeque<>();
+		//the first visit (breadth first) is the shallowest: a person met again through another path is not expanded again
+		final Set<String> visited = new HashSet<>();
+		visited.add(ancestor);
 		ids.add(ancestor);
 		depths.add(0);
 		while(!ids.isEmpty()){
@@ -150,10 +154,11 @@ public final class RelativesList{
 			if(depth == maxGenerations)
 				continue;
 
-			for(final String child : graph.childrenOf(id)){
-				ids.add(child);
-				depths.add(depth + 1);
-			}
+			for(final String child : graph.childrenOf(id))
+				if(visited.add(child)){
+					ids.add(child);
+					depths.add(depth + 1);
+				}
 		}
 	}
 

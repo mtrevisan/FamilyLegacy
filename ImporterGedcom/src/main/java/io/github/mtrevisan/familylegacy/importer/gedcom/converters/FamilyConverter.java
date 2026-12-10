@@ -39,6 +39,7 @@ import io.github.mtrevisan.familylegacy.io.model.readers.GroupReader;
 import io.github.mtrevisan.familylegacy.io.model.readers.NameReader;
 import io.github.mtrevisan.familylegacy.io.model.readers.NoteReader;
 import io.github.mtrevisan.familylegacy.io.model.readers.RelationshipReader;
+import io.github.mtrevisan.familylegacy.io.model.readers.date.ValidityOrder;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecord;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecordHelper;
 import org.apache.commons.lang3.ObjectUtils;
@@ -570,6 +571,11 @@ public class FamilyConverter{
 			GEDCOMRecordBuilder.attachDate(relationship, RelationshipReader.TAG_VALID_FROM, GEDCOMHelper.findFirstValue(marriageNode, GEDCOMMapper.TAG_DATE));
 		if(endNode != null)
 			GEDCOMRecordBuilder.attachDate(relationship, RelationshipReader.TAG_VALID_TO, GEDCOMHelper.findFirstValue(endNode, GEDCOMMapper.TAG_DATE));
+		//a divorce dated before the marriage: the two dates exchange their roles, and the change is reported
+		if(ValidityOrder.swapIfReversed(relationship, RelationshipReader.TAG_VALID_FROM, RelationshipReader.TAG_VALID_TO))
+			GEDCOMImportContext.discard(ImportReasons.DATE_REVERSED,
+				GEDCOMHelper.findFirstValue(marriageNode, GEDCOMMapper.TAG_DATE) + " / " + GEDCOMHelper.findFirstValue(endNode, GEDCOMMapper.TAG_DATE),
+				"VALID_FROM / VALID_TO");
 
 		relationship.addChild(note);
 		relationship.addChild(AuditBuilder.build(link.famNode));

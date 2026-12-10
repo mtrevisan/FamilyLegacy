@@ -171,6 +171,8 @@ public final class ModelHistory{
 		/** Frees what only the snapshot that is compared with the model needs. */
 		void forgetSources(){
 			sources = null;
+			//(rebuilt lazily if asked again: not kept for the whole life of the step)
+			recordsById = null;
 		}
 
 	}
@@ -318,6 +320,8 @@ public final class ModelHistory{
 		baseline = verified(capture(model, previous));
 		previous.forgetSources();
 		undoStack.push(new Step(previous, origin, Instant.now(), diff(previous, baseline)));
+		//(the diff may have built the index of the previous state: it is not needed any more)
+		previous.forgetSources();
 		while(undoStack.size() > MAX_DEPTH)
 			undoStack.removeLast();
 		redoStack.clear();

@@ -96,7 +96,9 @@ public final class Computus{
 	/**
 	 * Computes the Julian Day Number of Easter Sunday as celebrated where a Gregorian reform was adopted: with the Julian
 	 * computus up to the year of the reform, with the Gregorian one from the year after (Easter never falls near a
-	 * reform, which happened in the autumn or winter).
+	 * reform, which happened in the autumn or winter). Note: a reform that falls before Easter of its own year (Protestant Germany and
+	 * Denmark 1700, Sweden 1753, Bulgaria 1916, Greece 1923) is still computed with the Julian computus for that year, which is wrong
+	 * where the Julian and the Gregorian Easter differ: use {@link #gregorianEaster(int)} there if the local usage is known.
 	 *
 	 * @param year   the astronomical year
 	 * @param reform the Gregorian reform in force

@@ -17,16 +17,19 @@ Menu entries that make no sense in the current situation are greyed out: for exa
 - **You already have a file** (a `.flef`, or data from another program): follow *Your first session* below.
 - **You start from nothing**: follow *Your first tree*, further down.
 
+## The start page
+
+A file with nobody in it shows the **start page** in place of the views: three buttons, one for each way to begin, and a link to the tour. **Add the first person** is **Individual > Add Individual...**; **Enter a family in one go** is **Individual > Quick Entry...** (`Ctrl+Shift+N`); **Import data from another program** is **File > Import...**. They only start what the menus already offer. The page goes away by itself as soon as the first person exists, and comes back if the file has nobody again.
+
 ## The guided tour
 
-The first time the application starts without a file to open, a small **Guided Tour** window walks you through the first steps: the file, the people, the events and dates, the participants, the repositories, sources and citations, the views and the sidebar, and undo. Each step outlines on the real window the menu it is about; **Next** and **Back** move between the steps, and `Esc` (or **Skip tour**) closes it. It starts by itself only once: to see it again, choose **Help > Guided Tour...**.
-
+The first time the application starts without a file to open, a small **Guided Tour** window walks you through the first steps: the file, the people (the quick entry first), the dates and events, moving around (**Jump To...**, `F2`, the sidebar), the repositories, sources and citations, undo, and checking and printing the work. Each step outlines on the real window the menu it is about; **Next** and **Back** move between the steps, and `Esc` (or **Skip tour**) closes it. It starts by itself only once: to see it again, choose **Help > Guided Tour...**, or the link on the start page.
 ## Your first session
 
 1. Choose **File > Open file...** (`Ctrl+O`) and pick a `.flef` file. To start from data kept in another program, use **File > Import** instead (see [Files](files.md)).
 2. The tree shows the family around the root individual. Click a name to make that person the new root, or press `Ctrl+J` to jump to anybody by name.
 3. Select a person and press `F2` (or double-click the box) to open the editor. See [Editing people, groups and places](editing.md).
-4. There is nothing to save: every change is written to the file by itself. (A new document asks you where to create its file.)
+4. There is nothing to save: every change is written to the file by itself. (The first change to a new document asks you where to create its file.)
 
 ## Your first tree
 

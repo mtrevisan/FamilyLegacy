@@ -49,6 +49,7 @@ import java.beans.PropertyChangeEvent;
 import java.beans.PropertyChangeListener;
 import java.io.File;
 import java.util.Iterator;
+import java.util.Locale;
 
 
 /**
@@ -169,7 +170,7 @@ public class ImagePreviewAccessory extends JPanel implements PropertyChangeListe
 	 * @return the preview BufferedImage, or null if unreadable
 	 */
 	private BufferedImage readSubsampledImage(final File file){
-		final String fileName = file.getName().toLowerCase();
+		final String fileName = file.getName().toLowerCase(Locale.ROOT);
 
 		// 1. Handle PDF files using PDFBox
 		if(fileName.endsWith(ResourceHelper.EXTENSION_PDF))

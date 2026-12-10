@@ -32,6 +32,7 @@ import io.github.mtrevisan.familylegacy.io.model.readers.date.DateReader;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecord;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecordHelper;
 import io.github.mtrevisan.familylegacy.ui.handlers.PlaceHandler;
+import io.github.mtrevisan.familylegacy.ui.helpers.GUIHelper;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.Strings;
 
@@ -86,7 +87,7 @@ public final class PlaceRelationshipCellRenderer extends DefaultListCellRenderer
 		final FLEFRecord place = (id != null? model.getRecordById(id): null);
 		return (place != null
 			? StringUtils.normalizeSpace(PlaceHandler.getInstance().getDisplayText(place, model))
-			: "--");
+			: GUIHelper.EMPTY_TEXT);
 	}
 
 	/** @return the years of the relationship ({@code 1866 - 1946}, {@code from 1866}, {@code until 1946}), empty if it has no dates */

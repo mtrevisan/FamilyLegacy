@@ -24,6 +24,7 @@
  */
 package io.github.mtrevisan.familylegacy.io.model.readers.date;
 
+import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecord;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.Strings;
 
@@ -78,7 +79,9 @@ public final class DateShorthandReader{
 		/** A decade whose year is not a multiple of ten. */
 		BAD_DECADE,
 		/** The words before the century are not a part of it. */
-		BAD_CENTURY_PART
+		BAD_CENTURY_PART,
+		/** The first bound of a {@code between} or {@code from ... to} date is later than the second one (the protocol requires the order). */
+		REVERSED_BOUNDS
 
 	}
 
@@ -364,6 +367,51 @@ public final class DateShorthandReader{
 			return new DateShorthand(DateShorthand.Kind.SPANNING, null, single(rest, languageSuffix));
 
 		return new DateShorthand(DateShorthand.Kind.POINT, single(tokens, languageSuffix), null);
+	}
+
+	/**
+	 * Checks that the bounds of a bounded or spanning date are in order (NOT_BEFORE &lt;= NOT_AFTER, FROM &lt;= TO, which the protocol
+	 * requires): the full dates are normalized in their calendar, and the first bound is refused when it is entirely after the second
+	 * one (so that {@code between June 1850 and 1850} is accepted). Whatever cannot be compared (an open bound, a decade, a century, a
+	 * date the calendar cannot read) is not checked.
+	 *
+	 * @param shorthand	The date.
+	 * @param calendarCode	The code of the calendar of the full dates ({@code null}: the gregorian one).
+	 * @throws SyntaxException	If the first bound is later than the second one.
+	 */
+	public static void checkOrder(final DateShorthand shorthand, final String calendarCode){
+		if(shorthand.kind() == DateShorthand.Kind.POINT || shorthand.first() == null || shorthand.second() == null)
+			return;
+
+		final String calendar = (StringUtils.isNotBlank(calendarCode)? calendarCode: DateReader.ENUM_CALENDAR_GREGORIAN);
+		final TemporalSpan first = spanOf(shorthand.first(), calendar);
+		final TemporalSpan second = spanOf(shorthand.second(), calendar);
+		//a date with a reduced precision (a month, a year) lasts all the days of it
+		if(first != null && second != null
+				&& first.minJdn() > second.maxJdn() + Math.max(0L, second.representativeDate().precisionSpanInDays() - 1))
+			throw new SyntaxException(Reason.REVERSED_BOUNDS);
+	}
+
+	private static TemporalSpan spanOf(final DateShorthand.Single date, final String calendar){
+		if(date.fullDate() == null)
+			return null;
+
+		//the language of the date, at the end of the full date, is not part of the date
+		final int languageStart = date.fullDate().indexOf('(');
+		final String fullDate = StringUtils.strip(languageStart >= 0? date.fullDate().substring(0, languageStart): date.fullDate());
+		try{
+			final FLEFRecord point = FLEFRecord.createChildWithTag(DateReader.TAG_DATE)
+				.addChild(FLEFRecord.createChildWithTag(DateReader.TAG_VALUE)
+					.addChild(FLEFRecord.createChildWithTag(DateReader.TAG_POINT)
+						.addChild(FLEFRecord.createChildWithTag(DateReader.TAG_VALUE)
+							.addChild(FLEFRecord.createChildWithTagAndValue(DateReader.TAG_FULL_DATE, fullDate)))
+						.addChild(FLEFRecord.createChildWithTagAndValue(DateReader.TAG_CALENDAR, calendar))));
+			final TemporalSpan span = DateReader.extractTemporalSpan(point);
+			return (span != null && span.isPoint()? span: null);
+		}
+		catch(final RuntimeException ignored){
+			return null;
+		}
 	}
 
 	/** Gives the tokens that follow the first one, without the words that only decorate the keyword. */

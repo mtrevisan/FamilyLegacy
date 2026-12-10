@@ -204,15 +204,18 @@ public final class KinshipCalculator{
 		if(commonIds.isEmpty())
 			return "unrelated";
 
-		// Find the MRCA (minimal total distance).
+		// Find the MRCA (minimal total distance), as `calculate` does: on a tie the smaller distance from A, then the smaller id.
 		int bestTotal = Integer.MAX_VALUE;
+		String bestId = null;
 		int na = 0;
 		int nb = 0;
 		for(final String id : commonIds){
 			final int dA = ancestorsA.get(id);
 			final int dB = ancestorsB.get(id);
-			if(dA + dB < bestTotal){
-				bestTotal = dA + dB;
+			final int total = dA + dB;
+			if(total < bestTotal || (total == bestTotal && (dA < na || (dA == na && id.compareTo(bestId) < 0)))){
+				bestTotal = total;
+				bestId = id;
 				na = dA;
 				nb = dB;
 			}
@@ -272,7 +275,8 @@ public final class KinshipCalculator{
 		// first element is the MRCA, the last is the furthest one.
 		commons.sort(Comparator
 			.comparingInt((KinshipResult.CommonAncestorInfo c) -> c.distanceFromA() + c.distanceFromB())
-			.thenComparingInt(KinshipResult.CommonAncestorInfo::distanceFromA));
+			.thenComparingInt(KinshipResult.CommonAncestorInfo::distanceFromA)
+			.thenComparing(KinshipResult.CommonAncestorInfo::id));
 
 		final KinshipResult.CommonAncestorInfo mrca = commons.getFirst();
 		final KinshipResult.CommonAncestorInfo furthest = commons.getLast();

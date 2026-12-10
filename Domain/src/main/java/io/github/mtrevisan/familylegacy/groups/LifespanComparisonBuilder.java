@@ -170,7 +170,7 @@ public final class LifespanComparisonBuilder{
 			}
 
 		final List<TemporalTrack> tracks = new ArrayList<>(4);
-		final Lifetime lifetime = Lifetime.of(life);
+		final Lifetime lifetime = Lifetime.of(life, model);
 		if(lifetime.isKnown())
 			tracks.add(new TemporalTrack(TemporalTrackType.LIFESPAN, List.of(lifeBar(lifetime, individual)),
 				I18N.t("text.historical.track.life")));

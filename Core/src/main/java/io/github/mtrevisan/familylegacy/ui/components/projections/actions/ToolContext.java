@@ -273,6 +273,13 @@ public record ToolContext(
 	}
 
 	/**
+	 * Returns whether the current model contains at least one record (a file with only the header has nothing to work on).
+	 */
+	public boolean hasAnyRecords(){
+		return (model != null && !model.getRecords().isEmpty());
+	}
+
+	/**
 	 * Returns whether the current model contains at least one place.
 	 */
 	public boolean hasAnyPlaces(){

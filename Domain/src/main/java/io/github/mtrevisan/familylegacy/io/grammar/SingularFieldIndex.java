@@ -128,8 +128,12 @@ public final class SingularFieldIndex{
 			if(other.getValue() != null)
 				continue;
 
+			//(take the children out of the other occurrence first, so that they have no second parent: a record in two lists is a shared node)
+			final List<FLEFRecord> moved = new ArrayList<>(other.getChildren());
+			for(final FLEFRecord child : moved)
+				other.removeChild(child);
 			first.getChildren()
-				.addAll(other.getChildren());
+				.addAll(moved);
 			node.getChildren()
 				.removeIf(child -> child == other);
 		}

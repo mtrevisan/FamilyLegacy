@@ -168,6 +168,15 @@ I concetti più avanzati vengono inoltre *suggeriti quando servono*, con una rig
 
 https://github.com/mtrevisan/FamilyLegacy/wiki
 
+## Cosa significa essere beta tester
+
+Il programma è in sviluppo attivo e non è ancora una versione definitiva. Partecipare vuol dire accettarne le conseguenze:
+
+- **arriveranno nuove versioni, anche spesso**, con correzioni di errori (bugfix) e novità: l'installer ha il controllo degli aggiornamenti integrato e conviene installarle man mano, perché il problema che avete segnalato sarà quasi sempre risolto lì;
+- **potreste incontrare errori**, comportamenti poco chiari o funzioni incomplete; segnalarli, con i passi per riprodurli, è proprio il contributo che chiedo;
+- **i vostri dati sono importanti**: lavorate su una copia del vostro file (l'importazione non modifica mai l'originale) e fate copie di sicurezza regolari, come per qualsiasi software in fase di prova;
+- le segnalazioni e i suggerimenti vengono letti e tenuti in conto, ma non posso promettere tempi o che ogni richiesta venga accolta.
+
 ## Cerco feedback
 
 Sto cercando genealogisti interessati a provarlo e a fornire feedback sinceri:

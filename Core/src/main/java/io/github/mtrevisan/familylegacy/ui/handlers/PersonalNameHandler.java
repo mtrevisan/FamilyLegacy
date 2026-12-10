@@ -87,7 +87,7 @@ public class PersonalNameHandler extends AbstractRecordTypeHandler<RecordDialog>
 	@Override
 	public String getDisplayText(final FLEFRecord record, final FLEFModel model){
 		if(record == null)
-			return "--";
+			return GUIHelper.EMPTY_TEXT;
 
 		final List<FLEFRecord> parts = FLEFRecordHelper.findChildren(record, NameReader.TAG_PART);
 		final StringBuilder fullName = new StringBuilder();

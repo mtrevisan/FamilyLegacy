@@ -411,8 +411,10 @@ class GEDCOM7ToFLEFConverterTest{
 		Assertions.assertEquals("Checked that no marriage is recorded",
 			FLEFRecordHelper.getChildValue(activity, ResearchActivityReader.TAG_ACTION));
 		Assertions.assertEquals("negative", FLEFRecordHelper.getChildValue(activity, ResearchActivityReader.TAG_RESULT));
-		Assertions.assertEquals("Period: FROM 1720 TO 1760\nChecked the registers",
-			FLEFRecordHelper.getChildValue(activity, ResearchActivityReader.TAG_OBSERVATION));
+		Assertions.assertEquals("Period: FROM 1720 TO 1760", FLEFRecordHelper.getChildValue(activity, ResearchActivityReader.TAG_OBSERVATION));
+		//the notes of the structure are notes of the activity (ResearchActivityRecord has note*), not text of the observation
+		Assertions.assertEquals("Checked the registers", FLEFRecordHelper.getChildValue(activity, NoteReader.TAG_NOTE + ".text"));
+		Assertions.assertNotNull(FLEFRecordHelper.findChild(FLEFRecordHelper.findChild(activity, NoteReader.TAG_NOTE), NoteReader.TAG_AUDIT));
 		Assertions.assertEquals("Folio 30", FLEFRecordHelper.getChildValue(activity, "source.locator"));
 		//the absence of the expected information is negative evidence
 		Assertions.assertEquals(EvidenceQualifiersReader.EVIDENCE_TYPE_NEGATIVE, FLEFRecordHelper.getChildValue(activity,

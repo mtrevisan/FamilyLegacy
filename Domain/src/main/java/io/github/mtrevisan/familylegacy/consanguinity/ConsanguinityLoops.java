@@ -130,10 +130,11 @@ public final class ConsanguinityLoops{
 		final double inbreeding = calculator.inbreeding(id);
 
 		final List<Loop> loops = new ArrayList<>();
+		final boolean[] capped = {false};
 		for(final ConsanguinityCalculator.CommonAncestor ancestor : calculator.closestCommonAncestors(first, second)){
 			final double weight = (1. + calculator.inbreeding(ancestor.id()));
-			final List<List<String>> firstLines = linesTo(first, ancestor.id());
-			final List<List<String>> secondLines = linesTo(second, ancestor.id());
+			final List<List<String>> firstLines = linesTo(first, ancestor.id(), capped);
+			final List<List<String>> secondLines = linesTo(second, ancestor.id(), capped);
 			for(final List<String> firstLine : firstLines)
 				for(final List<String> secondLine : secondLines)
 					if(shareOnlyTheAncestor(firstLine, secondLine)){
@@ -146,20 +147,22 @@ public final class ConsanguinityLoops{
 			.thenComparing(loop -> String.join(">", loop.firstLine()))
 			.thenComparing(loop -> String.join(">", loop.secondLine())));
 
-		final boolean truncated = (loops.size() > MAX_LOOPS);
+		//lines dropped by the cap of the walk count too, even if the loops left fit the limit
+		final boolean truncated = (capped[0] || loops.size() > MAX_LOOPS);
 		return new Result(id, first, second, inbreeding, List.copyOf(truncated? loops.subList(0, MAX_LOOPS): loops), truncated);
 	}
 
 
 	/** @return	Every line of descent from the ancestor to the individual, written from the individual up to the ancestor. */
-	private List<List<String>> linesTo(final String from, final String ancestor){
+	private List<List<String>> linesTo(final String from, final String ancestor, final boolean[] capped){
 		final List<List<String>> result = new ArrayList<>();
 		final Deque<String> path = new ArrayDeque<>();
-		walk(from, ancestor, path, result);
+		walk(from, ancestor, path, result, capped);
 		return result;
 	}
 
-	private void walk(final String current, final String ancestor, final Deque<String> path, final List<List<String>> result){
+	private void walk(final String current, final String ancestor, final Deque<String> path, final List<List<String>> result,
+			final boolean[] capped){
 		path.addLast(current);
 		if(current.equals(ancestor)){
 			result.add(List.copyOf(path));
@@ -169,10 +172,12 @@ public final class ConsanguinityLoops{
 		}
 
 		//a line longer than the limit, or one that cannot reach the ancestor, is not followed
-		if(path.size() <= MAX_GENERATIONS && result.size() < MAX_LOOPS * 4)
+		if(result.size() >= MAX_LOOPS * 4)
+			capped[0] = true;
+		else if(path.size() <= MAX_GENERATIONS)
 			for(final String parent : graph.parentsOf(current))
 				if(!path.contains(parent) && (parent.equals(ancestor) || ancestorsOf(parent).contains(ancestor)))
-					walk(parent, ancestor, path, result);
+					walk(parent, ancestor, path, result, capped);
 		path.removeLast();
 	}
 

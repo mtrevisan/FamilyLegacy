@@ -147,6 +147,14 @@ public class ValidationAssistantParityTest{
 		VALIDATION.put("disproven_few", only("a disproven conclusion with too few records to choose from"));
 		VALIDATION.put("disproven_preferred", only("a disproven conclusion that is the preferred one"));
 		VALIDATION.put("source_cycle", only("sources derived from each other"));
+		VALIDATION.put("activity_cycle", only("research activities that are the parent of each other (structure of the file)"));
+		VALIDATION.put("identity_duplicate", only("identity hypotheses repeated on the same pair (structure of the file)"));
+		VALIDATION.put("succession_redundant", only("successor_of asserted together with merged_from or split_from (structure of the file)"));
+		VALIDATION.put("context_impact_unusual", only("an unusual pair of context and impact type (a rule of the protocol on the file)"));
+		VALIDATION.put("enum_near_miss", only("a value that looks like a mistake for a member of an enumeration (the grammar of the file)"));
+		VALIDATION.put("media_uri_path", only("the location of a media that is a path of the file system, not a URI (the grammar of the file)"));
+		VALIDATION.put("privacy_reason_public", only("a reason on a public privacy (the grammar of the file)"));
+		VALIDATION.put("date_order_not_checked", only("the bounds of a date that the validation cannot compare (a calendar plugin is missing)"));
 		VALIDATION.put("source_derived_from_itself", only("a source derived from itself"));
 		VALIDATION.put("group_cycle", only("groups that are part of each other"));
 		VALIDATION.put("media_missing", only("the file of a media is not on the disk"));

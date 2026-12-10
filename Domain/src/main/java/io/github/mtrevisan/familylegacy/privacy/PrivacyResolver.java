@@ -124,6 +124,8 @@ public final class PrivacyResolver{
 
 	private final Map<String, Effective> cache = new HashMap<>();
 	private final Set<String> inProgress = new HashSet<>();
+	/** The records in progress whose provisional value was skipped by the computation under way: what depends on them is not final. */
+	private Set<String> skipped = new HashSet<>();
 
 	private boolean indexed;
 	/** Event id -> ids of the individuals and groups that participate in it. */
@@ -154,17 +156,72 @@ public final class PrivacyResolver{
 	}
 
 	/**
-	 * The effective level of a structure nested in a record (for example a source citation, which may carry its own
-	 * {@code privacy} block): the most restrictive of the level of the record and the one declared by the structure.
+	 * The effective level of a structure nested in a record, at any depth (for example a source citation of a name of an individual,
+	 * which may carry its own {@code privacy} block): the most restrictive of
+	 * <ul>
+	 *   <li>the effective level of the record;</li>
+	 *   <li>the {@code privacy} block of every structure that contains the structure, from the record down to it, and its own;</li>
+	 *   <li>the effective level of the individuals and groups that those structures reference directly, and that the structure itself
+	 *       references at any depth.</li>
+	 * </ul>
+	 * A structure that is not in the record (or is the record) has only its own block and references considered.
 	 *
 	 * @param container	The record that contains the structure.
 	 * @param nested	The nested structure.
 	 * @return	The effective level.
 	 */
-	public PrivacyLevel effectiveLevel(final FLEFRecord container, final FLEFRecord nested){
-		final PrivacyLevel inherited = effectiveLevel(container);
-		final Effective declared = declared(nested);
-		return (declared != null? PrivacyLevel.mostRestrictive(inherited, declared.level()): inherited);
+	public synchronized PrivacyLevel effectiveLevel(final FLEFRecord container, final FLEFRecord nested){
+		PrivacyLevel level = effectiveLevel(container);
+		if(nested == null || nested == container)
+			return level;
+
+		final List<FLEFRecord> path = new ArrayList<>();
+		if(!pathTo(container, nested, path))
+			path.add(nested);
+		for(final FLEFRecord structure : path){
+			final Effective declared = declared(structure);
+			if(declared != null)
+				level = PrivacyLevel.mostRestrictive(level, declared.level());
+
+			final List<String> referenced = new ArrayList<>();
+			if(structure == nested)
+				collectReferencedPeople(structure, referenced, false);
+			else
+				for(final FLEFRecord child : structure.getChildren())
+					if(isPersonReference(child))
+						referenced.add(child.getValue());
+			for(final String personId : referenced){
+				final FLEFRecord person = model.getRecordById(personId);
+				if(person != null && person != container)
+					level = PrivacyLevel.mostRestrictive(level, describe(person).level());
+			}
+		}
+		return level;
+	}
+
+	/**
+	 * Fills the structures that lead from the node (excluded) to the target (included), by identity, using an explicit stack: the
+	 * nesting of a record is not deep, but the search does not depend on it.
+	 *
+	 * @return	Whether the target is a descendant of the node.
+	 */
+	private static boolean pathTo(final FLEFRecord node, final FLEFRecord target, final List<FLEFRecord> path){
+		for(final FLEFRecord child : node.getChildren()){
+			path.add(child);
+			if(child == target || pathTo(child, target, path))
+				return true;
+			path.removeLast();
+		}
+		return false;
+	}
+
+	private static boolean isEventReference(final FLEFRecord node){
+		return (Strings.CI.equals(node.getTag(), EventReader.TYPE) && StringUtils.isNotBlank(node.getValue()));
+	}
+
+	private static boolean isPersonReference(final FLEFRecord node){
+		return ((Strings.CI.equals(node.getTag(), IndividualReader.TYPE) || Strings.CI.equals(node.getTag(), GroupReader.TYPE))
+			&& StringUtils.isNotBlank(node.getValue()));
 	}
 
 	/**
@@ -210,15 +267,25 @@ public final class PrivacyResolver{
 			return cached;
 
 		//a cycle of references: compute() skips a source in progress, so this fallback is never merged into a result nor cached
-		if(!inProgress.add(record.getId()))
+		if(!inProgress.add(record.getId())){
+			skipped.add(record.getId());
 			return Effective.PUBLIC;
+		}
+		final Set<String> outer = skipped;
+		skipped = new HashSet<>();
 		try{
 			final Effective effective = compute(record);
-			cache.put(record.getId(), effective);
+			//a value computed while a record of the cycle was skipped may be less restrictive than the final one: it is cached only when
+			//every record it depended on is complete (the record itself is the last of the cycle to complete)
+			skipped.remove(record.getId());
+			if(skipped.isEmpty())
+				cache.put(record.getId(), effective);
 			return effective;
 		}
 		finally{
 			inProgress.remove(record.getId());
+			outer.addAll(skipped);
+			skipped = outer;
 		}
 	}
 
@@ -233,8 +300,12 @@ public final class PrivacyResolver{
 		for(final String sourceId : inheritanceSources(record)){
 			final FLEFRecord source = model.getRecordById(sourceId);
 			//a source whose resolution is in progress is part of a cycle: skip it instead of letting it count as PUBLIC
-			if(source == null || source == record || inProgress.contains(sourceId))
+			if(source == null || source == record)
 				continue;
+			if(inProgress.contains(sourceId)){
+				skipped.add(sourceId);
+				continue;
+			}
 
 			final Effective inherited = describe(source);
 			if(inherited.level().compareTo(result.level()) > 0)
@@ -327,18 +398,18 @@ public final class PrivacyResolver{
 			sources.addAll(participantsByEvent.getOrDefault(record.getId(), List.of()));
 		else if(MediaReader.isOfType(record))
 			sources.addAll(ownersByMedia.getOrDefault(record.getId(), List.of()));
-		collectReferencedPeople(record, sources);
+		collectReferencedPeople(record, sources, !EventParticipationReader.isOfType(record));
 		return sources;
 	}
 
 	/** Adds the ids of the individuals and groups referenced by the descendants of the node. */
-	private void collectReferencedPeople(final FLEFRecord node, final List<String> sources){
+	private void collectReferencedPeople(final FLEFRecord node, final List<String> sources, final boolean throughEvents){
 		for(final FLEFRecord child : node.getChildren()){
-			final String tag = child.getTag();
-			if((Strings.CI.equals(tag, IndividualReader.TYPE) || Strings.CI.equals(tag, GroupReader.TYPE))
-					&& StringUtils.isNotBlank(child.getValue()))
+			//a record that refers to an event is as private as the individuals that take part in it (the event is the way to them); a
+			//participation is the link itself: it is hidden for its own participant, not for the others of the event
+			if(isPersonReference(child) || (throughEvents && isEventReference(child)))
 				sources.add(child.getValue());
-			collectReferencedPeople(child, sources);
+			collectReferencedPeople(child, sources, throughEvents);
 		}
 	}
 

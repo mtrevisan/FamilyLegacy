@@ -118,4 +118,30 @@ class RecordDeleterTest{
 		Assertions.assertTrue(new RecordDeleter(grammar).delete(model(), "S9").isEmpty());
 	}
 
+	@Test
+	void deletingAMediaRemovesOnlyTheMediaPartsAndReportsTheExtractsLeftEmpty(){
+		final FLEFModel model = new FLEFParser().parse("media M1 {\n\tfile a.jpg\n" + AUDIT + "}\n"
+			+ "media M2 {\n\tfile b.jpg\n" + AUDIT + "}\n"
+			+ "source S3 {\n\ttitle.value Three\n\tmedia M1\n\tmedia M2\n" + AUDIT + "}\n"
+			+ "extract X4 {\n\tsource S3\n\tmedia_part.media M1\n" + AUDIT + "}\n"
+			+ "extract X5 {\n\tsource S3\n\tmedia_part.media M1\n\ttext Some text\n" + AUDIT + "}\n"
+			+ "extract X6 {\n\tsource S3\n\tmedia_part.media M1\n\tmedia_part.media M2\n" + AUDIT + "}\n");
+
+		final RecordDeleter.Outcome outcome = new RecordDeleter(grammar).deleteReporting(model, "M1");
+
+		Assertions.assertEquals(List.of("M1"), outcome.deletedIds());
+		//only the extract left with neither media part nor text is reported; it is kept
+		Assertions.assertEquals(List.of("X4"), outcome.emptiedExtractIds());
+		Assertions.assertNotNull(model.getRecordById("X4"));
+		Assertions.assertTrue(FLEFRecordHelper.findChildren(model.getRecordById("X4"), "media_part").isEmpty());
+		Assertions.assertEquals("Some text", FLEFRecordHelper.getChildValue(model.getRecordById("X5"), "text"));
+		Assertions.assertEquals(List.of("M2"), FLEFRecordHelper.findChildren(model.getRecordById("X6"), "media_part.media").stream()
+			.map(FLEFRecord::getValue)
+			.toList());
+		Assertions.assertEquals(List.of("M2"), FLEFRecordHelper.findChildren(model.getRecordById("S3"), "media").stream()
+			.map(FLEFRecord::getValue)
+			.toList());
+	}
+
+
 }

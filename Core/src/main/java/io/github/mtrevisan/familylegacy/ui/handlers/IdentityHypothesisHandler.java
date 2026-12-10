@@ -30,6 +30,7 @@ import io.github.mtrevisan.familylegacy.io.model.readers.IdentityHypothesisReade
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecord;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecordHelper;
 import io.github.mtrevisan.familylegacy.ui.api.RecordDialog;
+import io.github.mtrevisan.familylegacy.ui.helpers.GUIHelper;
 
 import java.awt.Window;
 import java.util.List;
@@ -76,7 +77,7 @@ public class IdentityHypothesisHandler extends AbstractRecordTypeHandler<RecordD
 	@Override
 	public String getDisplayText(final FLEFRecord record, final FLEFModel model){
 		if(record == null)
-			return "--";
+			return GUIHelper.EMPTY_TEXT;
 
 		String identity1Text = null;
 		String identity2Text = null;

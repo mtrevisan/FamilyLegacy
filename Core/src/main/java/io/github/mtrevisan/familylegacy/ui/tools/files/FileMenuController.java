@@ -27,8 +27,12 @@ package io.github.mtrevisan.familylegacy.ui.tools.files;
 import io.github.mtrevisan.familylegacy.i18n.I18N;
 import io.github.mtrevisan.familylegacy.io.FLEFParser;
 import io.github.mtrevisan.familylegacy.io.FLEFWriter;
+import io.github.mtrevisan.familylegacy.io.grammar.DateTimeNormalizer;
+import io.github.mtrevisan.familylegacy.io.grammar.EnumCaseNormalizer;
+import io.github.mtrevisan.familylegacy.io.merger.manual.MergeGrammar;
 import io.github.mtrevisan.familylegacy.io.model.FLEFModel;
 import io.github.mtrevisan.familylegacy.io.model.ModelHistory;
+import io.github.mtrevisan.familylegacy.io.model.readers.HeaderReader;
 import io.github.mtrevisan.familylegacy.preferences.AppPreferences;
 import io.github.mtrevisan.familylegacy.preferences.MediaPathDisplay;
 import io.github.mtrevisan.familylegacy.preferences.TagStore;
@@ -143,6 +147,8 @@ public final class FileMenuController{
 
 	/** The user did not choose a file for the document that has none: no more asking until it is closed or replaced. */
 	private boolean saveDeclined;
+	/** Whether the question of where to save is queued or open: the changes that come meanwhile do not queue it again. */
+	private boolean askingWhere;
 	/** An automatic save failed and the user knows: no more asking until one succeeds. */
 	private boolean failureReported;
 
@@ -230,8 +236,10 @@ public final class FileMenuController{
 
 		if(currentFile == null){
 			//not here: this is called while an event is being dispatched
-			if(!saveDeclined)
+			if(!saveDeclined && !askingWhere){
+				askingWhere = true;
 				SwingUtilities.invokeLater(this::askWhereToSave);
+			}
 
 			return;
 		}
@@ -279,39 +287,29 @@ public final class FileMenuController{
 		showError(I18N.t("error.file.autosave"), e);
 	}
 
-	/**
-	 * Asks the file of the empty document the application starts with, before the user begins, so that the autosave does not interrupt
-	 * the first change. Cancelling is not a refusal: the question is asked again at the first change, as before.
-	 */
-	public void offerFileAtStartup(){
-		if(currentFile != null || saveDeclined || currentModel.get() == null || history.isModified())
-			return;
-
-		final File target = chooseSaveTarget(I18N.t("dialog.file.startup.title"), lastDirectory, null);
-		if(target != null && writeTo(target)){
-			setCurrentFile(target);
-			sameDocumentFileListener.run();
-		}
-	}
-
 	/** Asks where to write a document that has no file, once it has something to write. */
 	private void askWhereToSave(){
-		if(currentFile != null || saveDeclined || !history.isModified())
-			return;
+		try{
+			if(currentFile != null || saveDeclined || !history.isModified())
+				return;
 
-		final File target = chooseSaveTarget(I18N.t("dialog.file.autosave.title"), lastDirectory, null);
-		if(target == null){
-			saveDeclined = true;
-			saveStateListener.accept(SaveState.NOT_SAVED);
-			//said once: from now on the changes are only in memory, and the user is asked again when leaving the document
-			MessageDialogs.show(owner, I18N.t("warning.file.autosave_declined"), I18N.t("warning.file.autosave_declined.title"),
-				JOptionPane.WARNING_MESSAGE);
-			return;
+			final File target = chooseSaveTarget(I18N.t("dialog.file.autosave.title"), lastDirectory, null);
+			if(target == null){
+				saveDeclined = true;
+				saveStateListener.accept(SaveState.NOT_SAVED);
+				//said once: from now on the changes are only in memory, and the user is asked again when leaving the document
+				MessageDialogs.show(owner, I18N.t("warning.file.autosave_declined"), I18N.t("warning.file.autosave_declined.title"),
+					JOptionPane.WARNING_MESSAGE);
+				return;
+			}
+
+			if(writeTo(target)){
+				setCurrentFile(target);
+				sameDocumentFileListener.run();
+			}
 		}
-
-		if(writeTo(target)){
-			setCurrentFile(target);
-			sameDocumentFileListener.run();
+		finally{
+			askingWhere = false;
 		}
 	}
 
@@ -400,6 +398,8 @@ public final class FileMenuController{
 			return;
 
 		final FLEFModel model = new FLEFModel();
+		//the protocol requires the header in every file, also in one with no record
+		model.setHeader(HeaderReader.create());
 		if(!writeTo(target, model))
 			return;
 
@@ -459,12 +459,12 @@ public final class FileMenuController{
 		final ProgressDialog progress = new ProgressDialog(ownerWindow,
 			I18N.t("dialog.file.open.title"), I18N.tf("dialog.file.open.progress", file.getName()));
 
+		final FLEFParser parser = new FLEFParser();
 		final SwingWorker<FLEFModel, Void> worker = new SwingWorker<>(){
 			@Override
 			protected FLEFModel doInBackground() throws Exception{
 				progress.update(0, I18N.t("progress.reading_file"));
 
-				final FLEFParser parser = new FLEFParser();
 				return parser.parse(file.toPath(), progress::update);
 			}
 
@@ -478,6 +478,16 @@ public final class FileMenuController{
 
 				try{
 					final FLEFModel model = get();
+
+					//the enum tokens read in another case are written in lowercase, as the protocol wants, and the date-times that lack the
+					//time or the offset are completed (the user is told about the latter, with the other things found in the file)
+					EnumCaseNormalizer.normalize(model, MergeGrammar.instance());
+					final int completedDateTimes = DateTimeNormalizer.normalize(model, MergeGrammar.instance());
+
+					final FileOpenAssessment assessment = FileOpenAssessment.of(parser, model, completedDateTimes);
+					if(!confirmOpening(assessment))
+						return;
+					assessment.repairHeader(model);
 
 					modelReplacer.accept(model);
 					setCurrentFile(file);
@@ -501,6 +511,29 @@ public final class FileMenuController{
 		worker.execute();
 		// Modal: blocks the caller until done() disposes the dialog.
 		progress.setVisible(true);
+	}
+
+	/**
+	 * Tells the user the problems found in the file (all in one dialog). If an id is found twice, the user chooses whether to open the
+	 * file anyway or not (the default is not).
+	 *
+	 * @return	Whether the file is to be opened.
+	 */
+	private boolean confirmOpening(final FileOpenAssessment assessment){
+		if(!assessment.hasProblems())
+			return true;
+
+		final String title = I18N.t("open.warnings.title");
+		if(!assessment.mustAskToContinue()){
+			MessageDialogs.show(owner, assessment.message(), title, JOptionPane.WARNING_MESSAGE);
+
+			return true;
+		}
+
+		final String openAnyway = I18N.t("open.warnings.open_anyway");
+		final String cancel = I18N.t("open.warnings.cancel");
+		return (JOptionPane.showOptionDialog(owner, assessment.message(), title, JOptionPane.DEFAULT_OPTION, JOptionPane.WARNING_MESSAGE,
+			null, new Object[]{openAnyway, cancel}, cancel) == 0);
 	}
 
 	/**

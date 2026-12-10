@@ -39,6 +39,8 @@ import io.github.mtrevisan.familylegacy.ui.helpers.MessageDialogs;
 import io.github.mtrevisan.familylegacy.ui.undo.ChangeStateHolder;
 import net.miginfocom.swing.MigLayout;
 import org.apache.commons.lang3.StringUtils;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import javax.swing.Icon;
 import javax.swing.ImageIcon;
@@ -70,6 +72,8 @@ import java.util.Arrays;
  * </pre>
  */
 public class PreferredImagePanel extends JPanel implements ChangeStateHolder{
+
+	private static final Logger LOGGER = LoggerFactory.getLogger(PreferredImagePanel.class);
 
 	public static final String TAG_MEDIA = CropReader.TAG_MEDIA;
 	public static final String TAG_CROP = CropReader.TAG_CROP;
@@ -263,7 +267,7 @@ public class PreferredImagePanel extends JPanel implements ChangeStateHolder{
 			}
 		}
 		catch(final IOException ioe){
-			ioe.printStackTrace();
+			LOGGER.warn("Cannot read the image", ioe);
 
 			MessageDialogs.show(this,
 				I18N.tf("error.image", MediaPathDisplay.display(uri)),

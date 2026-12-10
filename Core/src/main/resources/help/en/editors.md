@@ -77,8 +77,8 @@ Individuals, groups, places, sources, repositories, research questions, research
 
 The **Privacy** tab sets how the record is treated when the privacy policy of the views or of an export is applied:
 
-- **Level**: *public*, *restricted* or *confidential*.
-- **Reason**: *living person*, *privacy law*, *copyright*, *repository license* or *sensitive information*; it is editable, so you can write your own.
+- **Level**: *public*, *restricted* or *confidential*. The level is required as soon as a reason or an expiration date is given: on OK, a reason or a date without a level is refused.
+- **Reason**: *living person*, *privacy law*, *copyright*, *repository license* or *sensitive information*; it is editable, so you can write your own. A *public* record has no reason (the protocol asks to omit it): a reason typed with the level *public* is cleared on OK.
 - **Expires**: the date from which the restriction no longer applies. Pick the day with the calendar button: the field holds a date and time with the offset from UTC (`2030-05-31T23:59:59+02:00`); any other text is refused on OK.
 
 What the levels and the policies do is explained in [Privacy](privacy.md); the view setting is in [Navigating the tree](navigating.md#privacy).

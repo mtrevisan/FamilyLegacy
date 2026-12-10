@@ -37,8 +37,6 @@ import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -65,7 +63,10 @@ final class MapWarperSearch{
 	private static final Pattern MAP_START = Pattern.compile("\"id\":\"(\\d+)\",\"type\":\"maps\",\"attributes\":\\{");
 	private static final String RELATIONSHIPS_KEY = "\"relationships\"";
 	/** Compiled once per field name. */
-	private static final Map<String, Pattern> STRING_FIELD_PATTERNS = new ConcurrentHashMap<>();
+	private static final Pattern FIELD_STATUS = stringFieldPattern("status");
+	private static final Pattern FIELD_TITLE = stringFieldPattern("title");
+	private static final Pattern FIELD_DATE_DEPICTED = stringFieldPattern("date_depicted");
+	private static final Pattern FIELD_BBOX = stringFieldPattern("bbox");
 	private static final Pattern TOTAL_PAGES = Pattern.compile("\"total_pages\":(\\d+)");
 
 	/**
@@ -151,12 +152,12 @@ final class MapWarperSearch{
 	}
 
 	private static HistoricalMapMetaData toMap(final int id, final String attributes){
-		if(!STATUS_WARPED.equals(stringField(attributes, "status")))
+		if(!STATUS_WARPED.equals(stringField(attributes, FIELD_STATUS)))
 			return null;
 
-		final String title = stringField(attributes, "title");
-		final int[] years = years(stringField(attributes, "date_depicted"), title);
-		final GeoPosition[] corners = corners(stringField(attributes, "bbox"));
+		final String title = stringField(attributes, FIELD_TITLE);
+		final int[] years = years(stringField(attributes, FIELD_DATE_DEPICTED), title);
+		final GeoPosition[] corners = corners(stringField(attributes, FIELD_BBOX));
 		if(years == null || corners == null)
 			return null;
 
@@ -231,10 +232,13 @@ final class MapWarperSearch{
 		}
 	}
 
+	private static Pattern stringFieldPattern(final String key){
+		return Pattern.compile("\"" + Pattern.quote(key) + "\":\"((?:[^\"\\\\]|\\\\.)*)\"");
+	}
+
 	/** @return	The value of a string field of the attributes ({@code null} if missing), with the escapes resolved. */
-	private static String stringField(final String attributes, final String key){
-		final Matcher matcher = STRING_FIELD_PATTERNS.computeIfAbsent(key,
-			k -> Pattern.compile("\"" + Pattern.quote(k) + "\":\"((?:[^\"\\\\]|\\\\.)*)\"")).matcher(attributes);
+	private static String stringField(final String attributes, final Pattern pattern){
+		final Matcher matcher = pattern.matcher(attributes);
 		return (matcher.find()? unescape(matcher.group(1)): null);
 	}
 

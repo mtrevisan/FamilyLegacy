@@ -55,7 +55,7 @@ public final class DocumentationCoverageTool implements ToolOperation{
 
 	@Override
 	public boolean isEnabled(final ToolContext context){
-		return (context != null && context.hasModel());
+		return (context != null && context.hasAnyRecords());
 	}
 
 }

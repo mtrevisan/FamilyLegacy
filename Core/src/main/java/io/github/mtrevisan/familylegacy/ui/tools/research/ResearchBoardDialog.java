@@ -31,14 +31,10 @@ import io.github.mtrevisan.familylegacy.io.model.readers.ResearchActivityReader;
 import io.github.mtrevisan.familylegacy.io.model.readers.ResearchQuestionReader;
 import io.github.mtrevisan.familylegacy.io.model.readers.ResearchTaskReader;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecord;
-import io.github.mtrevisan.familylegacy.privacy.PrivacyService;
 import io.github.mtrevisan.familylegacy.research.ResearchHelper;
 import io.github.mtrevisan.familylegacy.research.ResearchTreeBuilder;
 import io.github.mtrevisan.familylegacy.ui.api.RecordDialog;
-import io.github.mtrevisan.familylegacy.ui.components.lists.PrivacyBadge;
 import io.github.mtrevisan.familylegacy.ui.components.projections.actions.ToolContext;
-import io.github.mtrevisan.familylegacy.ui.components.projections.actions.ToolDialogs;
-import io.github.mtrevisan.familylegacy.ui.components.searches.SearchBox;
 import io.github.mtrevisan.familylegacy.ui.dialogs.records.ConclusionRecordDialog;
 import io.github.mtrevisan.familylegacy.ui.dialogs.records.ResearchActivityRecordDialog;
 import io.github.mtrevisan.familylegacy.ui.dialogs.records.ResearchTaskRecordDialog;
@@ -46,38 +42,15 @@ import io.github.mtrevisan.familylegacy.ui.handlers.ConclusionHandler;
 import io.github.mtrevisan.familylegacy.ui.handlers.ResearchActivityHandler;
 import io.github.mtrevisan.familylegacy.ui.handlers.ResearchQuestionHandler;
 import io.github.mtrevisan.familylegacy.ui.handlers.ResearchTaskHandler;
-import io.github.mtrevisan.familylegacy.ui.helpers.GUIHelper;
-import io.github.mtrevisan.familylegacy.ui.helpers.MessageDialogs;
+import io.github.mtrevisan.familylegacy.ui.tools.RecordBoardDialog;
 import io.github.mtrevisan.familylegacy.util.DateTimes;
 import org.apache.commons.lang3.StringUtils;
 
-import javax.swing.BorderFactory;
-import javax.swing.JButton;
-import javax.swing.JDialog;
-import javax.swing.JLabel;
 import javax.swing.JMenuItem;
-import javax.swing.JOptionPane;
-import javax.swing.JPanel;
 import javax.swing.JPopupMenu;
-import javax.swing.JScrollPane;
-import javax.swing.JSplitPane;
-import javax.swing.JTextArea;
-import javax.swing.JTree;
-import javax.swing.SwingUtilities;
-import javax.swing.tree.DefaultMutableTreeNode;
-import javax.swing.tree.DefaultTreeCellRenderer;
-import javax.swing.tree.DefaultTreeModel;
-import javax.swing.tree.TreePath;
-import javax.swing.tree.TreeSelectionModel;
-import java.awt.BorderLayout;
-import java.awt.Component;
 import java.awt.Dimension;
-import java.awt.FlowLayout;
-import java.awt.event.MouseAdapter;
-import java.awt.event.MouseEvent;
-import java.util.Enumeration;
+import java.util.List;
 import java.util.Locale;
-import java.util.function.Predicate;
 
 
 /**
@@ -93,88 +66,42 @@ import java.util.function.Predicate;
  * The dialog does not replace the management dialogs of the {@code Research} menu: those remain the tabular way to
  * browse and delete records of one type.
  */
-public final class ResearchBoardDialog extends JDialog{
+public final class ResearchBoardDialog extends RecordBoardDialog<ResearchTreeBuilder.Kind, ResearchTreeBuilder.Node>{
 
-	private final ToolContext context;
-	private final JTree tree = new JTree(new DefaultTreeModel(new DefaultMutableTreeNode()));
-	private final JButton editButton = new JButton(I18N.t("button.edit"));
-	private final JButton deleteButton = new JButton(I18N.t("button.delete"));
-	private final JButton expandButton = new JButton(I18N.t("button.expand_all"));
-	private final JButton collapseButton = new JButton(I18N.t("button.collapse_all"));
-	private final JTextArea details = new JTextArea();
-	private final SearchBox searchBox = new SearchBox(24, false);
-	private final JLabel statusLabel = new JLabel(StringUtils.SPACE);
+	private final JMenuItem[] selectedQuestionItems = {
+		selectedQuestionItem("menu.item.selected_question_activity", ResearchTreeBuilder.Kind.ACTIVITY),
+		selectedQuestionItem("menu.item.selected_question_task", ResearchTreeBuilder.Kind.TASK),
+		selectedQuestionItem("menu.item.selected_question_conclusion", ResearchTreeBuilder.Kind.CONCLUSION)
+	};
 
 
 	public ResearchBoardDialog(final ToolContext context){
-		super(context.owner(), I18N.t("dialog.research_board.title"), ModalityType.APPLICATION_MODAL);
+		super(context, I18N.t("dialog.research_board.title"), "border.research_tree", new Dimension(1200, 640));
 
-		this.context = context;
-
-		setLayout(new BorderLayout(6, 6));
-		add(createToolbar(), BorderLayout.NORTH);
-		add(createContent(), BorderLayout.CENTER);
-		add(createFooter(), BorderLayout.SOUTH);
-
-		setPreferredSize(new Dimension(1200, 640));
-
-		ToolDialogs.installEscapeToClose(this);
-
-		pack();
-		setLocationRelativeTo(context.owner());
-
-		reload();
+		init();
 	}
 
 
-	private JPanel createToolbar(){
-		final JPanel toolbar = new JPanel(new FlowLayout(FlowLayout.LEADING, 6, 6));
-		toolbar.setBorder(BorderFactory.createEmptyBorder(2, 4, 2, 4));
+	@Override
+	protected List<ResearchTreeBuilder.Node> buildForest(final FLEFModel model){
+		return ResearchTreeBuilder.build(model);
+	}
 
-		toolbar.add(GUIHelper.labelFor(I18N.l("label.filter"), searchBox));
-		toolbar.add(searchBox);
-		searchBox.onChange(this::reload);
-
-		final JButton newButton = new JButton(I18N.t("button.new"));
-		final JPopupMenu newMenu = new JPopupMenu();
-		newMenu.add(newItem(I18N.t("confirmation.exist_record.research_question"), ResearchTreeBuilder.Kind.QUESTION));
-		newMenu.add(newItem(I18N.t("confirmation.exist_record.research_activity"), ResearchTreeBuilder.Kind.ACTIVITY));
-		newMenu.add(newItem(I18N.t("confirmation.exist_record.research_task"), ResearchTreeBuilder.Kind.TASK));
-		newMenu.add(newItem(I18N.t("confirmation.exist_record.conclusion"), ResearchTreeBuilder.Kind.CONCLUSION));
-		final JMenuItem[] selectedQuestionItems = {
-			selectedQuestionItem("menu.item.selected_question_activity", ResearchTreeBuilder.Kind.ACTIVITY),
-			selectedQuestionItem("menu.item.selected_question_task", ResearchTreeBuilder.Kind.TASK),
-			selectedQuestionItem("menu.item.selected_question_conclusion", ResearchTreeBuilder.Kind.CONCLUSION)
-		};
+	@Override
+	protected void fillNewMenu(final JPopupMenu menu){
+		menu.add(newItem(I18N.t("confirmation.exist_record.research_question"), ResearchTreeBuilder.Kind.QUESTION));
+		menu.add(newItem(I18N.t("confirmation.exist_record.research_activity"), ResearchTreeBuilder.Kind.ACTIVITY));
+		menu.add(newItem(I18N.t("confirmation.exist_record.research_task"), ResearchTreeBuilder.Kind.TASK));
+		menu.add(newItem(I18N.t("confirmation.exist_record.conclusion"), ResearchTreeBuilder.Kind.CONCLUSION));
 		for(final JMenuItem item : selectedQuestionItems)
-			newMenu.add(item);
-		newButton.addActionListener(e -> {
-			final boolean questionSelected = (selectedQuestion() != null);
-			for(final JMenuItem item : selectedQuestionItems)
-				item.setEnabled(questionSelected);
-			newMenu.show(newButton, 0, newButton.getHeight());
-		});
-		toolbar.add(newButton);
-
-		editButton.addActionListener(e -> openEditor(selectedNode()));
-		toolbar.add(editButton);
-
-		deleteButton.addActionListener(e -> deleteSelected());
-		toolbar.add(deleteButton);
-
-		expandButton.addActionListener(e -> expandAll());
-		toolbar.add(expandButton);
-
-		collapseButton.addActionListener(e -> collapseAll());
-		toolbar.add(collapseButton);
-
-		return toolbar;
+			menu.add(item);
 	}
 
-	private JMenuItem newItem(final String text, final ResearchTreeBuilder.Kind kind){
-		final JMenuItem item = new JMenuItem(text);
-		item.addActionListener(e -> openEditor(kind, null));
-		return item;
+	@Override
+	protected void beforeNewMenuShown(){
+		final boolean questionSelected = (selectedQuestion() != null);
+		for(final JMenuItem item : selectedQuestionItems)
+			item.setEnabled(questionSelected);
 	}
 
 	private JMenuItem selectedQuestionItem(final String key, final ResearchTreeBuilder.Kind kind){
@@ -183,140 +110,24 @@ public final class ResearchBoardDialog extends JDialog{
 		return item;
 	}
 
-	private JSplitPane createContent(){
-		tree.setRootVisible(false);
-		tree.setShowsRootHandles(true);
-		tree.getSelectionModel()
-			.setSelectionMode(TreeSelectionModel.SINGLE_TREE_SELECTION);
-		tree.setCellRenderer(new NodeRenderer(context.model()));
-		tree.addTreeSelectionListener(e -> showDetails(selectedNode()));
-		tree.addMouseListener(new MouseAdapter(){
-			@Override
-			public void mouseClicked(final MouseEvent e){
-				if(e.getClickCount() == 2 && SwingUtilities.isLeftMouseButton(e))
-					openEditor(selectedNode());
-			}
-		});
-
-		details.setEditable(false);
-		details.setLineWrap(true);
-		details.setWrapStyleWord(true);
-		details.setBorder(BorderFactory.createEmptyBorder(6, 6, 6, 6));
-
-		final JScrollPane treeScroll = new JScrollPane(tree);
-		treeScroll.setBorder(BorderFactory.createTitledBorder(I18N.t("border.research_tree")));
-		final JScrollPane detailScroll = new JScrollPane(details);
-		detailScroll.setBorder(BorderFactory.createTitledBorder(I18N.t("border.details")));
-
-		final JSplitPane split = new JSplitPane(JSplitPane.HORIZONTAL_SPLIT, treeScroll, detailScroll);
-		split.setResizeWeight(0.65);
-		return split;
+	/** The selected question, or the question of the selected activity, task or conclusion; {@code null} if none. */
+	private FLEFRecord selectedQuestion(){
+		return selectedRecordOrAncestor(node -> node.kind() == ResearchTreeBuilder.Kind.QUESTION);
 	}
 
-	private JPanel createFooter(){
-		return GUIHelper.createStatusFooter(statusLabel);
-	}
-
-
-	/**
-	 * Rebuilds the tree from the model, applying the filter and keeping the selected record selected when it is still
-	 * visible.
-	 */
-	private void reload(){
-		final ResearchTreeBuilder.Node selected = selectedNode();
-		final String selectedId = (selected != null && selected.record() != null? selected.record().getId(): null);
-
-		final FLEFModel model = context.model();
-		final Predicate<String> matcher = searchBox.predicate();
-
-		final DefaultMutableTreeNode root = new DefaultMutableTreeNode();
+	@Override
+	protected String statusText(final List<ResearchTreeBuilder.Node> shownRoots){
 		int questions = 0;
-		for(final ResearchTreeBuilder.Node node : ResearchTreeBuilder.build(model)){
-			final ResearchTreeBuilder.Node filtered = (searchBox.isBlank()? node: node.filter(matcher));
-			if(filtered == null)
-				continue;
-
-			root.add(toTreeNode(filtered));
-			if(filtered.kind() == ResearchTreeBuilder.Kind.QUESTION)
+		for(final ResearchTreeBuilder.Node node : shownRoots)
+			if(node.kind() == ResearchTreeBuilder.Kind.QUESTION)
 				questions ++;
-		}
-		tree.setModel(new DefaultTreeModel(root));
-		//the buttons act on an item of the tree: without items there is nothing to act on
-		final boolean any = (root.getChildCount() > 0);
-		editButton.setEnabled(any);
-		deleteButton.setEnabled(any);
-		expandButton.setEnabled(any);
-		collapseButton.setEnabled(any);
-		expandAll();
-		if(selectedId != null)
-			select(root, selectedId);
-
-		statusLabel.setText(I18N.plural("text.research.questions", questions));
-		showDetails(selectedNode());
-	}
-
-	private static DefaultMutableTreeNode toTreeNode(final ResearchTreeBuilder.Node node){
-		final DefaultMutableTreeNode treeNode = new DefaultMutableTreeNode(node);
-		for(final ResearchTreeBuilder.Node child : node.children())
-			treeNode.add(toTreeNode(child));
-		return treeNode;
-	}
-
-	private void select(final DefaultMutableTreeNode root, final String recordId){
-		final Enumeration<?> nodes = root.preorderEnumeration();
-		while(nodes.hasMoreElements()){
-			final DefaultMutableTreeNode treeNode = (DefaultMutableTreeNode)nodes.nextElement();
-			if(treeNode.getUserObject() instanceof ResearchTreeBuilder.Node node
-					&& node.record() != null && recordId.equals(node.record().getId())){
-				final TreePath path = new TreePath(treeNode.getPath());
-				tree.setSelectionPath(path);
-				tree.scrollPathToVisible(path);
-				return;
-			}
-		}
-	}
-
-	private void expandAll(){
-		for(int row = 0; row < tree.getRowCount(); row ++)
-			tree.expandRow(row);
-	}
-
-	private void collapseAll(){
-		for(int row = tree.getRowCount() - 1; row >= 0; row --)
-			tree.collapseRow(row);
-	}
-
-	private ResearchTreeBuilder.Node selectedNode(){
-		final TreePath path = tree.getSelectionPath();
-		if(path != null && path.getLastPathComponent() instanceof DefaultMutableTreeNode treeNode
-				&& treeNode.getUserObject() instanceof ResearchTreeBuilder.Node node)
-			return node;
-		return null;
+		return I18N.plural("text.research.questions", questions);
 	}
 
 
 	/* ======================================================================
 	 *                          Editing
 	 * ====================================================================== */
-
-	private void openEditor(final ResearchTreeBuilder.Node node){
-		if(node != null && node.record() != null)
-			openEditor(node.kind(), node.record());
-	}
-
-	/** The selected question, or the question of the selected activity, task or conclusion; {@code null} if none. */
-	private FLEFRecord selectedQuestion(){
-		final TreePath path = tree.getSelectionPath();
-		if(path == null)
-			return null;
-
-		for(int i = path.getPathCount() - 1; i >= 0; i --)
-			if(path.getPathComponent(i) instanceof DefaultMutableTreeNode treeNode
-					&& treeNode.getUserObject() instanceof ResearchTreeBuilder.Node node
-					&& node.kind() == ResearchTreeBuilder.Kind.QUESTION)
-				return node.record();
-		return null;
-	}
 
 	private void openNewForQuestion(final ResearchTreeBuilder.Kind kind, final FLEFRecord question){
 		if(question == null)
@@ -335,19 +146,10 @@ public final class ResearchBoardDialog extends JDialog{
 		show(dialog);
 	}
 
-	private void show(final RecordDialog dialog){
-		if(dialog == null)
-			return;
-
-		dialog.setVisible(true);
-
-		if(dialog.isSaved())
-			reload();
-	}
-
-	private void openEditor(final ResearchTreeBuilder.Kind kind, final FLEFRecord record){
+	@Override
+	protected RecordDialog createEditor(final ResearchTreeBuilder.Kind kind, final FLEFRecord record){
 		final FLEFModel model = context.model();
-		final RecordDialog dialog = switch(kind){
+		return switch(kind){
 			case QUESTION -> (record == null
 				? ResearchQuestionHandler.getInstance().createNewDialog(this, model)
 				: ResearchQuestionHandler.getInstance().createEditDialog(this, model, record));
@@ -362,7 +164,18 @@ public final class ResearchBoardDialog extends JDialog{
 				: ConclusionHandler.getInstance().createEditDialog(this, model, record));
 			case ORPHANS -> null;
 		};
-		show(dialog);
+	}
+
+	@Override
+	protected String deleteMessage(final ResearchTreeBuilder.Node node){
+		String message = I18N.tf("confirmation.delete.context_record.message",
+			I18N.t("confirmation.exist_record." + node.record().getTag().toLowerCase(Locale.ROOT)), node.label());
+		//the activities and the tasks of a question are not deleted with it: they are left under "(no question)"
+		if(node.kind() == ResearchTreeBuilder.Kind.QUESTION && (node.count(ResearchTreeBuilder.Kind.ACTIVITY) > 0
+				|| node.count(ResearchTreeBuilder.Kind.TASK) > 0))
+			message += "\n\n" + I18N.tf("confirmation.delete.research_record.orphaned",
+				node.count(ResearchTreeBuilder.Kind.ACTIVITY) + node.count(ResearchTreeBuilder.Kind.TASK));
+		return message;
 	}
 
 
@@ -370,35 +183,8 @@ public final class ResearchBoardDialog extends JDialog{
 	 *                          Details
 	 * ====================================================================== */
 
-	private void deleteSelected(){
-		final ResearchTreeBuilder.Node node = selectedNode();
-		if(node == null || node.record() == null)
-			return;
-
-		final FLEFRecord record = node.record();
-		String message = I18N.tf("confirmation.delete.context_record.message",
-			I18N.t("confirmation.exist_record." + record.getTag().toLowerCase(Locale.ROOT)), node.label());
-		//the activities and the tasks of a question are not deleted with it: they are left under "(no question)"
-		if(node.kind() == ResearchTreeBuilder.Kind.QUESTION && (node.count(ResearchTreeBuilder.Kind.ACTIVITY) > 0
-				|| node.count(ResearchTreeBuilder.Kind.TASK) > 0))
-			message += "\n\n" + I18N.tf("confirmation.delete.research_record.orphaned",
-				node.count(ResearchTreeBuilder.Kind.ACTIVITY) + node.count(ResearchTreeBuilder.Kind.TASK));
-		final int confirm = MessageDialogs.confirm(this, message, I18N.t("confirmation.delete.record.title"),
-			JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE);
-		if(confirm != JOptionPane.YES_OPTION)
-			return;
-
-		context.model().removeRecord(record.getId());
-
-		reload();
-	}
-
-	private void showDetails(final ResearchTreeBuilder.Node node){
-		details.setText(describe(node));
-		details.setCaretPosition(0);
-	}
-
-	private static String describe(final ResearchTreeBuilder.Node node){
+	@Override
+	protected String describe(final ResearchTreeBuilder.Node node){
 		if(node == null)
 			return StringUtils.EMPTY;
 		final FLEFRecord record = node.record();
@@ -453,33 +239,6 @@ public final class ResearchBoardDialog extends JDialog{
 				.append(StringUtils.SPACE)
 				.append(value)
 				.append("\n\n");
-	}
-
-
-	private static final class NodeRenderer extends DefaultTreeCellRenderer{
-
-		private final FLEFModel model;
-
-
-		NodeRenderer(final FLEFModel model){
-			this.model = model;
-		}
-
-
-		@Override
-		public Component getTreeCellRendererComponent(final JTree tree, final Object value, final boolean selected,
-				final boolean expanded, final boolean leaf, final int row, final boolean hasFocus){
-			super.getTreeCellRendererComponent(tree, value, selected, expanded, leaf, row, hasFocus);
-
-			if(value instanceof DefaultMutableTreeNode treeNode && treeNode.getUserObject() instanceof ResearchTreeBuilder.Node node){
-				setText(node.label());
-				//a padlock signals a restricted or confidential record
-				setIcon(PrivacyBadge.of(PrivacyService.resolver(model)
-					.describe(node.record())));
-			}
-			return this;
-		}
-
 	}
 
 }

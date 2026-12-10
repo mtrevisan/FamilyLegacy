@@ -24,6 +24,7 @@
  */
 package io.github.mtrevisan.familylegacy.io.grammar.contraints;
 
+import io.github.mtrevisan.familylegacy.i18n.I18N;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecord;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecordHelper;
 import io.github.mtrevisan.familylegacy.io.model.record.RecordLookup;
@@ -53,10 +54,7 @@ public final class AtLeastOneConstraint extends Constraint{
 				count ++;
 
 		if(count == 0)
-			errors.add(String.format(
-				"Constraint violation at '%s': expected at least one of %s, but found %d",
-				contextPath, fields, count
-			));
+			errors.add(I18N.tf("text.validate.message.at_least_one", contextPath, fields, String.valueOf(count)));
 	}
 
 	@Override

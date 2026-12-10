@@ -475,7 +475,7 @@ public final class HistoricalTimelineDialog extends JDialog{
 			writer.write(out);
 		}
 		catch(final IOException e){
-			MessageDialogs.show(this, I18N.tf("error.csv.export", target.getAbsolutePath(), e.getMessage()),
+			MessageDialogs.show(this, I18N.tf("error.file.write", target.getAbsolutePath(), e.getMessage()),
 				I18N.t("error.title"), JOptionPane.ERROR_MESSAGE);
 			return;
 		}

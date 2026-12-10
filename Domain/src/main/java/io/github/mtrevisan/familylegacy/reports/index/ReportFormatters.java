@@ -501,7 +501,10 @@ public final class ReportFormatters{
 
 		final String[] segments = StringUtils.split(trimmed.replace('\\', '/'), '/');
 		final StringBuilder sb = new StringBuilder();
-		if(trimmed.startsWith("/") || trimmed.startsWith("\\"))
+		//(a UNC path, \\server\share, keeps its two slashes)
+		if(trimmed.startsWith("\\\\") || trimmed.startsWith("//"))
+			sb.append("//");
+		else if(trimmed.startsWith("/") || trimmed.startsWith("\\"))
 			sb.append('/');
 		for(int i = 0; i < segments.length; i ++){
 			final String segment = segments[i];

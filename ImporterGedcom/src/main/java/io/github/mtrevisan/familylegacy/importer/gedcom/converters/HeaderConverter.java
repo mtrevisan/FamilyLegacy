@@ -57,8 +57,6 @@ import java.util.Map;
  */
 public class HeaderConverter{
 
-	private static final String PROTOCOL_NAME = "Family LEgacy Format";
-	private static final String PROTOCOL_VERSION = "0.2.0";
 
 
 	private final FLEFModel model;
@@ -83,8 +81,8 @@ public class HeaderConverter{
 
 		// ---- Protocol (hardcoded) ----
 		FLEFRecord protocol = FLEFRecord.createChildWithTag(HeaderReader.TAG_PROTOCOL)
-			.addChild(FLEFRecord.createChildWithTagAndValue(HeaderReader.TAG_NAME, PROTOCOL_NAME))
-			.addChild(FLEFRecord.createChildWithTagAndValue(HeaderReader.TAG_VERSION, PROTOCOL_VERSION));
+			.addChild(FLEFRecord.createChildWithTagAndValue(HeaderReader.TAG_NAME, HeaderReader.PROTOCOL_NAME))
+			.addChild(FLEFRecord.createChildWithTagAndValue(HeaderReader.TAG_VERSION, HeaderReader.PROTOCOL_VERSION));
 		header.addChild(protocol);
 
 		// ---- Source: the software that writes this file is this one, whatever wrote the GEDCOM ----

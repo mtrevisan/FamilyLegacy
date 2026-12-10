@@ -77,8 +77,6 @@ import java.time.temporal.ChronoUnit;
  */
 public class HeaderDialog extends BaseRecordDialog{
 
-	private static final String PROTOCOL_NAME = "Family LEgacy Format";
-	private static final String PROTOCOL_VERSION = "0.2.0";
 
 	private final BoundTextField protocolNameField;
 	private final BoundTextField protocolVersionField;
@@ -103,8 +101,8 @@ public class HeaderDialog extends BaseRecordDialog{
 		final String sourceName = ProjectInfo.getAppName();
 		final String sourceVersion = ProjectInfo.getAppVersion();
 
-		protocolNameField = new BoundTextField(HeaderReader.TAG_PROTOCOL_NAME, PROTOCOL_NAME);
-		protocolVersionField = new BoundTextField(HeaderReader.TAG_PROTOCOL_VERSION, PROTOCOL_VERSION);
+		protocolNameField = new BoundTextField(HeaderReader.TAG_PROTOCOL_NAME, HeaderReader.PROTOCOL_NAME);
+		protocolVersionField = new BoundTextField(HeaderReader.TAG_PROTOCOL_VERSION, HeaderReader.PROTOCOL_VERSION);
 		sourceNameField = new BoundTextField(HeaderReader.TAG_SOURCE_NAME, sourceName);
 		sourceVersionField = new BoundTextField(HeaderReader.TAG_SOURCE_VERSION, sourceVersion);
 		sourceOrganizationField = new BoundTextField(HeaderReader.TAG_SOURCE_ORGANIZATION, SoftwareInfo.ORGANIZATION);

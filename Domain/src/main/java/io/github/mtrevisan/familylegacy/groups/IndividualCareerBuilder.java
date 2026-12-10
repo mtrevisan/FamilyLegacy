@@ -34,6 +34,7 @@ import io.github.mtrevisan.familylegacy.io.model.readers.date.NormalizedDate;
 import io.github.mtrevisan.familylegacy.io.model.readers.date.TemporalSpan;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecord;
 import io.github.mtrevisan.familylegacy.privacy.PrivacyService;
+import io.github.mtrevisan.familylegacy.temporal.Lifetime;
 import io.github.mtrevisan.familylegacy.temporal.TemporalEntityRef;
 import io.github.mtrevisan.familylegacy.temporal.TemporalEntityType;
 import io.github.mtrevisan.familylegacy.temporal.TemporalEntry;
@@ -114,7 +115,7 @@ public final class IndividualCareerBuilder{
 		if(all.isEmpty())
 			return TemporalProjectionModel.empty();
 
-		final List<TemporalRow> rows = withinLife(all, individualRow);
+		final List<TemporalRow> rows = withinLife(all, individualRow, model);
 
 		final List<TemporalRow> ordered = new ArrayList<>(rows.size());
 		for(int i = 0; i < rows.size(); i ++)
@@ -129,16 +130,14 @@ public final class IndividualCareerBuilder{
 	 * A side of a membership that no date tells is the limit of the life of the individual: it cannot begin before the birth nor go on
 	 * after the death. A side with no such limit (no birth, or no death, known) is left as it is.
 	 */
-	private static List<TemporalRow> withinLife(final List<TemporalRow> rows, final TemporalRow individualRow){
-		NormalizedDate birth = null;
-		NormalizedDate death = null;
+	private static List<TemporalRow> withinLife(final List<TemporalRow> rows, final TemporalRow individualRow, final FLEFModel model){
+		final List<TemporalEntry> lifeEntries = new ArrayList<>();
 		for(final TemporalTrack track : individualRow.tracks())
-			for(final TemporalEntry entry : track.entries()){
-				if(birth == null && entry.hasType(EventReader.ENUM_TYPE_BIRTH))
-					birth = entry.span().start();
-				else if(death == null && entry.hasType(EventReader.ENUM_TYPE_DEATH))
-					death = entry.span().effectiveEnd();
-			}
+			lifeEntries.addAll(track.entries());
+		final TemporalEntry birthEntry = Lifetime.preferredOf(lifeEntries, EventReader.ENUM_TYPE_BIRTH, model);
+		final TemporalEntry deathEntry = Lifetime.preferredOf(lifeEntries, EventReader.ENUM_TYPE_DEATH, model);
+		NormalizedDate birth = (birthEntry != null? birthEntry.span().start(): null);
+		NormalizedDate death = (deathEntry != null? deathEntry.span().effectiveEnd(): null);
 		//with no known birth (death) the life is taken as beginning (ending) with the earliest (latest) date known of the individual
 		if(birth == null || death == null){
 			NormalizedDate earliest = null;

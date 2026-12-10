@@ -35,6 +35,7 @@ import io.github.mtrevisan.familylegacy.ui.bindings.BoundTextArea;
 import io.github.mtrevisan.familylegacy.ui.bindings.BoundTextField;
 import io.github.mtrevisan.familylegacy.ui.components.fields.FlefLinkAssistant;
 import io.github.mtrevisan.familylegacy.ui.components.fields.NoteCitationSources;
+import io.github.mtrevisan.familylegacy.ui.components.fields.TimecodePlayback;
 import io.github.mtrevisan.familylegacy.ui.components.lists.TranslationListPanel;
 import io.github.mtrevisan.familylegacy.ui.components.markdown.MarkdownEditorPanel;
 import io.github.mtrevisan.familylegacy.ui.components.markdown.MimeMismatch;
@@ -128,6 +129,8 @@ public class NoteStructureDialog extends BaseRecordDialog{
 		//typing flef: offers to choose the record to link (or the confidential marker)
 		final FlefLinkAssistant linkAssistant = FlefLinkAssistant.install(textArea, this, model);
 		textEditor = new MarkdownEditorPanel(textArea, linkAssistant::offer, new NoteCitationSources(this, model));
+		//a time of a recording ([00:12:30]) opens the audio or video linked in the text at that time
+		textEditor.setTimecodePlayer(new TimecodePlayback(this, model, null, textArea::getText));
 		mimeCombo = new BoundComboBox<>(NoteReader.TAG_MIME, MIME_TYPES){
 			@Override
 			public void setText(final String value){

@@ -61,8 +61,8 @@ public final class RelationshipSentence{
 		if(StringUtils.isBlank(type))
 			return StringUtils.EMPTY;
 
-		final String subjectName = StringUtils.defaultIfBlank(subject, "--");
-		final String targetName = StringUtils.defaultIfBlank(target, "--");
+		final String subjectName = StringUtils.defaultIfBlank(subject, GUIHelper.EMPTY_TEXT);
+		final String targetName = StringUtils.defaultIfBlank(target, GUIHelper.EMPTY_TEXT);
 
 		final String key = KEY_PREFIX + type;
 		if(ROLE_TYPES.contains(type) && StringUtils.isNotBlank(role))

@@ -29,6 +29,7 @@ import io.github.mtrevisan.familylegacy.colors.ColorRole;
 import io.github.mtrevisan.familylegacy.temporal.TemporalDrawing;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -111,7 +112,7 @@ public final class FamilyChartDrawing{
 				.add(span);
 		for(final Map.Entry<Double, List<Span>> gap : byGap.entrySet()){
 			final List<Span> row = gap.getValue();
-			row.sort((a, b) -> Double.compare(a.min(), b.min()));
+			row.sort(Comparator.comparingDouble(Span::min));
 			//the first level where the segment does not meet the ones already there
 			final List<List<Span>> levels = new ArrayList<>();
 			final Map<FamilyChart.Union, Integer> level = new HashMap<>();
@@ -136,7 +137,7 @@ public final class FamilyChartDrawing{
 		for(final String id : union.partners())
 			if(byId.containsKey(id))
 				partners.add(byId.get(id));
-		partners.sort((a, b) -> Double.compare(a.x(), b.x()));
+		partners.sort(Comparator.comparingDouble(FamilyChart.Person::x));
 		if(partners.isEmpty())
 			return;
 

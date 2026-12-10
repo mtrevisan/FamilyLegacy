@@ -94,6 +94,21 @@ class GpsWorkflowDialogTest{
 	}
 
 	@Test
+	void theProofStatementNoteHasTheAuditTheProtocolRequires(){
+		final FLEFModel model = model();
+		model.getRecordById("RS1").addChild(GpsProofStatementDialog.createNote("Proof statement", "Text"))
+			.addChild(io.github.mtrevisan.familylegacy.io.model.readers.AuditStamp.now());
+
+		final FLEFRecord note = FLEFRecordHelper.findChild(model.getRecordById("RS1"), NoteReader.TAG_NOTE);
+		Assertions.assertNotNull(FLEFRecordHelper.findChild(note, io.github.mtrevisan.familylegacy.io.model.readers.AuditReader.TAG_AUDIT));
+		final java.util.List<io.github.mtrevisan.familylegacy.io.FLEFValidator.ValidationError> errors = new io.github.mtrevisan.familylegacy.io.FLEFValidator(
+			io.github.mtrevisan.familylegacy.io.merger.manual.MergeGrammar.instance()).validateAllStructured(model).stream()
+			.filter(error -> error.toString().toLowerCase(java.util.Locale.ROOT).contains("audit"))
+			.toList();
+		Assertions.assertTrue(errors.isEmpty(), errors.toString());
+	}
+
+	@Test
 	void aFileWithoutQuestionsHasNothingToAssess() throws Exception{
 		Assumptions.assumeFalse(GraphicsEnvironment.isHeadless(), "The dialogs need a display");
 

@@ -79,7 +79,7 @@ public class ContactNameHandler extends AbstractRecordTypeHandler<RecordDialog>{
 	@Override
 	public String getDisplayText(final FLEFRecord record, final FLEFModel model){
 		if(record == null)
-			return "--";
+			return GUIHelper.EMPTY_TEXT;
 
 		final StringBuilder fullName = new StringBuilder();
 

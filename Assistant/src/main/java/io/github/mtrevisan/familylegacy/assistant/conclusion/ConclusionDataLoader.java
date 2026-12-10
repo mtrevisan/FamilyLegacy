@@ -55,6 +55,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.StringJoiner;
+import java.util.concurrent.CancellationException;
 
 
 /**
@@ -78,12 +79,16 @@ public final class ConclusionDataLoader{
 		final Map<String, ConclusionData.Person> persons = new LinkedHashMap<>();
 		final List<FLEFRecord> individuals = model.getRecordsByType(IndividualReader.TYPE);
 		final Map<String, List<FLEFRecord>> sexes = PreferredSex.indexByIndividual(model);
-		for(final FLEFRecord individual : individuals)
+		for(final FLEFRecord individual : individuals){
+			if(Thread.currentThread().isInterrupted())
+				throw new CancellationException();
+
 			if(individual.getId() != null && !PrivacyService.isHidden(model, individual)){
 				final String name = IndividualReader.extractPrimaryFullname(individual);
 				persons.put(individual.getId(), new ConclusionData.Person(individual.getId(),
 					(name != null && !name.isBlank()? name + " [" + individual.getId() + "]": individual.getId()), PreferredSex.of(individual, sexes, model)));
 			}
+		}
 
 		return new ConclusionData(persons, loadEvents(model, persons.keySet()), loadParents(model, persons.keySet()),
 			loadAttributes(model, persons.keySet()), loadHypotheses(model), loadConclusions(model), PlaceAncestors.of(model),
@@ -97,6 +102,8 @@ public final class ConclusionDataLoader{
 		final Map<String, String[]> keys = new LinkedHashMap<>();
 		final List<FLEFRecord> eventParticipations = model.getRecordsByType(EventParticipationReader.TYPE);
 		for(final FLEFRecord participation : eventParticipations){
+			if(Thread.currentThread().isInterrupted())
+				throw new CancellationException();
 			final String personId = armValue(FLEFRecordHelper.findChild(participation, EventParticipationReader.TAG_PARTICIPANT));
 			final String eventId = FLEFRecordHelper.getChildValue(participation, EventParticipationReader.TAG_EVENT);
 			final String role = FLEFRecordHelper.getChildValue(participation, EventParticipationReader.TAG_ROLE);
@@ -135,6 +142,8 @@ public final class ConclusionDataLoader{
 		final List<ConclusionData.ParentLink> parents = new ArrayList<>();
 		final List<FLEFRecord> relationships = model.getRecordsByType(RelationshipReader.TYPE);
 		for(final FLEFRecord relationship : relationships){
+			if(Thread.currentThread().isInterrupted())
+				throw new CancellationException();
 			final String type = RelationshipReader.extractType(relationship);
 			if(type == null || !RelationshipReader.isTypeChild(type))
 				continue;
@@ -154,6 +163,8 @@ public final class ConclusionDataLoader{
 		final List<ConclusionData.Attribute> attributes = new ArrayList<>();
 		final List<FLEFRecord> individualAttributes = model.getRecordsByType(IndividualAttributeReader.TYPE);
 		for(final FLEFRecord attribute : individualAttributes){
+			if(Thread.currentThread().isInterrupted())
+				throw new CancellationException();
 			final String personId = FLEFRecordHelper.getChildValue(attribute, IndividualAttributeReader.TAG_INDIVIDUAL);
 			final String type = FLEFRecordHelper.getChildValue(attribute, IndividualAttributeReader.TAG_TYPE);
 			if(attribute.getId() != null && personId != null && type != null && individualIds.contains(personId))
@@ -168,6 +179,8 @@ public final class ConclusionDataLoader{
 	private static List<ConclusionData.Name> loadNames(final FLEFModel model, final Set<String> individualIds){
 		final List<ConclusionData.Name> names = new ArrayList<>();
 		for(final String id : individualIds){
+			if(Thread.currentThread().isInterrupted())
+				throw new CancellationException();
 			final FLEFRecord individual = model.getRecordById(id);
 			if(individual == null)
 				continue;
@@ -195,6 +208,8 @@ public final class ConclusionDataLoader{
 		final List<ConclusionData.Hypothesis> hypotheses = new ArrayList<>();
 		final List<FLEFRecord> identityHypotheses = model.getRecordsByType(IdentityHypothesisReader.TYPE);
 		for(final FLEFRecord hypothesis : identityHypotheses){
+			if(Thread.currentThread().isInterrupted())
+				throw new CancellationException();
 			final List<String> candidates = new ArrayList<>();
 			for(final FLEFRecord identity : FLEFRecordHelper.findChildren(hypothesis, IdentityHypothesisReader.TAG_IDENTITY))
 				if(!identity.getChildren().isEmpty() && IdentityHypothesisReader.TAG_IDENTITY_INDIVIDUAL.equals(identity.getChildren().getFirst().getTag())
@@ -210,6 +225,8 @@ public final class ConclusionDataLoader{
 		final List<ConclusionData.Conclusion> filteredConclusions = new ArrayList<>();
 		final List<FLEFRecord> conclusions = model.getRecordsByType(ConclusionReader.TYPE);
 		for(final FLEFRecord conclusion : conclusions){
+			if(Thread.currentThread().isInterrupted())
+				throw new CancellationException();
 			final Set<String> resolves = new LinkedHashSet<>();
 			for(final FLEFRecord target : FLEFRecordHelper.findChildren(conclusion, ConclusionReader.TAG_RESOLVES))
 				if(armValue(target) != null)

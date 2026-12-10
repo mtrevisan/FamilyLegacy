@@ -10,7 +10,7 @@ The people shown are all the individuals visible under the current [privacy](pri
 
 The Chronomap does not guess places. A person appears at a moment if:
 
-- they are **alive** at that moment: from the earliest birth event (even without a place) until the earliest death event; with no death, for 120 years after the birth. A person with no birth and no dated event is never shown;
+- they are **alive** at that moment: from the preferred birth event (even without a place) until the preferred death event (see [the preferred assertion](editors-people.md)); with no death, for 120 years after the birth. A person with no birth and no dated event is never shown;
 - and they have at least one **placed anchor**: an event with a date and a place, or an attribute (such as a residence) with a *Valid From* or *Valid To* and a place. The place must have **coordinates**: its own, or inherited from the place that contains it (see below).
 
 ## The timeline

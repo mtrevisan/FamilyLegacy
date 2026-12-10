@@ -88,7 +88,7 @@ public class TextListPanel extends AbstractListPanel<FLEFRecord>{
 		final String text = item.getValue();
 		return (StringUtils.isNotEmpty(text)
 			? GUIHelper.limitTextLength(StringUtils.replaceChars(text, '\n', '|'))
-			: "--");
+			: GUIHelper.EMPTY_TEXT);
 	}
 
 	@Override

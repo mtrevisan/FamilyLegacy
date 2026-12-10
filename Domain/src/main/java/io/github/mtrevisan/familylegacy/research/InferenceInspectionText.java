@@ -92,10 +92,10 @@ public final class InferenceInspectionText{
 		heading(text, I18N.t("text.inference.checks"));
 		if(inspection.findings().isEmpty())
 			line(text, I18N.t("text.inference.checks.none"));
-		for(final Finding finding : inspection.findings())
-			line(text, "- " + (finding.subject() != null
-				? I18N.tf("text.inference.finding." + finding.kind().name().toLowerCase(Locale.ROOT), finding.subject())
-				: I18N.t("text.inference.finding." + finding.kind().name().toLowerCase(Locale.ROOT))));
+		for(final Finding finding : inspection.findings()){
+			final String key = "text.inference.finding." + finding.kind().name().toLowerCase(Locale.ROOT);
+			line(text, "- " + (finding.subject() != null? I18N.tf(key, finding.subject()): I18N.t(key)));
+		}
 		return text.toString();
 	}
 

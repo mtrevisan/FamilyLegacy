@@ -304,7 +304,7 @@ public final class AppPreferences{
 		put(KEY_UX_LEVEL, Objects.requireNonNull(level, "level").name());
 	}
 
-	/** Returns the persisted display order of the children, or the default (by birth date) when unset or unknown. */
+	/** Returns the persisted display order of the children, or the default (by birthdate) when unset or unknown. */
 	public ChildrenOrder childrenOrder(){
 		try{
 			return ChildrenOrder.valueOf(properties.getProperty(KEY_CHILDREN_ORDER, ChildrenOrder.BIRTH_DATE.name()));
@@ -431,7 +431,7 @@ public final class AppPreferences{
 
 	/**
 	 * @param key	The key of a whole number.
-	 * @param defaultValue	The value when nothing is persisted or it is not a number.
+	 * @param defaultValue	The value when nothing is persisted, or it is not a number.
 	 * @return	The persisted number, or the default.
 	 */
 	public synchronized int intValue(final String key, final int defaultValue){

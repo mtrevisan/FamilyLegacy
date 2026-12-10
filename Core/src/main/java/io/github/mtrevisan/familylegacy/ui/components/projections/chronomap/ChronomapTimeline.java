@@ -25,6 +25,7 @@
 package io.github.mtrevisan.familylegacy.ui.components.projections.chronomap;
 
 import io.github.mtrevisan.familylegacy.io.model.readers.date.JulianDay;
+import io.github.mtrevisan.familylegacy.ui.helpers.ArrowKeyOwners;
 import io.github.mtrevisan.familylegacy.ui.helpers.ComponentOrientations;
 import io.github.mtrevisan.familylegacy.ui.helpers.ThemedColor;
 
@@ -341,7 +342,8 @@ public final class ChronomapTimeline extends JPanel{
 			return false;
 
 		//the arrows belong to a text field (e.g. the filter of the agora) and to any other window than the one of the timeline
-		if(e.getSource() instanceof JTextComponent)
+		if(e.getSource() instanceof JTextComponent
+				|| ArrowKeyOwners.usesArrows(KeyboardFocusManager.getCurrentKeyboardFocusManager().getFocusOwner()))
 			return false;
 		final Window window = SwingUtilities.getWindowAncestor(this);
 		if(window != null && !window.isActive())

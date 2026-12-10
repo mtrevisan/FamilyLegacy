@@ -81,6 +81,7 @@ public final class PedigreeTreeSection implements SectionBuilder{
 
 	private final ReportContext ctx;
 	private final List<FLEFRecord> directLine;
+	private final Set<String> directLineIds;
 	private final List<FLEFRecord> collaterals;
 	private final Direction direction;
 	private final TreeText text;
@@ -92,6 +93,9 @@ public final class PedigreeTreeSection implements SectionBuilder{
 		final Direction direction){
 		this.ctx = ctx;
 		this.directLine = List.copyOf(directLine);
+		directLineIds = new HashSet<>(directLine.size());
+		for(final FLEFRecord r : directLine)
+			directLineIds.add(r.getId());
 		this.collaterals = List.copyOf(collaterals);
 		this.direction = direction;
 		this.text = new TreeText(ctx);
@@ -141,7 +145,7 @@ public final class PedigreeTreeSection implements SectionBuilder{
 
 		final List<FLEFRecord> inLine = new ArrayList<>(next.size());
 		for(final FLEFRecord r : next)
-			if(directLine.contains(r) && !path.contains(r.getId()))
+			if(directLineIds.contains(r.getId()) &&!path.contains(r.getId()))
 				inLine.add(r);
 
 		for(int i = 0; i < inLine.size(); i ++){

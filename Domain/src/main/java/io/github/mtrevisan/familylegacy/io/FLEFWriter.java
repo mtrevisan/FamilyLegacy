@@ -35,8 +35,10 @@ import java.io.OutputStreamWriter;
 import java.io.StringWriter;
 import java.io.Writer;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.List;
@@ -53,8 +55,8 @@ import java.util.zip.GZIPOutputStream;
  */
 public class FLEFWriter{
 
-	private static final String TAG_OPEN_CURLY_BRACE = "{";
-	private static final String TAG_CLOSE_CURLY_BRACE = "}";
+	public static final String TAG_OPEN_CURLY_BRACE = "{";
+	public static final String TAG_CLOSE_CURLY_BRACE = "}";
 
 
 	private static final String TAG_VALUE_MULTILINE = "\"\"\"";
@@ -124,8 +126,25 @@ public class FLEFWriter{
 	 * @throws IOException if writing fails
 	 */
 	public void write(final FLEFModel model, final Path path, final boolean compress) throws IOException{
-		try(final OutputStream os = Files.newOutputStream(path)){
-			write(model, os, compress);
+		//written aside and then moved in place, so that a failure leaves the previous file as it was (not a partial one)
+		final Path directory = path.toAbsolutePath()
+			.getParent();
+		final Path temporary = Files.createTempFile(directory, "flef", ".tmp");
+		try{
+			try(final OutputStream os = Files.newOutputStream(temporary)){
+				write(model, os, compress);
+			}
+			try{
+				Files.move(temporary, path, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+			}
+			catch(final AtomicMoveNotSupportedException ignored){
+				Files.move(temporary, path, StandardCopyOption.REPLACE_EXISTING);
+			}
+		}
+		catch(final IOException | RuntimeException e){
+			Files.deleteIfExists(temporary);
+
+			throw e;
 		}
 	}
 
@@ -474,8 +493,8 @@ public class FLEFWriter{
 		for(int i = 0; i < length; i ++){
 			final char chr = text.charAt(start + i);
 			final String escaped;
-			if((chr == ' ' || chr == '\t') && (blank || i == length - 1 && lastNonWhitespace < i || i == 0 && last))
-				escaped = (chr == ' '? "\\s": "\\t");
+			if(Character.isWhitespace(chr) && (blank || i == length - 1 && lastNonWhitespace < i || i == 0 && last))
+				escaped = escapeWhitespace(chr);
 			else if(chr == '"'){
 				int quoteStart = i;
 				while(quoteStart > 0 && text.charAt(start + quoteStart - 1) == '"')
@@ -538,8 +557,19 @@ public class FLEFWriter{
 
 		final char first = value.charAt(0);
 		final char last = value.charAt(value.length() - 1);
-		return (first == ' ' || first == '\t' || last == ' ' || last == '\t'
+		//(the parser trims every whitespace character, not only the space and the tab)
+		return (Character.isWhitespace(first) || Character.isWhitespace(last)
 			|| first == '{' || last == '{' || value.startsWith(TAG_VALUE_MULTILINE));
+	}
+
+	/** @return	The escape sequence of a whitespace character, that the parser translates back (and does not strip). */
+	private static String escapeWhitespace(final char chr){
+		return switch(chr){
+			case ' ' -> "\\s";
+			case '\t' -> "\\t";
+			case '\f' -> "\\f";
+			default -> String.format("\\u%04x", (int)chr);
+		};
 	}
 
 	/**

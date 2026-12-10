@@ -29,6 +29,7 @@ import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecord;
 
 import java.util.EnumMap;
 import java.util.Map;
+import java.util.function.UnaryOperator;
 
 
 /**
@@ -93,6 +94,16 @@ public final class RecordDialogBuilder{
 		configs.put(key, new EntityReferenceConfig(tag, title, factory));
 
 		return this;
+	}
+
+	/**
+	 * Registers a group of panels that several editors share.
+	 *
+	 * @param group	Registers the panels on the builder it is given.
+	 * @return This builder instance for chaining.
+	 */
+	public RecordDialogBuilder with(final UnaryOperator<RecordDialogBuilder> group){
+		return group.apply(this);
 	}
 
 	/**

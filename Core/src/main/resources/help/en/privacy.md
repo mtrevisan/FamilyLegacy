@@ -60,7 +60,7 @@ The export to a FLEF file asks first which privacy policy to apply (the default 
 - When something is left out, a dialog says how many records and nested items were omitted.
 - In the text of notes, a link written `[text](flef:confidential)` is removed whole (the text too) when any hiding policy is chosen; a link `[text](flef:ID)` to an omitted record becomes `[omitted]`.
 - The contacts of the submitter are removed unless they are explicitly public.
-- With *Show All* the model is written unchanged.
+- With *Show All* the model is written unchanged, **the contacts of the submitter included**: it is the choice for a private copy (a backup, a file for yourself). The format asks to leave the contacts out of what is distributed, so for a file you give to others choose another policy.
 
 The export is in the menu **File > Export > FLEF File…**.
 

@@ -24,6 +24,7 @@
  */
 package io.github.mtrevisan.familylegacy.reports;
 
+import io.github.mtrevisan.familylegacy.events.EventHelper;
 import io.github.mtrevisan.familylegacy.io.model.FLEFModel;
 import io.github.mtrevisan.familylegacy.io.model.RecordDisplay;
 import io.github.mtrevisan.familylegacy.io.model.readers.EventReader;
@@ -34,7 +35,6 @@ import io.github.mtrevisan.familylegacy.io.model.readers.NameAnatomyService;
 import io.github.mtrevisan.familylegacy.io.model.readers.NamePart;
 import io.github.mtrevisan.familylegacy.io.model.readers.NameReader;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecord;
-import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecordHelper;
 import io.github.mtrevisan.familylegacy.reports.i18n.ReportLabels;
 import io.github.mtrevisan.familylegacy.reports.index.RelationIndex;
 import io.github.mtrevisan.reports.ReportDocument;
@@ -117,7 +117,7 @@ public final class FamilyBookGenerator{
 		if(config.personOrder() == PersonOrder.BIRTH_DATE){
 			final Map<FLEFRecord, Integer> years = new IdentityHashMap<>(persons.size() * 2);
 			for(final FLEFRecord person : persons)
-				years.put(person, birthYear(person, index));
+				years.put(person, birthYear(person, index, model));
 			out.sort(Comparator.comparingInt((final FLEFRecord person) -> years.get(person)).thenComparing(byName));
 		}
 		else
@@ -147,14 +147,10 @@ public final class FamilyBookGenerator{
 	}
 
 	/** @return	The year of birth, or the largest year if there is none (the person comes last). */
-	private static int birthYear(final FLEFRecord person, final RelationIndex index){
-		for(final FLEFRecord event : index.eventsOf(person))
-			if(EventReader.ENUM_TYPE_BIRTH.equalsIgnoreCase(FLEFRecordHelper.getChildValue(event, EventReader.TAG_TYPE))){
-				final Integer year = GenealogicalDateHelper.yearOrNull(event);
-				if(year != null)
-					return year;
-			}
-		return Integer.MAX_VALUE;
+	private static int birthYear(final FLEFRecord person, final RelationIndex index, final FLEFModel model){
+		final FLEFRecord event = EventHelper.preferredOfType(index.eventsOf(person), EventReader.ENUM_TYPE_BIRTH, model);
+		final Integer year = (event != null? GenealogicalDateHelper.yearOrNull(event): null);
+		return (year != null? year: Integer.MAX_VALUE);
 	}
 
 }

@@ -49,6 +49,8 @@ public final class JulianDate{
 
 	/** Last day of the Julian calendar, that is October 4, 1582, after which 10 day were added [day]. */
 	private static final double JULIAN_CALENDAR_END = 2_299_160.;
+	/** The Julian Day Number of the day that starts at noon of 1970-01-01 (the Unix epoch day 0 starts at the previous midnight). */
+	private static final long UNIX_EPOCH_JDN = 2_440_588L;
 	private static final int GREGOR_XIII_REFORM_YEAR = 1582;
 
 	public static final double MJD = 2_400_000.5;
@@ -161,26 +163,16 @@ public final class JulianDate{
 	}
 
 
+	/**
+	 * @param jd	The Julian Date [day].
+	 * @return	The date and time in the proleptic Gregorian calendar (ISO), also before the Gregorian reform (a Julian date, such as
+	 * 	29 February 1500, is not representable in it: use the calendar converters for that).
+	 */
 	public static LocalDateTime dateTimeOf(final double jd){
-		long b = (long)StrictMath.floor(jd + 0.5);
+		final long b = (long)StrictMath.floor(jd + 0.5);
 		final double timeOfDay = jd - b + 0.5;
 
-		if(b > JULIAN_CALENDAR_END){
-			final int aa = (int)StrictMath.floor((b - 1867216.25) / 36524.25);
-			b += 1 + aa - (int)StrictMath.floor(aa * 0.25);
-		}
-		b += 1524;
-		//year in a calendar whose years start on March 1
-		int year = (int)StrictMath.floor((b - 122.1) / 365.25);
-		b -= (long)StrictMath.floor(365.25 * year);
-		int month = (int)StrictMath.floor(b / 30.6) - 1;
-		final int day = (int)(b - StrictMath.floor(30.6 * (month + 1)));
-		month = ((month - 1) % 12) + 1;
-		if(month > 2)
-			year --;
-		year -= 4715;
-
-		final LocalDate date = LocalDate.of(year, month, day);
+		final LocalDate date = LocalDate.ofEpochDay(b - UNIX_EPOCH_JDN);
 		//the rounding can reach 86400 s: let the date roll over to the next day
 		return date.atStartOfDay()
 			.plusSeconds(Math.round(timeOfDay * SECONDS_PER_DAY));

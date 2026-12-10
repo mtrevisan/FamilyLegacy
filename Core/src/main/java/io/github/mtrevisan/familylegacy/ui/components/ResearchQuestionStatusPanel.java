@@ -59,21 +59,6 @@ public class ResearchQuestionStatusPanel extends JPanel{
 		statusCombo.setI18NPrefix("enum.research_question.status");
 		statusCombo.setSelectedItem(ResearchQuestionReader.ENUM_STATUS_OPEN);
 
-		// Button card panel with Close and Reopen buttons (same position)
-//		buttonCardLayout = new CardLayout();
-//		buttonCardPanel = new JPanel(buttonCardLayout);
-
-//		final JButton closeButton = new JButton(I18N.t("button.close"));
-//		closeButton.setToolTipText("Mark as resolved and set closed date");
-//		closeButton.addActionListener(e -> closeQuestion());
-
-//		final JButton reopenButton = new JButton("Reopen");
-//		reopenButton.setToolTipText("Reopen the question and clear closed date");
-//		reopenButton.addActionListener(e -> reopenQuestion());
-
-//		buttonCardPanel.add(closeButton, "close");
-//		buttonCardPanel.add(reopenButton, "reopen");
-
 		closedDate = new BoundTextField(ResearchQuestionReader.TAG_CLOSED_DATE);
 		closedDate.setEnabled(false);
 
