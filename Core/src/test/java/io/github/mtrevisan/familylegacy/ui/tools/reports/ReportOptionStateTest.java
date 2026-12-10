@@ -134,7 +134,7 @@ class ReportOptionStateTest{
 			case SOURCE -> model.getRecordsByType(SourceReader.TYPE);
 			case RESEARCH_QUESTION, GPS_PROOF -> model.getRecordsByType(ResearchQuestionReader.TYPE);
 			//(about the whole file: any record will do)
-			case FULL_BIBLIOGRAPHY, FAMILY_BOOK, TO_VERIFY, TAGGED_RECORDS, CONFLICTS, SURNAMES, IDENTITY_HYPOTHESES, DATABASE_SUMMARY ->
+			case FULL_BIBLIOGRAPHY, FAMILY_BOOK, TO_VERIFY, TAGGED_RECORDS, CONFLICTS, SURNAMES, IDENTITY_HYPOTHESES, STORIES_BOOK, DATABASE_SUMMARY ->
 				model.getRecords().subList(0, 1);
 			case BIBLIOGRAPHY, RESEARCH_PROGRESS -> model.getRecords();
 			default -> model.getRecordsByType(IndividualReader.TYPE);

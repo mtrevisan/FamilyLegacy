@@ -84,14 +84,21 @@ public final class ReportMarkup{
 		INTERNAL, URL_TEXT, URL_ANGLE, URL_BARE, STRIKE, HIGHLIGHT, SUPERSCRIPT, SUBSCRIPT, BOLD_ITALIC, BOLD, ITALIC
 	}
 
-	private record Stage(Pattern pattern, Kind kind){}
+	/**
+	 * @param pattern	What marks the text.
+	 * @param kind	The kind of mark.
+	 * @param trigger	A text that the text must contain for the pattern to match (the pattern is not run otherwise: most of the text of a
+	 * 	report has no mark, and running fifteen regular expressions on each paragraph was more than half of the time of the PDF of a big file).
+	 */
+	private record Stage(Pattern pattern, Kind kind, String trigger){}
 
 	private static final List<Stage> STAGES = List.of(
-		new Stage(SUPERSCRIPT_LINK, Kind.SUPERSCRIPT), new Stage(INTERNAL_LINK, Kind.INTERNAL), new Stage(EXTERNAL_LINK, Kind.URL_TEXT), new Stage(ANGLE_LINK, Kind.URL_ANGLE),
-		new Stage(BARE_LINK, Kind.URL_BARE), new Stage(STRIKE, Kind.STRIKE), new Stage(HIGHLIGHT, Kind.HIGHLIGHT),
-		new Stage(SUPERSCRIPT, Kind.SUPERSCRIPT), new Stage(SUBSCRIPT, Kind.SUBSCRIPT), new Stage(BOLD_ITALIC, Kind.BOLD_ITALIC),
-		new Stage(BOLD_ITALIC_UNDERSCORE, Kind.BOLD_ITALIC), new Stage(BOLD, Kind.BOLD), new Stage(BOLD_UNDERSCORE, Kind.BOLD), new Stage(ITALIC, Kind.ITALIC),
-		new Stage(ITALIC_UNDERSCORE, Kind.ITALIC));
+		new Stage(SUPERSCRIPT_LINK, Kind.SUPERSCRIPT, "^"), new Stage(INTERNAL_LINK, Kind.INTERNAL, "](@"),
+		new Stage(EXTERNAL_LINK, Kind.URL_TEXT, "]("), new Stage(ANGLE_LINK, Kind.URL_ANGLE, "<"),
+		new Stage(BARE_LINK, Kind.URL_BARE, "http"), new Stage(STRIKE, Kind.STRIKE, "~~"), new Stage(HIGHLIGHT, Kind.HIGHLIGHT, "=="),
+		new Stage(SUPERSCRIPT, Kind.SUPERSCRIPT, "^"), new Stage(SUBSCRIPT, Kind.SUBSCRIPT, "~"), new Stage(BOLD_ITALIC, Kind.BOLD_ITALIC, "***"),
+		new Stage(BOLD_ITALIC_UNDERSCORE, Kind.BOLD_ITALIC, "___"), new Stage(BOLD, Kind.BOLD, "**"), new Stage(BOLD_UNDERSCORE, Kind.BOLD, "__"),
+		new Stage(ITALIC, Kind.ITALIC, "*"), new Stage(ITALIC_UNDERSCORE, Kind.ITALIC, "_"));
 
 
 	private ReportMarkup(){}
@@ -212,6 +219,11 @@ public final class ReportMarkup{
 		if(text == null || text.isEmpty())
 			return spans;
 
+		if(text.indexOf('`') < 0){
+			split(text, Style.PLAIN, 0, spans);
+			return spans;
+		}
+
 		final Matcher code = INLINE_CODE.matcher(text);
 		int start = 0;
 		while(code.find()){
@@ -233,8 +245,8 @@ public final class ReportMarkup{
 		}
 
 		final Stage current = STAGES.get(stage);
-		//(a link inside the text of a link is only text)
-		if(style.linked() && current.kind().ordinal() <= Kind.URL_BARE.ordinal()){
+		//(a link inside the text of a link is only text; a mark that the text cannot have is not looked for)
+		if(!text.contains(current.trigger()) || style.linked() && current.kind().ordinal() <= Kind.URL_BARE.ordinal()){
 			split(text, style, stage + 1, spans);
 			return;
 		}

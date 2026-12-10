@@ -21,7 +21,7 @@ Every major feature should reinforce those capabilities.
 
 ### HIGH
 
-- l'applicazione deve poter funzionare e rispettare le regole anche con le lingue che scrivono da destra a sinistra, controlla menu e tutto quanto che funzioni bene
+- l'applicazione deve poter funzionare e rispettare le regole anche con le lingue che scrivono da destra a sinistra, controlla menu e tutto quanto che funzioni bene e che sia conforme agli standard
 
 ### MEDIUM
 
@@ -67,10 +67,6 @@ Every major feature should reinforce those capabilities.
   `ReportOption` constant (with its default, on and off values) + widget in `ReportOptionsPanel` (`addOption`/`addCombo` tie it to the
   option, and show and read it) + `tooltip.report.<key>` + help page text; `ReportDefinitionsTest` and `ReportOptionsPanelTest` fail if one
   of them is missing; `ReportOptionStateTest` keeps hidden options from changing the output.
-
-- **A draft of the story from the facts** (FTM's *Smart Stories*): a **Draft story** command on the individual writes a note of kind
-  *story* from the sentences the reports already compose, every sentence linked to the event it comes from (`flef:` link), marked as a
-  draft and saved only on OK. Off at the *Basic* level and never run by itself: the narrative stays the user's.
 
 - **Hints as an inbox.** The External Search module (URL templates done, APIs pending) should present its results the way the Research
   Assistant presents its findings: one row each, *Open*, *Create draft* (a source citation with the URL and a note of the search) and

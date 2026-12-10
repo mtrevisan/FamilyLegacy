@@ -25,6 +25,11 @@
 package io.github.mtrevisan.familylegacy.ui.components.projections.actions.individuals;
 
 import io.github.mtrevisan.familylegacy.io.FLEFParser;
+import io.github.mtrevisan.familylegacy.io.model.readers.NoteReader;
+import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecord;
+import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecordHelper;
+import io.github.mtrevisan.familylegacy.preferences.UxLevel;
+import io.github.mtrevisan.familylegacy.reports.StoryDraft;
 import io.github.mtrevisan.familylegacy.ui.components.projections.actions.ToolContext;
 import io.github.mtrevisan.familylegacy.ui.components.projections.actions.ToolContexts;
 import io.github.mtrevisan.familylegacy.ui.components.projections.actions.ToolOperation;
@@ -66,6 +71,24 @@ class IndividualToolRegistryTest{
 			Assertions.assertTrue(group.stream().noneMatch(DeleteIndividualTool.class::isInstance));
 
 		Assertions.assertEquals(1, GroupToolRegistry.deleteTools().size());
+	}
+
+	@Test
+	void theDraftStoryIsAStoryMarkedAsADraftAndOffAtTheBasicLevel(){
+		final DraftStoryTool tool = new DraftStoryTool();
+		Assertions.assertTrue(IndividualToolRegistry.primaryTools().stream().anyMatch(DraftStoryTool.class::isInstance));
+		Assertions.assertEquals(UxLevel.STANDARD, tool.minimumLevel());
+		Assertions.assertFalse(tool.isEnabled(null));
+		Assertions.assertFalse(tool.isEnabled(ToolContexts.readOnly(new FLEFParser().parse(""), "I1", null)));
+
+		final FLEFRecord note = DraftStoryTool.noteOf(new StoryDraft.Draft("Anna", "[Anna moved to Treviso.](flef:E1)", 1));
+
+		Assertions.assertEquals(NoteReader.ENUM_KIND_STORY, FLEFRecordHelper.getChildValue(note, NoteReader.TAG_KIND));
+		Assertions.assertEquals(NoteReader.MIME_MARKDOWN, FLEFRecordHelper.getChildValue(note, NoteReader.TAG_MIME));
+		Assertions.assertTrue(FLEFRecordHelper.getChildValue(note, NoteReader.TAG_TITLE).contains("Anna"));
+		final String text = FLEFRecordHelper.getChildValue(note, NoteReader.TAG_TEXT);
+		Assertions.assertTrue(text.startsWith("*"), text);
+		Assertions.assertTrue(text.endsWith("[Anna moved to Treviso.](flef:E1)"), text);
 	}
 
 }

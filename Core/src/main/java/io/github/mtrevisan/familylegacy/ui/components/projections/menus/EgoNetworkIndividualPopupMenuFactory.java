@@ -38,6 +38,7 @@ import io.github.mtrevisan.familylegacy.ui.components.projections.actions.indivi
 import io.github.mtrevisan.familylegacy.ui.components.projections.actions.individuals.ConnectPartnerTool;
 import io.github.mtrevisan.familylegacy.ui.components.projections.actions.individuals.ConsanguinityLoopsTool;
 import io.github.mtrevisan.familylegacy.ui.components.projections.actions.individuals.DeleteIndividualTool;
+import io.github.mtrevisan.familylegacy.ui.components.projections.actions.individuals.DraftStoryTool;
 import io.github.mtrevisan.familylegacy.ui.components.projections.actions.individuals.EditIndividualTool;
 import io.github.mtrevisan.familylegacy.ui.components.projections.actions.individuals.HistoricalTimelineTool;
 import io.github.mtrevisan.familylegacy.ui.components.projections.actions.individuals.IndividualCareerTool;
@@ -93,6 +94,7 @@ public class EgoNetworkIndividualPopupMenuFactory implements EntityPopupMenuFact
 	public JPopupMenu createPopupMenu(final IndividualPanel panel, final IndividualListener listener,
 			final FLEFModel model){
 		final JMenuItem editItem = new JMenuItem(I18N.t("menu.individual.edit.individual"), 'E');
+		final JMenuItem draftStoryItem = new JMenuItem(I18N.t("menu.individual.draft_story"));
 		editItem.setAccelerator(ShortcutRegistry.EDIT_SELECTION_INDIVIDUAL.keyStroke());
 		final JMenu addMenu = (isEgo? new JMenu(I18N.t("menu.individual.submenu.add")): null);
 		final JMenuItem addPartnerItem = (isEgo? new JMenuItem(I18N.t("menu.individual.sub.partner")): null);
@@ -130,6 +132,7 @@ public class EgoNetworkIndividualPopupMenuFactory implements EntityPopupMenuFact
 				//the provenance (citation by citation, with stance and evidence) is offered from the standard level, as in the menu bar
 				provenanceItem.setVisible(FeatureVisibilityService.shared().isVisible(new ProvenanceTool().minimumLevel()));
 				explainItem.setVisible(FeatureVisibilityService.shared().isVisible(new EvidenceTraceTool().minimumLevel()));
+				draftStoryItem.setVisible(FeatureVisibilityService.shared().isVisible(new DraftStoryTool().minimumLevel()));
 				final IndividualSummary data = panel.getData();
 				final boolean hasData = (data != null && !data.isEmpty());
 				final boolean hasIndividuals = model.hasRecordsByType(IndividualHandler.TYPE);
@@ -148,6 +151,7 @@ public class EgoNetworkIndividualPopupMenuFactory implements EntityPopupMenuFact
 
 				// Enable/disable menu options depending on entity existence and capabilities
 				editItem.setEnabled(hasData);
+				draftStoryItem.setEnabled(hasData);
 				//the same condition of the tree menu: anything that refers to the individual, not only what the box shows
 				unlinkItem.setEnabled(hasData && (data.hasParents() || data.hasPartner() || data.hasChildren()
 					|| UnlinkIndividualRelationshipsTool.hasLinks(model, data.getId())));
@@ -184,6 +188,11 @@ public class EgoNetworkIndividualPopupMenuFactory implements EntityPopupMenuFact
 		PopupMenuHelper.addMenuItem(popup, editItem, panel, record -> {
 			final ToolContext context = ToolContexts.withMutator(model, listener, panel, record.getId());
 			new EditIndividualTool()
+				.run(context);
+		});
+		PopupMenuHelper.addMenuItem(popup, draftStoryItem, panel, record -> {
+			final ToolContext context = ToolContexts.withMutator(model, listener, panel, record.getId());
+			new DraftStoryTool()
 				.run(context);
 		});
 		if(isEgo){

@@ -41,6 +41,7 @@ import io.github.mtrevisan.familylegacy.ui.components.projections.actions.indivi
 import io.github.mtrevisan.familylegacy.ui.components.projections.actions.individuals.ConnectPartnerTool;
 import io.github.mtrevisan.familylegacy.ui.components.projections.actions.individuals.ConsanguinityLoopsTool;
 import io.github.mtrevisan.familylegacy.ui.components.projections.actions.individuals.DeleteIndividualTool;
+import io.github.mtrevisan.familylegacy.ui.components.projections.actions.individuals.DraftStoryTool;
 import io.github.mtrevisan.familylegacy.ui.components.projections.actions.individuals.EditIndividualTool;
 import io.github.mtrevisan.familylegacy.ui.components.projections.actions.individuals.HistoricalTimelineTool;
 import io.github.mtrevisan.familylegacy.ui.components.projections.actions.individuals.IndividualCareerTool;
@@ -81,6 +82,7 @@ public class EntityTreePopupMenuFactory implements EntityPopupMenuFactory<Indivi
 	public JPopupMenu createPopupMenu(final IndividualPanel panel, final IndividualListener listener,
 			final FLEFModel model){
 		final JMenuItem editItem = new JMenuItem(I18N.t("menu.individual.edit.individual"), 'E');
+		final JMenuItem draftStoryItem = new JMenuItem(I18N.t("menu.individual.draft_story"));
 		editItem.setAccelerator(ShortcutRegistry.EDIT_SELECTION_INDIVIDUAL.keyStroke());
 		final JMenu addMenu = new JMenu(I18N.t("menu.individual.submenu.add"));
 		addMenu.setMnemonic('A');
@@ -118,6 +120,7 @@ public class EntityTreePopupMenuFactory implements EntityPopupMenuFactory<Indivi
 				//the provenance (citation by citation, with stance and evidence) is offered from the standard level, as in the menu bar
 				provenanceItem.setVisible(FeatureVisibilityService.shared().isVisible(new ProvenanceTool().minimumLevel()));
 				explainItem.setVisible(FeatureVisibilityService.shared().isVisible(new EvidenceTraceTool().minimumLevel()));
+				draftStoryItem.setVisible(FeatureVisibilityService.shared().isVisible(new DraftStoryTool().minimumLevel()));
 				final IndividualSummary data = panel.getData();
 				final boolean hasData = (data != null && !data.isEmpty());
 				final boolean hasIndividuals = model.hasRecordsByType(IndividualHandler.TYPE);
@@ -138,6 +141,7 @@ public class EntityTreePopupMenuFactory implements EntityPopupMenuFactory<Indivi
 					pasteItem.setText(I18N.tf("menu.individual.paste"));
 
 				editItem.setEnabled(hasData);
+				draftStoryItem.setEnabled(hasData);
 				//a partner can always be added (a person may have several); a parent only while one of the two is missing
 				addPartnerItem.setEnabled(hasData);
 				addParentItem.setEnabled(hasData && data.getParentCount() < 2);
@@ -173,6 +177,11 @@ public class EntityTreePopupMenuFactory implements EntityPopupMenuFactory<Indivi
 		PopupMenuHelper.addMenuItem(popup, editItem, panel, record -> {
 			final ToolContext context = ToolContexts.withMutator(model, listener, panel, record.getId());
 			new EditIndividualTool()
+				.run(context);
+		});
+		PopupMenuHelper.addMenuItem(popup, draftStoryItem, panel, record -> {
+			final ToolContext context = ToolContexts.withMutator(model, listener, panel, record.getId());
+			new DraftStoryTool()
 				.run(context);
 		});
 

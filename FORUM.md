@@ -84,6 +84,7 @@ In questo modo la documentazione del lavoro genealogico rimane collegata alle pe
 - "Perché lo crediamo?": per un fatto (una data di nascita, un attributo, una relazione) la catena completa asserzione, citazione, estratto, fonte, con le citazioni a favore e quelle contrarie, la confidenza, le asserzioni concorrenti, le conclusioni collegate e il percorso del ragionamento
 - mappa della completezza degli antenati: per una persona, generazione per generazione, quanti antenati sono noti e quanto sono documentati (ben provato, citato, senza citazione, in conflitto, mancante), con l'elenco di cosa cercare per primo; chi è antenato in più modi (pedigree collapse) è evidenziato
 - storia di un luogo: scelto un luogo, chi ci è stato, cosa è successo in ordine di data e quali giurisdizioni lo contenevano in ciascuna epoca (la gerarchia dei luoghi cambia nel tempo), con la scelta di contare anche i luoghi che ne fanno parte
+- libro delle storie: le storie scritte nelle schede (note di tipo "storia") in un solo documento, un capitolo ciascuna, nell'ordine degli eventi di cui parlano e con l'elenco dei fatti su cui si basano; per chi non ha una storia propria, ne scrive una sul momento dai fatti del file (individui, gruppi e luoghi), senza salvarla; si può limitare a un solo record. Il comando "Bozza di storia" della persona fa la stessa cosa e la lascia modificare, con ogni frase collegata all'evento da cui nasce
 - flusso di lavoro secondo il Genealogical Proof Standard: domanda di ricerca, raccolta delle prove, analisi dei conflitti, conclusione e dichiarazione di prova (generata dal file); per ogni domanda dice cosa manca ancora perché la conclusione si possa considerare ragionevolmente provata
 - tracciamento delle attività di ricerca
 - supporto alla documentazione del ragionamento genealogico
@@ -108,7 +109,7 @@ I concetti più avanzati vengono inoltre *suggeriti quando servono*, con una rig
 ## Importazione e report
 
 - **Importazione** da GEDCOM (5.5, 5.5.1 e 7) e da Gramps (XML), così è possibile provarlo con i propri dati senza ricominciare da zero. L'originale non viene mai modificato e, al termine, un report elenca ciò che non è stato possibile convertire.
-- **24 tipi di report** (antenati, discendenti, libro di famiglia, bibliografia, ricerche ancora da verificare, conflitti tra evidenze, ...) in testo, Markdown, HTML, Word, PDF, EPUB e sito web statico.
+- **25 tipi di report** (antenati, discendenti, libro di famiglia, bibliografia, ricerche ancora da verificare, conflitti tra evidenze, ...) in testo, Markdown, HTML, Word, PDF, EPUB e sito web statico.
 - I dati sono salvati in un formato proprio, testuale e aperto: *FLEF* (Family LEgacy Format).
 
 ## Requisiti e licenza

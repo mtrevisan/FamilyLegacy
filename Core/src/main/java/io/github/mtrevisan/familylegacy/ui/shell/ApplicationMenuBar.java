@@ -74,6 +74,7 @@ import io.github.mtrevisan.familylegacy.ui.tools.reports.operations.Relationship
 import io.github.mtrevisan.familylegacy.ui.tools.reports.operations.ResearchProgressOperation;
 import io.github.mtrevisan.familylegacy.ui.tools.reports.operations.ResearchQuestionReportOperation;
 import io.github.mtrevisan.familylegacy.ui.tools.reports.operations.SourceReportOperation;
+import io.github.mtrevisan.familylegacy.ui.tools.reports.operations.StoriesBookOperation;
 import io.github.mtrevisan.familylegacy.ui.tools.reports.operations.SurnamesOperation;
 import io.github.mtrevisan.familylegacy.ui.tools.reports.operations.TaggedRecordsOperation;
 import io.github.mtrevisan.familylegacy.ui.tools.reports.operations.ToVerifyOperation;
@@ -727,7 +728,7 @@ final class ApplicationMenuBar{
 			List.of(new PlaceReportOperation(), new SourceReportOperation(), new ResearchQuestionReportOperation(), new GpsProofReportOperation()),
 			List.of(new BibliographyOperation(), new ResearchProgressOperation()),
 			List.of(new FamilyBookOperation(), new FullBibliographyOperation(), new ToVerifyOperation(), new TaggedRecordsOperation(), new ConflictsOperation(), new SurnamesOperation(),
-				new IdentityHypothesesOperation(), new DatabaseSummaryOperation()),
+				new IdentityHypothesesOperation(), new StoriesBookOperation(), new DatabaseSummaryOperation()),
 			//the reports above, put together
 			List.of(new BookBuilderOperation()));
 	}

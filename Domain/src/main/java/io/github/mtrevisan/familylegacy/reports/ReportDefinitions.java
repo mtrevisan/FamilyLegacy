@@ -54,6 +54,7 @@ import static io.github.mtrevisan.familylegacy.reports.ReportOption.INDEX_YEARS;
 import static io.github.mtrevisan.familylegacy.reports.ReportOption.INDIRECT_RELATIONS;
 import static io.github.mtrevisan.familylegacy.reports.ReportOption.INTRODUCTION;
 import static io.github.mtrevisan.familylegacy.reports.ReportOption.NOTES;
+import static io.github.mtrevisan.familylegacy.reports.ReportOption.GENERATED_STORIES;
 import static io.github.mtrevisan.familylegacy.reports.ReportOption.RESEARCH_NOTES;
 import static io.github.mtrevisan.familylegacy.reports.ReportOption.SHOW_PRIVACY_DETAILS;
 import static io.github.mtrevisan.familylegacy.reports.ReportOption.SOURCES;
@@ -151,6 +152,10 @@ public final class ReportDefinitions{
 			only(HEADER, GIVEN_NAMES, UNKNOWN_NAME, HYPOTHESIS_FILTER, HYPOTHESIS_RECORD_TYPE));
 		fileReport(ReportType.SURNAMES, (model, config, listener) -> new SurnamesGenerator(model, config).generate(listener),
 			only(HEADER, GIVEN_NAMES, UNKNOWN_NAME, SURNAME_PLACE_LEVEL, SURNAME_PERIOD, SURNAME_ALL_NAMES, SURNAME_SIMILAR));
+		define(ReportType.STORIES_BOOK, ReportSubject.OPTIONAL_RECORD,
+			(type, model, root, config, listener) -> new StoriesBookGenerator(model, root, config).generate(listener), AS_CHOSEN,
+			//the stories of the file, one chapter each: only the front matter, the way the dates and the names are written have a meaning
+			(type, root) -> allBut(HEADER, DATE_FORMAT, GIVEN_NAMES, UNKNOWN_NAME, GENERATED_STORIES), false);
 		fileReport(ReportType.DATABASE_SUMMARY, (model, config, listener) -> new DatabaseSummaryGenerator(model, config).generate(listener),
 			only(HEADER));
 

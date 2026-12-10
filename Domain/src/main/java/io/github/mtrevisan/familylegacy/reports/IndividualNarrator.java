@@ -114,9 +114,44 @@ public final class IndividualNarrator{
 	 *                          Entry point
 	 * ====================================================================== */
 
+	/**
+	 * One sentence of the narrative, with the record of the file it comes from (the event or the attribute that says it), {@code null} if
+	 * it comes from none (the sentence of the children, the one of a birth that is not known).
+	 */
+	public record Fact(String text, FLEFRecord source){}
+
+
+	/** The sentences, each with where it comes from. */
+	private static final class Facts{
+
+		private final List<Fact> facts = new ArrayList<>();
+
+
+		void add(final String text){
+			facts.add(new Fact(text, null));
+		}
+
+		void add(final String text, final FLEFRecord source){
+			facts.add(new Fact(text, source));
+		}
+
+	}
+
+
 	public String narrate(final FLEFRecord person){
+		final StringBuilder out = new StringBuilder();
+		for(final Fact fact : narrateFacts(person)){
+			if(!out.isEmpty())
+				out.append(StringUtils.SPACE);
+			out.append(fact.text());
+		}
+		return out.toString();
+	}
+
+	/** @return	The sentences of {@link #narrate(FLEFRecord)}, one by one, each with the event or the attribute it comes from. */
+	public List<Fact> narrateFacts(final FLEFRecord person){
 		if(person == null)
-			return StringUtils.EMPTY;
+			return List.of();
 
 		final List<FLEFRecord> events = idx.eventsOf(person);
 		final List<FLEFRecord> attrs = idx.attributesOf(person);
@@ -136,7 +171,7 @@ public final class IndividualNarrator{
 		final List<FLEFRecord> titles = findAttrs(attrs, IndividualAttributeReader.ENUM_TYPE_TITLE);
 
 		final String name = displayName(person);
-		final List<String> sentences = new ArrayList<>();
+		final Facts sentences = new Facts();
 
 		// 0. Varianti del nome (Name Variants)
 		addNameVariants(sentences, person);
@@ -146,7 +181,7 @@ public final class IndividualNarrator{
 		final String birthPlace = (birth != null? orNull(PlaceCitationReader.extractPlace(birth, model)): null);
 		//a birth without date and place says nothing
 		if(birthDate != null || birthPlace != null)
-			sentences.add(labels.narrativeBirth(name, birthDate, birthPlace));
+			sentences.add(labels.narrativeBirth(name, birthDate, birthPlace), birth);
 		else
 			sentences.add(labels.narrativeBirthUnknown(name));
 
@@ -154,12 +189,12 @@ public final class IndividualNarrator{
 		for(final FLEFRecord t : titles){
 			final String v = FLEFRecordHelper.getChildValue(t, IndividualAttributeReader.TAG_VALUE);
 			if(v != null && !v.isBlank())
-				sentences.add(labels.narrativeTitle(name, v.trim()));
+				sentences.add(labels.narrativeTitle(name, v.trim()), t);
 		}
 		for(final FLEFRecord c : characteristics){
 			final String v = FLEFRecordHelper.getChildValue(c, IndividualAttributeReader.TAG_VALUE);
 			if(v != null && !v.isBlank())
-				sentences.add(labels.narrativeCharacteristic(name, v.trim()));
+				sentences.add(labels.narrativeCharacteristic(name, v.trim()), c);
 		}
 
 		// 3. Marriages
@@ -169,7 +204,7 @@ public final class IndividualNarrator{
 			final FLEFRecord spouse = spouseFromEvent(person, m);
 			final String spouseName = (spouse != null? mentionName(spouse): null);
 			if(spouseName != null || d != null || p != null)
-				sentences.add(labels.narrativeMarriage(name, spouseName, d, p));
+				sentences.add(labels.narrativeMarriage(name, spouseName, d, p), m);
 		}
 
 		// 3b. Divorces / annulments events
@@ -177,7 +212,7 @@ public final class IndividualNarrator{
 			final String dt = orNull(labels.dateText(d));
 			final FLEFRecord spouse = spouseFromEvent(person, d);
 			final String spouseName = (spouse != null? mentionName(spouse): "?");
-			sentences.add(labels.narrativeDivorce(name, spouseName, dt));
+			sentences.add(labels.narrativeDivorce(name, spouseName, dt), d);
 		}
 
 		// 4. Children grouped by (co-parent, relationship type)
@@ -187,7 +222,7 @@ public final class IndividualNarrator{
 		for(final FLEFRecord occ : occupations){
 			final String v = FLEFRecordHelper.getChildValue(occ, IndividualAttributeReader.TAG_VALUE);
 			if(v != null && !v.isBlank())
-				sentences.add(labels.narrativeOccupation(name, v.trim()));
+				sentences.add(labels.narrativeOccupation(name, v.trim()), occ);
 		}
 
 		// 6. Scalar attributes (Military, Education, Religion, Ethnicity, etc.)
@@ -199,7 +234,7 @@ public final class IndividualNarrator{
 			for(final FLEFRecord a : findAttrs(attrs, type)){
 				final String v = FLEFRecordHelper.getChildValue(a, IndividualAttributeReader.TAG_VALUE);
 				if(v != null && !v.isBlank())
-				   sentences.add(labels.narrativeAttribute(name, I18N.t("enum.individual_attribute.type." + (StringUtils.isNotEmpty(type)? type: "none")), v.trim()));
+				   sentences.add(labels.narrativeAttribute(name, I18N.t("enum.individual_attribute.type." + (StringUtils.isNotEmpty(type)? type: "none")), v.trim()), a);
 			}
 		}
 
@@ -208,13 +243,13 @@ public final class IndividualNarrator{
 			final String d = orNull(labels.dateText(emigration));
 			final String p = orNull(PlaceCitationReader.extractPlace(emigration, model));
 			if(d != null || p != null)
-				sentences.add(labels.narrativeEmigration(name, d, p));
+				sentences.add(labels.narrativeEmigration(name, d, p), emigration);
 		}
 		if(immigration != null){
 			final String d = orNull(labels.dateText(immigration));
 			final String p = orNull(PlaceCitationReader.extractPlace(immigration, model));
 			if(d != null || p != null)
-				sentences.add(labels.narrativeImmigration(name, d, p));
+				sentences.add(labels.narrativeImmigration(name, d, p), immigration);
 		}
 
 		// 8. Residences and moves
@@ -222,7 +257,7 @@ public final class IndividualNarrator{
 		for(final FLEFRecord relocation : IndividualLifeStorySection.chronological(findEvents(events, EventReader.ENUM_TYPE_RELOCATION))){
 			final String place = orNull(PlaceCitationReader.extractPlace(relocation, model));
 			if(place != null)
-				sentences.add(labels.narrativeRelocation(withCompanions(person, name, relocation), place, orNull(labels.dateText(relocation))));
+				sentences.add(labels.narrativeRelocation(withCompanions(person, name, relocation), place, orNull(labels.dateText(relocation))), relocation);
 		}
 
 		// 9. Custom events with descriptions (awards, honors, military events, etc.)
@@ -238,29 +273,29 @@ public final class IndividualNarrator{
 			final String cause = orNull(FLEFRecordHelper.getChildValue(death, EventReader.TAG_CAUSE_REASON));
 			//a death without date, place and cause says nothing
 			if(d != null || p != null || cause != null)
-				sentences.add(labels.narrativeDeath(name, d, p, cause));
+				sentences.add(labels.narrativeDeath(name, d, p, cause), death);
 		}
 
 		if(burial != null){
 			final String d = orNull(labels.dateText(burial));
 			final String p = orNull(PlaceCitationReader.extractPlace(burial, model));
 			if(d != null || p != null)
-				sentences.add(labels.narrativeBurial(name, d, p));
+				sentences.add(labels.narrativeBurial(name, d, p), burial);
 		}
 		else if(cremation != null){
 			final String d = orNull(labels.dateText(cremation));
 			final String p = orNull(PlaceCitationReader.extractPlace(cremation, model));
 			if(d != null || p != null)
-				sentences.add(labels.narrativeCremation(name, d, p));
+				sentences.add(labels.narrativeCremation(name, d, p), cremation);
 		}
 
-		return String.join(StringUtils.SPACE, sentences);
+		return sentences.facts;
 	}
 
 	/**
 	 * Appends sentences describing secondary/variant names for the individual.
 	 */
-	private void addNameVariants(final List<String> sentences, final FLEFRecord person){
+	private void addNameVariants(final Facts sentences, final FLEFRecord person){
 		for(final FLEFRecord nameRec : FLEFRecordHelper.findChildren(person, IndividualReader.TAG_NAME)){
 			for(final FLEFRecord variant : FLEFRecordHelper.findChildren(nameRec, NameReader.TAG_PART_VARIANT)){
 				final String v = ReportFormatters.renderNameVariant(variant);
@@ -280,7 +315,7 @@ public final class IndividualNarrator{
 	 * Appends custom narrative events carrying human-readable descriptions
 	 * (e.g. military awards, honors, legal proceedings).
 	 */
-	private void addDescribedEvents(final List<String> sentences, final List<FLEFRecord> events, final String name){
+	private void addDescribedEvents(final Facts sentences, final List<FLEFRecord> events, final String name){
 		for(final FLEFRecord e : events){
 			final String type = FLEFRecordHelper.getChildValue(e, EventReader.TAG_TYPE);
 			if(isCoreLifeEvent(type))
@@ -306,7 +341,7 @@ public final class IndividualNarrator{
 				}
 
 				final String eventLabel = (type != null? labels.enumValue("enum.individual_attribute.type", type): labels.sections().eventGenericLower());
-				sentences.add(labels.narrativeAttribute(name, eventLabel, valueBuilder.toString()));
+				sentences.add(labels.narrativeAttribute(name, eventLabel, valueBuilder.toString()), e);
 			}
 		}
 	}
@@ -341,7 +376,7 @@ public final class IndividualNarrator{
 	 * and emits one sentence per group. Step-children are reported without a
 	 * co-parent, because their other parent is not the person being described.
 	 */
-	private void addChildrenSentences(final List<String> sentences, final FLEFRecord person,
+	private void addChildrenSentences(final Facts sentences, final FLEFRecord person,
 		final String name){
 		final List<FLEFRecord> children = idx.childrenOf(person);
 		if(children.isEmpty())
@@ -413,7 +448,7 @@ public final class IndividualNarrator{
 	 *                          Residence / move helpers
 	 * ====================================================================== */
 
-	private void addResidenceSentences(final List<String> sentences, final String name,
+	private void addResidenceSentences(final Facts sentences, final String name,
 		final List<FLEFRecord> residences){
 		if(residences.isEmpty())
 			return;
@@ -435,11 +470,11 @@ public final class IndividualNarrator{
 			final String from = extractValidDate(r, IndividualAttributeReader.TAG_VALID_FROM);
 			final String to = extractValidDate(r, IndividualAttributeReader.TAG_VALID_TO);
 			if(first){
-				sentences.add(labels.narrativeResidence(name, place, from, to));
+				sentences.add(labels.narrativeResidence(name, place, from, to), r);
 				first = false;
 			}
 			else
-				sentences.add(labels.narrativeMove(name, place, from, to));
+				sentences.add(labels.narrativeMove(name, place, from, to), r);
 		}
 	}
 

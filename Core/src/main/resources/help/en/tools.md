@@ -73,6 +73,7 @@ It lists the couples whose partners are related and the people who are the child
 
 - **Individual > Kinship Calculator...**: [Kinship and consanguinity](kinship.md).
 - **Individual > Relatives...**: [Kinship and consanguinity](kinship.md#relatives).
+- **Individual > Draft Story...** (next to **Edit Individual...**, from the *Standard* level of features): [A draft of the story from the facts](editors.md#a-draft-of-the-story-from-the-facts).
 - **Group > Group Timeline...**, **Group > Group Network...** and **Individual > Memberships Over Time...**: [Group timeline, group network and memberships over time](group-views.md).
 - **Place > Jurisdiction Timeline...**: how a place changed jurisdiction in time, in the same page.
 - **Place > Place History...**: a place seen from the place itself: chronology, residents and the jurisdictions that contained it in each era.

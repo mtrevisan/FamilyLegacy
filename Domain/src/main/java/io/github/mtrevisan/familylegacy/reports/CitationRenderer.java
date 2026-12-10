@@ -387,8 +387,21 @@ public final class CitationRenderer{
 	 * then its translations and the sources it cites.
 	 */
 	private List<ReportSection> storyBlocks(final FLEFRecord story, final int level){
+		return storyBlocks(story, level, null);
+	}
+
+	/**
+	 * @param story	A story.
+	 * @param untitled	The heading of the story if it has no title, {@code null} for none.
+	 * @return	The story as a chapter of a book: its title (or {@code untitled}) as a heading of level 1, its text under it.
+	 */
+	List<ReportSection> storyChapter(final FLEFRecord story, final String untitled){
+		return storyBlocks(story, 1, untitled);
+	}
+
+	private List<ReportSection> storyBlocks(final FLEFRecord story, final int level, final String untitled){
 		final List<ReportSection> block = new ArrayList<>();
-		final String title = ReportFormatters.noteTitle(story);
+		final String title = StringUtils.defaultIfBlank(ReportFormatters.noteTitle(story), untitled);
 		if(title != null)
 			block.add(new ReportSection.Heading(level, ReportFormatters.escape(title)));
 

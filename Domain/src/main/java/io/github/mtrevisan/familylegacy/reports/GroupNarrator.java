@@ -66,15 +66,23 @@ public final class GroupNarrator{
 
 
 	public String narrate(final FLEFRecord group){
+		final List<String> texts = new ArrayList<>();
+		for(final IndividualNarrator.Fact fact : narrateFacts(group))
+			texts.add(fact.text());
+		return String.join(StringUtils.SPACE, texts);
+	}
+
+	/** @return	The sentences of {@link #narrate(FLEFRecord)}, one by one, each with the event or the attribute it comes from. */
+	public List<IndividualNarrator.Fact> narrateFacts(final FLEFRecord group){
 		if(group == null)
-			return StringUtils.EMPTY;
+			return List.of();
 
 		final List<FLEFRecord> events = idx.eventsOfGroup(group);
 		final List<FLEFRecord> attrs = idx.attributesOfGroup(group);
 
 		//a group with no name is told by its id
 		final String displayName = StringUtils.defaultIfBlank(GroupReader.extractPrimaryName(group), group.getId());
-		final List<String> sentences = new ArrayList<>();
+		final List<IndividualNarrator.Fact> sentences = new ArrayList<>();
 
 		// 1. Check explicit founding or union events (marriages/civil rites)
 		final FLEFRecord founding = findEvent(events, EventReader.ENUM_TYPE_MARRIAGE_BANN,
@@ -85,7 +93,7 @@ public final class GroupNarrator{
 		if(founding != null){
 			final String d = labels.dateText(founding);
 			final String p = PlaceCitationReader.extractPlace(founding, model);
-			sentences.add(labels.narrative().groupNarrativeFounding(displayName, d, p));
+			sentences.add(new IndividualNarrator.Fact(labels.narrative().groupNarrativeFounding(displayName, d, p), founding));
 		}
 		else if(!unions.isEmpty()){
 			for(final FLEFRecord unionEvt : unions){
@@ -95,11 +103,11 @@ public final class GroupNarrator{
 
 				final String typeLabel = (type != null? labels.enumValue("enum.event.type", type): labels.narrative().groupUnionDefaultType());
 				if(d != null || p != null)
-					sentences.add(labels.narrative().groupNarrativeUnion(displayName, typeLabel, d, p));
+					sentences.add(new IndividualNarrator.Fact(labels.narrative().groupNarrativeUnion(displayName, typeLabel, d, p), unionEvt));
 			}
 		}
 		else
-			sentences.add(labels.narrative().groupNarrativeFoundingUnknown(displayName));
+			sentences.add(new IndividualNarrator.Fact(labels.narrative().groupNarrativeFoundingUnknown(displayName), null));
 
 		// 2. Residences and location attributes
 		for(final FLEFRecord a : attrs){
@@ -109,7 +117,7 @@ public final class GroupNarrator{
 				final String p = PlaceCitationReader.extractPlace(a, model);
 				final String loc = (v != null && !v.isBlank())? v.trim(): p;
 				if(loc != null && !loc.isBlank())
-					sentences.add(labels.narrative().groupNarrativeResidence(displayName, loc));
+					sentences.add(new IndividualNarrator.Fact(labels.narrative().groupNarrativeResidence(displayName, loc), a));
 			}
 		}
 
@@ -125,7 +133,7 @@ public final class GroupNarrator{
 
 			final String desc = FLEFRecordHelper.getChildValue(e, EventReader.TAG_DESCRIPTION);
 			if(desc != null && !desc.isBlank())
-				sentences.add(desc.trim());
+				sentences.add(new IndividualNarrator.Fact(desc.trim(), e));
 		}
 
 		// 4. Dissolution
@@ -133,10 +141,10 @@ public final class GroupNarrator{
 		if(dissolution != null){
 			final String d = labels.dateText(dissolution);
 			final String p = PlaceCitationReader.extractPlace(dissolution, model);
-			sentences.add(labels.narrative().groupNarrativeDissolution(displayName, d, p));
+			sentences.add(new IndividualNarrator.Fact(labels.narrative().groupNarrativeDissolution(displayName, d, p), dissolution));
 		}
 
-		return String.join(StringUtils.SPACE, sentences);
+		return sentences;
 	}
 
 	private static FLEFRecord findEvent(final List<FLEFRecord> events, final String... types){

@@ -175,6 +175,7 @@ public final class ReportBuilder{
 		out.addAll(CONFLICT_OPTIONS);
 		out.addAll(HYPOTHESIS_OPTIONS);
 		out.addAll(SURNAME_OPTIONS);
+		out.add(ReportOption.GENERATED_STORIES);
 		out.addAll(Set.of(ReportOption.CONTEXT_AND_RESEARCH, ReportOption.CULTURAL_NORMS, ReportOption.HISTORIC_EVENTS,
 			ReportOption.TIMELINE, ReportOption.COVERAGE_REPORT, ReportOption.GROUP_MEMBERS, ReportOption.GROUP_SUBGROUPS,
 			ReportOption.GROUP_ATTRIBUTES));
@@ -206,6 +207,7 @@ public final class ReportBuilder{
 		out.addAll(CONFLICT_OPTIONS);
 		out.addAll(HYPOTHESIS_OPTIONS);
 		out.addAll(SURNAME_OPTIONS);
+		out.add(ReportOption.GENERATED_STORIES);
 		out.add(ReportOption.COLLATERAL_SCOPE);
 		out.add(ReportOption.GENERATIONS);
 		out.add(ReportOption.FIRST_GENERATION);

@@ -1094,6 +1094,34 @@ public final class SectionLabelProvider{
 		return labels.getString("TAGGED_RECORDS_COLUMN_" + columnKey);
 	}
 
+	public String storiesBookTitle(){
+		return labels.getString("STORIES_BOOK_TITLE");
+	}
+
+	public String storiesBookIntro(){
+		return labels.getString("STORIES_BOOK_INTRO");
+	}
+
+	public String storiesBookNothing(){
+		return labels.getString("STORIES_BOOK_NOTHING");
+	}
+
+	public String storiesBookIntroAbout(){
+		return labels.getString("STORIES_BOOK_INTRO_ABOUT");
+	}
+
+	public String storiesBookNothingAbout(){
+		return labels.getString("STORIES_BOOK_NOTHING_ABOUT");
+	}
+
+	public String storiesBookGenerated(){
+		return labels.getString("STORIES_BOOK_GENERATED");
+	}
+
+	public String storiesBookBasedOn(){
+		return labels.getString("STORIES_BOOK_BASED_ON");
+	}
+
 	/** @param recordType	The type of a record that can be tagged (as the record names it, in any case). */
 	public String taggedRecordsKind(final String recordType){
 		return labels.getString("TAGGED_RECORDS_KIND_" + recordType.toUpperCase(Locale.ROOT));

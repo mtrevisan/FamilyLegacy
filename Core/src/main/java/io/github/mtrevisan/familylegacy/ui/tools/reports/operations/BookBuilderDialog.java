@@ -42,6 +42,7 @@ import io.github.mtrevisan.familylegacy.ui.bindings.ComboBoxSearch;
 import io.github.mtrevisan.familylegacy.ui.components.projections.actions.ToolContext;
 import io.github.mtrevisan.familylegacy.ui.components.projections.actions.ToolDialogs;
 import io.github.mtrevisan.familylegacy.ui.components.searches.service.RecordSelectionDialog;
+import io.github.mtrevisan.familylegacy.ui.handlers.EventHandler;
 import io.github.mtrevisan.familylegacy.ui.handlers.GroupHandler;
 import io.github.mtrevisan.familylegacy.ui.handlers.HandlerRegistry;
 import io.github.mtrevisan.familylegacy.ui.handlers.IndividualHandler;
@@ -319,6 +320,8 @@ public final class BookBuilderDialog extends JDialog{
 			case RESEARCH_QUESTION -> new Class[]{ResearchQuestionHandler.class};
 			//about any record
 			case ANY_RECORD -> new Class[]{IndividualHandler.class, GroupHandler.class, SourceHandler.class};
+			//a record is optional: the whole file without it
+			case OPTIONAL_RECORD -> new Class[]{IndividualHandler.class, GroupHandler.class, PlaceHandler.class, EventHandler.class, SourceHandler.class};
 			case WHOLE_FILE -> new Class[0];
 		};
 	}
@@ -343,7 +346,10 @@ public final class BookBuilderDialog extends JDialog{
 
 		final ReportType type = (ReportType)types.getSelectedItem();
 		FLEFRecord subject = null;
-		final Class<? extends RecordTypeHandler<?>>[] kinds = subjectKinds(type);
+		Class<? extends RecordTypeHandler<?>>[] kinds = subjectKinds(type);
+		if(kinds.length > 0 && type.isSubjectOptional() && MessageDialogs.confirm(this, I18N.t("dialog.book.optional_subject.message"),
+				I18N.t("dialog.book.add.title"), JOptionPane.YES_NO_OPTION, JOptionPane.QUESTION_MESSAGE) != JOptionPane.YES_OPTION)
+			kinds = new Class[0];
 		if(kinds.length > 0){
 			final RecordSelectionDialog selection = RecordSelectionDialog.create(this, context.model(), (record, handler) -> {}, kinds);
 			selection.setVisible(true);

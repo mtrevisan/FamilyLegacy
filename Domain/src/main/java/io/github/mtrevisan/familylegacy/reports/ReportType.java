@@ -58,6 +58,7 @@ public enum ReportType{
 	PEDIGREE_COLLAPSE,
 	KINSHIP,
 	FAN,
+	STORIES_BOOK,
 	DATABASE_SUMMARY;
 
 
@@ -74,6 +75,11 @@ public enum ReportType{
 	/** @return	Whether the report is about the whole file, not about a record. */
 	public boolean isGlobal(){
 		return (subject() == ReportSubject.WHOLE_FILE);
+	}
+
+	/** @return	Whether the report can be about a record but does not need one (without it, it is about the whole file). */
+	public boolean isSubjectOptional(){
+		return (subject() == ReportSubject.OPTIONAL_RECORD);
 	}
 
 	public String getTitle(){

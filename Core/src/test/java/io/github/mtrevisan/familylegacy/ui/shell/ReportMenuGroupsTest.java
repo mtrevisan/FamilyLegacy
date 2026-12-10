@@ -42,13 +42,13 @@ class ReportMenuGroupsTest{
 		final List<List<ToolOperation>> groups = ApplicationMenuBar.reportOperationGroups();
 
 		//people and groups, places and sources, the bibliography and the research progress, the whole file, the book of them all
-		Assertions.assertEquals(List.of(10, 4, 2, 8, 1), groups.stream().map(List::size).toList());
+		Assertions.assertEquals(List.of(10, 4, 2, 9, 1), groups.stream().map(List::size).toList());
 		Assertions.assertEquals(List.of("AncestorReportOperation", "DescendantReportOperation", "IndividualSummaryOperation",
 				"RelationshipReportOperation", "FamilyGroupSheetOperation", "EndOfLineOperation", "PedigreeCollapseOperation", "KinshipReportOperation", "FanReportOperation",
 				"GroupSheetOperation"),
 			groups.getFirst().stream().map(operation -> operation.getClass().getSimpleName()).toList());
 		Assertions.assertEquals(List.of("FamilyBookOperation", "FullBibliographyOperation", "ToVerifyOperation", "TaggedRecordsOperation", "ConflictsOperation", "SurnamesOperation",
-				"IdentityHypothesesOperation", "DatabaseSummaryOperation"),
+				"IdentityHypothesesOperation", "StoriesBookOperation", "DatabaseSummaryOperation"),
 			groups.get(3).stream().map(operation -> operation.getClass().getSimpleName()).toList());
 		Assertions.assertEquals(List.of("BookBuilderOperation"),
 			groups.getLast().stream().map(operation -> operation.getClass().getSimpleName()).toList());

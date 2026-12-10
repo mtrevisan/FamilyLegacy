@@ -186,7 +186,7 @@ public final class ReportDialog extends JDialog{
 					selectedEntity = context.model()
 						.getRecordById(selectedId);
 			}
-			case PLACE, SOURCE, RESEARCH_QUESTION -> selectedEntity = subject;
+			case PLACE, SOURCE, RESEARCH_QUESTION, OPTIONAL_RECORD -> selectedEntity = subject;
 			case WHOLE_FILE -> selectedEntity = null;
 			//about any record: the one selected in the application
 			case ANY_RECORD -> selectedEntity = context.getSelectedEntity();
@@ -201,7 +201,7 @@ public final class ReportDialog extends JDialog{
 			"ins 10,wrap 1,fillx", "[grow,fill]", "[]10[]5[]10[]"));
 
 		// 1. Header panel displaying report type and targeted root entity
-		String targetText = I18N.t(reportType.isGlobal()? "text.report.whole_file": "text.report.no_subject");
+		String targetText = I18N.t(reportType.isGlobal() || reportType.isSubjectOptional()? "text.report.whole_file": "text.report.no_subject");
 		if(selectedEntity != null){
 			final RecordTypeHandler<?> handler = HandlerRegistry.getHandler(selectedEntity.getTag());
 			targetText = handler.getDisplayText(selectedEntity, context.model());
@@ -324,7 +324,7 @@ public final class ReportDialog extends JDialog{
 
 	private void onGenerate(){
 		//every report is about a record: without one nothing is written (it would be a file with a note and nothing else)
-		if(selectedEntity == null && !reportType.isGlobal()){
+		if(selectedEntity == null && !reportType.isGlobal() && !reportType.isSubjectOptional()){
 			MessageDialogs.show(this,
 				I18N.tf("dialog.report.missing_subject.message", reportType.getTitle()), I18N.t("dialog.report.missing_subject.title"), JOptionPane.WARNING_MESSAGE);
 

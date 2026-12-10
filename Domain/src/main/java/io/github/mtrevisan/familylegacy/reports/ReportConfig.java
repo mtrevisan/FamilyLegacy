@@ -155,7 +155,9 @@ public record ReportConfig(
 	/** Whether the research notes (the notes of kind research: reasoning, findings and comments of the research) are in the report, among the notes. */
 	boolean researchNotes,
 	/** How the sources that the notes cite are cited in the text and listed in the bibliography at the end. */
-	CitationStyle citationStyle
+	CitationStyle citationStyle,
+	/** Whether the Stories Book tells, for each individual that has no story of its own, one written on the spot from the facts of the file. */
+	boolean generatedStories
 ){
 
 	public ReportConfig{

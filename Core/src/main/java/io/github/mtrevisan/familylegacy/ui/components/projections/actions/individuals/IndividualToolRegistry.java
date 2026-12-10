@@ -41,7 +41,8 @@ public final class IndividualToolRegistry{
 		return List.of(
 			new EditIndividualTool(),
 			new AddIndividualTool(),
-			new QuickEntryTool()
+			new QuickEntryTool(),
+			new DraftStoryTool()
 		);
 	}
 

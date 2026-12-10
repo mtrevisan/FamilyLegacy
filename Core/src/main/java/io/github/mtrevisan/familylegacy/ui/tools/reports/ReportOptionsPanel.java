@@ -197,6 +197,7 @@ public final class ReportOptionsPanel extends JPanel{
 	private final JComboBox<TextPlacement> notesPlacement = enumCombo(TextPlacement.values(), "enum.text_placement.");
 	private final JComboBox<TextPlacement> sourcesPlacement = enumCombo(TextPlacement.values(), "enum.text_placement.");
 	private final JCheckBox researchNotes = cb("research_notes");
+	private final JCheckBox generatedStories = cb("generated_stories");
 	private final JComboBox<StoryPlacement> stories = enumCombo(StoryPlacement.values(), "enum.story_placement.");
 	private final JComboBox<CitationStyle> citationStyle = enumCombo(CitationStyle.values(), "enum.citation_style.");
 	private final JComboBox<Integer> longTextLines = intCombo(new Integer[]{0, 1, 2, 3, 4, 5, 6, 8, 10, 15, 20, 30}, "text.report.long_text.never");
@@ -583,6 +584,7 @@ public final class ReportOptionsPanel extends JPanel{
 		final JPanel p = twoColumns("border.content_sections");
 		addOption(p, ReportOption.NOTES, notes);
 		addOption(p, ReportOption.RESEARCH_NOTES, researchNotes);
+		addOption(p, ReportOption.GENERATED_STORIES, generatedStories);
 		addOption(p, ReportOption.CONTEXT_AND_RESEARCH, contextResearch);
 		addOption(p, ReportOption.SOURCES, sources);
 		addOption(p, ReportOption.CULTURAL_NORMS, culturalNorms);
@@ -701,7 +703,7 @@ public final class ReportOptionsPanel extends JPanel{
 	/** @return the lowest interface level at which the option is offered (the research and the context contents of a report, the stories). */
 	static UxLevel minimumLevel(final ReportOption option){
 		return switch(option){
-			case CONTEXT_AND_RESEARCH, RESEARCH_NOTES, STORIES, CITATION_STYLE -> UxLevel.STANDARD;
+			case CONTEXT_AND_RESEARCH, RESEARCH_NOTES, STORIES, CITATION_STYLE, GENERATED_STORIES -> UxLevel.STANDARD;
 			case CULTURAL_NORMS, HISTORIC_EVENTS, EVIDENCE -> UxLevel.ADVANCED;
 			default -> UxLevel.BASIC;
 		};

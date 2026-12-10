@@ -41,6 +41,8 @@ public enum ReportSubject{
 	PLACE,
 	SOURCE,
 	RESEARCH_QUESTION,
+	/** The whole file, or only what is about one record (an individual, a group, a place, an event or a source) if one is given. */
+	OPTIONAL_RECORD,
 	/** Any record the report can make a bibliography or a research progress of (a person, a group or a source). */
 	ANY_RECORD
 

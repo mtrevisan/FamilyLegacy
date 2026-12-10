@@ -41,6 +41,7 @@ import io.github.mtrevisan.familylegacy.reports.FamilyBookGenerator;
 import io.github.mtrevisan.familylegacy.reports.ReportConfig;
 import io.github.mtrevisan.familylegacy.reports.ReportGenerator;
 import io.github.mtrevisan.familylegacy.reports.ReportOption;
+import io.github.mtrevisan.familylegacy.reports.StoriesBookGenerator;
 import io.github.mtrevisan.familylegacy.reports.i18n.ReportLanguage;
 import io.github.mtrevisan.familylegacy.reports.renderers.ReportRenderers;
 import io.github.mtrevisan.familylegacy.search.SearchCriteria;
@@ -449,6 +450,47 @@ class BigFileBenchmark{
 		System.out.printf("memory: the model %d MB, with the history %d MB, with the view for the save %d MB%n", modelSize, withHistory,
 			withView);
 		Assertions.assertEquals(parsed.getRecordCount(), ticket.view().getRecordCount());
+	}
+
+	@Test
+	@Order(10)
+	void storiesBook(){
+		final ReportConfig off = ReportConfig.uniform(false, ReportLanguage.ENGLISH, PrivacyPolicy.SHOW_ALL).with(ReportOption.GENERATED_STORIES, false);
+		final ReportConfig on = off.with(ReportOption.GENERATED_STORIES, true);
+
+		final ReportDocument stories = time("stories book, whole file, hand-written stories only: build", 1,
+			() -> new StoriesBookGenerator(model, off).generate());
+		System.out.println("   sections: " + stories.sections().size());
+		final ReportDocument generated = time("stories book, whole file, with generated stories: build", 1,
+			() -> new StoriesBookGenerator(model, on).generate());
+		System.out.println("   sections: " + generated.sections().size());
+
+		final FLEFRecord person = model.getRecordById(family.richestAncestry().id);
+		time("stories book of one individual (generated)", 3, () -> new StoriesBookGenerator(model, person, on).generate().sections().size());
+		final FLEFRecord place = model.getRecordById("P1");
+		time("stories book of one place (generated, with the places inside)", 3, () -> new StoriesBookGenerator(model, place, on).generate().sections().size());
+	}
+
+	@Test
+	@Order(11)
+	void storiesBookPdfAndMemory(){
+		final ReportRenderer renderer = ReportRenderers.available().stream()
+			.filter(candidate -> "pdf".equals(candidate.id()))
+			.findFirst()
+			.orElse(null);
+		Assumptions.assumeTrue(renderer != null, "the PDF plug-in is not there");
+
+		final ReportConfig config = ReportConfig.uniform(false, ReportLanguage.ENGLISH, PrivacyPolicy.SHOW_ALL)
+			.with(ReportOption.GENERATED_STORIES, true);
+		final long before = usedMegabytes();
+		ReportDocument document = time("stories book, whole file: build", 1, () -> new StoriesBookGenerator(model, config).generate());
+		final long withDocument = usedMegabytes();
+		System.out.printf("   memory: the model and the history %d MB, the document of %d sections +%d MB%n", before, document.sections().size(),
+			withDocument - before);
+		render(renderer, document, DIRECTORY.resolve("stories.pdf"));
+		System.out.printf("   memory after the render (the document still held): %d MB%n", usedMegabytes());
+		System.out.printf("   max heap: %d MB%n", Runtime.getRuntime().maxMemory() >> 20);
+		document = null;
 	}
 
 }

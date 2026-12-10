@@ -106,7 +106,8 @@ public enum ReportOption{
 	SURNAME_SIMILAR(ReportConfig::surnameSimilar, false),
 	STORIES(ReportConfig::stories, StoryPlacement.SECTION, StoryPlacement.SECTION, StoryPlacement.EXCLUDE),
 	RESEARCH_NOTES(ReportConfig::researchNotes, true),
-	CITATION_STYLE(ReportConfig::citationStyle, CitationStyle.NUMBERED, CitationStyle.AUTHOR_YEAR, CitationStyle.NUMBERED);
+	CITATION_STYLE(ReportConfig::citationStyle, CitationStyle.NUMBERED, CitationStyle.AUTHOR_YEAR, CitationStyle.NUMBERED),
+	GENERATED_STORIES(ReportConfig::generatedStories, true);
 
 
 	private static final Map<String, ReportOption> BY_COMPONENT = new HashMap<>();

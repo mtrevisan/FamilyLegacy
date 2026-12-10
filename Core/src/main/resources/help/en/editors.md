@@ -58,6 +58,12 @@ Many records have a **Confidence** combo: blank, **low**, **medium** or **high**
 
 A **Notes** tab lists the notes of the record, each edited in its own dialog: see [the note editor](editors-sources.md#note). The editor of an individual, a group, an event, a place or a source has the notes of kind *story* in a list of their own, above the other notes in the Notes tab, so that narrative prose is not mixed with the technical notes of the research (below the standard level the Notes tab has the one list of all of them).
 
+### A draft of the story from the facts
+
+**Individual > Draft Story...** (from the *Standard* level of features) writes a first version of the story of the selected individual from what the file already says about them: the sentences that the individual report tells (birth, marriages, children, occupations, residences, death, ...), in the language chosen as the default one for the reports. Each sentence that comes from an event or an attribute is a link to it (`flef:` link), so the story keeps its evidence and is found by **Source > Stories Citing This...** and by the *Mentioned in stories* section of the dossier of that event.
+
+The draft opens in the note editor as a note of kind *story* titled *Draft: name*, with a first line that says it is a draft: read it, rewrite it, complete it and delete that line. **Nothing is written to the file until you press OK** (Cancel or Esc leave the individual as it was), and the command never runs by itself: the narrative stays yours. If the file has no event or attribute of the individual, it says so and writes nothing.
+
 ## Tags
 
 Individuals, groups, places, sources, repositories, research questions, research activities and research tasks have a **Tags** tab: your own words to classify the record, for what is temporary, specific to a project or cuts across the kinds of record and does not deserve a record of its own (*Brick Wall*, *DNA Candidate*, *To Verify*, *Needs Translation*, *Military Research*, *Immigration*, *Open Conflict*, *FAN Cluster*...).

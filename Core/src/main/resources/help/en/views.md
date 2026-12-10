@@ -78,7 +78,7 @@ The **Ego Network** is a hub with spokes around one individual or group, the *eg
 - All the lines are drawn dotted in this version.
 - **Jump to** also finds groups in this view.
 
-Context menu of a **person**: *Edit Individual...*, the submenus *Add*, *Connect* and *Paste as* (Partner, Parent, Child; only for the ego), *Paste*, *Unlink Relationships...*, the submenu *Analyze* (*Memberships Over Time...*, *Provenance...*, *Explain This...*, *Consanguinity Loops...*, *Relatives...*), the submenu *Related* (the [quick views](searching.md#quick-views)) and *Delete*. Of a **group**: *Edit Group...*, *Add Members...*, *Paste*, *Unlink Relationships...*, *Group Timeline...*, *Group Network...*, *Delete*.
+Context menu of a **person**: *Edit Individual...*, *Draft Story...* (from the *Standard* level of features), the submenus *Add*, *Connect* and *Paste as* (Partner, Parent, Child; only for the ego), *Paste*, *Unlink Relationships...*, the submenu *Analyze* (*Memberships Over Time...*, *Provenance...*, *Explain This...*, *Consanguinity Loops...*, *Relatives...*), the submenu *Related* (the [quick views](searching.md#quick-views)) and *Delete*. Of a **group**: *Edit Group...*, *Add Members...*, *Paste*, *Unlink Relationships...*, *Group Timeline...*, *Group Network...*, *Delete*.
 
 ## The sidebar
 
