@@ -24,6 +24,9 @@
  */
 package io.github.mtrevisan.familylegacy.ui.undo;
 
+import io.github.mtrevisan.familylegacy.colors.ColorPalette;
+import io.github.mtrevisan.familylegacy.colors.ColorRole;
+
 import javax.swing.Icon;
 import java.awt.Color;
 import java.awt.Component;
@@ -40,7 +43,7 @@ public final class ChangedMarkIcon implements Icon{
 	public static final ChangedMarkIcon INSTANCE = new ChangedMarkIcon();
 
 	private static final int SIZE = 8;
-	private static final Color COLOR = new Color(0xD32F2F);
+	private static final Color COLOR = new Color(ColorPalette.rgb(ColorRole.CHANGED_MARK));
 
 
 	private ChangedMarkIcon(){}

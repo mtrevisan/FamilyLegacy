@@ -118,7 +118,13 @@ public final class Pseudo3DGlobePanel extends JPanel{
 	 * degrees. The label (short, drawn next to the marker) may be {@code null} or empty; the tooltip is the full text, with the
 	 * identifier.
 	 */
-	public record GlobeMarker(double latitude, double longitude, Color color, String label, String tooltip){}
+	public record GlobeMarker(double latitude, double longitude, Color color, String label, String tooltip, int shape){
+
+		public GlobeMarker(final double latitude, final double longitude, final Color color, final String label, final String tooltip){
+			this(latitude, longitude, color, label, tooltip, 0);
+		}
+
+	}
 
 	/** The route of a person who is travelling, from where they left to where they are going, in decimal degrees. */
 	public record GlobeRoute(double fromLatitude, double fromLongitude, double toLatitude, double toLongitude, Color color){}
@@ -562,9 +568,10 @@ public final class Pseudo3DGlobePanel extends JPanel{
 				final double x = p[0];
 				final double y = p[1];
 				g2.setColor(m.color());
-				g2.fill(new Ellipse2D.Double(x - MARKER_RADIUS, y - MARKER_RADIUS, MARKER_RADIUS * 2, MARKER_RADIUS * 2));
+				final Shape markerShape = ChronomapOverlayPainter.markerShape(m.shape(), x, y, MARKER_RADIUS);
+				g2.fill(markerShape);
 				g2.setColor(MARKER_BORDER);
-				g2.draw(new Ellipse2D.Double(x - MARKER_RADIUS, y - MARKER_RADIUS, MARKER_RADIUS * 2, MARKER_RADIUS * 2));
+				g2.draw(markerShape);
 
 				singles.add(new DrawnMarker((int)x, (int)y, m.tooltip()));
 				labels.add(new ChronomapOverlayPainter.LabelRequest((int)x, (int)y, MARKER_RADIUS, m.label(), false));

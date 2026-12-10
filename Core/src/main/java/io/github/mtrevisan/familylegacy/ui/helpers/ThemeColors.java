@@ -24,11 +24,16 @@
  */
 package io.github.mtrevisan.familylegacy.ui.helpers;
 
+import io.github.mtrevisan.familylegacy.colors.ColorPalette;
+import io.github.mtrevisan.familylegacy.colors.ColorRole;
+import io.github.mtrevisan.familylegacy.colors.ColorTheme;
+
 import javax.swing.UIManager;
 import java.awt.Color;
 import java.awt.Font;
 import java.awt.font.TextAttribute;
 import java.util.Map;
+import java.util.function.Supplier;
 
 
 /**
@@ -84,22 +89,39 @@ public final class ThemeColors{
 
 	/** The text of what is right, valid, nothing to fix. */
 	public static Color ok(){
-		return pick(0x1A7F1A, 0x66BB6A);
+		return role(ColorRole.OK);
 	}
 
 	/** The text of what is to be looked at. */
 	public static Color warning(){
-		return pick(0xB06A00, 0xFFB74D);
+		return role(ColorRole.WARNING);
 	}
 
 	/** The text of an error, of what is invalid or overdue. */
 	public static Color error(){
-		return pick(0xB00020, 0xEF5350);
+		return role(ColorRole.ERROR);
 	}
 
 	/** The text of a link (and of what is the current one among several). */
 	public static Color link(){
-		return pick(0x1565C0, 0x64B5F6);
+		return role(ColorRole.LINK);
+	}
+
+	/**
+	 * The colour of a free label (an event type, the owner of a marker: a text of the file, there can be many) from a number that comes from
+	 * the label, so that the same label has the same colour everywhere. The standard colours are the ones that the view always computed from
+	 * the number (a hue); the other sets give the colour that they chose for the number, among their {@link ColorTheme#CATEGORICAL_COUNT}.
+	 *
+	 * @param hash	A number that comes from the label.
+	 * @param standard	The colour of the standard set, made when it is needed.
+	 */
+	public static Color label(final int hash, final Supplier<Color> standard){
+		return (ColorPalette.current() == ColorTheme.STANDARD? standard.get(): new Color(ColorPalette.categorical(hash)));
+	}
+
+	/** @return	The colour of the role in the {@link ColorPalette} in use, for the background of the look and feel in use. */
+	public static Color role(final ColorRole role){
+		return new Color(ColorPalette.rgb(role, isDark()));
 	}
 
 	/** The text of what is secondary: a note, an undone step. */

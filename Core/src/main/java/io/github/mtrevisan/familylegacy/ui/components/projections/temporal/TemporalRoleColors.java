@@ -24,11 +24,14 @@
  */
 package io.github.mtrevisan.familylegacy.ui.components.projections.temporal;
 
+import io.github.mtrevisan.familylegacy.colors.ColorPalette;
+import io.github.mtrevisan.familylegacy.colors.ColorRole;
+import io.github.mtrevisan.familylegacy.colors.ColorTheme;
+import io.github.mtrevisan.familylegacy.temporal.TemporalDrawing;
 import io.github.mtrevisan.familylegacy.ui.helpers.ThemedColor;
 import org.apache.commons.lang3.StringUtils;
 
 import java.awt.Color;
-import java.util.Locale;
 
 
 /**
@@ -39,22 +42,15 @@ import java.util.Locale;
 public final class TemporalRoleColors{
 
 	/** The color of a membership without a role. */
-	public static final Color NO_ROLE = ThemedColor.of(140, 140, 140);
+	public static final Color NO_ROLE = ThemedColor.of(ColorPalette.rgb(ColorRole.TRACK_NO_ROLE));
 
-	private static final Color[] PALETTE = {
-		new Color(70, 120, 190),
-		new Color(200, 100, 60),
-		new Color(80, 150, 90),
-		new Color(150, 90, 170),
-		new Color(190, 160, 50),
-		new Color(60, 150, 160),
-		new Color(190, 80, 110),
-		new Color(110, 110, 190),
-		new Color(140, 110, 70),
-		new Color(210, 130, 160),
-		new Color(100, 170, 200),
-		new Color(120, 130, 50)
-	};
+	private static final Color[] PALETTE = new Color[ColorTheme.CATEGORICAL_COUNT];
+
+	static{
+		//the colours of the theme in use (chosen when the application starts)
+		for(int i = 0; i < PALETTE.length; i ++)
+			PALETTE[i] = new Color(ColorPalette.categorical(i));
+	}
 
 
 	private TemporalRoleColors(){}
@@ -68,8 +64,8 @@ public final class TemporalRoleColors{
 		if(StringUtils.isBlank(role))
 			return NO_ROLE;
 
-		final int index = Math.floorMod(role.strip().toLowerCase(Locale.ROOT).hashCode(), PALETTE.length);
-		return PALETTE[index];
+		//(the same rule as in the SVG and PDF of the timelines)
+		return PALETTE[TemporalDrawing.roleIndex(role)];
 	}
 
 }

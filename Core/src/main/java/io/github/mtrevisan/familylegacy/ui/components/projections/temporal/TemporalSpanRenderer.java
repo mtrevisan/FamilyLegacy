@@ -24,6 +24,8 @@
  */
 package io.github.mtrevisan.familylegacy.ui.components.projections.temporal;
 
+import io.github.mtrevisan.familylegacy.colors.ColorPalette;
+import io.github.mtrevisan.familylegacy.colors.ColorRole;
 import io.github.mtrevisan.familylegacy.io.model.readers.date.DatePrecision;
 import io.github.mtrevisan.familylegacy.io.model.readers.date.TemporalSpan;
 import io.github.mtrevisan.familylegacy.io.model.readers.date.TemporalSpanKind;
@@ -72,7 +74,7 @@ import java.awt.geom.Path2D;
 public final class TemporalSpanRenderer{
 
 	/** Color of a selected span. */
-	public static final Color COLOR_SELECTED = ThemedColor.of(220, 100, 60);
+	public static final Color COLOR_SELECTED = ThemedColor.of(ColorPalette.rgb(ColorRole.SELECTION));
 
 	/** Halo color for approximate spans. */
 	public static final Color COLOR_APPROX_HALO = ThemedColor.of(255, 200, 100, 70);

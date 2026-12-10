@@ -793,7 +793,8 @@ public class ChronomapPanel extends JPanel{
 				pos.latitude(), pos.longitude(),
 				markerLayer.colorFor(id),
 				markerLayer.shortLabelFor(id),
-				markerLayer.labelFor(id)));
+				markerLayer.labelFor(id),
+				ChronomapOverlayPainter.shapeOf(id)));
 		}
 
 		globePanel.setRoutes(routes);

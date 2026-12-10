@@ -53,6 +53,7 @@ import io.github.mtrevisan.familylegacy.ui.handlers.ResearchQuestionHandler;
 import io.github.mtrevisan.familylegacy.ui.handlers.ResearchTaskHandler;
 import io.github.mtrevisan.familylegacy.ui.helpers.GUIHelper;
 import io.github.mtrevisan.familylegacy.ui.helpers.MessageDialogs;
+import io.github.mtrevisan.familylegacy.ui.helpers.ThemeColors;
 import org.apache.commons.lang3.StringUtils;
 import org.jxmapviewer.viewer.GeoPosition;
 
@@ -403,7 +404,7 @@ public class PlaceRecordDialog extends BaseRecordDialog{
 
 		final GeoCoordinate coordinate = GeoCoordinate.parse(text);
 		if(coordinate == null){
-			locationCoordinatesHint.setForeground(new Color(0xB00020));
+			locationCoordinatesHint.setForeground(ThemeColors.error());
 			locationCoordinatesHint.setText(I18N.t("dialog.place.location.coordinates.invalid"));
 
 			return;

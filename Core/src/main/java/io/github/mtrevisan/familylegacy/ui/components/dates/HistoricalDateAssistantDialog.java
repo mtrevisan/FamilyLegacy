@@ -59,6 +59,7 @@ import io.github.mtrevisan.familylegacy.ui.components.projections.chronomap.Plac
 import io.github.mtrevisan.familylegacy.ui.handlers.EventHandler;
 import io.github.mtrevisan.familylegacy.ui.helpers.DateFieldMessage;
 import io.github.mtrevisan.familylegacy.ui.helpers.GUIHelper;
+import io.github.mtrevisan.familylegacy.ui.helpers.ThemeColors;
 import net.miginfocom.swing.MigLayout;
 import org.apache.commons.lang3.StringUtils;
 import org.jxmapviewer.viewer.GeoPosition;
@@ -1117,8 +1118,7 @@ public class HistoricalDateAssistantDialog extends JDialog{
 	}
 
 	private static Color errorColor(){
-		final Color color = UIManager.getColor("Component.error.focusedBorderColor");
-		return (color != null? color: new Color(0xB0_00_20));
+		return ThemeColors.error();
 	}
 
 	private void showSelected(){

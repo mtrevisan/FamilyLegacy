@@ -24,6 +24,8 @@
  */
 package io.github.mtrevisan.familylegacy.ui.preferences;
 
+import io.github.mtrevisan.familylegacy.colors.ColorTheme;
+import io.github.mtrevisan.familylegacy.colors.CustomColors;
 import io.github.mtrevisan.familylegacy.i18n.I18N;
 import io.github.mtrevisan.familylegacy.preferences.AppPreferences;
 import io.github.mtrevisan.familylegacy.preferences.AvailableLanguages;
@@ -95,6 +97,7 @@ public final class AppearanceMenu{
 		menu.add(createLanguageMenu(owner, saveBeforeRestart, openFile));
 		menu.add(createFontMenu(owner));
 		menu.add(createThemeMenu(owner, saveBeforeRestart, openFile));
+		menu.add(createColorsMenu(owner, saveBeforeRestart, openFile));
 		final JMenuItem boxesItem = new JMenuItem(I18N.t("menu.appearance.boxes"));
 		boxesItem.addActionListener(a -> BoxAppearanceDialog.show(owner));
 		menu.add(boxesItem);
@@ -269,6 +272,61 @@ public final class AppearanceMenu{
 		ThemeManager.save(mode);
 		ApplicationRestarter.restart(owner, I18N.tf("dialog.restart.theme_changed",
 			I18N.t("menu.appearance.theme." + mode.name().toLowerCase(Locale.ROOT))), openFile.get());
+	}
+
+	/* ======================================================================
+	 *                          Colours submenu
+	 * ====================================================================== */
+
+	/** The sets of colours (states, bars of the timelines, boxes of the charts): the standard one and the ones for a colour deficiency. */
+	private static JMenu createColorsMenu(final Window owner, final BooleanSupplier saveBeforeRestart, final Supplier<File> openFile){
+		final JMenu menu = new JMenu(I18N.t("menu.appearance.colors"));
+		final ButtonGroup group = new ButtonGroup();
+		for(final ColorTheme theme : ColorTheme.values()){
+			final String key = "menu.appearance.colors." + theme.name().toLowerCase(Locale.ROOT);
+			final JRadioButtonMenuItem item = new JRadioButtonMenuItem(I18N.t(key), theme == ThemeManager.savedColorTheme());
+			item.setToolTipText(I18N.t(key + ".tooltip"));
+			item.addActionListener(a -> onColorsSelected(owner, theme, saveBeforeRestart, openFile));
+			group.add(item);
+			menu.add(item);
+		}
+		menu.add(new JSeparator());
+		final JMenuItem custom = new JMenuItem(I18N.t("menu.appearance.colors.custom.edit"));
+		custom.setToolTipText(I18N.t("menu.appearance.colors.custom.edit.tooltip"));
+		custom.addActionListener(a -> editCustomColors(owner, saveBeforeRestart, openFile));
+		menu.add(custom);
+		return menu;
+	}
+
+	/** The user makes a set of colours: it is saved and chosen, and the application starts again to use it. */
+	private static void editCustomColors(final Window owner, final BooleanSupplier saveBeforeRestart, final Supplier<File> openFile){
+		final CustomColors start = ThemeManager.savedCustomColors();
+		final CustomColors made = ColorThemeDialog.show(owner, start);
+		if(made == null || (made.equals(start) && ThemeManager.savedColorTheme() == ColorTheme.CUSTOM))
+			return;
+
+		//as for the theme: the views took their colours when they were built, so the application is started again
+		if(!saveBeforeRestart.getAsBoolean())
+			return;
+
+		ThemeManager.saveCustomColors(made);
+		ThemeManager.saveColorTheme(ColorTheme.CUSTOM);
+		ApplicationRestarter.restart(owner, I18N.tf("dialog.restart.colors_changed", I18N.t("menu.appearance.colors.custom")),
+			openFile.get());
+	}
+
+	private static void onColorsSelected(final Window owner, final ColorTheme theme, final BooleanSupplier saveBeforeRestart,
+			final Supplier<File> openFile){
+		if(theme == ThemeManager.savedColorTheme())
+			return;
+
+		//as for the theme: the views took their colours when they were built, so the application is started again
+		if(!saveBeforeRestart.getAsBoolean())
+			return;
+
+		ThemeManager.saveColorTheme(theme);
+		ApplicationRestarter.restart(owner, I18N.tf("dialog.restart.colors_changed",
+			I18N.t("menu.appearance.colors." + theme.name().toLowerCase(Locale.ROOT))), openFile.get());
 	}
 
 	private static JMenuItem createFontMenu(final Window owner){

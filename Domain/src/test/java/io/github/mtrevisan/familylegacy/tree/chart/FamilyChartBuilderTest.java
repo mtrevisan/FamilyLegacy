@@ -24,17 +24,18 @@
  */
 package io.github.mtrevisan.familylegacy.tree.chart;
 
+import io.github.mtrevisan.familylegacy.colors.ColorPalette;
+import io.github.mtrevisan.familylegacy.colors.ColorRole;
+import io.github.mtrevisan.familylegacy.colors.ColorTheme;
 import io.github.mtrevisan.familylegacy.io.FLEFParser;
 import io.github.mtrevisan.familylegacy.io.model.FLEFModel;
 import io.github.mtrevisan.familylegacy.io.model.readers.RelationshipReader;
-import io.github.mtrevisan.familylegacy.temporal.TemporalDrawing;
 import io.github.mtrevisan.familylegacy.temporal.TemporalSvgWriter;
 import io.github.mtrevisan.familylegacy.tree.GenealogyRepository;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 
 import java.util.HashSet;
-import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -150,6 +151,25 @@ class FamilyChartBuilderTest{
 
 		Assertions.assertTrue(svg.contains("NI1") && svg.contains("NI13") == false && svg.contains("NI10"));
 		Assertions.assertTrue(svg.startsWith("<?xml"));
+	}
+
+	@Test
+	void theColoursOfTheBoxesAreTheOnesOfTheSetOfColoursInUse(){
+		try{
+			final FamilyChart chart = chart(2, 1, ChartOptions.Collaterals.SIBLINGS, true, false);
+			ColorPalette.use(ColorTheme.STANDARD);
+			final String standard = TemporalSvgWriter.write(FamilyChartDrawing.of(chart));
+			ColorPalette.use(ColorTheme.RED_GREEN);
+			final String redGreen = TemporalSvgWriter.write(FamilyChartDrawing.of(chart));
+
+			Assertions.assertTrue(standard.contains(ColorPalette.hex(ColorTheme.STANDARD.rgb(ColorRole.SEX_FEMALE, false))));
+			Assertions.assertFalse(standard.contains(ColorPalette.hex(ColorTheme.RED_GREEN.rgb(ColorRole.SEX_FEMALE, false))));
+			Assertions.assertTrue(redGreen.contains(ColorPalette.hex(ColorTheme.RED_GREEN.rgb(ColorRole.SEX_FEMALE, false))));
+			Assertions.assertFalse(redGreen.contains(ColorPalette.hex(ColorTheme.STANDARD.rgb(ColorRole.SEX_FEMALE, false))));
+		}
+		finally{
+			ColorPalette.use(ColorTheme.STANDARD);
+		}
 	}
 
 	@Test

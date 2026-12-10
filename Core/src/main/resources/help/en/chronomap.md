@@ -28,7 +28,7 @@ Moving the playhead updates the markers, the list and the historical maps. The a
 
 Where a person is at the playhead is worked out in this order: an event exactly at that date; an attribute whose interval contains it; otherwise a smooth movement along the great circle between the places before and after; before the first place, the first place; after the last, the last. During a journey the marker is elongated, with a trail and a dashed route.
 
-**Markers.** Each person is a coloured dot with their name, without the identifier (the colour is always the same for the same person). Dots that are close together are merged into a blue bubble with the number of people; names that would overlap are left out, and more of them appear as you zoom in. The selected person has a thick orange border; a ring marks restricted or confidential people.
+**Markers.** Each person is a coloured dot with their name, without the identifier (the colour is always the same for the same person). The dot has one of four shapes (a disc, a square, a diamond, a triangle), also always the same for the same person, so that two people with a similar colour can still be told apart. Dots that are close together are merged into a blue bubble with the number of people; names that would overlap are left out, and more of them appear as you zoom in. The selected person has a thick orange border; a ring marks restricted or confidential people.
 
 **The toolbar of the map**
 

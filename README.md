@@ -21,7 +21,6 @@ Every major feature should reinforce those capabilities.
 
 ### HIGH
 
-- i colori usati nell'applicazione, nei report, e nei salvataggi e dovunque venga generato un file sono adatti per la color deficiency? se no, bisogna creare dei temi in cui si scelgono i vari colori
 - l'applicazione deve poter funzionare e rispettare le regole anche con le lingue che scrivono da destra a sinistra, controlla menu e tutto quanto che funzioni bene
 
 ### MEDIUM
@@ -57,16 +56,6 @@ Every major feature should reinforce those capabilities.
      without them; it is worth it only for large imports, so keep it optional and never silent, in line with the checker that proposes
      merges. For the media, add a *Gallery* mode to *Manage Media* (lazy thumbnails, same filters: not linked to anybody, no face tagged, no
      source, by type) with the cleanup actions *Link to...* and *Tag faces...* on a selection; useful after the import of a folder of scans.
-  4. **Optional, lower value.**
-      - **A draft of the story from the facts** (FTM's *Smart Stories*): a **Draft story** command on the individual writes a note of kind
-        *story* from the sentences the reports already compose, every sentence linked to the event it comes from (`flef:` link), marked as a
-        draft and saved only on OK. Off at the *Basic* level and never run by itself: the narrative stays the user's.
-      - **Hints as an inbox.** The External Search module (URL templates done, APIs pending) should present its results the way the Research
-        Assistant presents its findings: one row each, *Open*, *Create draft* (a source citation with the URL and a note of the search) and
-        *Dismiss* (kept in `.flef.meta` as the ignored findings are). Wait for the APIs; do not build a second inbox.
-      - **Oral history with the transcript.** Audio and video media parts exist. A click on a sentence of an extract or a story that has a
-        time (`[00:12:30]`) could open the file at that time where the platform player allows it (through `Desktop`, no embedded codec). Low
-        priority.
 
 ### LOW
 
@@ -78,6 +67,18 @@ Every major feature should reinforce those capabilities.
   `ReportOption` constant (with its default, on and off values) + widget in `ReportOptionsPanel` (`addOption`/`addCombo` tie it to the
   option, and show and read it) + `tooltip.report.<key>` + help page text; `ReportDefinitionsTest` and `ReportOptionsPanelTest` fail if one
   of them is missing; `ReportOptionStateTest` keeps hidden options from changing the output.
+
+- **A draft of the story from the facts** (FTM's *Smart Stories*): a **Draft story** command on the individual writes a note of kind
+  *story* from the sentences the reports already compose, every sentence linked to the event it comes from (`flef:` link), marked as a
+  draft and saved only on OK. Off at the *Basic* level and never run by itself: the narrative stays the user's.
+
+- **Hints as an inbox.** The External Search module (URL templates done, APIs pending) should present its results the way the Research
+  Assistant presents its findings: one row each, *Open*, *Create draft* (a source citation with the URL and a note of the search) and
+  *Dismiss* (kept in `.flef.meta` as the ignored findings are). Wait for the APIs; do not build a second inbox.
+
+- **Oral history with the transcript.** Audio and video media parts exist. A click on a sentence of an extract or a story that has a
+  time (`[00:12:30]`) could open the file at that time where the platform player allows it (through `Desktop`, no embedded codec). Low
+  priority.
 
 ### Only on request
 

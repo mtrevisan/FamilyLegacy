@@ -24,6 +24,8 @@
  */
 package io.github.mtrevisan.familylegacy.tree.chart;
 
+import io.github.mtrevisan.familylegacy.colors.ColorPalette;
+import io.github.mtrevisan.familylegacy.colors.ColorRole;
 import io.github.mtrevisan.familylegacy.temporal.TemporalDrawing;
 
 import java.util.ArrayList;
@@ -43,10 +45,6 @@ public final class FamilyChartDrawing{
 	private static final String COLOR_TEXT = "#32281e";
 	private static final String COLOR_INFO = "#6e6450";
 	private static final String COLOR_OUTLINE = "#8a7a5c";
-	private static final String COLOR_ROOT = "#c0392b";
-	private static final String COLOR_MALE = "#dbe8f7";
-	private static final String COLOR_FEMALE = "#f7dbe8";
-	private static final String COLOR_UNKNOWN = "#eeeae0";
 	private static final int NAME_SIZE = 12;
 	private static final int INFO_SIZE = 10;
 	private static final double CHAR_WIDTH = 0.55;
@@ -218,13 +216,13 @@ public final class FamilyChartDrawing{
 
 	private static void box(final FamilyChart.Person person, final List<TemporalDrawing.Shape> shapes){
 		final String fill = switch(person.sex()){
-			case MALE -> COLOR_MALE;
-			case FEMALE -> COLOR_FEMALE;
-			case UNKNOWN -> COLOR_UNKNOWN;
+			case MALE -> ColorPalette.hex(ColorRole.SEX_MALE);
+			case FEMALE -> ColorPalette.hex(ColorRole.SEX_FEMALE);
+			case UNKNOWN -> ColorPalette.hex(ColorRole.SEX_UNKNOWN);
 		};
 		final List<TemporalDrawing.Shape> parts = new ArrayList<>(3);
 		parts.add(new TemporalDrawing.Rect(person.x(), person.y(), person.width(), person.height(), 6., fill, 1.,
-			(person.root()? COLOR_ROOT: COLOR_OUTLINE), false));
+			(person.root()? ColorPalette.hex(ColorRole.CHART_ROOT): COLOR_OUTLINE), false));
 		parts.add(new TemporalDrawing.Text(person.x() + 8., person.y() + (person.info().isEmpty()? person.height() / 2. + 4.: 19.), NAME_SIZE, COLOR_TEXT, false, false,
 			fit(person.name(), person.width() - 16., NAME_SIZE)));
 		if(!person.info().isEmpty())

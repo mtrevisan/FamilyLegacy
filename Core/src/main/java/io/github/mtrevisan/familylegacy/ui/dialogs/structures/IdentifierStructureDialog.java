@@ -34,22 +34,21 @@ import io.github.mtrevisan.familylegacy.ui.dialogs.BaseRecordDialog;
 import io.github.mtrevisan.familylegacy.ui.dialogs.RecordDialogBuilder;
 import io.github.mtrevisan.familylegacy.ui.handlers.IdentifierHandler;
 import io.github.mtrevisan.familylegacy.ui.helpers.GUIHelper;
-import io.github.mtrevisan.familylegacy.ui.helpers.ThemedColor;
+import io.github.mtrevisan.familylegacy.ui.helpers.ThemeColors;
 import org.apache.commons.lang3.StringUtils;
 
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.RootPaneContainer;
-import javax.swing.UIManager;
 import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
-import java.awt.Color;
 import java.awt.Window;
 import java.awt.event.FocusAdapter;
 import java.awt.event.FocusEvent;
 import java.util.Arrays;
 import java.util.LinkedHashSet;
 import java.util.Set;
+
 
 /**
  * Dialog for editing an {@code IDENTIFIER} structure according to FLEF 0.2.0: how a source is identified (an ISBN, a DOI, a microfilm
@@ -98,8 +97,7 @@ public class IdentifierStructureDialog extends BaseRecordDialog{
 		valueField = new BoundTextField(IdentifierReader.TAG_VALUE);
 		valueField.setToolTipText(I18N.t("tooltip.identifier.value"));
 		warningLabel = new JLabel(StringUtils.SPACE);
-		final Color warningColor = UIManager.getColor("Component.warning.focusedBorderColor");
-		warningLabel.setForeground(warningColor != null? warningColor: ThemedColor.of(0xB26A00));
+		warningLabel.setForeground(ThemeColors.warning());
 
 		components = new RecordDialogBuilder(this, model, this.record)
 			.build();

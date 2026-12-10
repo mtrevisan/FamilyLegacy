@@ -25,6 +25,7 @@
 package io.github.mtrevisan.familylegacy.ui.components;
 
 import io.github.mtrevisan.familylegacy.io.model.readers.ResearchQuestionReader;
+import io.github.mtrevisan.familylegacy.ui.helpers.ThemeColors;
 import io.github.mtrevisan.familylegacy.ui.helpers.ThemedColor;
 
 import javax.swing.JLabel;
@@ -83,14 +84,14 @@ class StatusIconLabel extends JLabel{
 		switch(status){
 			case ResearchQuestionReader.ENUM_STATUS_OPEN -> {
 				// Red circle
-				g2.setColor(Color.RED);
+				g2.setColor(ThemeColors.error());
 				g2.fillOval(drawX, drawY, drawSize, drawSize);
 				g2.setColor(ThemedColor.of(Color.BLACK));
 				g2.drawOval(drawX, drawY, drawSize, drawSize);
 			}
 			case ResearchQuestionReader.ENUM_STATUS_ON_HOLD -> {
 				// Orange/yellow circle
-				g2.setColor(ThemedColor.of(255, 165, 0)); // Orange
+				g2.setColor(ThemeColors.warning());
 				g2.fillOval(drawX, drawY, drawSize, drawSize);
 				g2.setColor(ThemedColor.of(Color.BLACK));
 				g2.drawOval(drawX, drawY, drawSize, drawSize);
@@ -104,7 +105,7 @@ class StatusIconLabel extends JLabel{
 			}
 			case ResearchQuestionReader.ENUM_STATUS_RESOLVED -> {
 				// Green square
-				g2.setColor(ThemedColor.of(0, 180, 0));
+				g2.setColor(ThemeColors.ok());
 				g2.fillRect(drawX, drawY, drawSize, drawSize);
 				g2.setColor(ThemedColor.of(Color.BLACK));
 				g2.drawRect(drawX, drawY, drawSize, drawSize);
@@ -125,7 +126,7 @@ class StatusIconLabel extends JLabel{
 				g2.setColor(ThemedColor.of(Color.BLACK));
 				g2.drawRect(drawX, drawY, drawSize, drawSize);
 				// Red X
-				g2.setColor(Color.RED);
+				g2.setColor(ThemeColors.error());
 				g2.setStroke(new BasicStroke(2.5f));
 				int marginCross = drawSize >> 2;
 				g2.drawLine(drawX + marginCross, drawY + marginCross,

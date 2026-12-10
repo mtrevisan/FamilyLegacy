@@ -26,12 +26,15 @@ package io.github.mtrevisan.familylegacy.ui.components.projections.chronomap;
 
 import io.github.mtrevisan.familylegacy.chronomap.ChronomapIndex;
 import io.github.mtrevisan.familylegacy.chronomap.ChronomapIndex.GeoAnchor;
+import io.github.mtrevisan.familylegacy.colors.ColorPalette;
+import io.github.mtrevisan.familylegacy.colors.ColorRole;
 import io.github.mtrevisan.familylegacy.i18n.I18N;
 import io.github.mtrevisan.familylegacy.io.model.FLEFModel;
 import io.github.mtrevisan.familylegacy.io.model.readers.GeoCoordinate;
 import io.github.mtrevisan.familylegacy.privacy.PrivacyService;
 import io.github.mtrevisan.familylegacy.ui.components.lists.PrivacyBadge;
 import io.github.mtrevisan.familylegacy.ui.handlers.IndividualHandler;
+import io.github.mtrevisan.familylegacy.ui.helpers.ThemeColors;
 import io.github.mtrevisan.familylegacy.ui.helpers.ThemedColor;
 import org.apache.commons.lang3.StringUtils;
 import org.jxmapviewer.JXMapViewer;
@@ -69,7 +72,7 @@ import java.util.Set;
 public final class ChronomapOverlayPainter implements ChronomapLayer{
 
 	private static final Color MARKER_BORDER = ThemedColor.of(20, 20, 20);
-	private static final Color SELECTED_BORDER = ThemedColor.of(255, 140, 0);
+	private static final Color SELECTED_BORDER = ThemedColor.of(ColorPalette.rgb(ColorRole.SELECTION));
 	//the map tiles are light in every theme, so the names are dark with a light halo whatever the theme of the application is
 	private static final Color LABEL_COLOR = new Color(20, 20, 20);
 	private static final Color LABEL_SHADOW = new Color(255, 255, 255, 235);
@@ -268,7 +271,7 @@ public final class ChronomapOverlayPainter implements ChronomapLayer{
 				drawMovingMarker(g, item.x, item.y, item.state.screenHeading(), colorFor(item.id), item.selected);
 			}
 			else
-				drawMarker(g, item.x, item.y, colorFor(item.id), item.selected);
+				drawMarker(g, item.x, item.y, item.id, colorFor(item.id), item.selected);
 
 			//a ring signals a restricted or confidential individual or group
 			PrivacyBadge.paintRing(g, PrivacyService.resolver(model)
@@ -506,12 +509,13 @@ public final class ChronomapOverlayPainter implements ChronomapLayer{
 		if(area == null)
 			return;
 
-		g.setColor(new Color(255, 165, 0, 35));
+		final Color uncertainty = new Color(ColorPalette.rgb(ColorRole.SELECTION));
+		g.setColor(new Color(uncertainty.getRed(), uncertainty.getGreen(), uncertainty.getBlue(), 35));
 		g.fill(area);
 
 		//the outline of a circle that covers the whole map cannot be seen
 		if(area instanceof Ellipse2D){
-			g.setColor(new Color(230, 120, 0, 160));
+			g.setColor(new Color(uncertainty.getRed(), uncertainty.getGreen(), uncertainty.getBlue(), 160));
 			g.setStroke(new BasicStroke(1.2f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND, 10.f, new float[]{4.f, 4.f}, 0.f));
 			g.draw(area);
 			g.setStroke(new BasicStroke(1.f));
@@ -629,19 +633,61 @@ public final class ChronomapOverlayPainter implements ChronomapLayer{
 		g2.dispose();
 	}
 
-	private void drawMarker(final Graphics2D g, final int x, final int y, final Color color,
+	private void drawMarker(final Graphics2D g, final int x, final int y, final String id, final Color color,
 			final boolean selected){
+		final Shape shape = markerShape(shapeOf(id), x, y, MARKER_RADIUS);
 		g.setColor(color);
-		g.fill(new Ellipse2D.Double(x - MARKER_RADIUS, y - MARKER_RADIUS,
-			MARKER_RADIUS * 2, MARKER_RADIUS * 2));
+		g.fill(shape);
 
 		// Selection ring: thicker and orange, otherwise the default thin
 		// dark border.
 		g.setColor(selected? SELECTED_BORDER: MARKER_BORDER);
 		g.setStroke(new BasicStroke(selected? SELECTED_BORDER_WIDTH: 1f));
-		g.draw(new Ellipse2D.Double(x - MARKER_RADIUS, y - MARKER_RADIUS,
-			MARKER_RADIUS * 2, MARKER_RADIUS * 2));
+		g.draw(shape);
 		g.setStroke(new BasicStroke(1f));
+	}
+
+	/** The number of different shapes of a marker. */
+	public static final int SHAPES = 4;
+
+	/**
+	 * @param id	The owner of a marker.
+	 * @return	The shape of its marker (0 to {@link #SHAPES} - 1): the colour is not the only sign of the owner, two owners with the same
+	 * 	colour are told apart by the shape most of the time.
+	 */
+	public static int shapeOf(final String id){
+		return (id.hashCode() * 0x9E3779B9) >>> 30;
+	}
+
+	/**
+	 * @param variant	The shape, from {@link #shapeOf(String)}: a disc, a square, a diamond, a triangle.
+	 * @param x	The x of the centre.
+	 * @param y	The y of the centre.
+	 * @param radius	The radius of the marker.
+	 * @return	The outline of the marker.
+	 */
+	public static Shape markerShape(final int variant, final double x, final double y, final double radius){
+		return switch(Math.floorMod(variant, SHAPES)){
+			case 1 -> new Rectangle2D.Double(x - radius + 1, y - radius + 1, 2 * radius - 2, 2 * radius - 2);
+			case 2 -> {
+				final java.awt.geom.Path2D.Double diamond = new java.awt.geom.Path2D.Double();
+				diamond.moveTo(x, y - radius - 1);
+				diamond.lineTo(x + radius + 1, y);
+				diamond.lineTo(x, y + radius + 1);
+				diamond.lineTo(x - radius - 1, y);
+				diamond.closePath();
+				yield diamond;
+			}
+			case 3 -> {
+				final java.awt.geom.Path2D.Double triangle = new java.awt.geom.Path2D.Double();
+				triangle.moveTo(x, y - radius - 1);
+				triangle.lineTo(x + radius + 1, y + radius);
+				triangle.lineTo(x - radius - 1, y + radius);
+				triangle.closePath();
+				yield triangle;
+			}
+			default -> new Ellipse2D.Double(x - radius, y - radius, 2 * radius, 2 * radius);
+		};
 	}
 
 	/**
@@ -718,8 +764,7 @@ public final class ChronomapOverlayPainter implements ChronomapLayer{
 	 * for the same person has the same color in both.
 	 */
 	public Color colorFor(final String id){
-		final int h = Math.floorMod(id.hashCode(), 360);
-		return Color.getHSBColor(h / 360f, 0.70f, 0.75f);
+		return ThemeColors.label(id.hashCode(), () -> Color.getHSBColor(Math.floorMod(id.hashCode(), 360) / 360f, 0.70f, 0.75f));
 	}
 
 	/**

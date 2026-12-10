@@ -24,6 +24,7 @@
  */
 package io.github.mtrevisan.familylegacy.ui.components.comparison;
 
+import io.github.mtrevisan.familylegacy.colors.ColorRole;
 import io.github.mtrevisan.familylegacy.io.model.FLEFModel;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecord;
 import io.github.mtrevisan.familylegacy.ui.helpers.TextRendering;
@@ -62,24 +63,24 @@ public final class DiffPainters{
 	private static final int MARKER_WIDTH = 24;
 
 	public static Color fromSource(){
-		return (ThemeColors.isDark()? new Color(0x1F3A57): new Color(0xDCEBFA));
+		return ThemeColors.role(ColorRole.DIFF_FROM_SOURCE);
 	}
 
 	public static Color fromTarget(){
-		return (ThemeColors.isDark()? new Color(0x1F4A2A): new Color(0xDFF2DF));
+		return ThemeColors.role(ColorRole.DIFF_FROM_TARGET);
 	}
 
 	public static Color conflict(){
-		return (ThemeColors.isDark()? new Color(0x5A2A29): new Color(0xF9D6D5));
+		return ThemeColors.role(ColorRole.DIFF_CONFLICT);
 	}
 
 	/** A different record where the other side has another one: stronger than a different text. */
 	public static Color reference(){
-		return (ThemeColors.isDark()? new Color(0x8A3F3D): new Color(0xF0A4A2));
+		return ThemeColors.role(ColorRole.DIFF_REFERENCE);
 	}
 
 	public static Color edited(){
-		return (ThemeColors.isDark()? new Color(0x57481A): new Color(0xFFF3C4));
+		return ThemeColors.role(ColorRole.DIFF_EDITED);
 	}
 
 	public static Color absent(){

@@ -24,6 +24,8 @@
  */
 package io.github.mtrevisan.familylegacy.ui.components.lists;
 
+import io.github.mtrevisan.familylegacy.colors.ColorPalette;
+import io.github.mtrevisan.familylegacy.colors.ColorRole;
 import io.github.mtrevisan.familylegacy.i18n.I18N;
 import io.github.mtrevisan.familylegacy.privacy.PrivacyLevel;
 import io.github.mtrevisan.familylegacy.privacy.PrivacyResolver;
@@ -41,15 +43,15 @@ import java.util.Locale;
 
 
 /**
- * A small padlock that marks a restricted (amber) or confidential (red) record; a filled lock when the restriction is
+ * A small padlock that marks a restricted (amber) or confidential (red, with a keyhole) record; a filled lock when the restriction is
  * declared by the record, an open outline when it is inherited or presumed (a living person, a national id).
  */
 public final class PrivacyBadge implements Icon{
 
 	private static final int WIDTH = 10;
 	private static final int HEIGHT = 12;
-	private static final Color RESTRICTED_COLOR = ThemedColor.of(0xD98E04);
-	private static final Color CONFIDENTIAL_COLOR = ThemedColor.of(0xC62828);
+	private static final Color RESTRICTED_COLOR = ThemedColor.of(ColorPalette.rgb(ColorRole.PRIVACY_RESTRICTED));
+	private static final Color CONFIDENTIAL_COLOR = ThemedColor.of(ColorPalette.rgb(ColorRole.PRIVACY_CONFIDENTIAL));
 
 
 	private final PrivacyLevel level;
@@ -96,6 +98,12 @@ public final class PrivacyBadge implements Icon{
 			g2.setStroke(new BasicStroke(2f));
 			final int ringRadius = radius + 2;
 			g2.drawOval(centerX - ringRadius, centerY - ringRadius, 2 * ringRadius, 2 * ringRadius);
+			//confidential: a second ring (the colour is not the only sign of the level)
+			if(privacy.level() == PrivacyLevel.CONFIDENTIAL){
+				final int outer = ringRadius + 3;
+				g2.setStroke(new BasicStroke(1f));
+				g2.drawOval(centerX - outer, centerY - outer, 2 * outer, 2 * outer);
+			}
 		}
 		finally{
 			g2.dispose();
@@ -143,6 +151,16 @@ public final class PrivacyBadge implements Icon{
 				g2.fillRoundRect(x, y + 5, WIDTH, HEIGHT - 5, 2, 2);
 			else
 				g2.drawRoundRect(x, y + 5, WIDTH - 1, HEIGHT - 6, 2, 2);
+
+			//confidential: a keyhole in the body (the colour is not the only sign of the level)
+			if(level == PrivacyLevel.CONFIDENTIAL){
+				if(declared)
+					g2.setColor((c != null && c.getBackground() != null)? c.getBackground(): Color.WHITE);
+				g2.setStroke(new BasicStroke(1.f));
+				final int cx = x + (WIDTH >> 1);
+				g2.fillOval(cx - 1, y + 7, 3, 3);
+				g2.drawLine(cx, y + 9, cx, y + HEIGHT - 2);
+			}
 		}
 		finally{
 			g2.dispose();

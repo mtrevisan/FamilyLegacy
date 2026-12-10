@@ -25,7 +25,7 @@
 package io.github.mtrevisan.familylegacy.ui.components.projections.dossier;
 
 import io.github.mtrevisan.familylegacy.dossier.ProofStatus;
-import io.github.mtrevisan.familylegacy.ui.helpers.ThemedColor;
+import io.github.mtrevisan.familylegacy.ui.helpers.ThemeColors;
 
 import java.awt.Color;
 
@@ -35,21 +35,16 @@ import java.awt.Color;
  */
 final class ProofStatusColors{
 
-	private static final Color PROVEN = ThemedColor.of(80, 160, 80);
-	private static final Color SUPPORTED = ThemedColor.of(70, 120, 200);
-	private static final Color CONFLICTING = ThemedColor.of(200, 170, 60);
-	private static final Color DISPROVEN = ThemedColor.of(200, 80, 80);
-
-
 	private ProofStatusColors(){}
 
 
+	/** @return	The colour of the status in the set in use: proven is "valid", supported is the link colour, conflicting is "to be looked at". */
 	static Color of(final ProofStatus status){
 		return switch(status){
-			case PROVEN -> PROVEN;
-			case SUPPORTED -> SUPPORTED;
-			case CONFLICTING -> CONFLICTING;
-			case DISPROVEN -> DISPROVEN;
+			case PROVEN -> ThemeColors.ok();
+			case SUPPORTED -> ThemeColors.link();
+			case CONFLICTING -> ThemeColors.warning();
+			case DISPROVEN -> ThemeColors.error();
 		};
 	}
 

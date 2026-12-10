@@ -134,6 +134,25 @@ class GroupTimelineTest{
 
 
 	@Test
+	void theExportedBarsCarryTheRoleAsText(){
+		final java.util.List<String> texts = new java.util.ArrayList<>();
+		for(final io.github.mtrevisan.familylegacy.temporal.TemporalDrawing.Shape shape
+				: io.github.mtrevisan.familylegacy.temporal.TemporalDrawing.of(build("G1"), 900).shapes())
+			collectTexts(shape, texts);
+
+		Assertions.assertTrue(texts.stream().anyMatch(text -> text.equals("president") || text.equals("P")), texts.toString());
+		Assertions.assertTrue(texts.stream().anyMatch(text -> text.equals("member") || text.equals("M")), texts.toString());
+	}
+
+	private static void collectTexts(final io.github.mtrevisan.familylegacy.temporal.TemporalDrawing.Shape shape, final List<String> texts){
+		if(shape instanceof io.github.mtrevisan.familylegacy.temporal.TemporalDrawing.Text text)
+			texts.add(text.text());
+		else if(shape instanceof io.github.mtrevisan.familylegacy.temporal.TemporalDrawing.Group group)
+			for(final io.github.mtrevisan.familylegacy.temporal.TemporalDrawing.Shape part : group.shapes())
+				collectTexts(part, texts);
+	}
+
+	@Test
 	void theRowsAreTheSubgroupsThenTheMembersTheEarliestFirst(){
 		final TemporalProjectionModel model = build("G1");
 

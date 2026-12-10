@@ -24,6 +24,8 @@
  */
 package io.github.mtrevisan.familylegacy.ui.tools.events;
 
+import io.github.mtrevisan.familylegacy.colors.ColorPalette;
+import io.github.mtrevisan.familylegacy.colors.ColorRole;
 import io.github.mtrevisan.familylegacy.i18n.I18N;
 import io.github.mtrevisan.familylegacy.social.FanGraph;
 import io.github.mtrevisan.familylegacy.ui.helpers.ThemeColors;
@@ -61,11 +63,11 @@ final class FanGraphPanel extends JPanel{
 	private static final int MIN_RADIUS = 7;
 	private static final int MAX_RADIUS = 17;
 	private static final int SUBJECT_RADIUS = 20;
-	private static final Color SUBJECT_COLOR = new Color(176, 112, 40);
-	private static final Color PERSON_COLOR = new Color(70, 120, 170);
-	private static final Color KIN_COLOR = new Color(165, 160, 150);
+	private static final Color SUBJECT_COLOR = new Color(ColorPalette.rgb(ColorRole.FAN_SUBJECT));
+	private static final Color PERSON_COLOR = new Color(ColorPalette.rgb(ColorRole.FAN_PERSON));
+	private static final Color KIN_COLOR = new Color(ColorPalette.rgb(ColorRole.FAN_KIN));
 	private static final Color SUBJECT_EDGE = new Color(120, 120, 120);
-	private static final Color SELECTION_COLOR = new Color(210, 60, 50);
+	private static final Color SELECTION_COLOR = new Color(ColorPalette.rgb(ColorRole.FAN_SELECTION));
 	private static final Font LABEL_FONT = new Font(Font.SANS_SERIF, Font.PLAIN, 11);
 
 

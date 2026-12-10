@@ -41,6 +41,7 @@ import io.github.mtrevisan.familylegacy.ui.components.lists.EntityListPanel;
 import io.github.mtrevisan.familylegacy.ui.handlers.SourceCitationHandler;
 import io.github.mtrevisan.familylegacy.ui.helpers.GUIHelper;
 import io.github.mtrevisan.familylegacy.ui.helpers.MessageDialogs;
+import io.github.mtrevisan.familylegacy.ui.helpers.ThemeColors;
 import net.miginfocom.swing.MigLayout;
 import org.apache.commons.lang3.StringUtils;
 
@@ -60,7 +61,6 @@ import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
 import javax.swing.text.JTextComponent;
 import java.awt.BorderLayout;
-import java.awt.Color;
 import java.awt.Component;
 import java.awt.Container;
 import java.awt.Window;
@@ -350,8 +350,7 @@ public class DateStructurePanel extends JPanel implements HistoricalDateAssistan
 		}
 		catch(final DateShorthandReader.SyntaxException se){
 			quickEntryPreview.setText(describeProblem(se));
-			final Color error = UIManager.getColor("Component.error.focusedBorderColor");
-			quickEntryPreview.setForeground(error != null? error: Color.RED);
+			quickEntryPreview.setForeground(ThemeColors.error());
 		}
 	}
 

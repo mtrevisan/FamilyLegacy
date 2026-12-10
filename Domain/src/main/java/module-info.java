@@ -36,6 +36,7 @@ open module io.github.mtrevisan.familylegacy.domain {
 
 	exports io.github.mtrevisan.familylegacy.backup;
 	exports io.github.mtrevisan.familylegacy.chronomap;
+	exports io.github.mtrevisan.familylegacy.colors;
 	exports io.github.mtrevisan.familylegacy.comparison;
 	exports io.github.mtrevisan.familylegacy.consanguinity;
 	exports io.github.mtrevisan.familylegacy.dossier;

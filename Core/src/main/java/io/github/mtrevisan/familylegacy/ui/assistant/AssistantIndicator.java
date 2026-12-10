@@ -27,8 +27,10 @@ package io.github.mtrevisan.familylegacy.ui.assistant;
 import io.github.mtrevisan.familylegacy.assistant.AssistantContext;
 import io.github.mtrevisan.familylegacy.assistant.Diagnostic;
 import io.github.mtrevisan.familylegacy.assistant.FindingCounts;
+import io.github.mtrevisan.familylegacy.colors.ColorRole;
 import io.github.mtrevisan.familylegacy.i18n.I18N;
 import io.github.mtrevisan.familylegacy.ui.helpers.ShortcutRegistry;
+import io.github.mtrevisan.familylegacy.ui.helpers.ThemeColors;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -85,11 +87,6 @@ public final class AssistantIndicator{
 	static final int BACKOFF_FACTOR = 4;
 
 	private static final String CHECKING = I18N.t("dialog.ellipsis");
-	/** The colours of the text of the indicator, for a light and a dark theme. */
-	private static final Color ERROR_LIGHT = new Color(0xC6, 0x28, 0x28);
-	private static final Color ERROR_DARK = new Color(0xFF, 0x6B, 0x6B);
-	private static final Color WARNING_LIGHT = new Color(0xB2, 0x6A, 0x00);
-	private static final Color WARNING_DARK = new Color(0xFF, 0xB7, 0x4D);
 	/** How long the colour of the blinking stays, and how many times it is switched. */
 	static final int BLINK_MILLIS = 450;
 	static final int BLINK_CYCLES = 4;
@@ -340,21 +337,12 @@ public final class AssistantIndicator{
 		if(counts == null || (counts.errors() == 0 && counts.warnings() == 0))
 			return neutralColor();
 
-		final boolean dark = isDark();
-		if(counts.errors() > 0)
-			return (dark? ERROR_DARK: ERROR_LIGHT);
-		return (dark? WARNING_DARK: WARNING_LIGHT);
+		return ThemeColors.role(counts.errors() > 0? ColorRole.ERROR: ColorRole.WARNING);
 	}
 
 	private static Color neutralColor(){
 		final Color color = UIManager.getColor("Button.foreground");
 		return (color != null? color: Color.BLACK);
-	}
-
-	/** @return whether the theme is a dark one (by the background of the buttons) */
-	private static boolean isDark(){
-		final Color background = UIManager.getColor("Button.background");
-		return (background != null && (0.299 * background.getRed() + 0.587 * background.getGreen() + 0.114 * background.getBlue()) < 128.);
 	}
 
 	private void schedule(final long delayMillis){

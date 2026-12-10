@@ -24,6 +24,8 @@
  */
 package io.github.mtrevisan.familylegacy.ui.components.projections.relationshipgraph;
 
+import io.github.mtrevisan.familylegacy.colors.ColorPalette;
+import io.github.mtrevisan.familylegacy.colors.ColorRole;
 import io.github.mtrevisan.familylegacy.i18n.I18N;
 import io.github.mtrevisan.familylegacy.io.FLEFParser;
 import io.github.mtrevisan.familylegacy.io.model.FLEFModel;
@@ -38,6 +40,7 @@ import io.github.mtrevisan.familylegacy.ui.components.lists.PrivacyBadge;
 import io.github.mtrevisan.familylegacy.ui.components.projections.temporal.TemporalAxis;
 import io.github.mtrevisan.familylegacy.ui.handlers.EventHandler;
 import io.github.mtrevisan.familylegacy.ui.helpers.GUIHelper;
+import io.github.mtrevisan.familylegacy.ui.helpers.ThemeColors;
 import io.github.mtrevisan.familylegacy.ui.helpers.ThemedColor;
 import org.apache.commons.lang3.StringUtils;
 
@@ -131,7 +134,7 @@ public class GlobalEventTimelinePanel extends JPanel{
 	private static final Color AXIS_LINE = ThemedColor.of(140, 130, 110);
 	private static final Color GRID = ThemedColor.of(225, 220, 210);
 	private static final Color LABEL = ThemedColor.of(50, 40, 30);
-	private static final Color SELECTED = ThemedColor.of(220, 100, 60);
+	private static final Color SELECTED = ThemedColor.of(ColorPalette.rgb(ColorRole.SELECTION));
 
 
 	private final FLEFModel model;
@@ -718,7 +721,7 @@ public class GlobalEventTimelinePanel extends JPanel{
 			return ThemedColor.of(120, 120, 120);
 
 		final int h = Math.abs(typeKey(type).hashCode());
-		return Color.getHSBColor((h % 360) / 360f, 0.55f, 0.85f);
+		return ThemeColors.label(h, () -> Color.getHSBColor((h % 360) / 360f, 0.55f, 0.85f));
 	}
 
 	private static String formatDate(final NormalizedDate date){

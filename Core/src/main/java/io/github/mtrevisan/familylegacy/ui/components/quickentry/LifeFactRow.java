@@ -51,6 +51,7 @@ import io.github.mtrevisan.familylegacy.ui.handlers.PlaceHandler;
 import io.github.mtrevisan.familylegacy.ui.helpers.HintTextField;
 import io.github.mtrevisan.familylegacy.ui.helpers.MessageDialogs;
 import io.github.mtrevisan.familylegacy.ui.helpers.PickMenu;
+import io.github.mtrevisan.familylegacy.ui.helpers.ThemeColors;
 import net.miginfocom.swing.MigLayout;
 import org.apache.commons.lang3.StringUtils;
 
@@ -69,7 +70,6 @@ import javax.swing.UIManager;
 import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
 import javax.swing.text.JTextComponent;
-import java.awt.Color;
 import java.awt.Component;
 import java.awt.Container;
 import java.awt.Window;
@@ -682,15 +682,13 @@ public final class LifeFactRow{
 			else{
 				datePreview.setText(I18N.tf("dialog.quick_entry.date.not_valid", problem.date(),
 					I18N.t("enum.date.calendar." + calendarCode, calendarCode)));
-				final Color error = UIManager.getColor("Component.error.focusedBorderColor");
-				datePreview.setForeground(error != null? error: Color.RED);
+				datePreview.setForeground(ThemeColors.error());
 			}
 			show(visible);
 		}
 		catch(final DateShorthandReader.SyntaxException se){
 			datePreview.setText(DateShorthandDescriber.describeProblem(se));
-			final Color error = UIManager.getColor("Component.error.focusedBorderColor");
-			datePreview.setForeground(error != null? error: Color.RED);
+			datePreview.setForeground(ThemeColors.error());
 			show(visible);
 		}
 	}

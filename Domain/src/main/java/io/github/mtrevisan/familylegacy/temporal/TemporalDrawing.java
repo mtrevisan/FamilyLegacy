@@ -24,11 +24,16 @@
  */
 package io.github.mtrevisan.familylegacy.temporal;
 
+import io.github.mtrevisan.familylegacy.colors.ColorMetrics;
+import io.github.mtrevisan.familylegacy.colors.ColorPalette;
+import io.github.mtrevisan.familylegacy.colors.ColorRole;
+import io.github.mtrevisan.familylegacy.colors.ColorTheme;
 import io.github.mtrevisan.familylegacy.io.model.readers.date.TemporalSpan;
 
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 
@@ -55,11 +60,6 @@ public final class TemporalDrawing{
 	private static final int BAND_LABEL_LINES = 3;
 	private static final double CHAR_WIDTH = 0.55;
 
-	private static final String COLOR_LIFESPAN = "#8a7a5c";
-	private static final String COLOR_EVENT = "#4678be";
-	private static final String COLOR_ATTRIBUTE = "#509660";
-	private static final String COLOR_CONTEXT = "#be8246";
-	private static final String COLOR_MEMBERSHIP = "#8c8c8c";
 	private static final String COLOR_BAND_HISTORIC = "#d2b48c";
 	private static final String COLOR_BAND_CULTURAL = "#aabedc";
 	private static final String COLOR_HEADER = "#f4f0e8";
@@ -68,6 +68,9 @@ public final class TemporalDrawing{
 	private static final String COLOR_GRID = "#e4e0d8";
 	private static final String COLOR_BAND_TEXT = "#6e6450";
 	private static final String COLOR_WHITE = "#ffffff";
+	private static final String COLOR_BLACK = "#000000";
+	/** The narrowest bar that has the role of a membership written in it. */
+	private static final double MIN_ROLE_WIDTH = 14.;
 
 
 	/** What a drawing is made of; the colors are {@code #rrggbb}. */
@@ -223,9 +226,20 @@ public final class TemporalDrawing{
 		final String label = (entry.label().isEmpty()? entry.type(): entry.label());
 		final boolean approximate = span.isApproximate();
 
-		final List<Shape> parts = new ArrayList<>(2);
-		parts.add(new Rect(x1, y, width, TemporalProjectionLayout.ENTRY_HEIGHT, 2, colorOf(type), (approximate? 0.55: 1),
-			(approximate? colorOf(type): null), approximate));
+		final boolean hasRole = (type == TemporalTrackType.MEMBERSHIP && entry.role() != null && !entry.role().isBlank());
+		final int fillRgb = (hasRole? ColorPalette.categorical(roleIndex(entry.role())): ColorPalette.rgb(roleOf(type)));
+		final String fill = ColorPalette.hex(fillRgb);
+
+		final List<Shape> parts = new ArrayList<>(3);
+		parts.add(new Rect(x1, y, width, TemporalProjectionLayout.ENTRY_HEIGHT, 2, fill, (approximate? 0.55: 1),
+			(approximate? fill: null), approximate));
+		if(hasRole && width > MIN_ROLE_WIDTH){
+			//the role is written in its bar (the colour is one of 12: it cannot be the only sign of the role)
+			final String ink = (ColorMetrics.contrast(fillRgb, 0x000000) >= ColorMetrics.contrast(fillRgb, 0xFFFFFF)? COLOR_BLACK: COLOR_WHITE);
+			final String full = entry.role().strip();
+			final String text = (full.length() * 10 * CHAR_WIDTH <= width - 6? full: full.substring(0, full.offsetByCodePoints(0, 1)).toUpperCase(Locale.ROOT));
+			parts.add(new Text(x1 + 3, y + 11, 10, ink, false, false, text));
+		}
 		if(type == TemporalTrackType.LIFESPAN){
 			if(width > 40)
 				parts.add(new Text(x1 + 4, y + 11, 10, COLOR_WHITE, false, false, fit(label, width - 8, 10)));
@@ -235,14 +249,22 @@ public final class TemporalDrawing{
 		shapes.add(new Group(label + " (" + span + ")", parts));
 	}
 
-	private static String colorOf(final TemporalTrackType type){
+	private static ColorRole roleOf(final TemporalTrackType type){
 		return switch(type){
-			case LIFESPAN -> COLOR_LIFESPAN;
-			case EVENT -> COLOR_EVENT;
-			case ATTRIBUTE -> COLOR_ATTRIBUTE;
-			case CONTEXT -> COLOR_CONTEXT;
-			case MEMBERSHIP -> COLOR_MEMBERSHIP;
+			case LIFESPAN -> ColorRole.TRACK_LIFESPAN;
+			case EVENT -> ColorRole.TRACK_EVENT;
+			case ATTRIBUTE -> ColorRole.TRACK_ATTRIBUTE;
+			case CONTEXT -> ColorRole.TRACK_CONTEXT;
+			case MEMBERSHIP -> ColorRole.TRACK_NO_ROLE;
 		};
+	}
+
+	/**
+	 * @param role	The role of a membership (free text).
+	 * @return	The index of its colour among the {@link ColorTheme#CATEGORICAL_COUNT}: the same role has always the same one, whatever its case.
+	 */
+	public static int roleIndex(final String role){
+		return Math.floorMod(role.strip().toLowerCase(Locale.ROOT).hashCode(), ColorTheme.CATEGORICAL_COUNT);
 	}
 
 

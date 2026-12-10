@@ -48,6 +48,7 @@ import io.github.mtrevisan.familylegacy.ui.handlers.PlaceHandler;
 import io.github.mtrevisan.familylegacy.ui.handlers.PlaceRelationshipHandler;
 import io.github.mtrevisan.familylegacy.ui.handlers.RecordTypeHandler;
 import io.github.mtrevisan.familylegacy.ui.helpers.MessageDialogs;
+import io.github.mtrevisan.familylegacy.ui.helpers.ThemeColors;
 import org.apache.commons.lang3.StringUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -1025,7 +1026,7 @@ public final class PlaceHierarchyPanel extends JPanel implements PlaceHierarchyV
 						.append("]</font>");
 			}
 			if(payload.cycle())
-				sb.append(" <font color='#b00020'>").append(escape(I18N.t("place.hierarchy.cycle"))).append("</font>");
+				sb.append(" <font color='").append(ThemeColors.hex(ThemeColors.error())).append("'>").append(escape(I18N.t("place.hierarchy.cycle"))).append("</font>");
 			sb.append("</html>");
 			return sb.toString();
 		}

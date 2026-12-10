@@ -25,6 +25,7 @@
 package io.github.mtrevisan.familylegacy.ui.bindings;
 
 import io.github.mtrevisan.familylegacy.i18n.I18N;
+import io.github.mtrevisan.familylegacy.ui.helpers.ThemeColors;
 
 import javax.accessibility.Accessible;
 import javax.swing.ComboBoxModel;
@@ -37,7 +38,6 @@ import javax.swing.event.PopupMenuEvent;
 import javax.swing.event.PopupMenuListener;
 import javax.swing.plaf.basic.ComboPopup;
 import javax.swing.text.JTextComponent;
-import java.awt.Color;
 import java.awt.Component;
 import java.awt.event.KeyAdapter;
 import java.awt.event.KeyEvent;
@@ -312,7 +312,7 @@ public final class ComboBoxSearch{
 			if(index < 0 && !model.getSearchText().isEmpty() && component instanceof JLabel label){
 				label.setText("→ " + model.getSearchText());
 				if(model.getSize() == 0)
-					label.setForeground(Color.RED);
+					label.setForeground(ThemeColors.error());
 			}
 			return component;
 		}

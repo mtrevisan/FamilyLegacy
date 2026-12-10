@@ -597,19 +597,15 @@ public class IndividualDossierPanel extends JPanel{
 
 			// Four columns: proof-status dot, label, value, evidence badge.
 			setLayout(new MigLayout("ins 4 10 4 10,gapx 6,fillx",
-				"[8!][" + LABEL_WIDTH + "!][grow,fill][]", "[]0[]"));
+				"[12!][" + LABEL_WIDTH + "!][grow,fill][]", "[]0[]"));
 			setBackground(baseBackground);
 
 			//the proof status of a conclusion and the evidence badge tell about the evidence analysis: they are for the advanced level
 			final boolean evidenceShown = FeatureVisibilityService.shared().isVisible(UxLevel.ADVANCED);
 			// Proof-status dot: colored square, nullable.
 			if(evidenceShown && entry.hasProofStatus()){
-				final JLabel dot = new JLabel();
-				dot.setOpaque(true);
-				dot.setBackground(ProofStatusColors.of(entry.proofStatus()));
-				dot.setBorder(BorderFactory.createLineBorder(
-					ProofStatusColors.of(entry.proofStatus()).darker()));
-				dot.setPreferredSize(new Dimension(8, 8));
+				//(a shape with a sign in it, not only a colour)
+				final JLabel dot = new JLabel(new ProofStatusIcon(entry.proofStatus()));
 				dot.setToolTipText(I18N.tf("tooltip.proof_status", entry.proofStatus().code()));
 				add(dot, "aligny center");
 			}

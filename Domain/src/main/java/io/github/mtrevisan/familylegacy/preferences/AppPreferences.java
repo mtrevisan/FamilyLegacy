@@ -76,6 +76,10 @@ public final class AppPreferences{
 	public static final String KEY_FONT_FAMILY = "ui.font.family";
 	public static final String KEY_FONT_SIZE = "ui.font.size";
 	public static final String KEY_THEME = "ui.theme";
+	// the colours that mean something (states, bars of the timelines, boxes of the charts): standard, red_green or blue_yellow
+	public static final String KEY_COLOR_THEME = "ui.color_theme";
+	// the colours of the set the user made, as a line of text (see CustomColors)
+	public static final String KEY_COLOR_CUSTOM = "ui.color_theme.custom";
 	public static final String KEY_PRIVACY_POLICY = "privacy.policy";
 	// view preferences: how the views order children and partners (presentation only, never genealogical data)
 	public static final String KEY_CHILDREN_ORDER = "view.order.children";
@@ -147,6 +151,16 @@ public final class AppPreferences{
 		return properties.getProperty(KEY_THEME);
 	}
 
+	/** Returns the name of the persisted set of colours (see {@code ColorTheme}), {@code null} when the user never chose one. */
+	public String colorThemeName(){
+		return properties.getProperty(KEY_COLOR_THEME);
+	}
+
+	/** Returns the colours of the set the user made (see {@code CustomColors}), {@code null} when the user never made one. */
+	public String customColors(){
+		return properties.getProperty(KEY_COLOR_CUSTOM);
+	}
+
 	/** Returns the persisted UI font family, or {@code null} for the system default. */
 	public String fontFamily(){
 		final String v = properties.getProperty(KEY_FONT_FAMILY);
@@ -179,6 +193,16 @@ public final class AppPreferences{
 	/** Persists the name of the theme (light, dark or system). */
 	public void setThemeName(final String name){
 		put(KEY_THEME, Objects.requireNonNull(name, "name"));
+	}
+
+	/** Persists the name of the set of colours (see {@code ColorTheme}). */
+	public void setColorThemeName(final String name){
+		put(KEY_COLOR_THEME, Objects.requireNonNull(name, "name"));
+	}
+
+	/** Persists the colours of the set the user made (see {@code CustomColors}). */
+	public void setCustomColors(final String text){
+		put(KEY_COLOR_CUSTOM, Objects.requireNonNull(text, "text"));
 	}
 
 	/** Persists the UI font family. Passing {@code null} resets to system default. */

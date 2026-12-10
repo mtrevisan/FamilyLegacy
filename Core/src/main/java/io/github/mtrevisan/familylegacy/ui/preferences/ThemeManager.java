@@ -26,6 +26,9 @@ package io.github.mtrevisan.familylegacy.ui.preferences;
 
 import com.formdev.flatlaf.FlatDarkLaf;
 import com.formdev.flatlaf.FlatLightLaf;
+import io.github.mtrevisan.familylegacy.colors.ColorPalette;
+import io.github.mtrevisan.familylegacy.colors.ColorTheme;
+import io.github.mtrevisan.familylegacy.colors.CustomColors;
 import io.github.mtrevisan.familylegacy.preferences.AppPreferences;
 import io.github.mtrevisan.familylegacy.ui.helpers.ComboWidthFitter;
 import io.github.mtrevisan.familylegacy.ui.helpers.ThemeColors;
@@ -105,9 +108,31 @@ public final class ThemeManager{
 		return ThemeMode.fromName(AppPreferences.getInstance().themeName());
 	}
 
-	/** Installs the look and feel of the saved mode, before any window is created. */
+	/** Installs the look and feel of the saved mode and the saved colours, before any window is created. */
 	public static void applySaved(){
+		CustomColors.use(savedCustomColors());
+		ColorPalette.use(savedColorTheme());
 		install(savedMode());
+	}
+
+	/** @return	The colours of the set that the user made (the standard ones if there are none). */
+	public static CustomColors savedCustomColors(){
+		return CustomColors.fromText(AppPreferences.getInstance().customColors());
+	}
+
+	/** Saves the colours of the set that the user made, to be used when the application starts. */
+	public static void saveCustomColors(final CustomColors colors){
+		AppPreferences.getInstance().setCustomColors(colors.toText());
+	}
+
+	/** @return	The set of colours that is saved ({@link ColorTheme#STANDARD} if the user never chose one). */
+	public static ColorTheme savedColorTheme(){
+		return ColorTheme.fromName(AppPreferences.getInstance().colorThemeName());
+	}
+
+	/** Saves the set of colours, to be used when the application starts (the views take their colours when they are built). */
+	public static void saveColorTheme(final ColorTheme theme){
+		AppPreferences.getInstance().setColorThemeName(theme.name());
 	}
 
 	/**

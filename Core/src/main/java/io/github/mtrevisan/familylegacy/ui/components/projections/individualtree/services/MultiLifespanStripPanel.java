@@ -25,6 +25,8 @@
 package io.github.mtrevisan.familylegacy.ui.components.projections.individualtree.services;
 
 import io.github.mtrevisan.familylegacy.chronomap.TemporalAttributeIndex;
+import io.github.mtrevisan.familylegacy.colors.ColorPalette;
+import io.github.mtrevisan.familylegacy.colors.ColorRole;
 import io.github.mtrevisan.familylegacy.groups.LifespanComparisonBuilder;
 import io.github.mtrevisan.familylegacy.i18n.I18N;
 import io.github.mtrevisan.familylegacy.io.model.FLEFModel;
@@ -49,6 +51,7 @@ import io.github.mtrevisan.familylegacy.ui.handlers.HandlerRegistry;
 import io.github.mtrevisan.familylegacy.ui.handlers.IndividualHandler;
 import io.github.mtrevisan.familylegacy.ui.handlers.RecordTypeHandler;
 import io.github.mtrevisan.familylegacy.ui.helpers.GUIHelper;
+import io.github.mtrevisan.familylegacy.ui.helpers.ThemeColors;
 import io.github.mtrevisan.familylegacy.ui.helpers.ThemedColor;
 import org.apache.commons.lang3.StringUtils;
 
@@ -1109,26 +1112,32 @@ public final class MultiLifespanStripPanel extends JPanel{
 		if(type == null)
 			return ThemedColor.of(120, 120, 120);
 
-		final int h = Math.floorMod(type.hashCode(), 360);
-		return Color.getHSBColor(h / 360f, 0.55f, 0.80f);
+		return ThemeColors.label(type.hashCode(),
+			() -> Color.getHSBColor(Math.floorMod(type.hashCode(), 360) / 360f, 0.55f, 0.80f));
 	}
 
 	private static Color attributeColor(final String type){
 		if(type == null)
-			return ThemedColor.of(180, 180, 180, 200);
+			return attributeBand(ColorRole.ATTRIBUTE_OTHER);
 
 		final String t = type.toLowerCase(Locale.ROOT);
 		if(t.contains("residence") || t.contains("citizenship") || t.contains("nationality"))
-			return ThemedColor.of(120, 170, 220, 200);
+			return attributeBand(ColorRole.ATTRIBUTE_PLACE);
 		if(t.contains("occupation") || t.contains("education") || t.contains("literacy") || t.contains("apprenticeship") || t.contains("title")
 			|| t.contains("military"))
-			return ThemedColor.of(140, 200, 140, 200);
+			return attributeBand(ColorRole.ATTRIBUTE_WORK);
 		if(t.contains("religion") || t.contains("caste") || t.contains("ethnicity") || t.contains("social"))
-			return ThemedColor.of(210, 180, 120, 200);
+			return attributeBand(ColorRole.ATTRIBUTE_BELIEF);
 		if(t.contains("characteristic") || t.contains("language") || t.contains("children") || t.contains("marriages")
 			|| t.contains("possession") || t.contains("national_id"))
-			return ThemedColor.of(200, 150, 200, 200);
-		return ThemedColor.of(180, 180, 180, 200);
+			return attributeBand(ColorRole.ATTRIBUTE_TRAIT);
+		return attributeBand(ColorRole.ATTRIBUTE_OTHER);
+	}
+
+	/** The colour of the role of the set in use, a little see-through. */
+	private static Color attributeBand(final ColorRole role){
+		final int rgb = ColorPalette.rgb(role);
+		return ThemedColor.of((rgb >> 16) & 0xFF, (rgb >> 8) & 0xFF, rgb & 0xFF, 200);
 	}
 
 	private static Color attributeBorderColor(final String type){

@@ -170,9 +170,8 @@ public class DateFieldMessage extends JLabel{
 		else if(problem.kind() == DateShorthandChecker.Kind.AMBIGUOUS)
 			show(I18N.tf("dialog.quick_entry.date.ambiguous", problem.date()), UIManager.getColor("Label.disabledForeground"), true);
 		else{
-			final Color error = UIManager.getColor("Component.error.focusedBorderColor");
 			show(I18N.tf("dialog.quick_entry.date.not_valid", problem.date(), I18N.t("enum.date.calendar." + calendarCode, calendarCode)),
-				(error != null? error: Color.RED), true);
+				ThemeColors.error(), true);
 		}
 	}
 

@@ -24,6 +24,8 @@
  */
 package io.github.mtrevisan.familylegacy.assistant;
 
+import io.github.mtrevisan.familylegacy.colors.ColorPalette;
+import io.github.mtrevisan.familylegacy.colors.ColorRole;
 import io.github.mtrevisan.familylegacy.i18n.I18N;
 import org.apache.commons.lang3.StringUtils;
 
@@ -103,9 +105,13 @@ public final class FindingsExport{
 		final StringBuilder html = new StringBuilder(4_096);
 		html.append("<!DOCTYPE html>\n<html>\n<head>\n<meta charset=\"utf-8\">\n<title>").append(escape(I18N.t("assistant.export.html.title")))
 			.append("</title>\n<style>\n")
-			.append(":root{--fg:#1b1b1b;--bg:#fff;--line:#d0d0d0;--error:#c62828;--warning:#b26a00;--information:#2e6da4;--muted:#666}\n")
-			.append("@media(prefers-color-scheme:dark){:root{--fg:#e8e8e8;--bg:#1e1e1e;--line:#444;--error:#ff6b6b;--warning:#ffb74d;")
-			.append("--information:#7fb3e6;--muted:#aaa}}\n")
+			.append(":root{--fg:#1b1b1b;--bg:#fff;--line:#d0d0d0;--error:").append(ColorPalette.hex(ColorPalette.rgb(ColorRole.ERROR, false)))
+			.append(";--warning:").append(ColorPalette.hex(ColorPalette.rgb(ColorRole.WARNING, false)))
+			.append(";--information:").append(ColorPalette.hex(ColorPalette.rgb(ColorRole.LINK, false))).append(";--muted:#666}\n")
+			.append("@media(prefers-color-scheme:dark){:root{--fg:#e8e8e8;--bg:#1e1e1e;--line:#444;--error:")
+			.append(ColorPalette.hex(ColorPalette.rgb(ColorRole.ERROR, true)))
+			.append(";--warning:").append(ColorPalette.hex(ColorPalette.rgb(ColorRole.WARNING, true)))
+			.append(";--information:").append(ColorPalette.hex(ColorPalette.rgb(ColorRole.LINK, true))).append(";--muted:#aaa}}\n")
 			.append("body{font:14px/1.45 system-ui,sans-serif;color:var(--fg);background:var(--bg);margin:16px}\n")
 			.append("table{border-collapse:collapse;width:100%}\n")
 			.append("th,td{border:1px solid var(--line);padding:4px 8px;text-align:left;vertical-align:top}\n")

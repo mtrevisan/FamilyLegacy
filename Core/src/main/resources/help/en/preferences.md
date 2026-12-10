@@ -12,6 +12,34 @@ None of these preferences is stored in the genealogy: they change how the data i
 
 **Settings > Appearance > Theme** chooses between the **Light** look (the one of your operating system), the **Dark** look, and **System**, which is light or dark as the operating system is set at the moment you choose it and each time the application starts. The choice is saved and applied by restarting the application: as with the language, what is not yet written to the file is written first, the application restarts by itself and opens the same file again. Meaning is never given by colour alone: a difference, an undone line, a valid or an invalid value also carry a sign or a word, so they can be told apart in either theme.
 
+## Colours
+
+**Settings > Appearance > Colours** chooses the set of colours that *mean* something: the green, amber and red of the valid, doubtful and invalid, the colour of a link, the bars of the timelines (a life, events, attributes, context, the roles of a membership, the bar that is selected), the boxes of the charts (a man, a woman, the person the chart is built around), the backgrounds of the comparison of two records, the bands of the attributes in the strip of the lives, the graph of the kinship, the padlock of a restricted and of a confidential record, the dot of what was changed, and the colours of the free labels: the owners of the markers of the maps, the types of the events in the timelines.
+
+| Set | For |
+|---|---|
+| **Standard** | The colours the application always had. |
+| **Red-green (protanopia, deuteranopia)** | Who confuses red with green, the commonest colour deficiency. The states go from blue to amber to wine, the bars of the timelines differ in lightness as well as in hue, and a woman's box is orange instead of pink. |
+| **Blue-yellow (tritanopia)** | Who confuses blue with green and yellow with violet (rare). The states go from teal to ochre to crimson, and the blues are kept away from the greens. |
+
+| **Custom** | The colours you pick yourself, see below. Until you pick them, they are the standard ones. |
+
+The two sets for a deficiency were not made by tinting the standard colours: every colour of the same kind was chosen to stay at a distance that a person with that deficiency still sees, and the application checks it with a simulation of the deficiency every time it is built. They work in the light and in the dark theme.
+
+The choice is used everywhere a colour is painted or written: the views, the timelines and the charts you save as SVG or PDF (**File > Save Tree as...**, the timelines), and the page of the findings of the Research Assistant. As with the theme, it is saved and applied by restarting the application: what is not yet written to the file is written first, the application restarts by itself and opens the same file again. The choice is kept in your preferences, never in the file.
+
+A set of colours helps, it is not the only help: where the application can write a sign or a word beside a colour it does, and the colours of a free label (the roles of a membership are free text) are many, so two of them can still look alike: the role is written in its bar (or its initial, in a narrow one), and the legend of the group views says which is which. The level of privacy has a sign too: a confidential padlock has a keyhole, and a confidential ring on the maps is double. The reports (PDF, web page, e-book) use blues and greys that read in every set.
+
+### Custom colours
+
+**Settings > Appearance > Colours > Custom Colours...** is where you pick the colours yourself.
+
+- **Start from** replaces all the colours with the ones of Standard, Red-green or Blue-yellow as soon as you choose one, so you only change what does not suit you.
+- Click a colour on the left (or reach it with the Tab key and press Space) and change it with the chooser on the right: the swatch follows at once. The states and the link have two colours, one for the light and one for the dark theme, shown as a text on its own background; the bars, the boxes of the charts and the colours of the roles of a membership are the same in both. The colours are in sections, one for each kind of thing that is shown together. A free label (the role of a membership, the type of an event, the owner of a marker on a map) is free text, so it takes one of the 12 colours by its text: two labels can share a colour. In the Standard set those views keep computing a colour from the text, as they always did; every other set gives the colour it chose among the 12.
+- **See as** shows the swatches as they look with protanopia, deuteranopia or tritanopia (the colours that are saved are always the real ones). It is a simulation to help you choose, not a medical measure.
+- **Check** lists what is wrong in the set, for normal vision and for the deficiency chosen in *See as*: two colours of the same kind (states, timeline bars, roles of a membership, chart boxes) that are too close to be told at a glance, and texts that cannot be read on their background. It is advice: the set can be saved with problems, and the sets of the application have none for their deficiencies.
+- **OK** saves the set, chooses *Custom* and restarts the application, as for the other sets; `Esc` closes the dialog and leaves things as they are. The set is kept in your preferences, never in the file; choosing *Standard*, *Red-green* or *Blue-yellow* later does not lose it.
+
 ## Font
 
 **Settings > Appearance > Font...** opens a dialog to choose the font of the whole interface.
