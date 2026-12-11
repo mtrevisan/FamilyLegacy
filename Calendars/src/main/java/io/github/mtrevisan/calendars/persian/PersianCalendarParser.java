@@ -199,6 +199,10 @@ public final class PersianCalendarParser{
 	public static YearMonthDay parse(final String rawDate){
 		final ScriptText.Parsed parsed = ScriptText.parse(rawDate, "Persian", MONTHS, false);
 
+		// year 0 would be read as a missing year by the metadata, and the Persian era starts at year 1
+		if(parsed.year() < 1)
+			throw new IllegalArgumentException("The Persian year must be 1 or later: " + rawDate);
+
 		// A missing day (month and year only, or a seasonal record) is kept as 0
 		final int day = parsed.dayOrZero();
 

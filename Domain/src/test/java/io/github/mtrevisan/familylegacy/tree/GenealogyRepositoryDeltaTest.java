@@ -90,6 +90,24 @@ class GenealogyRepositoryDeltaTest{
 	}
 
 
+	@Test
+	void aRepeatedNotificationDoesNotDuplicateTheLinks(){
+		final FLEFModel model = new FLEFModel();
+		model.addRecord(FLEFRecord.createMainRecord("I1", IndividualReader.TYPE));
+		model.addRecord(FLEFRecord.createMainRecord("I2", IndividualReader.TYPE));
+		final GenealogyRepository repository = new GenealogyRepository(CHILD_TYPES, model);
+		repository.ensureIndices();
+
+		model.addRecord(relationship("R1", RelationshipReader.ENUM_TYPE_BIOLOGICAL_CHILD, "I1", "I2"));
+		repository.notifyRelationshipAdded("I1", "I2", "R1");
+		repository.notifyRelationshipAdded("I1", "I2", "R1");
+
+		Assertions.assertEquals(1, repository.getParents("I1").size());
+		Assertions.assertEquals(1, repository.getChildren("I2").size());
+		Assertions.assertEquals(List.of("R1"), repository.getRelationshipIdsForIndividual("I1"));
+	}
+
+
 	private static FLEFRecord relationship(final String id, final String type, final String subject, final String target){
 		return FLEFRecord.createMainRecord(id, RelationshipReader.TYPE)
 			.addChild(FLEFRecord.createChildWithTagAndValue(RelationshipReader.TAG_TYPE, type))

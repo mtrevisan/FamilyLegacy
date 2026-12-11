@@ -248,6 +248,10 @@ public final class IndividualSummary{
 		final long years = ChronoUnit.YEARS.between(
 			CalendarType.jdnToProlepticGregorianLocalDate(birth.representativeDate().jdn()),
 			CalendarType.jdnToProlepticGregorianLocalDate(death.representativeDate().jdn()));
+		//a death before the birth is a data error: no age is shown
+		if(years < 0)
+			return null;
+
 		String prefix = StringUtils.EMPTY;
 		if(direction != 0)
 			prefix = (direction < 0? LESS_THAN: GREATER_THAN) + StringUtils.SPACE;

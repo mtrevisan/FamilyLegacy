@@ -39,7 +39,7 @@ import java.util.List;
 
 
 /**
- * Geocentric lunar position computed from the ELP/MPP02 truncated series.
+ * Geocentric lunar position computed from the ELP/MPP02 series.
  *
  * <p>The class is a singleton: the 14 coefficient files are read once and
  * kept in memory. Two parameter sets are available, fitted respectively to
@@ -69,12 +69,18 @@ import java.util.List;
  */
 public final class MoonPosition{
 
+	/** The speed of light [km/s]. */
+	private static final double SPEED_OF_LIGHT = 299_792.458;
+	/** The mean motion of the Moon in longitude [rad/s] (13.176358°/day). */
+	private static final double MEAN_MOTION = StrictMath.toRadians(13.176358) / 86_400.;
+
+
 	/* ======================================================================
 	 *                          Constants
 	 * ====================================================================== */
 
 	/** Arcsecond-to-radian conversion factor. */
-	private static final double SEC = StrictMath.PI / 648_000.;
+	private static final double SEC = MathHelper.ARCSEC_TO_RADIANS;
 
 	/**
 	 * Ratio of the ELP semi-major axis to the DE405 semi-major axis,
@@ -312,11 +318,7 @@ public final class MoonPosition{
 	 * @return apparent moon longitude [rad]
 	 */
 	public static double computeApparentMoonLongitude(final double jce, final double deltaPsi){
-		// The class native method returns the longitude on the mean ecliptic of date from the departure point, the
-		// general precession brings it to the mean equinox of date
-		final double lambdaMean = toEquinoxOfDate(getInstanceLLR().longitudeFromDeparturePoint(jce), jce);
-
-		return apparentLongitude(lambdaMean, deltaPsi);
+		return computeApparentMoonLongitude(getInstanceLLR().eclipticOfDate(jce), deltaPsi);
 	}
 
 	/**
@@ -328,7 +330,7 @@ public final class MoonPosition{
 	 * @return apparent moon longitude [rad]
 	 */
 	public static double computeApparentMoonLongitude(final EclipticCoordinates eclipticOfDate, final double deltaPsi){
-		return apparentLongitude(eclipticOfDate.longitude(), deltaPsi);
+		return apparentLongitude(eclipticOfDate.longitude(), deltaPsi, eclipticOfDate.distance());
 	}
 
 	/** Counts a longitude on the ecliptic of date from the mean equinox of date instead of the departure point. */
@@ -336,9 +338,15 @@ public final class MoonPosition{
 		return MathHelper.mod2pi(longitudeFromDeparturePoint + Converter.generalPrecessionInLongitude(jce));
 	}
 
-	private static double apparentLongitude(final double lambdaMean, final double deltaPsi){
-		// Apply nutation (aberration is negligible for the Moon)
-		return MathHelper.mod2pi(lambdaMean + deltaPsi);
+	/**
+	 * The apparent longitude: the geometric one (ELP/MPP02 gives the position at the instant) corrected for the light-time
+	 * (the Moon is seen where it was {@code distance / c} before: about 1.28 s, that is -0.70" in longitude) and for nutation.
+	 *
+	 * @param distance the distance of the Moon [km]
+	 */
+	private static double apparentLongitude(final double lambdaMean, final double deltaPsi, final double distance){
+		final double lightTimeCorrection = -MEAN_MOTION * distance / SPEED_OF_LIGHT;
+		return MathHelper.mod2pi(lambdaMean + lightTimeCorrection + deltaPsi);
 	}
 
 	/**

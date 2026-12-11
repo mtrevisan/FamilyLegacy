@@ -67,7 +67,7 @@ public class ImagePreviewAccessory extends JPanel implements PropertyChangeListe
 	private static final int MAX_PREVIEW_HEIGHT = 250;
 
 	private final ScaledImage previewImage = ScaledImage.createViewOnly();
-	private SwingWorker<BufferedImage, Void> loaderWorker;
+	private final CancellableTask loaderTask = new CancellableTask();
 
 	// Timer used for debouncing rapid file selection changes
 	private final Timer debounceTimer;
@@ -126,17 +126,14 @@ public class ImagePreviewAccessory extends JPanel implements PropertyChangeListe
 	}
 
 	private void cancelCurrentWorker(){
-		if(loaderWorker != null && !loaderWorker.isDone()){
-			loaderWorker.cancel(true);
-			loaderWorker = null;
-		}
+		loaderTask.cancel();
 	}
 
 	private void startLoadingPreview(final File file){
 		if(file == null || !file.isFile())
 			return;
 
-		loaderWorker = new SwingWorker<>(){
+		loaderTask.start(new SwingWorker<BufferedImage, Void>(){
 			@Override
 			protected BufferedImage doInBackground(){
 				return readSubsampledImage(file);
@@ -158,8 +155,7 @@ public class ImagePreviewAccessory extends JPanel implements PropertyChangeListe
 					previewImage.setRectangularImage(null);
 				}
 			}
-		};
-		loaderWorker.execute();
+		});
 	}
 
 	/**
@@ -211,8 +207,8 @@ public class ImagePreviewAccessory extends JPanel implements PropertyChangeListe
 				reader.dispose();
 			}
 		}
-		catch(final Exception e){
-			// Ignore reading errors for unsupported or corrupt files
+		catch(final Exception | OutOfMemoryError e){
+			// Ignore reading errors for unsupported or corrupt files, or too big to be decoded
 			return null;
 		}
 	}
@@ -250,8 +246,8 @@ public class ImagePreviewAccessory extends JPanel implements PropertyChangeListe
 				return fullPage;
 			}
 		}
-		catch(final Exception e){
-			// Ignore and return null for unreadable/corrupt PDFs
+		catch(final Exception | OutOfMemoryError e){
+			// Ignore and return null for unreadable/corrupt PDFs, or too big to be rendered
 		}
 		return null;
 	}

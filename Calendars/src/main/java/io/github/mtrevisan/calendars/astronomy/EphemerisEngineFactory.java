@@ -55,6 +55,9 @@ public final class EphemerisEngineFactory{
 	private EphemerisEngineFactory(){}
 
 
+	/**
+	 * @return the engine, chosen once when the class is initialised (a plugin installed later needs a restart of the application)
+	 */
 	public static EphemerisEngine getEngine(){
 		return ENGINE;
 	}
@@ -108,8 +111,11 @@ public final class EphemerisEngineFactory{
 				.toList();
 			for(final ServiceLoader.Provider<EphemerisEngine> provider : providers){
 				final EphemerisEngine engine = provider.get();
-				if(engine.isAvailable())
+				if(engine.isAvailable()){
+					LOGGER.log(System.Logger.Level.INFO, "Ephemeris engine {0} loaded from the plugins in ''{1}''",
+						engine.getClass().getName(), pluginsPath.toAbsolutePath());
 					return engine;
+				}
 			}
 		}
 		catch(final Exception e){
@@ -177,9 +183,12 @@ public final class EphemerisEngineFactory{
 		final ServiceLoader<EphemerisEngine> loader = ServiceLoader.load(EphemerisEngine.class,
 			EphemerisEngineFactory.class.getClassLoader());
 		for(final EphemerisEngine engine : loader)
-			if(engine.isAvailable())
+			if(engine.isAvailable()){
+				LOGGER.log(System.Logger.Level.INFO, "Ephemeris engine {0} loaded from the classpath", engine.getClass().getName());
 				return engine;
+			}
 
+		LOGGER.log(System.Logger.Level.WARNING, "No Ephemeris engine is available: the calendars that need the position of the Sun or of the Moon are not supported");
 		return new FallbackEphemerisEngine();
 	}
 

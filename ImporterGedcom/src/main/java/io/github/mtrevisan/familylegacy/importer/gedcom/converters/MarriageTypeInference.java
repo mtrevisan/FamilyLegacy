@@ -25,6 +25,7 @@
 package io.github.mtrevisan.familylegacy.importer.gedcom.converters;
 
 import io.github.mtrevisan.familylegacy.importer.gedcom.GEDCOMHelper;
+import io.github.mtrevisan.familylegacy.importer.gedcom.GEDCOMMapper;
 import io.github.mtrevisan.familylegacy.importer.gedcom.GEDCOMNode;
 import org.apache.commons.lang3.StringUtils;
 
@@ -86,7 +87,7 @@ final class MarriageTypeInference{
 		//the notes of the family and of its events (MARR, MARB, ...)
 		while(!nodes.isEmpty()){
 			final GEDCOMNode node = nodes.pop();
-			if("NOTE".equals(node.getTag())){
+			if(GEDCOMMapper.TAG_NOTE.equals(node.getTag())){
 				final String text = noteText(node, recordsById).toLowerCase(Locale.ROOT);
 				religious |= containsAny(text, RELIGIOUS_PHRASES);
 				civil |= containsAny(text, CIVIL_PHRASES);
@@ -121,7 +122,7 @@ final class MarriageTypeInference{
 		boolean civil = false;
 		for(final String sourceId : shared){
 			final GEDCOMNode source = recordsById.get(sourceId);
-			final String title = (source != null? GEDCOMHelper.findFirstValue(source, "TITL"): null);
+			final String title = (source != null? GEDCOMHelper.findFirstValue(source, GEDCOMMapper.TAG_TITLE): null);
 			if(title == null)
 				continue;
 
@@ -139,9 +140,9 @@ final class MarriageTypeInference{
 		final Deque<GEDCOMNode> nodes = new ArrayDeque<>(individualNode.getChildren());
 		while(!nodes.isEmpty()){
 			final GEDCOMNode node = nodes.pop();
-			if("SOUR".equals(node.getTag())){
+			if(GEDCOMMapper.TAG_SOURCE.equals(node.getTag())){
 				final String pointer = GEDCOMHelper.pointer(node.getValue());
-				if(pointer != null && "MARR".equalsIgnoreCase(valueOf(GEDCOMHelper.findFirstChild(node, "EVEN"))))
+				if(pointer != null && GEDCOMMapper.TAG_MARRIAGE.equalsIgnoreCase(valueOf(GEDCOMHelper.findFirstChild(node, GEDCOMMapper.TAG_GENERIC_EVENT))))
 					sources.add(pointer);
 				continue;
 			}

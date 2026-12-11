@@ -93,7 +93,7 @@ public final class PlaceCoordinateResolver{
 
 	private static final String NOMINATIM_URL = "https://nominatim.openstreetmap.org/search?format=json&limit=1&q=";
 	private static final String USER_AGENT = "FamilyLegacy/1.0 (genealogy research)";
-	private static final long MIN_REQUEST_INTERVAL_MS = 1100;
+	static final long MIN_REQUEST_INTERVAL_MS = 1100;
 
 	/**
 	 * Outcome of a single Nominatim query.
@@ -201,6 +201,7 @@ public final class PlaceCoordinateResolver{
 
 			// Generate progressive left-truncated variants for each name
 			final List<String> queryCandidates = generateProgressiveCandidates(addresses);
+			final Map<String, GeoCoordinate> found = new java.util.LinkedHashMap<>();
 
 			for(final String query : queryCandidates){
 				if(isCancelled != null && Boolean.TRUE.equals(isCancelled.get())){
@@ -236,12 +237,26 @@ public final class PlaceCoordinateResolver{
 					}
 				}
 
-				// Keep candidate if it yields a smaller uncertainty radius
 				if(outcome.coordinate() != null)
-					if(bestCoord == null || outcome.coordinate().uncertainty() < bestCoord.uncertainty()){
-						bestCoord = outcome.coordinate();
-						bestMatchedQuery = query;
-					}
+					found.put(query, outcome.coordinate());
+			}
+
+			// Keep the candidate that yields the smallest uncertainty radius, but not one that contradicts the name of its first part
+			// taken alone ("Polen, Rußland" is a village in Siberia, not Poland: "Polen" alone is far from it)
+			for(final Map.Entry<String, GeoCoordinate> entry : found.entrySet()){
+				final String query = entry.getKey();
+				final GeoCoordinate coordinate = entry.getValue();
+				final int commaIdx = query.indexOf(',');
+				if(commaIdx > 0){
+					final GeoCoordinate alone = found.get(query.substring(0, commaIdx).trim());
+					if(alone != null && calculateHaversineDistance(alone.latitude(), alone.longitude(), coordinate.latitude(),
+							coordinate.longitude()) > alone.uncertainty())
+						continue;
+				}
+				if(bestCoord == null || coordinate.uncertainty() < bestCoord.uncertainty()){
+					bestCoord = coordinate;
+					bestMatchedQuery = query;
+				}
 			}
 
 			// Store best resolved coordinate and map all original place names to disk cache
@@ -349,15 +364,27 @@ public final class PlaceCoordinateResolver{
 		final Set<String> seen = new HashSet<>();
 		for(final String name : rawNames){
 			String current = (name != null? name.trim(): StringUtils.EMPTY);
+			final List<String> lonely = new ArrayList<>();
+			boolean first = true;
 			while(!current.isEmpty()){
 				if(seen.add(current))
 					candidates.add(current);
 				final int commaIdx = current.indexOf(',');
-				if(commaIdx >= 0)
+				if(commaIdx >= 0){
 					current = current.substring(commaIdx + 1).trim();
+					first = false;
+					final int next = current.indexOf(',');
+					//each container alone too (but never the place itself, that is too ambiguous): "Kutno, Polen, Rußland" has "Polen" in
+					//"Rußland" (the historical state), that the geocoder does not know, and "Rußland" alone is far from the truth
+					lonely.add(next >= 0? current.substring(0, next).trim(): current);
+				}
 				else
 					break;
 			}
+			if(!first)
+				for(final String part : lonely)
+					if(!part.isEmpty() && seen.add(part))
+						candidates.add(part);
 		}
 		return candidates;
 	}
@@ -550,7 +577,9 @@ public final class PlaceCoordinateResolver{
 	}
 
 	private NominatimOutcome geocodeNominatimSingle(final String queryText, final int defaultUncertainty){
-		enforceRateLimit();
+		//an interrupted thread does not send the request: it would break the rate limit
+		if(!enforceRateLimit())
+			return NominatimOutcome.ERROR;
 
 		try{
 			final String url = NOMINATIM_URL + URLEncoder.encode(queryText, StandardCharsets.UTF_8);
@@ -624,20 +653,26 @@ public final class PlaceCoordinateResolver{
 		return EARTH_RADIUS_METERS * c;
 	}
 
-	private void enforceRateLimit(){
+	/** @return	Whether the request can go on: {@code false} if the thread was interrupted while waiting. */
+	boolean enforceRateLimit(){
+		//the slot is reserved under the lock, the wait is outside of it: the other threads do not queue on a sleeping one
+		final long wait;
 		synchronized(rateLimitLock){
 			final long now = System.currentTimeMillis();
-			final long wait = MIN_REQUEST_INTERVAL_MS - (now - lastRequestMs);
-			if(wait > 0){
-				try{
-					Thread.sleep(wait);
-				}
-				catch(final InterruptedException ie){
-					Thread.currentThread().interrupt();
-				}
-			}
-			lastRequestMs = System.currentTimeMillis();
+			final long slot = Math.max(now, lastRequestMs + MIN_REQUEST_INTERVAL_MS);
+			lastRequestMs = slot;
+			wait = slot - now;
 		}
+		if(wait > 0){
+			try{
+				Thread.sleep(wait);
+			}
+			catch(final InterruptedException ignored){
+				Thread.currentThread().interrupt();
+				return false;
+			}
+		}
+		return true;
 	}
 
 	private void buildHierarchyCache(){

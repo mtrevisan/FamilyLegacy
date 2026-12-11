@@ -31,6 +31,11 @@ import org.apache.commons.lang3.StringUtils;
  * The birth that an age implies: a document that says a person was 34 years old on the day of a record gives a birth about 34 years before
  * it. The result is an approximate year ({@code abt 1807 +/-1}), written as a date of the quick entry, never a precise one: ages in the old
  * registers are rounded, and the person may not have had the birthday yet.
+ * <p>
+ * First-year rule: the year of the record is the first number of exactly four digits of the date as typed (a longer number is not a
+ * year), not the year of the event the date really denotes. A date such as {@code 1 Jan 1850 (1851 NS)} gives 1850, and one that begins
+ * with another four-digit number (a day-month-year with the year of a reign, say) gives a wrong {@code abt N +/-1}: the year of the
+ * record has to come first.
  */
 public final class AgeToBirth{
 

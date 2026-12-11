@@ -49,6 +49,8 @@ public class BuddhistCalendarStrategy implements CalendarConverterPlugin{
 	private static final int RATTANAKOSIN_OFFSET = 1781;
 	/** The first Gregorian year starting on 1 January (2484 BE). */
 	private static final int FIRST_JANUARY_NEW_YEAR = 1941;
+	/** The first Gregorian year starting on 1 April (RS 108). */
+	private static final int FIRST_APRIL_NEW_YEAR = 1889;
 	private static final int APRIL = 4;
 
 	@Override
@@ -64,7 +66,7 @@ public class BuddhistCalendarStrategy implements CalendarConverterPlugin{
 		// Resolve true Gregorian temporal mapping baseline (Epoch offset: -543 years, or +1781 for the Rattanakosin era); up to
 		// 2483 BE the year started on 1 April, so January to March belong to the next Gregorian year
 		final int startYear = (input.rattanakosin()? year + RATTANAKOSIN_OFFSET: year - BUDDHIST_OFFSET);
-		final boolean aprilNewYear = (startYear < FIRST_JANUARY_NEW_YEAR);
+		final boolean aprilNewYear = (startYear >= FIRST_APRIL_NEW_YEAR && startYear < FIRST_JANUARY_NEW_YEAR);
 		if(aprilNewYear && input.month() >= 1 && input.month() <= 3 && startYear + 1 >= FIRST_JANUARY_NEW_YEAR)
 			throw new IllegalArgumentException("The year 2483 BE lasted from 1 April to 31 December 1940: " + rawDate);
 		if(aprilNewYear && input.month() == 0)
@@ -73,7 +75,11 @@ public class BuddhistCalendarStrategy implements CalendarConverterPlugin{
 
 		if(month < 0){
 			final int m = CalendarSeason.gregorianSeasonMonth(month);
-			return SeasonSolver.jdnNear(GregorianCalendarStrategy.toJdn(gregorianYear, m, 1), month, "Buddhist");
+			//in the years that start on 1 April the season that falls from January to March belongs to the next Gregorian year
+			final boolean nextYear = (aprilNewYear && m < APRIL);
+			if(nextYear && startYear + 1 >= FIRST_JANUARY_NEW_YEAR)
+				throw new IllegalArgumentException("The year 2483 BE lasted from 1 April to 31 December 1940: " + rawDate);
+			return SeasonSolver.jdnNear(GregorianCalendarStrategy.toJdn(nextYear? startYear + 1: startYear, m, 1), month, "Buddhist");
 		}
 		else{
 			final int length = YearMonth.of(gregorianYear, month).lengthOfMonth();

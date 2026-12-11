@@ -41,6 +41,7 @@ public final class GitHubReleases{
 	/** The repository where the releases of the application are published. */
 	public static final String REPOSITORY = "mtrevisan/FamilyLegacy";
 
+	private static final System.Logger LOGGER = System.getLogger(GitHubReleases.class.getName());
 	private static final String API = "https://api.github.com/repos/";
 	private static final String SHA256_PREFIX = "sha256:";
 	private static final int SHA256_HEX_LENGTH = 64;
@@ -269,7 +270,8 @@ public final class GitHubReleases{
 				final int end = indexOfWhitespace(content);
 				return normalizeSha256(end < 0? content: content.substring(0, end));
 			}
-			catch(final IOException ignored){
+			catch(final IOException e){
+				LOGGER.log(System.Logger.Level.WARNING, "The checksum file of " + installerName + " cannot be read: " + e.getMessage());
 				//the checksum is a safeguard, not a requirement
 				return null;
 			}

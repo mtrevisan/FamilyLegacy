@@ -130,7 +130,7 @@
 				<version>${maven-antrun-plugin.version}</version>
 				<executions>
 					<execution>
-						<id>jpackage-windows</id>
+						<id>prepare-jpackage-input</id>
 						<!-- after the shade plugin (declared before in this POM, same phase) -->
 						<phase>package</phase>
 						<goals>

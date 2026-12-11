@@ -98,6 +98,23 @@ public record CalendarReform(int lastJulianYear, int lastJulianMonth, int lastJu
 	}
 
 	/**
+	 * @return whether the reform changed only the civil calendar, while the (Orthodox) church kept the Julian computus:
+	 * Russia, Bulgaria, Romania, and Greece
+	 */
+	public boolean isCivilOnly(){
+		return (equals(RUSSIA) || equals(BULGARIA) || equals(ROMANIA) || equals(GREECE));
+	}
+
+	/**
+	 * @return whether the church also kept the Julian dates of the fixed feasts (Russia and Bulgaria); Greece and Romania
+	 * moved them to the Revised Julian calendar, that agrees with the Gregorian one until 2800 (the transition year, 1923-1924,
+	 * is not modelled)
+	 */
+	public boolean keepsJulianFixedFeasts(){
+		return (equals(RUSSIA) || equals(BULGARIA));
+	}
+
+	/**
 	 * @param year  the astronomical year
 	 * @param month the month (1 to 12)
 	 * @param day   the day of the month

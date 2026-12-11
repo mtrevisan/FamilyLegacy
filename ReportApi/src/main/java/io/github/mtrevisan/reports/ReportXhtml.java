@@ -90,7 +90,8 @@ public final class ReportXhtml{
 				for(final String id : ReportMarkup.recordIds(heading.text()))
 					if(writtenAnchors.add(id))
 						sb.append("<a id=\"").append(ReportMarkup.escape(id)).append("\"></a>");
-				final int level = Math.clamp(heading.level() + 1, 1, 6);
+				//(the title of the page, written by the renderer, is the <h1> of a title page; a chapter has its heading as the <h1>)
+				final int level = Math.clamp(heading.level(), 1, 6);
 				final String headingId = headingIds.get(heading);
 				sb.append("<h").append(level);
 				if(headingId != null)
@@ -101,7 +102,7 @@ public final class ReportXhtml{
 			case ReportSection.Paragraph paragraph -> {
 				//the trees of the descendants carry the alignment with spaces and new lines: a preformatted block keeps it
 				if(paragraph.text().contains("\n"))
-					sb.append("<pre>").append(ReportMarkup.escape(paragraph.text())).append("</pre>\n");
+					sb.append("<pre>").append(ReportMarkup.inline(paragraph.text(), linkTarget)).append("</pre>\n");
 				else
 					sb.append("<p>").append(ReportMarkup.inline(paragraph.text(), linkTarget)).append("</p>\n");
 			}
@@ -116,9 +117,8 @@ public final class ReportXhtml{
 				sb.append(ReportMarkup.listMarkup(list.items(), true, list.start(), item -> item(item, linkTarget))).append('\n');
 			case ReportSection.Quote quote -> {
 				sb.append("<blockquote>");
-				for(final String paragraph : quote.text().split("\n\n"))
-					if(!paragraph.isBlank())
-						sb.append("<p>").append(ReportMarkup.inline(paragraph.strip(), linkTarget)).append("</p>");
+				for(final String paragraph : ReportMarkup.paragraphs(quote.text()))
+					sb.append("<p>").append(ReportMarkup.inline(paragraph, linkTarget)).append("</p>");
 				sb.append("</blockquote>\n");
 			}
 			case ReportSection.Table table -> writeTable(sb, table, linkTarget);

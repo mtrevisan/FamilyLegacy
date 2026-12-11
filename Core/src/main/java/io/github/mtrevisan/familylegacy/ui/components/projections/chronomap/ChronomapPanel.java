@@ -27,7 +27,6 @@ package io.github.mtrevisan.familylegacy.ui.components.projections.chronomap;
 import io.github.mtrevisan.familylegacy.chronomap.ChronomapIndex;
 import io.github.mtrevisan.familylegacy.chronomap.PlaceCoordinateResolver;
 import io.github.mtrevisan.familylegacy.i18n.I18N;
-import io.github.mtrevisan.familylegacy.io.FLEFParser;
 import io.github.mtrevisan.familylegacy.io.model.FLEFModel;
 import io.github.mtrevisan.familylegacy.io.model.readers.GeoCoordinate;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecord;
@@ -61,9 +60,9 @@ import javax.swing.KeyStroke;
 import javax.swing.ListSelectionModel;
 import javax.swing.SwingUtilities;
 import javax.swing.SwingWorker;
-import javax.swing.UIManager;
 import javax.swing.event.MouseInputListener;
 import java.awt.BorderLayout;
+import java.awt.Component;
 import java.awt.Image;
 import java.awt.event.ActionEvent;
 import java.awt.event.HierarchyEvent;
@@ -72,8 +71,6 @@ import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.awt.geom.Point2D;
 import java.io.IOException;
-import java.io.InputStream;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -165,6 +162,10 @@ public class ChronomapPanel extends JPanel{
 	 * shortcuts.
 	 */
 	private boolean globeModeActive;
+
+	/** The zoom level of the 2D map, and the radius of the globe that was made from it, when the globe was last shown. */
+	private int zoomOfMapWhenGlobeShown = Integer.MIN_VALUE;
+	private double globeRadiusWhenGlobeShown;
 
 	/**
 	 * The 3D globe instance, created lazily on the first switch to 3D.
@@ -374,6 +375,8 @@ public class ChronomapPanel extends JPanel{
 		// Selection made outside: highlight the marker.
 		selection.addListener(id -> {
 			markerLayer.setSelectedId(id);
+			if(globePanel != null)
+				globePanel.setSelectedId(id);
 
 			mapViewer.repaint();
 		});
@@ -436,9 +439,13 @@ public class ChronomapPanel extends JPanel{
 				return;
 		}
 
+		showPeopleMenu(mapViewer, new ArrayList<>(bubble.ids()), x, y);
+	}
+
+	/** Lists the names of the people in a menu at the point, so that each one can be selected (map and globe alike). */
+	private void showPeopleMenu(final Component invoker, final List<String> ids, final int x, final int y){
 		//the list scrolls when it is long, so that nobody is left out
 		final JPopupMenu menu = new JPopupMenu();
-		final List<String> ids = new ArrayList<>(bubble.ids());
 		final DefaultListModel<String> labels = new DefaultListModel<>();
 		for(final String id : ids)
 			labels.addElement(markerLayer.labelFor(id));
@@ -484,7 +491,7 @@ public class ChronomapPanel extends JPanel{
 		list.setSelectedIndex(0);
 		menu.add(new JScrollPane(list));
 		menu.setFocusable(true);
-		menu.show(mapViewer, x, y);
+		menu.show(invoker, x, y);
 		SwingUtilities.invokeLater(list::requestFocusInWindow);
 	}
 
@@ -732,6 +739,13 @@ public class ChronomapPanel extends JPanel{
 		}
 
 		if(globePanel != null){
+			//the same scale as the globe: the zoom level of the map that shows the same size of the world
+			final int totalMapZoom = osmTileFactory.getInfo().getTotalMapZoom();
+			final int zoom = Math.clamp(totalMapZoom - (int)Math.round(globePanel.osmZoomForCurrentRadius()),
+				osmTileFactory.getInfo().getMinimumZoomLevel(), osmTileFactory.getInfo().getMaximumZoomLevel());
+			//the globe cannot show the closest levels: when the map has not been zoomed meanwhile, its zoom is left as it was
+			if(zoom != mapViewer.getZoom() && !(mapViewer.getZoom() == zoomOfMapWhenGlobeShown && globeRadiusWhenGlobeShown == globePanel.getRadius()))
+				mapViewer.setZoom(zoom);
 			final GeoPosition globeCenter = new GeoPosition(
 				globePanel.getCenterLat(),
 				globePanel.getCenterLon());
@@ -761,8 +775,12 @@ public class ChronomapPanel extends JPanel{
 			return;
 		}
 
-		if(globePanel == null)
+		if(globePanel == null){
 			globePanel = new Pseudo3DGlobePanel(osmTileFactory);
+			globePanel.setSelectedId(selection.get());
+			globePanel.setMarkerListener(selection::select);
+			globePanel.setBubbleListener((ids, point) -> showPeopleMenu(globePanel, ids, point.x, point.y));
+		}
 
 		// Sync camera: the current map center becomes the globe center.
 		// This is the symmetric counterpart of the setAddressLocation
@@ -774,8 +792,11 @@ public class ChronomapPanel extends JPanel{
 		// Approximate radius from the viewport size: the globe fills
 		// about 80% of the smaller dimension, leaving a small margin for
 		// the horizon ring.
-		final int viewportMin = Math.min(getWidth(), getHeight());
-		globePanel.setRadius(viewportMin * 0.4);
+		// The scale is the one of the map (same zoom level, same size of the things at the centre), not a fraction of the window.
+		final int totalMapZoom = osmTileFactory.getInfo().getTotalMapZoom();
+		globePanel.setRadius(Pseudo3DGlobePanel.radiusForOsmZoom(totalMapZoom - mapViewer.getZoom(), mapCenter.getLatitude()));
+		zoomOfMapWhenGlobeShown = mapViewer.getZoom();
+		globeRadiusWhenGlobeShown = globePanel.getRadius();
 
 		refreshGlobeMarkers();
 
@@ -835,7 +856,7 @@ public class ChronomapPanel extends JPanel{
 
 			final GeoCoordinate pos = state.coordinate();
 			markers.add(new Pseudo3DGlobePanel.GlobeMarker(
-				pos.latitude(), pos.longitude(),
+				id, pos.latitude(), pos.longitude(),
 				markerLayer.colorFor(id),
 				markerLayer.shortLabelFor(id),
 				markerLayer.labelFor(id)));
@@ -1002,18 +1023,7 @@ public class ChronomapPanel extends JPanel{
 	 * ====================================================================== */
 
 	static void main(final String[] args) throws IOException{
-		try{
-			UIManager.setLookAndFeel(UIManager.getSystemLookAndFeelClassName());
-		}
-		catch(final Exception ignored){}
-
-		final String content;
-		try(final InputStream is = ChronomapPanel.class.getResourceAsStream("/tests/TGMZ.flef")){
-			content = new String(is.readAllBytes(), StandardCharsets.UTF_8);
-		}
-
-		final FLEFParser parser = new FLEFParser();
-		final FLEFModel model = parser.parse(content);
+		final FLEFModel model = ChronomapDemo.load();
 
 		SwingUtilities.invokeLater(() -> {
 			final ChronomapPanel panel = create(model);

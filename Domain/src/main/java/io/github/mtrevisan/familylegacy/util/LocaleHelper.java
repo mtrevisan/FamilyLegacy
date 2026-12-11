@@ -25,23 +25,23 @@
 package io.github.mtrevisan.familylegacy.util;
 
 import java.util.Comparator;
+import java.util.List;
 import java.util.Locale;
 import java.util.TreeSet;
 
 
 public final class LocaleHelper{
 
-	private static TreeSet<String> cachedLocaleCodes;
+	private static List<String> cachedLocaleCodes;
 
 
 	private LocaleHelper(){}
 
 
 	/**
-	 * Returns an immutable list of sorted BCP 47 language tags available in the JVM,
-	 * prepended with an empty string for empty selection.
+	 * Returns an immutable, sorted list of BCP 47 language tags available in the JVM.
 	 */
-	public static synchronized TreeSet<String> getAvailableLanguageTags(){
+	public static synchronized List<String> getAvailableLanguageTags(){
 		if(cachedLocaleCodes == null){
 			// Extract BCP 47 language tags (e.g. "en-US - English (United States)")
 			final TreeSet<String> tags = new TreeSet<>(Comparator.naturalOrder());
@@ -56,7 +56,7 @@ public final class LocaleHelper{
 						tags.add(tag);
 				}
 			}
-			cachedLocaleCodes = tags;
+			cachedLocaleCodes = List.copyOf(tags);
 		}
 		return cachedLocaleCodes;
 	}

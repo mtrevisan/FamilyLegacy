@@ -97,6 +97,41 @@ class GEDCOMParserTest{
 	}
 
 	@Test
+	void whatFollowsAContinuationKeepsItsOwnParent() throws IOException{
+		final List<GEDCOMNode> roots = parse("""
+			0 HEAD
+			0 @S1@ SOUR
+			1 NOTE first
+			2 SOUR @S2@
+			3 PAGE p
+			2 CONT second
+			3 PAGE q
+			1 TITL x
+			""");
+
+		final GEDCOMNode note = roots.get(1).getChildren().get(0);
+		Assertions.assertEquals("first\nsecond", note.getValue());
+		Assertions.assertEquals(1, note.getChildren().size());
+		//the second page belongs to the citation, not to the note
+		Assertions.assertEquals(2, note.getChildren().get(0).getChildren().size());
+	}
+
+	@Test
+	void aContinuationSplitAtAnAtSignOrASurrogatePairIsJoinedExactly() throws IOException{
+		final List<GEDCOMNode> roots = parse("""
+			0 HEAD
+			0 @S1@ SOUR
+			1 NOTE mail me at
+			2 CONC  @@home
+			1 TITL face \uD83D
+			2 CONC \uDE00 end
+			""");
+
+		Assertions.assertEquals("mail me at @home", roots.get(1).getChildren().get(0).getValue());
+		Assertions.assertEquals("face \uD83D\uDE00 end", roots.get(1).getChildren().get(1).getValue());
+	}
+
+	@Test
 	void linesWithLeadingWhitespaceAreRead() throws IOException{
 		final List<GEDCOMNode> roots = parse("0 HEAD\n0 @I1@ INDI\n  \t1 NAME John /Doe/\n");
 

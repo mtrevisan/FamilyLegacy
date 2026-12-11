@@ -78,6 +78,7 @@ public class VietnameseCalendarStrategy implements CalendarConverterPlugin{
 		if(StringUtils.isBlank(rawDate))
 			throw new IllegalArgumentException("The Vietnamese date is empty.");
 
+		TextNormalizer.rejectNegativeNumbers(rawDate);
 		final String[] words = TextNormalizer.tokenize(rawDate);
 		int year = 0;
 		int month = 0;

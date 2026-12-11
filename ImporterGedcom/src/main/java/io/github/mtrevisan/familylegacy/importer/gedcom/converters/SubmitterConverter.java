@@ -108,7 +108,7 @@ public class SubmitterConverter{
 		for(GEDCOMNode langNode : GEDCOMHelper.findChildren(subNode, GEDCOMMapper.TAG_LANGUAGE))
 			if(langNode.getValue() != null)
 				remarks.add("Language: " + langNode.getValue().trim());
-		final String rfn = GEDCOMHelper.findFirstValue(subNode, "RFN");
+		final String rfn = GEDCOMHelper.findFirstValue(subNode, GEDCOMMapper.TAG_RECORD_FILE_NUMBER);
 		if(rfn != null)
 			remarks.add("RFN: " + rfn);
 		for(final GEDCOMNode child : subNode.getChildren()){

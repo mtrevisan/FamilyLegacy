@@ -416,7 +416,9 @@ public final class GenealogicalDateHelper{
 		if(StringUtils.isEmpty(v))
 			return null;
 		try{
-			return (Integer.parseInt(v.trim()) - 1) * 100 + 50;
+			final int ordinal = Integer.parseInt(v.trim());
+			//(there is no century 0: the one before the 1st is the 1st BC, and it is not told apart here)
+			return (ordinal > 0? (ordinal - 1) * 100 + 50: null);
 		}
 		catch(final NumberFormatException ignored){
 			return null;

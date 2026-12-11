@@ -47,9 +47,7 @@ import org.apache.commons.lang3.StringUtils;
 
 import javax.swing.AbstractButton;
 import javax.swing.BorderFactory;
-import javax.swing.JButton;
 import javax.swing.JComboBox;
-import javax.swing.JFrame;
 import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
@@ -60,12 +58,12 @@ import javax.swing.UIManager;
 import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
 import javax.swing.text.JTextComponent;
-import java.awt.BorderLayout;
 import java.awt.Component;
 import java.awt.Container;
 import java.awt.Window;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.function.Supplier;
 
 
@@ -450,7 +448,7 @@ public class DateStructurePanel extends JPanel implements HistoricalDateAssistan
 		//what is in the tabs that are not selected is not saved: the user is told
 		final List<String> unsaved = unsavedTabTitles();
 		if(!unsaved.isEmpty()){
-			final String message = String.format(I18N.t("dialog.date.discard_tabs_confirm"), String.join(", ", unsaved),
+			final String message = String.format(Locale.ROOT, I18N.t("dialog.date.discard_tabs_confirm"), String.join(", ", unsaved),
 				tabTitles[tabbedPane.getSelectedIndex()]);
 			if(MessageDialogs.confirm(this, message, I18N.t("dialog.date.discard_tabs_title"), JOptionPane.YES_NO_OPTION)
 					!= JOptionPane.YES_OPTION)
@@ -545,37 +543,6 @@ public class DateStructurePanel extends JPanel implements HistoricalDateAssistan
 
 		final FLEFRecord spanningNode = spanningDateValuePanel.saveToRecord();
 		parent.addChild(spanningNode);
-	}
-
-
-	static void main(final String[] args){
-		try{
-			UIManager.setLookAndFeel(UIManager.getSystemLookAndFeelClassName());
-		}
-		catch(Exception ignored){}
-
-		FLEFModel model = new FLEFModel();
-
-		SwingUtilities.invokeLater(() -> {
-			JFrame frame = new JFrame("DatePanel Test");
-			frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-			frame.setLayout(new BorderLayout());
-
-			DateStructurePanel panel = new DateStructurePanel(null, model);
-			frame.add(panel, BorderLayout.CENTER);
-
-			JButton printBtn = new JButton(I18N.t("button.print_record"));
-			printBtn.addActionListener(e -> {
-				FLEFRecord record = panel.save();
-				if(record != null)
-					System.out.println("=== Saved DATE ===");
-			});
-			frame.add(printBtn, BorderLayout.SOUTH);
-
-			frame.setSize(900, 800);
-			frame.setLocationRelativeTo(null);
-			frame.setVisible(true);
-		});
 	}
 
 }

@@ -25,6 +25,7 @@
 package io.github.mtrevisan.reports.docx;
 
 import io.github.mtrevisan.reports.ReportDocument;
+import io.github.mtrevisan.reports.ReportFiles;
 import io.github.mtrevisan.reports.ReportLayout;
 import io.github.mtrevisan.reports.ReportMarkup;
 import io.github.mtrevisan.reports.ReportRenderer;
@@ -71,18 +72,25 @@ import org.openxmlformats.schemas.wordprocessingml.x2006.main.STNumberFormat;
 import org.openxmlformats.schemas.wordprocessingml.x2006.main.STStyleType;
 
 import javax.imageio.ImageIO;
-import java.awt.image.BufferedImage;
+import javax.imageio.ImageReader;
+import javax.imageio.stream.ImageInputStream;
 import java.io.ByteArrayInputStream;
-import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.io.OutputStream;
 import java.math.BigInteger;
+import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
+import java.util.Collections;
+import java.util.HashMap;
 import java.util.HashSet;
+import java.util.Iterator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.regex.Pattern;
 
 
 /**
@@ -154,6 +162,9 @@ public final class DocxReportRenderer implements ReportRenderer{
 	private static final int TOC_MIN_HEADINGS = 2;
 	private static final int TOC_INDENT = 220;
 	private static final int TOC_SPACING_AFTER = 40;
+	private static final System.Logger LOGGER = System.getLogger(DocxReportRenderer.class.getName());
+	/** The links that Word can open: a scheme followed by a colon, at the start. */
+	private static final Pattern LINK_ADDRESS = Pattern.compile("^(?:https?|ftp|mailto):", Pattern.CASE_INSENSITIVE);
 	private static final String TOC_INSTRUCTION = "TOC \\o \"1-4\" \\u";
 	/** Indentation of a bullet, in twips. */
 	private static final int BULLET_HANGING = 360;
@@ -223,14 +234,30 @@ public final class DocxReportRenderer implements ReportRenderer{
 
 	@Override
 	public void render(final ReportDocument doc, final Path target, final String font, final ReportLayout layout) throws IOException{
-		//the document is built in memory, so that a failure does not leave a truncated file (or erase the previous one)
-		final ByteArrayOutputStream buffer = new ByteArrayOutputStream();
-		try(final XWPFDocument d = new XWPFDocument()){
-			new Builder(d, doc.isRightToLeft(), (layout != null? layout: ReportLayout.DEFAULT))
-				.build(doc);
-			d.write(buffer);
+		//the document is written aside and then moved in place, so that a failure does not leave a truncated file (or erase the previous one)
+		final Path folder = target.toAbsolutePath()
+			.getParent();
+		if(folder == null)
+			throw new IOException("The target has no folder to write in: " + target);
+
+		final Path temporary = ReportFiles.createTempFile(folder, ".docx-", ".tmp");
+		try{
+			try(final XWPFDocument d = new XWPFDocument();
+					final OutputStream out = Files.newOutputStream(temporary)){
+				new Builder(d, doc.isRightToLeft(), (layout != null? layout: ReportLayout.DEFAULT))
+					.build(doc);
+				d.write(out);
+			}
+			try{
+				Files.move(temporary, target, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+			}
+			catch(final AtomicMoveNotSupportedException ignored){
+				Files.move(temporary, target, StandardCopyOption.REPLACE_EXISTING);
+			}
 		}
-		Files.write(target, buffer.toByteArray());
+		finally{
+			Files.deleteIfExists(temporary);
+		}
 	}
 
 
@@ -263,6 +290,8 @@ public final class DocxReportRenderer implements ReportRenderer{
 		private final Set<Integer> placedNotes = new HashSet<>();
 		/** Whether the text that is written is the one of a footnote (it holds no footnote). */
 		private boolean inNote;
+		/** The size, in points, of the images already written (the same image is decoded once; Word keeps one copy of the same bytes). */
+		private final Map<Path, int[]> imageSizes = new HashMap<>();
 
 
 		private Builder(final XWPFDocument d, final boolean rightToLeft, final ReportLayout layout){
@@ -292,9 +321,12 @@ public final class DocxReportRenderer implements ReportRenderer{
 				pendingPageBreak = true;
 			writeTableOfContents(doc);
 
+			//(the first list of notes, as the other formats do)
 			for(final ReportSection s : doc.sections())
-				if(s instanceof ReportSection.Footnotes footnotes)
+				if(s instanceof ReportSection.Footnotes footnotes){
 					notes = footnotes.notes();
+					break;
+				}
 			for(final ReportSection s : doc.sections())
 				writeSection(s);
 			writeUnplacedNotes(doc);
@@ -530,8 +562,17 @@ public final class DocxReportRenderer implements ReportRenderer{
 		/** Appends a run with the given look; for a right-to-left text the complex-script look is set too, since Word uses that one. */
 		private XWPFRun run(final XWPFParagraph p, final String text, final int size, final boolean bold, final boolean italic,
 				final String color, final boolean mono){
-			final XWPFRun run = p.createRun();
-			run.setText(text);
+			return run(p, text, size, bold, italic, color, mono, null);
+		}
+
+		/**
+		 * As {@link #run(XWPFParagraph, String, int, boolean, boolean, String, boolean)}; the run is a link of the Word file ({@code w:hyperlink})
+		 * if {@code address} is not {@code null}. The characters that XML cannot carry are dropped (Word would report the file as corrupt).
+		 */
+		private XWPFRun run(final XWPFParagraph p, final String text, final int size, final boolean bold, final boolean italic,
+				final String color, final boolean mono, final String address){
+			final XWPFRun run = (address != null? p.createHyperlinkRun(address): p.createRun());
+			run.setText(ReportMarkup.withoutInvalidXmlChars(text));
 			run.setBold(bold);
 			run.setItalic(italic);
 			run.setFontSize(size);
@@ -597,6 +638,8 @@ public final class DocxReportRenderer implements ReportRenderer{
 			if(headings.size() < TOC_MIN_HEADINGS)
 				return;
 
+			//(the field is filled with the headings but not with the page numbers: Word updates it when the file is opened)
+			d.enforceUpdateFields();
 			final XWPFParagraph title = paragraph();
 			title.setStyle(STYLE_TOC_HEADING);
 			title.setSpacingBefore(HEADING_SPACING_BEFORE);
@@ -784,20 +827,19 @@ public final class DocxReportRenderer implements ReportRenderer{
 			p.setIndentationLeft(NUMBER_INDENT + depth * NESTED_INDENT);
 			p.setIndentationHanging(NUMBER_HANGING);
 			p.setSpacingAfter(BULLET_SPACING_AFTER);
-			run(p, number + ".\t", BODY_SIZE, false, false, null, false);
+			run(p, number + ".", BODY_SIZE, false, false, null, false);
+			p.createRun()
+				.addTab();
 			writeInlineMarkdown(p, taskText(ReportMarkup.withoutDepth(item)), BODY_SIZE, false, false, null);
 		}
 
 		/** A block quote: its paragraphs are indented and in italics, in the grey of the secondary text. */
 		private void writeQuote(final ReportSection.Quote q){
-			for(final String text : q.text().split("\n\n")){
-				if(text.isBlank())
-					continue;
-
+			for(final String text : ReportMarkup.paragraphs(q.text())){
 				final XWPFParagraph p = paragraph();
 				p.setIndentationLeft(QUOTE_INDENT);
 				p.setSpacingAfter(BULLET_SPACING_AFTER);
-				writeInlineMarkdown(p, text.strip(), BODY_SIZE, false, true, QUOTE_COLOR);
+				writeInlineMarkdown(p, text,BODY_SIZE, false, true, QUOTE_COLOR);
 			}
 		}
 
@@ -971,7 +1013,13 @@ public final class DocxReportRenderer implements ReportRenderer{
 					throw new IOException("Unsupported image format");
 
 				final byte[] data = Files.readAllBytes(file);
-				final int[] size = scaledImageSize(data, IMAGE_MAX_PT, IMAGE_MAX_PT);
+				final Path key = file.toAbsolutePath()
+					.normalize();
+				int[] size = imageSizes.get(key);
+				if(size == null){
+					size = scaledImageSize(data, IMAGE_MAX_PT, IMAGE_MAX_PT);
+					imageSizes.put(key, size);
+				}
 
 				final XWPFRun run = p.createRun();
 				run.addPicture(new ByteArrayInputStream(data), pictureType, file.getFileName().toString(),
@@ -981,6 +1029,7 @@ public final class DocxReportRenderer implements ReportRenderer{
 						.setDescr(img.caption());
 			}
 			catch(final IOException | InvalidFormatException | RuntimeException ex){
+				LOGGER.log(System.Logger.Level.WARNING, "Cannot write the image {0}: {1}", file, ex.toString());
 				//only the name of the file: the path of the user is not for the reader of the report
 				run(p, "[image not available: " + file.getFileName() + "]", BODY_SIZE, false, true, MUTED_COLOR, false);
 				return;
@@ -994,18 +1043,36 @@ public final class DocxReportRenderer implements ReportRenderer{
 			}
 		}
 
+		/** @return	The address if it is one that Word can open as a link of the file, {@code null} otherwise. */
+		private static String linkAddress(final String url){
+			return (url != null && LINK_ADDRESS.matcher(url).find()? url: null);
+		}
+
 		/**
 		 * Reads the image and returns a width/height pair (in points) that fits inside the given box while preserving the aspect ratio;
 		 * an image smaller than the box is not enlarged. Falls back to the box size when the image cannot be decoded.
 		 */
 		private static int[] scaledImageSize(final byte[] data, final int maxW, final int maxH){
-			try{
-				final BufferedImage img = ImageIO.read(new ByteArrayInputStream(data));
-				if(img == null)
+			//(only the header is read: the bitmap is not decoded just to know its size)
+			try(final ImageInputStream input = ImageIO.createImageInputStream(new ByteArrayInputStream(data))){
+				final Iterator<ImageReader> readers = (input != null? ImageIO.getImageReaders(input): Collections.emptyIterator());
+				if(!readers.hasNext())
 					return new int[]{maxW, maxH};
 
-				final double width = img.getWidth() * PIXEL_TO_POINT;
-				final double height = img.getHeight() * PIXEL_TO_POINT;
+				final ImageReader reader = readers.next();
+				final int pixelsWide;
+				final int pixelsHigh;
+				try{
+					reader.setInput(input, true, true);
+					pixelsWide = reader.getWidth(0);
+					pixelsHigh = reader.getHeight(0);
+				}
+				finally{
+					reader.dispose();
+				}
+
+				final double width = pixelsWide * PIXEL_TO_POINT;
+				final double height = pixelsHigh * PIXEL_TO_POINT;
 				final double scale = Math.min(1., Math.min(maxW / width, maxH / height));
 				return new int[]{
 					Math.max(1, (int)Math.round(width * scale)),
@@ -1061,7 +1128,8 @@ public final class DocxReportRenderer implements ReportRenderer{
 				}
 
 				final int size = (span.code()? baseSize - 1: (span.superscript() || span.subscript()? Math.max(6, baseSize - 2): baseSize));
-				final XWPFRun run = run(p, span.text(), size, baseBold || span.bold(), baseItalic || span.italic(), baseColor, span.code());
+				final XWPFRun run = run(p, span.text(), size, baseBold || span.bold(), baseItalic || span.italic(), baseColor, span.code(),
+					linkAddress(span.url()));
 				if(span.strike())
 					run.setStrikeThrough(true);
 				if(span.superscript())

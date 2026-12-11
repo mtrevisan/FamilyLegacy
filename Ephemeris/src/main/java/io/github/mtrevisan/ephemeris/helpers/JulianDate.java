@@ -32,7 +32,7 @@ import java.time.ZonedDateTime;
 
 
 /**
- * <The Julian Date is the number for the preceding noon plus the fraction of the day (counting 86400 seconds) since that instant.
+ * The Julian Date is the number for the preceding noon plus the fraction of the day (counting 86400 seconds) since that instant.
  *
  * <p>
  * A Julian Date number is defined as continuous number associated with the solar day and is zero at Greenwich mean noon on 1st of January
@@ -51,14 +51,15 @@ public final class JulianDate{
 	private static final double JULIAN_CALENDAR_END = 2_299_160.;
 	/** The Julian Day Number of the day that starts at noon of 1970-01-01 (the Unix epoch day 0 starts at the previous midnight). */
 	private static final long UNIX_EPOCH_JDN = 2_440_588L;
-	private static final int GREGOR_XIII_REFORM_YEAR = 1582;
+
+	/** The first year of the Julian Day count (4713 BC). */
+	private static final int FIRST_YEAR = -4712;
 
 	public static final double MJD = 2_400_000.5;
 	/** 1.5 Jan 2000 UT - Julian epoch. */
 	public static final double J2000 = 2_451_545.;
 
 	//[day]
-	public static final double MEAN_TROPICAL_YEAR_LENGTH = 365.2422;
 	public static final double CIVIL_SAECULUM = 36_525.;
 	public static final double CIVIL_MILLENNIUM = CIVIL_SAECULUM * 10.;
 	//[°/h]
@@ -78,17 +79,18 @@ public final class JulianDate{
 	 * @return	The Julian Date [day].
 	 */
 	public static double of(final LocalDateTime date){
-		final double jdNoon = of(date.toLocalDate());
+		final double jdMidnight = of(date.toLocalDate());
 		final double time = timeOf(date);
-		return jdNoon + time;
+		return jdMidnight + time;
 	}
 
 	public static double timeOf(final LocalDateTime date){
 		return timeOf(date.toLocalTime());
 	}
 
+	/** @return the fraction of the day (the nanoseconds are included) */
 	public static double timeOf(final LocalTime time){
-		return time.toSecondOfDay() / SECONDS_PER_DAY;
+		return time.toNanoOfDay() / (SECONDS_PER_DAY * 1.e9);
 	}
 
 	/**
@@ -102,24 +104,37 @@ public final class JulianDate{
 	}
 
 	/**
-	 * Calculate Julian Date at 0 UTC.
+	 * Calculate Julian Date at 0 UTC of a date in the proleptic Gregorian calendar (ISO), the inverse of {@link #dateTimeOf(double)}
+	 * (also before the Gregorian reform: use {@link #of(int, int, int)} for the Julian dates).
 	 *
 	 * @param date	The date.
 	 * @return	The Julian Date [day].
 	 */
 	public static double of(final LocalDate date){
-		return of(date.getYear(), date.getMonthValue(), date.getDayOfMonth());
+		return date.toEpochDay() + UNIX_EPOCH_JDN - 0.5;
 	}
 
 	/**
-	 * Calculate Julian Date at 0 UTC.
+	 * Calculate Julian Date at 0 UTC of a date of the <em>historical</em> calendar: Julian up to 4 October 1582, Gregorian from
+	 * 15 October 1582 (unlike {@link #of(LocalDate)}, that is proleptic Gregorian also before the reform).
 	 *
-	 * @param year	The year.
+	 * @param year	The astronomical year (from -4712).
 	 * @param month	The month (1 is January).
-	 * @param day	The day.
+	 * @param day	The day (1 to 31, the length of the month is not checked).
 	 * @return	The Julian Date [day].
+	 * @throws IllegalArgumentException	If the month is not between 1 and 12, the day not between 1 and 31, the year before -4712, or
+	 * 	the date is one of the ten days dropped by the Gregorian reform (5 to 14 October 1582).
 	 */
 	public static double of(final int year, final int month, final int day){
+		if(year < FIRST_YEAR)
+			throw new IllegalArgumentException("The year must not be before " + FIRST_YEAR + ": " + year);
+		if(month < 1 || month > 12)
+			throw new IllegalArgumentException("The month must be between 1 and 12: " + month);
+		if(day < 1 || day > 31)
+			throw new IllegalArgumentException("The day must be between 1 and 31: " + day);
+		if(year == 1582 && month == 10 && day > 4 && day < 15)
+			throw new IllegalArgumentException("The days from 5 to 14 October 1582 do not exist");
+
 		final int z = year + (month - 14) / 12;
 		int jd = (int)(365.25 * (z + 4716)) + F[month - 1] + day;
 		//the comparison is made before the offset of 1524 days is removed
@@ -152,16 +167,6 @@ public final class JulianDate{
 		return (jd - J2000) / CIVIL_MILLENNIUM;
 	}
 
-	/**
-	 * Calculated the Modified Julian Date starting at midnight since JDE2451545, that is J2000.0.
-	 *
-	 * @param jd	The Julian Date [day].
-	 * @return	The Modified Julian Date starting at midnight.
-	 */
-	public static double mjdOf(final double jd){
-		return jd - MJD;
-	}
-
 
 	/**
 	 * @param jd	The Julian Date [day].
@@ -178,29 +183,6 @@ public final class JulianDate{
 			.plusSeconds(Math.round(timeOfDay * SECONDS_PER_DAY));
 	}
 
-	public static int getYear(final double jd){
-		long b = (long)StrictMath.floor(jd + 0.5);
-
-		if(b > JULIAN_CALENDAR_END){
-			final int aa = (int)StrictMath.floor((b - 1867216.25) / 36524.25);
-			b += 1 + aa - (int)StrictMath.floor(aa * 0.25);
-		}
-		b += 1524;
-		//year in a calendar whose years start on March 1
-		int year = (int)StrictMath.floor((b - 122.1) / 365.25);
-		b -= (long)StrictMath.floor(365.25 * year);
-		final int month = (int)StrictMath.floor(b / 30.6) - 1;
-		if((month - 1) % 12 > 1)
-			year --;
-		year -= 4715;
-
-		return year;
-	}
-
-
-	public static boolean isLeapYear(final int year){
-		return ((year & 0x03) == 0 && (year < GREGOR_XIII_REFORM_YEAR || (year % 100) != 0 || (year % 400) == 0));
-	}
 
 	public static double[] extractDateAndTime(final double jd){
 		//calculate time of day [day]

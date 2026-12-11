@@ -414,8 +414,10 @@ public final class LifeFactRow{
 			throw new IllegalStateException(ite.getCause());
 		}
 		catch(final InterruptedException ie){
+			//the typed value must not be lost: the action runs anyway, a little later
 			Thread.currentThread()
 				.interrupt();
+			SwingUtilities.invokeLater(action);
 		}
 	}
 

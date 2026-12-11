@@ -28,6 +28,7 @@ import io.github.mtrevisan.familylegacy.i18n.I18N;
 import io.github.mtrevisan.familylegacy.imaging.FaceDetector;
 import io.github.mtrevisan.familylegacy.imaging.FaceDetectors;
 import io.github.mtrevisan.familylegacy.imaging.PortraitCrops;
+import io.github.mtrevisan.familylegacy.ui.helpers.CancellableTask;
 import io.github.mtrevisan.familylegacy.ui.helpers.DialogChangeGuard;
 import io.github.mtrevisan.familylegacy.ui.helpers.FileHelper;
 import io.github.mtrevisan.familylegacy.ui.helpers.GUIHelper;
@@ -70,7 +71,7 @@ public class ImageCropDialog extends JDialog{
 	private BufferedImage image;
 	private ScaledImage imageHolder;
 	private boolean viewOnly;
-	private SwingWorker<List<PortraitCrops.Proposal>, Void> faceSearch;
+	private final CancellableTask faceSearch = new CancellableTask();
 
 	/** What the crop is besides a crop (see {@link #setHint}); hidden when there is nothing to say. */
 	private final JLabel hintLabel = new JLabel();
@@ -276,15 +277,11 @@ public class ImageCropDialog extends JDialog{
 				}
 			}
 		};
-		faceSearch = search;
-		search.execute();
+		faceSearch.start(search);
 	}
 
 	private void cancelFaceSearch(){
-		if(faceSearch != null){
-			faceSearch.cancel(true);
-			faceSearch = null;
-		}
+		faceSearch.cancel();
 	}
 
 	public void save(){

@@ -267,10 +267,10 @@ public class PlaceCache{
 			.orElse(null);
 		if(name != null && FLEFRecordHelper.findChildren(name, NameReader.TAG_VARIANT).isEmpty()){
 			// ---- Phonetic variations (FONE) -> name.variant.phonetic ----
-			for(final GEDCOMNode fone : GEDCOMHelper.findChildren(placNode, "FONE"))
+			for(final GEDCOMNode fone : GEDCOMHelper.findChildren(placNode, GEDCOMMapper.TAG_PHONETIC))
 				addNameVariant(name, TextValueVariantReader.TAG_PHONETIC, fone, "ipa");
 			// ---- Romanized variations (ROMN) -> name.variant.transcription ----
-			for(final GEDCOMNode romn : GEDCOMHelper.findChildren(placNode, "ROMN"))
+			for(final GEDCOMNode romn : GEDCOMHelper.findChildren(placNode, GEDCOMMapper.TAG_ROMANIZED))
 				addNameVariant(name, TextValueVariantReader.TAG_TRANSCRIPTION, romn, TextValueVariantReader.ENUM_TRANSCRIPTION_SYSTEM_SCIENTIFIC);
 		}
 

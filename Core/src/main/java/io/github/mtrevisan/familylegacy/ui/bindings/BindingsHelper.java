@@ -255,7 +255,30 @@ public class BindingsHelper{
 	public static void updateDisplay(final JTextComponent component, final Supplier<Boolean> hasData,
 		final Supplier<String> getText){
 		SwingUtilities.invokeLater(() -> {
-			final Timer timer = new Timer(100, e -> {
+			//one timer for each component, restarted with the latest request: a request is not worth a timer of its own
+			DisplayUpdate update = (DisplayUpdate)component.getClientProperty(DISPLAY_UPDATE_KEY);
+			if(update == null){
+				update = new DisplayUpdate(component);
+				component.putClientProperty(DISPLAY_UPDATE_KEY, update);
+			}
+			update.hasData = hasData;
+			update.getText = getText;
+			update.timer.restart();
+		});
+	}
+
+	private static final String DISPLAY_UPDATE_KEY = "bindings.displayUpdate";
+
+	/** The pending display of a text component: what to show once the timer fires. */
+	private static final class DisplayUpdate{
+
+		private final Timer timer;
+		private Supplier<Boolean> hasData;
+		private Supplier<String> getText;
+
+
+		private DisplayUpdate(final JTextComponent component){
+			timer = new Timer(100, e -> {
 				if(hasData.get()){
 					component.setText(getText.get());
 					component.setForeground(COLOR_FOREGROUND_ENABLED);
@@ -269,8 +292,8 @@ public class BindingsHelper{
 				}
 			});
 			timer.setRepeats(false);
-			timer.start();
-		});
+		}
+
 	}
 
 	public static void updateDisplay(final JTextComponent component, final Supplier<Boolean> hasData,

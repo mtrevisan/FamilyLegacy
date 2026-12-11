@@ -169,6 +169,13 @@ class ReportMarkupTest{
 	}
 
 	@Test
+	void paragraphsAreSplitAtTheEmptyLinesAndStripped(){
+		Assertions.assertEquals(List.of("a", "b c", "d"), ReportMarkup.paragraphs("a\n\n b c \n\n\n\n\n\nd\n\n"));
+		Assertions.assertEquals(List.of(), ReportMarkup.paragraphs(null));
+		Assertions.assertEquals(List.of(), ReportMarkup.paragraphs("  \n\n "));
+	}
+
+	@Test
 	void plainDropsTheNewMarks(){
 		Assertions.assertEquals("a b c d e f", ReportMarkup.plain("a ~~b~~ ==c== ^d^ ~e~ [f](https://x.org)"));
 	}

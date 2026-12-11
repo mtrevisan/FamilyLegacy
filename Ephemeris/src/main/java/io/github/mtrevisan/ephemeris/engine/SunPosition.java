@@ -26,7 +26,6 @@ package io.github.mtrevisan.ephemeris.engine;
 
 import io.github.mtrevisan.ephemeris.engine.coordinates.Converter;
 import io.github.mtrevisan.ephemeris.engine.coordinates.EclipticCoordinates;
-import io.github.mtrevisan.ephemeris.helpers.JulianDate;
 import io.github.mtrevisan.ephemeris.helpers.MathHelper;
 import io.github.mtrevisan.ephemeris.readers.ResourceReader;
 
@@ -36,6 +35,7 @@ import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 
 public final class SunPosition{
@@ -47,7 +47,16 @@ public final class SunPosition{
 	 */
 	private record Series(int timePower, double[] sines, double[] cosines, int[] termStart, int[] slots){}
 
+	private static final System.Logger LOGGER = System.getLogger(SunPosition.class.getName());
+	/** The warning for a date beyond the range of the truncation is logged once. */
+	private static final AtomicBoolean OUT_OF_RANGE_WARNED = new AtomicBoolean();
+
 	private static final int ARGUMENTS = 17;
+
+	/** The amplitude [AU or rad] below which a term of the series is dropped (0.2 micro-arcseconds). */
+	private static final double TERM_THRESHOLD = 1.e-12;
+	/** The largest distance from J2000 for which the truncation holds [millennia]. */
+	private static final double MAX_MILLENNIA = 7.;
 
 	/** The greatest absolute multiplier of each argument in the whole theory. */
 	private static final int[] MAX_MULTIPLIER = new int[ARGUMENTS];
@@ -76,17 +85,51 @@ public final class SunPosition{
 		final Map<ResourceReader.VariableIndex, List<Series>> data = new EnumMap<>(ResourceReader.VariableIndex.class);
 		for(final Map.Entry<ResourceReader.VariableIndex, List<ResourceReader.VSOP2013Data>> entry : raw.entrySet()){
 			final List<Series> converted = new ArrayList<>(entry.getValue().size());
-			for(final ResourceReader.VSOP2013Data series : entry.getValue()){
-				final int[] slots = new int[series.argumentIndex.length];
-				for(int i = 0; i < slots.length; i ++){
-					final int argument = series.argumentIndex[i];
-					slots[i] = SLOT_BASE[argument] + MAX_MULTIPLIER[argument] + series.argumentMultiplier[i];
-				}
-				converted.add(new Series(series.timePower, series.sines, series.cosines, series.argumentStart, slots));
-			}
+			for(final ResourceReader.VSOP2013Data series : entry.getValue())
+				converted.add(truncated(series));
 			data.put(entry.getKey(), converted);
 		}
 		EMB_DATA = data;
+	}
+
+	/**
+	 * Converts a series, dropping the terms that cannot reach {@link #TERM_THRESHOLD} within {@link #MAX_MILLENNIA} millennia from
+	 * J2000 (about half of the 300k terms of the theory, for a loss well below a milliarcsecond).
+	 */
+	private static Series truncated(final ResourceReader.VSOP2013Data series){
+		final double maxTime = StrictMath.pow(MAX_MILLENNIA, series.timePower);
+		final int terms = series.sines.length;
+		final boolean[] keep = new boolean[terms];
+		int kept = 0;
+		int keptArguments = 0;
+		for(int j = 0; j < terms; j ++)
+			if(StrictMath.hypot(series.sines[j], series.cosines[j]) * maxTime >= TERM_THRESHOLD){
+				keep[j] = true;
+				kept ++;
+				keptArguments += series.argumentStart[j + 1] - series.argumentStart[j];
+			}
+
+		final double[] sines = new double[kept];
+		final double[] cosines = new double[kept];
+		final int[] termStart = new int[kept + 1];
+		final int[] slots = new int[keptArguments];
+		int term = 0;
+		int slot = 0;
+		for(int j = 0; j < terms; j ++){
+			if(!keep[j])
+				continue;
+
+			sines[term] = series.sines[j];
+			cosines[term] = series.cosines[j];
+			termStart[term] = slot;
+			for(int i = series.argumentStart[j]; i < series.argumentStart[j + 1]; i ++){
+				final int argument = series.argumentIndex[i];
+				slots[slot ++] = SLOT_BASE[argument] + MAX_MULTIPLIER[argument] + series.argumentMultiplier[i];
+			}
+			term ++;
+		}
+		termStart[kept] = slot;
+		return new Series(series.timePower, sines, cosines, termStart, slots);
 	}
 
 	// Standard Moon-Earth mass ratio factor
@@ -109,7 +152,8 @@ public final class SunPosition{
 		84334.6615717837, 83286.9142477147
 	};
 
-	private static final double ABERRATION_CONSTANT = 20.495_51;
+	/** The aberration constant times {@code (1 - e^2)} of the Earth orbit [″]: the aberration of the Sun is this over the distance in AU (Meeus 25.10). */
+	private static final double ABERRATION_CONSTANT = 20.489_8;
 
 
 	private SunPosition(){}
@@ -201,15 +245,15 @@ public final class SunPosition{
 	 * <p>
 	 * This accounts for the apparent displacement of the Sun caused by the
 	 * finite speed of light combined with the orbital velocity of the Earth.
-	 * The constant 20.4955 arcseconds is divided by 3600 to convert to degrees
-	 * before being scaled into radians by the Earth's radius vector.
+	 * The correction is {@code -κ / R}, with κ = 20.4898″ (the constant of aberration, 20.4955″, times {@code 1 - e²}
+	 * of the Earth orbit; Meeus, Astronomical Algorithms, eq. 25.10) and {@code R} the radius vector in AU.
 	 * </p>
 	 *
 	 * @param earthRadiusVector the geometric distance between the true Earth center and the Sun [AU]
 	 * @return the aberration correction angle [rad]
 	 */
 	public static double aberrationCorrection(final double earthRadiusVector){
-		return StrictMath.toRadians(-ABERRATION_CONSTANT / (JulianDate.SECONDS_PER_HOUR * earthRadiusVector));
+		return -ABERRATION_CONSTANT * MathHelper.ARCSEC_TO_RADIANS / earthRadiusVector;
 	}
 
 	/**
@@ -219,6 +263,10 @@ public final class SunPosition{
 	 * @return The ecliptical true latitude [rad], true longitude [rad], and radius vector [AU].
 	 */
 	private static EclipticCoordinates earthMoonBarycenterHeliocentricPosition(final double jme){
+		if(StrictMath.abs(jme) > MAX_MILLENNIA && OUT_OF_RANGE_WARNED.compareAndSet(false, true))
+			LOGGER.log(System.Logger.Level.WARNING, "The VSOP2013 series are truncated for +/-{0} millennia from J2000.0, the position of the Sun at {1} millennia is less accurate",
+				MAX_MILLENNIA, jme);
+
 		final double[][] tables = angleTables(jme);
 		final double[] sinTable = tables[0];
 		final double[] cosTable = tables[1];
@@ -278,8 +326,9 @@ public final class SunPosition{
 			sinTable[zero] = 0.;
 			cosTable[zero] = 1.;
 			for(int m = 1; m <= max; m ++){
-				final double sin = Math.sin(m * argument);
-				final double cos = Math.cos(m * argument);
+				//StrictMath: the same bits on every JVM and CPU (the tables are small: the cost is negligible)
+				final double sin = StrictMath.sin(m * argument);
+				final double cos = StrictMath.cos(m * argument);
 				sinTable[zero + m] = sin;
 				cosTable[zero + m] = cos;
 				sinTable[zero - m] = -sin;
@@ -327,7 +376,10 @@ public final class SunPosition{
 				}
 				sum += sines[j] * sin + cosines[j] * cos;
 			}
-			total += sum * StrictMath.pow(jme, series.timePower());
+			double timeFactor = 1.;
+			for(int power = series.timePower(); power > 0; power --)
+				timeFactor *= jme;
+			total += sum * timeFactor;
 		}
 		return total;
 	}

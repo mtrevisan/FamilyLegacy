@@ -24,6 +24,9 @@
  */
 package io.github.mtrevisan.familylegacy.ui.helpers;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 import javax.swing.SwingUtilities;
 import javax.swing.SwingWorker;
 import java.util.Collections;
@@ -49,6 +52,8 @@ import java.util.function.Consumer;
  * @param <T> the type of value being loaded and cached
  */
 public final class AsyncResourceLoader<T>{
+
+	private static final Logger LOGGER = LoggerFactory.getLogger(AsyncResourceLoader.class);
 
 	private final Map<String, T[]> cache;
 	private final Map<String, CompletableFuture<T[]>> inFlight = new ConcurrentHashMap<>();
@@ -79,7 +84,8 @@ public final class AsyncResourceLoader<T>{
 	 *
 	 * @param key      cache key; a cache hit skips {@code task} entirely
 	 * @param task     work to run off the EDT if {@code key} is not already cached
-	 * @param callback invoked on the EDT with the cached/computed value, or {@code fallback}
+	 * @param callback invoked on the EDT with the cached/computed value, or {@code null} if the task fails or yields nothing (the
+	 *                 callback is always called, and has to expect {@code null})
 	 */
 	public void load(final String key, final Callable<T[]> task, final Consumer<T[]> callback){
 		load(key, task, null, callback);
@@ -120,6 +126,7 @@ public final class AsyncResourceLoader<T>{
 						future.complete(result);
 					}
 					catch(final Exception e){
+						LOGGER.warn("Cannot load the resource '{}': {}", key, e.toString());
 						future.complete(null);
 					}
 					finally{

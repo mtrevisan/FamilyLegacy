@@ -51,6 +51,8 @@ public class GEDCOMHelper{
 	private static final int HEADER_PEEK_SIZE = 8192;
 	private static final int HEADER_MARK_LIMIT = 1 << 20;
 	/** The charsets that files in a Unicode encoding often (wrongly) declare. */
+	private static final Set<String> ASCII_CHARSETS = Set.of("ASCII", "US-ASCII");
+	private static final String CHARSET_FALLBACK = "Cp1252";
 	private static final Set<String> AMBIGUOUS_CHARSETS = Set.of("ASCII", "US-ASCII", "CP1252", "WINDOWS-1252", "ISO-8859-1",
 		"ANSEL", "UTF-16", "UNICODEBIGUNMARKED");
 
@@ -59,7 +61,7 @@ public class GEDCOMHelper{
 
 
 	@SuppressWarnings("IOResourceOpenedButNotSafelyClosed")
-	public static BufferedReader getBufferedReader(InputStream in) throws IOException{
+	public static GEDCOMBufferedReader getBufferedReader(InputStream in) throws IOException{
 		if(!in.markSupported())
 			in = new BufferedInputStream(in);
 
@@ -100,6 +102,9 @@ public class GEDCOMHelper{
 		if(AMBIGUOUS_CHARSETS.contains(declared.toUpperCase(Locale.ROOT)) && detected != null
 				&& detected.toUpperCase(Locale.ROOT).startsWith("UTF"))
 			return detected;
+		//a file that declares ASCII but holds high bytes would be read with every one of them lost: use the guess, or else Cp1252
+		if(ASCII_CHARSETS.contains(declared.toUpperCase(Locale.ROOT)))
+			return (detected != null && !ASCII_CHARSETS.contains(detected.toUpperCase(Locale.ROOT))? detected: CHARSET_FALLBACK);
 		return declared;
 	}
 
@@ -128,12 +133,10 @@ public class GEDCOMHelper{
 		}
 	}
 
-	private static BufferedReader buildBufferedReaderSkippingJunk(InputStream in, String charEncoding) throws IOException{
-		final InputStreamReader reader = AnselInputStreamReader.CHARACTER_ENCODING.equalsIgnoreCase(charEncoding)
-			? new AnselInputStreamReader(in)
-			: new InputStreamReader(in, charEncoding);
-
-		final BufferedReader bufferedReader = new BufferedReader(reader);
+	private static GEDCOMBufferedReader buildBufferedReaderSkippingJunk(InputStream in, String charEncoding) throws IOException{
+		final GEDCOMBufferedReader bufferedReader = (AnselInputStreamReader.CHARACTER_ENCODING.equalsIgnoreCase(charEncoding)
+			? new GEDCOMBufferedReader(new AnselInputStreamReader(in))
+			: new GEDCOMBufferedReader(in, Charset.forName(charEncoding)));
 
 		// Skip junk until the first GEDCOM record marker '0'
 		bufferedReader.mark(8192);
@@ -193,11 +196,11 @@ public class GEDCOMHelper{
 
 				if(generatorName == null && GEDCOMMapper.TAG_SOURCE.equals(levelOneTag))
 					generatorName = split[2].trim();
-				else if("CHAR".equals(levelOneTag))
+				else if(GEDCOMMapper.TAG_CHARACTER_SET.equals(levelOneTag))
 					//get encoding
 					encoding = split[2].trim().toUpperCase(Locale.ROOT);
 			}
-			else if("2".equals(split[0]) && split.length == 3 && "CHAR".equals(levelOneTag) && GEDCOMMapper.TAG_VERSION.equals(split[1]))
+			else if("2".equals(split[0]) && split.length == 3 && GEDCOMMapper.TAG_CHARACTER_SET.equals(levelOneTag) && GEDCOMMapper.TAG_VERSION.equals(split[1]))
 				//look for version
 				version = split[2].trim();
 		}
@@ -238,7 +241,7 @@ public class GEDCOMHelper{
 		else if("WINDOWS-1254".equals(encoding))
 			encoding = "Cp1254";
 		else if("IBMPC".equals(encoding) || "IBM DOS".equals(encoding))
-			encoding = "Cp850";
+			encoding = "Cp437";
 		else if("UNICODE".equals(encoding))
 			encoding = "UTF-16";
 		else if("UTF-16BE".equals(encoding))
@@ -331,8 +334,7 @@ public class GEDCOMHelper{
 
 
 	/**
-	 * Reconstructs the full note text from a GEDCOM NOTE node.
-	 * Handles CONC and CONT children to concatenate lines correctly.
+	 * Returns the full note text of a GEDCOM NOTE node (the continuation lines are already part of its value).
 	 *
 	 * @param noteNode the GEDCOM NOTE node
 	 * @return the full text, or {@code null} if no text found
@@ -341,22 +343,8 @@ public class GEDCOMHelper{
 		if(noteNode == null)
 			return null;
 
-		StringBuilder sb = new StringBuilder();
-		if(noteNode.getValue() != null && StringUtils.isNotEmpty(noteNode.getValue())){
-			sb.append(noteNode.getValue());
-		}
-		final List<GEDCOMNode> children = noteNode.getChildren();
-		for(GEDCOMNode child : children){
-			String tag = child.getTag();
-			if("CONC".equals(tag) || "CONT".equals(tag)){
-				if(child.getValue() != null){
-					if("CONT".equals(tag) && !sb.isEmpty())
-						sb.append(StringUtils.LF);
-					sb.append(child.getValue());
-				}
-			}
-		}
-		return (!sb.isEmpty()? sb.toString(): null);
+		//the CONC/CONT lines are already joined into the value by the parser: a node never has them as children
+		return StringUtils.defaultIfEmpty(noteNode.getValue(), null);
 	}
 
 	/**

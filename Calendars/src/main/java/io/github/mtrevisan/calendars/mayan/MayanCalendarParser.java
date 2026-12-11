@@ -42,6 +42,8 @@ import java.util.regex.Pattern;
  */
 public final class MayanCalendarParser{
 
+	// Only the names of the four cardinal directions of Yucatec Maya are accepted (chik'in west, nohol south, lik'in/lak'in east,
+	// xaman north): the colour tokens (ek, kan, chac, sac, yax) have no authoritative source as names of a solar station
 	private static final Map<String, Integer> STATIONS = new HashMap<>();
 	static{
 		// --- AUTUMN / WESTERN STATION (Chik'in / Aligned to Autumnal Equinox) ---
@@ -49,29 +51,58 @@ public final class MayanCalendarParser{
 		register("chik'in", CalendarSeason.SEASON_AUTUMN);		// Correct Mayan glottalized spelling
 		register("chikin-k'in", CalendarSeason.SEASON_AUTUMN);	// Full phrase ("Where the sun enters/sets")
 		register("chikkin", CalendarSeason.SEASON_AUTUMN);		// Common phonetic variant
-		register("ek", CalendarSeason.SEASON_AUTUMN);				// Black color token bound to the West
 
 		// --- WINTER / SOUTHERN STATION (Nohol / Aligned to Hibernal Solstice) ---
 		register("nohol", CalendarSeason.SEASON_WINTER);			// Correct Mayan noun for "South"
 		register("noohol", CalendarSeason.SEASON_WINTER);		// Classic epigraphic spelling variant
-		register("kan", CalendarSeason.SEASON_WINTER);			// Plain ASCII color token
-		register("k'an", CalendarSeason.SEASON_WINTER);			// Yellow color token bound to the South
 
 		// --- SPRING / EASTERN STATION (Lik'in / Aligned to Vernal Equinox) ---
 		register("likin", CalendarSeason.SEASON_SPRING);			// Plain ASCII variant
 		register("lik'in", CalendarSeason.SEASON_SPRING);		// Correct Mayan glottalized spelling
 		register("lak'in", CalendarSeason.SEASON_SPRING);		// Classical epigraphic text variant
-		register("ch'een", CalendarSeason.SEASON_SPRING);		// Transitional solar station notation
-		register("chac", CalendarSeason.SEASON_SPRING);			// Red color token bound to the East
-		register("ch'ak", CalendarSeason.SEASON_SPRING);
 
 		// --- SUMMER / NORTHERN STATION (Xaman / Aligned to Estival Solstice) ---
 		register("xaman", CalendarSeason.SEASON_SUMMER);
 		register("shaman", CalendarSeason.SEASON_SUMMER);		// Modern phonetic Spanish spelling variant
-		register("yax", CalendarSeason.SEASON_SUMMER);			// Green/Blue cosmic center prefix (Your original anchor)
-		register("yaxk'in", CalendarSeason.SEASON_SUMMER);		// "New Sun / Green Sun" historical summer terminal name
-		register("sac", CalendarSeason.SEASON_SUMMER);			// White color token bound to the North
 	}
+
+	/** The Tzolk'in day names (the index is the position in the cycle, from 0 for Imix) without glottal marks, with the common variants. */
+	private static final Map<String, Integer> TZOLKIN_DAYS = new HashMap<>();
+	/** The Haab' month names (the index is the position in the year, from 0 for Pop) without glottal marks, with the common variants. */
+	private static final Map<String, Integer> HAAB_MONTHS = new HashMap<>();
+	static{
+		final String[][] tzolkin = {{"imix"}, {"ik"}, {"akbal"}, {"kan"}, {"chikchan", "chicchan"}, {"kimi", "cimi"}, {"manik"},
+			{"lamat"}, {"muluk", "muluc"}, {"ok", "oc"}, {"chuwen", "chuen"}, {"eb"}, {"ben"}, {"ix"}, {"men"}, {"kib", "cib"},
+			{"kaban", "caban"}, {"etznab"}, {"kawak", "cauac"}, {"ajaw", "ahau", "ahaw"}};
+		for(int i = 0; i < tzolkin.length; i ++)
+			for(final String name : tzolkin[i])
+				TZOLKIN_DAYS.put(name, i);
+		final String[][] haab = {{"pop"}, {"wo", "uo"}, {"sip", "zip"}, {"sotz", "zotz"}, {"sek", "tzec"}, {"xul"},
+			{"yaxkin"}, {"mol"}, {"chen"}, {"yax"}, {"sak", "zac"}, {"keh", "ceh"}, {"mak", "mac"}, {"kankin"}, {"muwan", "muan"},
+			{"pax"}, {"kayab"}, {"kumku", "cumku"}, {"wayeb", "uayeb"}};
+		for(int i = 0; i < haab.length; i ++)
+			for(final String name : haab[i])
+				HAAB_MONTHS.put(name, i);
+	}
+
+	private static final String[] TZOLKIN_NAMES_DISPLAY = {"Imix", "Ik'", "Ak'bal", "K'an", "Chikchan", "Kimi", "Manik'", "Lamat",
+		"Muluk", "Ok", "Chuwen", "Eb", "Ben", "Ix", "Men", "K'ib'", "Kab'an", "Etz'nab'", "Kawak", "Ajaw"};
+	private static final String[] HAAB_NAMES_DISPLAY = {"Pop", "Wo'", "Sip", "Sotz'", "Sek", "Xul", "Yaxk'in", "Mol", "Ch'en", "Yax",
+		"Sak'", "Keh", "Mak", "K'ank'in", "Muwan'", "Pax", "K'ayab'", "Kumk'u", "Wayeb'"};
+	/** A Long Count followed by its Calendar Round: Tzolk'in number and name, Haab' day and month ("13.0.0.0.0 4 Ahau 3 Kankin"). */
+	private static final Pattern CALENDAR_ROUND = Pattern.compile("([\\d.]+)\\s+(\\d{1,2})\\s+([\\p{L}']+)\\s+(\\d{1,2})\\s+([\\p{L}']+)");
+	/** The Long Count 0.0.0.0.0 is 4 Ajaw 8 Kumk'u. */
+	private static final int ZERO_TZOLKIN_NUMBER = 4;
+	private static final int ZERO_TZOLKIN_DAY = 19;
+	private static final int ZERO_HAAB_POSITION = 17 * 20 + 8;
+	private static final int TZOLKIN_NUMBERS = 13;
+	private static final int TZOLKIN_NAMES = 20;
+	private static final int HAAB_DAYS = 365;
+	private static final int HAAB_MONTH_DAYS = 20;
+	private static final int DAYS_PER_KATUN = 7_200;
+	private static final int DAYS_PER_BAKTUN = 144_000;
+	private static final int DAYS_PER_TUN = 360;
+	private static final int DAYS_PER_UINAL = 20;
 
 	// Robust Unicode pattern handling custom text delimiters, spaces, dots, and numbers
 	private static final Pattern DATE_PATTERN = Pattern.compile("(?:([\\p{L}\\p{M}\\s'-]+?)\\s+)?([\\d.]+)");
@@ -108,7 +139,11 @@ public final class MayanCalendarParser{
 	 * 	exactly five components, with the katun and the tun in 0-19, the uinal in 0-17, and the kin in 0-19
 	 */
 	public static MayanDateInput parse(final String rawDate){
-		final String normalized = ScriptText.normalize(rawDate);
+		String normalized = ScriptText.normalize(rawDate);
+		final Matcher round = CALENDAR_ROUND.matcher(normalized);
+		final boolean hasRound = round.matches();
+		if(hasRound)
+			normalized = round.group(1);
 		final Matcher matcher = DATE_PATTERN.matcher(normalized);
 
 		if(!matcher.matches())
@@ -150,8 +185,45 @@ public final class MayanCalendarParser{
 				throw new IllegalArgumentException("Mayan Long Count component out of range (katun and tun 0-19, uinal 0-17, kin 0-19): "
 					+ rawDate);
 
+			if(hasRound)
+				checkCalendarRound(round, baktun, katun, tun, uinal, kin, rawDate);
 			return new MayanDateInput(baktun, katun, tun, uinal, kin);
 		}
+	}
+
+	/**
+	 * Checks the Tzolk'in and the Haab' written after a Long Count against the ones the Long Count gives: a mismatch is a sign of
+	 * a transcription error, or of another correlation.
+	 */
+	private static void checkCalendarRound(final Matcher round, final int baktun, final int katun, final int tun, final int uinal,
+			final int kin, final String rawDate){
+		final long days = (long)baktun * DAYS_PER_BAKTUN + (long)katun * DAYS_PER_KATUN + (long)tun * DAYS_PER_TUN
+			+ (long)uinal * DAYS_PER_UINAL + kin;
+		final int tzolkinNumber = (int)Math.floorMod(ZERO_TZOLKIN_NUMBER - 1 + days, (long)TZOLKIN_NUMBERS) + 1;
+		final int tzolkinDay = (int)Math.floorMod(ZERO_TZOLKIN_DAY + days, (long)TZOLKIN_NAMES);
+		final int haab = (int)Math.floorMod(ZERO_HAAB_POSITION + days, (long)HAAB_DAYS);
+
+		final Integer writtenDay = TZOLKIN_DAYS.get(StringUtils.remove(round.group(3), '\''));
+		final Integer writtenMonth = HAAB_MONTHS.get(StringUtils.remove(round.group(5), '\''));
+		if(writtenDay == null)
+			throw new IllegalArgumentException("Unknown Tzolk'in day name '" + round.group(3) + "': " + rawDate);
+		if(writtenMonth == null)
+			throw new IllegalArgumentException("Unknown Haab' month name '" + round.group(5) + "': " + rawDate);
+
+		final boolean tzolkinMatches = (Integer.parseInt(round.group(2)) == tzolkinNumber && writtenDay == tzolkinDay);
+		final boolean haabMatches = (Integer.parseInt(round.group(4)) == haab % HAAB_MONTH_DAYS && writtenMonth == haab / HAAB_MONTH_DAYS);
+		if(!tzolkinMatches || !haabMatches)
+			throw new IllegalArgumentException("The Calendar Round does not match the Long Count (it is " + tzolkinNumber + " "
+				+ tzolkinName(tzolkinDay) + " " + haab % HAAB_MONTH_DAYS + " " + haabMonthName(haab / HAAB_MONTH_DAYS) + "): "
+				+ rawDate);
+	}
+
+	private static String tzolkinName(final int index){
+		return TZOLKIN_NAMES_DISPLAY[index];
+	}
+
+	private static String haabMonthName(final int index){
+		return HAAB_NAMES_DISPLAY[index];
 	}
 
 }

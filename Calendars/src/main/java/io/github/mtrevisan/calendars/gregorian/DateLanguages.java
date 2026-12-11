@@ -35,10 +35,6 @@ import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-import static io.github.mtrevisan.calendars.gregorian.MonthNames.LATIN;
-import static io.github.mtrevisan.calendars.gregorian.MonthNames.SEASON_WORDS;
-
-
 /** The language that a date can declare between parentheses (e.g. "1 pay 2006 (asturiano)"). */
 final class DateLanguages{
 
@@ -86,11 +82,11 @@ final class DateLanguages{
 		private static final Map<String, Set<String>> LANGUAGES;
 		static{
 			final Set<String> codes = new HashSet<>();
-			codes.add(LATIN.getLanguage());
+			codes.add(MonthNames.LATIN.getLanguage());
 			for(final Locale locale : Locale.getAvailableLocales())
 				if(!locale.getLanguage().isEmpty())
 					codes.add(locale.getLanguage());
-			for(final Locale language : SEASON_WORDS.keySet())
+			for(final Locale language : MonthNames.SEASON_WORDS.keySet())
 				codes.add(language.getLanguage());
 
 			LANGUAGES = languagesByName(codes);
@@ -113,7 +109,6 @@ final class DateLanguages{
 		}
 		return languages;
 	}
-
 
 	private DateLanguages(){}
 

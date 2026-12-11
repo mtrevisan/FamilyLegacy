@@ -87,7 +87,7 @@ public final class GedcomFileImporter implements FileImporter{
 		final List<GEDCOMNode> roots;
 		try(final InputStream in = Files.newInputStream(file);
 				final BufferedReader br = GEDCOMHelper.getBufferedReader(in)){
-			roots = new GEDCOMParser().parse(br);
+			roots = new GEDCOMParser().parse(br, report);
 		}
 
 		final FLEFModel model = new GEDCOMToFLEFConverter()

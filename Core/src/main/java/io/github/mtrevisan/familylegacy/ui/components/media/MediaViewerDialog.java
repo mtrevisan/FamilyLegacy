@@ -32,6 +32,7 @@ import io.github.mtrevisan.familylegacy.io.model.readers.MediaReader;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecord;
 import io.github.mtrevisan.familylegacy.preferences.MediaPathDisplay;
 import io.github.mtrevisan.familylegacy.ui.handlers.IndividualHandler;
+import io.github.mtrevisan.familylegacy.ui.helpers.CancellableTask;
 import io.github.mtrevisan.familylegacy.ui.helpers.FileHelper;
 import io.github.mtrevisan.familylegacy.ui.helpers.GUIHelper;
 import io.github.mtrevisan.familylegacy.ui.helpers.MessageDialogs;
@@ -121,7 +122,7 @@ public class MediaViewerDialog extends JDialog{
 	private int pageCount = 1;
 	private int page = 1;
 	private boolean settingPage;
-	private SwingWorker<PagedDocuments.Page, Void> renderWorker;
+	private final CancellableTask renderTask = new CancellableTask();
 
 	private BufferedImage image;
 	private List<Region> regions = List.of();
@@ -307,8 +308,7 @@ public class MediaViewerDialog extends JDialog{
 		finally{
 			settingPage = false;
 		}
-		if(renderWorker != null)
-			renderWorker.cancel(true);
+		renderTask.cancel();
 
 		final BufferedImage cached = pageCache.get(page);
 		if(cached != null){
@@ -350,8 +350,7 @@ public class MediaViewerDialog extends JDialog{
 				}
 			}
 		};
-		renderWorker = worker;
-		worker.execute();
+		renderTask.start(worker);
 	}
 
 	private void displayPage(final BufferedImage pageImage){
@@ -362,8 +361,7 @@ public class MediaViewerDialog extends JDialog{
 
 	@Override
 	public void dispose(){
-		if(renderWorker != null)
-			renderWorker.cancel(true);
+		renderTask.cancel();
 		pageCache.clear();
 
 		super.dispose();

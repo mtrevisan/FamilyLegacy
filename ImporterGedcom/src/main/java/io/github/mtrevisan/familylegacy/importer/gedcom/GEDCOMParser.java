@@ -24,6 +24,8 @@
  */
 package io.github.mtrevisan.familylegacy.importer.gedcom;
 
+import io.github.mtrevisan.familylegacy.importer.ImportReasons;
+import io.github.mtrevisan.familylegacy.importer.ImportReport;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.Strings;
 
@@ -44,6 +46,15 @@ import java.util.List;
 public class GEDCOMParser{
 
 	public List<GEDCOMNode> parse(final Reader reader) throws IOException{
+		return parse(reader, null);
+	}
+
+	/**
+	 * @param report	Where the lines that are not GEDCOM and the characters that could not be decoded are reported ({@code null} to not
+	 * 	report them).
+	 */
+	public List<GEDCOMNode> parse(final Reader reader, final ImportReport report) throws IOException{
+		int malformed = 0;
 		final List<GEDCOMNode> roots = new ArrayList<>();
 		final Deque<GEDCOMNode> stack = new ArrayDeque<>();
 		final BufferedReader br = (reader instanceof BufferedReader buffered? buffered: new BufferedReader(reader));
@@ -51,8 +62,8 @@ public class GEDCOMParser{
 		boolean gedcom7 = false;
 
 		while((line = br.readLine()) != null){
-			// Rimuove il BOM UTF-8 se presente al primo livello
-			if(!line.isEmpty() && line.charAt(0) == '﻿'){
+			// remove the UTF-8 byte order mark, if any, at the first line
+			if(!line.isEmpty() && line.charAt(0) == '\uFEFF'){
 				line = line.substring(1);
 			}
 			// a line can be indented
@@ -63,6 +74,7 @@ public class GEDCOMParser{
 
 			int firstSpace = line.indexOf(' ');
 			if(firstSpace == -1){
+				malformed ++;
 				continue;
 			}
 
@@ -71,6 +83,7 @@ public class GEDCOMParser{
 				level = Integer.parseInt(line.substring(0, firstSpace));
 			}
 			catch(NumberFormatException e){
+				malformed ++;
 				continue;
 			}
 
@@ -94,7 +107,7 @@ public class GEDCOMParser{
 			}
 			else{
 				tag = rest.substring(0, space);
-				value = rest.substring(space + 1); // Preserva gli spazi iniziali del valore
+				value = rest.substring(space + 1); // keep the leading spaces of the value
 			}
 
 			// '@' inside a text value is escaped as '@@' (pointers never contain it); GEDCOM 7 doubles only a leading '@'
@@ -103,17 +116,20 @@ public class GEDCOMParser{
 					? (value.startsWith("@@")? value.substring(1): value)
 					: Strings.CS.replace(value, "@@", "@"));
 
-			// Concatenazione CONC / CONT esatta senza inserire spazi arbitrari
-			if("CONC".equals(tag) || "CONT".equals(tag)){
+			// CONC / CONT joined exactly as written, with no spaces added
+			if(GEDCOMMapper.TAG_CONCATENATION.equals(tag) || GEDCOMMapper.TAG_CONTINUATION.equals(tag)){
 				// CONC/CONT continue the value of their superior (level - 1), not of the last line read, which can be a
-				// sibling sub-structure
-				while(!stack.isEmpty() && stack.peek().getLevel() >= level)
-					stack.pop();
-				final GEDCOMNode target = stack.peek();
+				// sibling sub-structure; the stack is left as it is, so that what follows is attached to the right parent
+				GEDCOMNode target = null;
+				for(final GEDCOMNode open : stack)
+					if(open.getLevel() < level){
+						target = open;
+						break;
+					}
 				if(target != null){
 					String current = (target.getValue() != null? target.getValue(): StringUtils.EMPTY);
 					String appendVal = (value != null? value: StringUtils.EMPTY);
-					if("CONC".equals(tag))
+					if(GEDCOMMapper.TAG_CONCATENATION.equals(tag))
 						current += appendVal;
 					else
 						current += StringUtils.LF + appendVal;
@@ -137,7 +153,7 @@ public class GEDCOMParser{
 				}
 				if(!stack.isEmpty()){
 					// HEAD.GEDC.VERS, the version, comes before any record
-					if(level == 2 && GEDCOMMapper.TAG_VERSION.equals(tag) && "GEDC".equals(stack.peek().getTag()) && value != null
+					if(level == 2 && GEDCOMMapper.TAG_VERSION.equals(tag) && GEDCOMMapper.TAG_GEDCOM.equals(stack.peek().getTag()) && value != null
 							&& value.trim().startsWith("7"))
 						gedcom7 = true;
 					stack.peek()
@@ -148,6 +164,14 @@ public class GEDCOMParser{
 				}
 				stack.push(node);
 			}
+		}
+		//the bytes that did not fit the character set of the file (a replacement character that is in the file is not one of them)
+		final int replaced = (br instanceof GEDCOMBufferedReader counting? counting.getInvalidSequences(): 0);
+		if(report != null){
+			if(malformed > 0)
+				report.discard(ImportReasons.OTHER, GedcomTexts.tf("text.malformed_lines", malformed), null);
+			if(replaced > 0)
+				report.discard(ImportReasons.OTHER, GedcomTexts.tf("text.invalid_characters", replaced), null);
 		}
 		return roots;
 	}

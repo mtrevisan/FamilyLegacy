@@ -71,7 +71,7 @@ public final class RestoreFromBackupTool implements ToolOperation{
 		final JFileChooser chooser = new JFileChooser();
 		chooser.setDialogTitle(I18N.t("dialog.restore.choose"));
 		chooser.setAcceptAllFileFilterUsed(false);
-		chooser.setFileFilter(new FileNameExtensionFilter(I18N.t("file.filter.backup.any"), ProjectArchive.EXTENSION, "flef"));
+		chooser.setFileFilter(new FileNameExtensionFilter(I18N.t("file.filter.backup.any"), ProjectArchive.EXTENSION, "flef", "flefz"));
 		if(chooser.showOpenDialog(context.owner()) != JFileChooser.APPROVE_OPTION)
 			return;
 

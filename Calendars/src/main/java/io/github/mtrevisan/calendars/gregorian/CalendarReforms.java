@@ -46,8 +46,9 @@ import java.util.Optional;
  * <p>
  * Source: "List of adoption dates of the Gregorian calendar by country" (Wikipedia), which cites Steinmetz and Fruin
  * (1934) among others. The Swiss rows were read verbatim from that page, but there is no second source to check them
- * against; neither have these rows (single source, consistent as a cut: {@code CalendarReformsTest}): Luxembourg, Austria/Salzburg,
- * Bohemia/Moravia, Netherlands/Holland. Treat them as provisional.
+ * against; neither have these rows (single source, consistent as a cut: {@code CalendarReformsTest}): Luxembourg,
+ * Bohemia/Moravia, Netherlands/Holland. Treat them as provisional. Salzburg follows the cited list (10 -> 21 February 1583,
+ * the same days as Liège), although other tables put it in October 1583 with Bavaria: also provisional.
  */
 public final class CalendarReforms{
 
@@ -110,7 +111,7 @@ public final class CalendarReforms{
 		register("Belgium/Liège", new CalendarReform(1583, 2, 10, 1583, 2, 21));
 		register("Belgium/Southern Netherlands", new CalendarReform(1582, 12, 20, 1582, 12, 31));
 
-		//Switzerland (no national date). Rows without published days are not registered: Thurgau and Appenzell Innerrhoden
+		//Switzerland (no national date). Rows without published days are not registered: Glarus (the Catholic/Protestant split could not be verified), Thurgau and Appenzell Innerrhoden
 		//(1584), Lower Valais (1623), the Catholic parts of Graubünden (1623-1624), the city of St. Gallen (1724), and the
 		//Protestant communes of Graubünden (1783-1811, except Schiers and Grüsch). Appenzell Ausserrhoden adopted the
 		//Gregorian calendar in 1584, went back to the Julian one in 1597, and changed again in 1798: only the last, dated,
@@ -124,8 +125,6 @@ public final class CalendarReforms{
 		register("Switzerland/Protestant", PROTESTANT_SWITZERLAND);
 		for(final String canton : new String[]{"Basel", "Bern", "Neuchâtel", "Sargans", "Schaffhausen", "Geneva", "Zürich"})
 			register("Switzerland/" + canton, PROTESTANT_SWITZERLAND);
-		register("Switzerland/Glarus/Catholic", PROTESTANT_SWITZERLAND);
-		register("Switzerland/Glarus/Protestant", new CalendarReform(1798, 6, 22, 1798, 7, 4));
 		register("Switzerland/Appenzell Ausserrhoden", new CalendarReform(1798, 12, 13, 1798, 12, 25));
 		register("Switzerland/Graubünden/Schiers", new CalendarReform(1811, 12, 25, 1812, 1, 7));
 		register("Switzerland/Graubünden/Grüsch", new CalendarReform(1811, 12, 25, 1812, 1, 7));
@@ -205,6 +204,19 @@ public final class CalendarReforms{
 	 *		the user)
 	 */
 	public static Optional<CalendarReform> resolveByNames(final List<List<String>> levels){
+		return resolveJurisdictionByNames(levels)
+			.flatMap(CalendarReforms::resolve);
+	}
+
+	/**
+	 * As {@link #resolveByNames(List)}, but gives the jurisdiction itself (in display form, as listed by
+	 * {@link #jurisdictions()}), not only its reform: different jurisdictions can have the same reform dates (Protestant
+	 * Switzerland and Friesland), and the jurisdiction is what tells them apart (see {@code Computus}).
+	 *
+	 * @param levels	the names of the place itself, then of its containers, nearest first
+	 * @return	the jurisdiction, or empty if no level matches a registered one
+	 */
+	public static Optional<String> resolveJurisdictionByNames(final List<List<String>> levels){
 		for(int level = 0; level < levels.size(); level ++){
 			String bestKey = null;
 			for(final String name : levels.get(level)){
@@ -218,7 +230,7 @@ public final class CalendarReforms{
 						bestKey = key;
 			}
 			if(bestKey != null)
-				return Optional.of(REGISTRY.get(bestKey));
+				return Optional.of(DISPLAY_NAMES.get(bestKey));
 		}
 		return Optional.empty();
 	}

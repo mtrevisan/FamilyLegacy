@@ -133,6 +133,46 @@ class AssistantStatisticsTest{
 	}
 
 	@Test
+	void twoInstancesOnTheSameFileAddUpInsteadOfOverwritingEachOther(){
+		final Memory file = new Memory();
+		//(two processes: each read the file when it started, before the other wrote anything)
+		final AssistantStatistics first = statistics(file);
+		final AssistantStatistics second = statistics(file);
+		first.record("gap.no_birth", Event.ACTED, 2);
+		second.record("gap.no_birth", Event.ACTED, 4);
+		second.add("gap.no_birth", Event.SHOWN, 10, -1);
+
+		first.flush();
+		second.flush();
+		//a flush that has nothing new does not count what was already written again
+		first.record("gap.no_birth", Event.OPENED, -1);
+		first.flush();
+		first.flush();
+		second.flush();
+
+		final AssistantStatistics reader = statistics(file);
+		Assertions.assertEquals(2L, reader.count("gap.no_birth", Event.ACTED));
+		Assertions.assertEquals(10L, reader.count("gap.no_birth", Event.SHOWN));
+		Assertions.assertEquals(1L, reader.count("gap.no_birth", Event.OPENED));
+		Assertions.assertEquals(3., reader.averagePosition("gap.no_birth"));
+		//and the instance that wrote first sees what the other counted
+		Assertions.assertEquals(2L, first.count("gap.no_birth", Event.ACTED));
+	}
+
+	@Test
+	void anInstanceFlushedSeveralTimesCountsEachThingOnce(){
+		final Memory file = new Memory();
+		final AssistantStatistics statistics = statistics(file);
+
+		for(int i = 0; i < 3; i ++){
+			statistics.record("gap.no_birth", Event.ACTED, 1);
+			statistics.flush();
+		}
+
+		Assertions.assertEquals(3L, statistics(file).count("gap.no_birth", Event.ACTED));
+	}
+
+	@Test
 	void theCountsOfOtherNumbersOfTheAssistantsAreKeptApart(){
 		final Memory file = new Memory();
 		final AtomicReference<AssistantTuning> tuning = new AtomicReference<>(AssistantTuning.DEFAULTS);

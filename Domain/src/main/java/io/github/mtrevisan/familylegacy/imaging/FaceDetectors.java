@@ -103,6 +103,11 @@ public final class FaceDetectors{
 	private static final class Holder{
 
 		private static final FaceDetector DETECTOR = load();
+		static{
+			//the native memory of the detector is released when the application ends
+			if(DETECTOR != null)
+				Runtime.getRuntime().addShutdownHook(new Thread(DETECTOR::close, "face-detector-close"));
+		}
 
 
 		private Holder(){}

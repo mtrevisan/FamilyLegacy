@@ -27,6 +27,8 @@ package io.github.mtrevisan.familylegacy.exporter;
 import io.github.mtrevisan.familylegacy.privacy.PrivacyPolicy;
 import io.github.mtrevisan.familylegacy.search.query.QueryNode;
 
+import java.nio.file.Path;
+
 
 /**
  * What the user chose for an export.
@@ -38,9 +40,16 @@ import io.github.mtrevisan.familylegacy.search.query.QueryNode;
  * @param privacy	The privacy policy: the records and data it hides are not written.
  * @param includeMedia	Whether the media are written (as references to the files: the files are not copied).
  * @param sources	How much of the sources is written.
+ * @param projectDirectory	The directory of the open project file (may be {@code null}): the relative file names of the media are resolved
+ * 	against it.
  */
 public record ExportOptions(ExportScope scope, String focusId, String tag, QueryNode group, PrivacyPolicy privacy, boolean includeMedia,
-		SourceLevel sources){
+		SourceLevel sources, Path projectDirectory){
+
+	public ExportOptions(final ExportScope scope, final String focusId, final String tag, final QueryNode group, final PrivacyPolicy privacy,
+			final boolean includeMedia, final SourceLevel sources){
+		this(scope, focusId, tag, group, privacy, includeMedia, sources, null);
+	}
 
 	public ExportOptions{
 		if(scope == null)

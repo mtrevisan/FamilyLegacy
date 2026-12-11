@@ -28,7 +28,6 @@ import io.github.mtrevisan.familylegacy.chronomap.ChronomapIndex;
 import io.github.mtrevisan.familylegacy.chronomap.ChronomapIndex.GeoAnchor;
 import io.github.mtrevisan.familylegacy.chronomap.PlaceCoordinateResolver;
 import io.github.mtrevisan.familylegacy.i18n.I18N;
-import io.github.mtrevisan.familylegacy.io.FLEFParser;
 import io.github.mtrevisan.familylegacy.io.model.FLEFModel;
 import io.github.mtrevisan.familylegacy.io.model.readers.GeoCoordinate;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecord;
@@ -62,7 +61,6 @@ import javax.swing.RowFilter;
 import javax.swing.SwingConstants;
 import javax.swing.SwingUtilities;
 import javax.swing.Timer;
-import javax.swing.UIManager;
 import javax.swing.border.Border;
 import javax.swing.table.AbstractTableModel;
 import javax.swing.table.DefaultTableCellRenderer;
@@ -80,8 +78,6 @@ import java.awt.Window;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.io.IOException;
-import java.io.InputStream;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -786,18 +782,7 @@ public final class AgoraPanel extends JPanel{
 	 * ====================================================================== */
 
 	static void main(final String[] args) throws IOException{
-		try{
-			UIManager.setLookAndFeel(UIManager.getSystemLookAndFeelClassName());
-		}
-		catch(final Exception ignored){}
-
-		final String content;
-		try(final InputStream is = AgoraPanel.class.getResourceAsStream("/tests/TGMZ.flef")){
-			content = new String(is.readAllBytes(), StandardCharsets.UTF_8);
-		}
-
-		final FLEFParser parser = new FLEFParser();
-		final FLEFModel model = parser.parse(content);
+		final FLEFModel model = ChronomapDemo.load();
 
 		final Path cacheFile = Path.of(System.getProperty("user.home"), ".familylegacy", "geocoding.properties");
 		final PlaceCoordinateResolver resolver = new PlaceCoordinateResolver(model, cacheFile);

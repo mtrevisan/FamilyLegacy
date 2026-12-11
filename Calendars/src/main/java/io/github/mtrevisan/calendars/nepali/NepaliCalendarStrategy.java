@@ -109,7 +109,9 @@ public class NepaliCalendarStrategy implements CalendarConverterPlugin{
 		final int[] lengths = MONTH_LENGTHS.get(year);
 		if(lengths == null)
 			throw new IllegalArgumentException("The Bikram Sambat year " + year + " is outside the supported range "
-				+ MONTH_LENGTHS.firstKey() + "-" + MONTH_LENGTHS.lastKey() + ": " + rawDate);
+				+ MONTH_LENGTHS.firstKey() + "-" + MONTH_LENGTHS.lastKey() + " BS (" + (MONTH_LENGTHS.firstKey() - 57) + "-"
+				+ (MONTH_LENGTHS.lastKey() - 56) + " CE, the years of the published Nepali month tables; there is no arithmetic"
+				+ " rule outside them): " + rawDate);
 		if(day < 1 || day > lengths[month - 1])
 			throw new IllegalArgumentException("The month " + month + " of " + year + " BS has " + lengths[month - 1] + " days: "
 				+ rawDate);
@@ -125,6 +127,7 @@ public class NepaliCalendarStrategy implements CalendarConverterPlugin{
 	 */
 	private static int[] parse(final String rawDate){
 		final List<String> words = new ArrayList<>();
+		TextNormalizer.rejectNegativeNumbers(rawDate);
 		final String[] wordList = TextNormalizer.tokenize(rawDate);
 		for(final String word : wordList)
 			if(!ERA_WORDS.contains(word))

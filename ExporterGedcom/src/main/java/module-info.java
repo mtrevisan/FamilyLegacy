@@ -27,7 +27,6 @@
 open module io.github.mtrevisan.exporters.gedcom {
 	requires io.github.mtrevisan.familylegacy.domain;
 	requires org.apache.commons.lang3;
-	requires org.slf4j;
 
 	exports io.github.mtrevisan.familylegacy.exporter.gedcom;
 

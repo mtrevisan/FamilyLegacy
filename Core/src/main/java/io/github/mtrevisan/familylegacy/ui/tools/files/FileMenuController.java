@@ -27,6 +27,7 @@ package io.github.mtrevisan.familylegacy.ui.tools.files;
 import io.github.mtrevisan.familylegacy.i18n.I18N;
 import io.github.mtrevisan.familylegacy.io.FLEFParser;
 import io.github.mtrevisan.familylegacy.io.FLEFWriter;
+import io.github.mtrevisan.familylegacy.io.FlefFiles;
 import io.github.mtrevisan.familylegacy.io.grammar.DateTimeNormalizer;
 import io.github.mtrevisan.familylegacy.io.grammar.EnumCaseNormalizer;
 import io.github.mtrevisan.familylegacy.io.merger.manual.MergeGrammar;
@@ -39,10 +40,8 @@ import io.github.mtrevisan.familylegacy.preferences.TagStore;
 import io.github.mtrevisan.familylegacy.ui.helpers.MessageDialogs;
 import io.github.mtrevisan.familylegacy.ui.helpers.ProgressDialog;
 import io.github.mtrevisan.familylegacy.ui.helpers.SavedFileNotice;
-import io.github.mtrevisan.familylegacy.util.AtomicFileWriter;
 import org.apache.commons.io.FilenameUtils;
 import org.apache.commons.lang3.StringUtils;
-import org.apache.commons.lang3.Strings;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -58,7 +57,6 @@ import java.awt.Cursor;
 import java.awt.Window;
 import java.io.File;
 import java.io.IOException;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
@@ -414,7 +412,11 @@ public final class FileMenuController{
 
 		final JFileChooser chooser = new JFileChooser(lastDirectory);
 		chooser.setDialogTitle(I18N.t("dialog.file.open.title"));
-		chooser.setFileFilter(new FileNameExtensionFilter(I18N.t("file.filter.flef"), FLEF_EXTENSION));
+		final FileNameExtensionFilter any = new FileNameExtensionFilter(I18N.t("file.filter.flef"), FLEF_EXTENSION, FlefFiles.COMPRESSED_EXTENSION);
+		chooser.addChoosableFileFilter(any);
+		chooser.addChoosableFileFilter(new FileNameExtensionFilter(I18N.t("text.file_filter.flef"), FLEF_EXTENSION));
+		chooser.addChoosableFileFilter(new FileNameExtensionFilter(I18N.t("text.file_filter.flefz"), FlefFiles.COMPRESSED_EXTENSION));
+		chooser.setFileFilter(any);
 		if(chooser.showOpenDialog(owner) != JFileChooser.APPROVE_OPTION)
 			return;
 
@@ -625,7 +627,13 @@ public final class FileMenuController{
 	private File chooseSaveTarget(final String title, final File directory, final File suggested){
 		final JFileChooser chooser = new JFileChooser(directory);
 		chooser.setDialogTitle(title);
-		chooser.setFileFilter(new FileNameExtensionFilter(I18N.t("file.filter.flef"), FLEF_EXTENSION));
+		chooser.setAcceptAllFileFilterUsed(false);
+		final FileNameExtensionFilter plainFilter = new FileNameExtensionFilter(I18N.t("text.file_filter.flef"), FLEF_EXTENSION);
+		final FileNameExtensionFilter packedFilter = new FileNameExtensionFilter(I18N.t("text.file_filter.flefz"), FlefFiles.COMPRESSED_EXTENSION);
+		chooser.addChoosableFileFilter(plainFilter);
+		chooser.addChoosableFileFilter(packedFilter);
+		//the form of the file that is open is the one proposed
+		chooser.setFileFilter(suggested != null && FlefFiles.isCompressedName(suggested.getName())? packedFilter: plainFilter);
 		if(suggested != null)
 			chooser.setSelectedFile(suggested);
 		//a project is best kept in a folder of its own, so that the file and what goes with it travel together
@@ -638,8 +646,9 @@ public final class FileMenuController{
 
 		File target = chooser.getSelectedFile();
 		// Append the FLEF extension when the user did not type one.
-		if(!Strings.CI.endsWith(target.getName(), "." + FLEF_EXTENSION))
-			target = new File(target.getParentFile(), target.getName() + "." + FLEF_EXTENSION);
+		if(!FlefFiles.isFlefName(target.getName()))
+			target = new File(target.getParentFile(),
+				target.getName() + "." + (chooser.getFileFilter() == packedFilter? FlefFiles.COMPRESSED_EXTENSION: FLEF_EXTENSION));
 
 		AppPreferences.getInstance().setStringValue(OWN_FOLDER_KEY, Boolean.toString(ownFolder.isSelected()));
 		if(ownFolder.isSelected())
@@ -728,7 +737,7 @@ public final class FileMenuController{
 				//the text goes to the file as it is made: the file is not held in memory a second time as a string
 				//a file that is explicitly written (new, save as, import) is not backed up: the user chose it
 				firstWrite[0] = backedUp.add(path);
-				AtomicFileWriter.write(file.toPath(), StandardCharsets.UTF_8,
+				FlefFiles.write(file.toPath(),
 					writer -> FLEFWriter.createCompact().write(model, writer, (percent, text) -> {
 						progress.checkCancelled();
 						progress.update(percent, text);
@@ -800,7 +809,7 @@ public final class FileMenuController{
 	/** Writes the model, on the calling thread. */
 	private void write(final File file, final FLEFModel model) throws IOException{
 		backupOnce(file);
-		AtomicFileWriter.write(file.toPath(), StandardCharsets.UTF_8, writer -> FLEFWriter.createCompact().write(model, writer));
+		FlefFiles.write(file.toPath(), writer -> FLEFWriter.createCompact().write(model, writer));
 	}
 
 	private void showError(final String message, final Exception ex){

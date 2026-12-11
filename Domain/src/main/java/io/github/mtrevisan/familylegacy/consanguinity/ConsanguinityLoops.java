@@ -153,34 +153,38 @@ public final class ConsanguinityLoops{
 	}
 
 
-	/** @return	Every line of descent from the ancestor to the individual, written from the individual up to the ancestor. */
+	/**
+	 * @return	Every line of descent from the ancestor to the individual, written from the individual up to the ancestor, the shortest ones
+	 * 	first: the cap of the walk then drops the longest lines, those that weigh the least.
+	 */
 	private List<List<String>> linesTo(final String from, final String ancestor, final boolean[] capped){
 		final List<List<String>> result = new ArrayList<>();
 		final Deque<String> path = new ArrayDeque<>();
-		walk(from, ancestor, path, result, capped);
+		//iterative deepening: the lines of exactly 0, 1, 2... generations
+		for(int generations = 0; generations <= MAX_GENERATIONS; generations ++)
+			walk(from, ancestor, generations, path, result, capped);
 		return result;
 	}
 
-	private void walk(final String current, final String ancestor, final Deque<String> path, final List<List<String>> result,
-			final boolean[] capped){
+	private void walk(final String current, final String ancestor, final int remaining, final Deque<String> path,
+			final List<List<String>> result, final boolean[] capped){
 		path.addLast(current);
 		if(current.equals(ancestor)){
-			result.add(List.copyOf(path));
-			path.removeLast();
-
-			return;
+			//a line ends at the first time it meets the ancestor
+			if(remaining == 0)
+				result.add(List.copyOf(path));
 		}
-
-		//a line longer than the limit, or one that cannot reach the ancestor, is not followed
-		if(result.size() >= MAX_LOOPS * 4)
-			capped[0] = true;
-		else if(path.size() <= MAX_GENERATIONS)
-			for(final String parent : graph.parentsOf(current))
-				if(!path.contains(parent) && (parent.equals(ancestor) || ancestorsOf(parent).contains(ancestor)))
-					walk(parent, ancestor, path, result, capped);
+		else if(remaining > 0){
+			//a line that cannot reach the ancestor is not followed
+			if(result.size() >= MAX_LOOPS * 4)
+				capped[0] = true;
+			else
+				for(final String parent : graph.parentsOf(current))
+					if(!path.contains(parent) && (parent.equals(ancestor) || ancestorsOf(parent).contains(ancestor)))
+						walk(parent, ancestor, remaining - 1, path, result, capped);
+		}
 		path.removeLast();
 	}
-
 	/** @return	The individual and all of its ancestors. */
 	private Set<String> ancestorsOf(final String id){
 		final Set<String> cached = ancestors.get(id);

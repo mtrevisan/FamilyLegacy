@@ -795,13 +795,23 @@ public final class PlaceHierarchyPanel extends JPanel implements PlaceHierarchyV
 			content.addHyperlinkListener(e -> {
 				if(e.getEventType() == HyperlinkEvent.EventType.ACTIVATED){
 					if(Desktop.isDesktopSupported() && Desktop.getDesktop().isSupported(Desktop.Action.BROWSE)){
-						try{
-							Desktop.getDesktop()
-								.browse(e.getURL().toURI());
-						}
-						catch(final Exception ignored){
-							// Log or ignore
-						}
+						//the link may have no URL (a malformed one): the description is what was written
+						final String link = (e.getURL() != null? e.getURL().toString(): e.getDescription());
+						if(link == null)
+							return;
+
+						//the browser is started away from the event dispatch thread: it may take a while
+						final Thread browser = new Thread(() -> {
+							try{
+								Desktop.getDesktop()
+									.browse(new java.net.URI(link));
+							}
+							catch(final Exception ex){
+								LOGGER.warn("Cannot open the link {}: {}", link, ex.toString());
+							}
+						}, "place-link-browser");
+						browser.setDaemon(true);
+						browser.start();
 					}
 				}
 				else if(e.getEventType() == HyperlinkEvent.EventType.ENTERED)

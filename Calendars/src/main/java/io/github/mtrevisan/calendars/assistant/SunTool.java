@@ -39,6 +39,7 @@ import java.time.ZonedDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 
 /** Sunrise and sunset of a day at a place, and what they mean for the date of an event expressed in hours from sunset. */
@@ -225,7 +226,7 @@ public final class SunTool{
 			return "-";
 
 		final LocalDateTime local = shiftToLocal(utc, longitude);
-		return String.format("%02d:%02d", local.getHour(), local.getMinute());
+		return String.format(Locale.ROOT, "%02d:%02d", local.getHour(), local.getMinute());
 	}
 
 	private static Message duration(final Duration duration){

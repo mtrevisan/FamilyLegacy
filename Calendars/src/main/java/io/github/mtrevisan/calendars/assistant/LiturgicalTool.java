@@ -64,9 +64,21 @@ public final class LiturgicalTool{
 	 * @return one suggestion per feast, in the order of the year
 	 */
 	public static List<DateSuggestion> feasts(final int year, final CalendarReform reform){
-		final long easter = easterJdn(year, reform);
+		return feasts(year, reform, null);
+	}
+
+	/**
+	 * The movable feasts of a year, plus Epiphany and the first Sunday of Advent.
+	 *
+	 * @param year         the astronomical year
+	 * @param reform       the Gregorian reform in force, or {@code null} for the Julian calendar and computus (Orthodox usage)
+	 * @param jurisdiction the jurisdiction path (see {@code CalendarReforms}), or {@code null} if unknown
+	 * @return one suggestion per feast, in the order of the year
+	 */
+	public static List<DateSuggestion> feasts(final int year, final CalendarReform reform, final String jurisdiction){
+		final long easter = easterJdn(year, reform, jurisdiction);
 		final List<DateSuggestion> result = new ArrayList<>();
-		result.add(feast(year, reform, Message.of("date_assistant.feast.epiphany"), CivilDates.toJdn(year, 1, 6, reform),
+		result.add(feast(year, reform, Message.of("date_assistant.feast.epiphany"), CivilDates.toJdn(year, 1, 6, feastReform(reform)),
 			Message.of("date_assistant.rule.epiphany"), null));
 		for(final Movable movable : MOVABLE_FEASTS)
 			result.add(feast(year, reform, Message.of(movable.key()), easter + movable.offset(), easterRule(movable.offset()), easter));
@@ -84,8 +96,21 @@ public final class LiturgicalTool{
 	 * @throws IllegalArgumentException if the expression cannot be parsed
 	 */
 	public static DateSuggestion resolveFeast(final String expression, final CalendarReform reform){
+		return resolveFeast(expression, reform, null);
+	}
+
+	/**
+	 * Resolves a feast-day reference in a jurisdiction.
+	 *
+	 * @param expression   the expression, ending with the year, as accepted by the liturgical calendar
+	 * @param reform       the Gregorian reform in force, or {@code null} for the Julian calendar and computus
+	 * @param jurisdiction the jurisdiction path (see {@code CalendarReforms}), or {@code null} if unknown
+	 * @return the suggestion
+	 * @throws IllegalArgumentException if the expression cannot be parsed
+	 */
+	public static DateSuggestion resolveFeast(final String expression, final CalendarReform reform, final String jurisdiction){
 		// the strategy of the reform in force (not the Catholic one for every country)
-		final long jdn = LiturgicalCalendarStrategy.forReform(reform).parseToJdn(expression);
+		final long jdn = LiturgicalCalendarStrategy.forReform(reform, jurisdiction).parseToJdn(expression);
 		final String name = StringUtils.normalizeSpace(expression);
 		return feast(null, reform, Message.text(name), jdn, Message.of("date_assistant.rule.expression", name), null);
 	}
@@ -99,7 +124,20 @@ public final class LiturgicalTool{
 	 * @return the suggestion
 	 */
 	public static DateSuggestion relativeToEaster(final int year, final long days, final CalendarReform reform){
-		final long easter = easterJdn(year, reform);
+		return relativeToEaster(year, days, reform, null);
+	}
+
+	/**
+	 * A day at a distance from Easter, in a jurisdiction.
+	 *
+	 * @param year         the astronomical year of Easter
+	 * @param days         the days from Easter Sunday (negative for before)
+	 * @param reform       the Gregorian reform in force, or {@code null} for the Julian calendar and computus
+	 * @param jurisdiction the jurisdiction path (see {@code CalendarReforms}), or {@code null} if unknown
+	 * @return the suggestion
+	 */
+	public static DateSuggestion relativeToEaster(final int year, final long days, final CalendarReform reform, final String jurisdiction){
+		final long easter = easterJdn(year, reform, jurisdiction);
 		final long distance = Math.abs(days);
 		final Message title = Message.of(days < 0? "date_assistant.title.before_easter": "date_assistant.title.after_easter", distance, year);
 		return feast(year, reform, title, easter + days, easterRule(days), easter);
@@ -110,12 +148,17 @@ public final class LiturgicalTool{
 		return Message.of(offset >= 0? "date_assistant.rule.easter_plus": "date_assistant.rule.easter_minus", Math.abs(offset));
 	}
 
-	private static long easterJdn(final int year, final CalendarReform reform){
-		return (reform == null? Computus.julianEasterJdn(year): Computus.easterJdn(year, reform));
+	private static long easterJdn(final int year, final CalendarReform reform, final String jurisdiction){
+		return (reform == null? Computus.julianEasterJdn(year): Computus.easterJdn(year, reform, jurisdiction));
+	}
+
+	/** The reform that rules the date of a fixed feast: none (Julian dates) where the church kept the Julian calendar. */
+	private static CalendarReform feastReform(final CalendarReform reform){
+		return (reform != null && reform.keepsJulianFixedFeasts()? null: reform);
 	}
 
 	private static long advent(final int year, final CalendarReform reform){
-		final long christmas = CivilDates.toJdn(year, 12, 25, reform);
+		final long christmas = CivilDates.toJdn(year, 12, 25, feastReform(reform));
 		//the Sunday before Christmas, then three weeks back
 		final long sundayBefore = christmas - (CivilDates.weekday(christmas) + 1);
 		return sundayBefore - (long)ADVENT_WEEKS_BEFORE_SUNDAY * DAYS_IN_WEEK;

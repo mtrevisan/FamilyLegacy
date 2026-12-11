@@ -84,8 +84,7 @@ final class PlaceMerger{
 
 		for(final FLEFRecord record : model.getRecords())
 			remap(record, merged);
-		for(final String duplicateId : merged.keySet())
-			model.removeRecord(duplicateId);
+		model.removeAllRecords(merged.keySet());
 		cleanRelationships(model);
 	}
 
@@ -150,8 +149,7 @@ final class PlaceMerger{
 			if(subject != null && (subject.equals(target) || !seen.add(subject + "->" + target + "|" + type)))
 				toRemove.add(relationship.getId());
 		}
-		for(final String id : toRemove)
-			model.removeRecord(id);
+		model.removeAllRecords(new HashSet<>(toRemove));
 	}
 
 }

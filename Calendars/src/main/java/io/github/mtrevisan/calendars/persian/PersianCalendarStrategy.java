@@ -47,6 +47,8 @@ public class PersianCalendarStrategy implements CalendarConverterPlugin{
 
 	/** The difference between the Gregorian year in which the Persian year starts (March) and the Persian year. */
 	private static final int GREGORIAN_OFFSET = 621;
+	/** The Persian day starts at midnight in Tehran (UTC+3:30), where the equinox and the solstices are observed. */
+	private static final double TEHRAN_UTC_OFFSET_HOURS = 3.5;
 	private static final int ESFAND = 12;
 	private static final int COMMON_YEAR_ESFAND_DAYS = 29;
 	private static final int LEAP_YEAR_DAYS = 366;
@@ -66,7 +68,7 @@ public class PersianCalendarStrategy implements CalendarConverterPlugin{
 			// the year starts at the vernal equinox of the Gregorian year + 621: the four seasons fall in that same Gregorian year
 			// anchored on the first day of the Gregorian month of the season: the event nearest to it is the one searched
 			final long anchorJdn = GregorianCalendarStrategy.toJdn(year + GREGORIAN_OFFSET, CalendarSeason.gregorianSeasonMonth(month), 1);
-			return SeasonSolver.jdnNear(anchorJdn, month, "Persian");
+			return SeasonSolver.jdnNear(anchorJdn, month, "Persian", TEHRAN_UTC_OFFSET_HOURS);
 		}
 
 		// Esfand has 30 days only in a leap year
@@ -105,6 +107,11 @@ public class PersianCalendarStrategy implements CalendarConverterPlugin{
 		return GregorianCalendarStrategy.toJdn(gregorianYear, 3, march) + daysBeforeMonth(month) + (day - 1);
 	}
 
+	/**
+	 * The 2820-year arithmetic rule (Fourmilab), used from the year 3178 (the years before 1 are rejected by the parser). It does
+	 * not continue Borkowski's table: the two can differ by a day at the join, and the years beyond 3177 are not checked against
+	 * the astronomical calendar, so they are an extrapolation.
+	 */
 	private static long toJdnArithmetic(final int year, final int month, final int day){
 		// Persian epoch base year
 		final long epBase = year - (year >= 0? 474: 473);

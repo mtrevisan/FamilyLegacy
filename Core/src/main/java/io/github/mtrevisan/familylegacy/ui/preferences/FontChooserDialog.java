@@ -155,9 +155,15 @@ final class FontChooserDialog extends JDialog{
 
 	/** Shows the dialog; the chosen font is applied and persisted, if any. */
 	static void show(final Window owner){
-		final FontChooserDialog dialog = new FontChooserDialog(owner, effectiveFont());
-		dialog.filter.field().requestFocusInWindow();
-		dialog.setVisible(true);
+		//the installed fonts are enumerated in the background: the event dispatch thread does not wait for them, if they are not yet there
+		AppearanceManager.preloadFontFamilies().whenComplete((fonts, error) -> javax.swing.SwingUtilities.invokeLater(() -> {
+			if(error != null)
+				return;
+
+			final FontChooserDialog dialog = new FontChooserDialog(owner, effectiveFont());
+			dialog.filter.field().requestFocusInWindow();
+			dialog.setVisible(true);
+		}));
 	}
 
 

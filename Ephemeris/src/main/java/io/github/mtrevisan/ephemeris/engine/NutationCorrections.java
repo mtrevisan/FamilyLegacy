@@ -24,7 +24,6 @@
  */
 package io.github.mtrevisan.ephemeris.engine;
 
-import io.github.mtrevisan.ephemeris.helpers.JulianDate;
 import io.github.mtrevisan.ephemeris.helpers.MathHelper;
 import io.github.mtrevisan.ephemeris.readers.NutationReader;
 import io.github.mtrevisan.ephemeris.readers.NutationReader.NutationTerm;
@@ -116,6 +115,9 @@ public final class NutationCorrections{
 
 	private final double jc;
 	private final double[] lunisolarFundamentalArgs;
+	/** The nutation, evaluated on first request (an instance is used by one thread at a time). */
+	private double deltaPsi = Double.NaN;
+	private double deltaEpsilon = Double.NaN;
 
 
 	public static NutationCorrections calculate(final double jc){
@@ -130,7 +132,7 @@ public final class NutationCorrections{
 	 */
 	private NutationCorrections(final double jc){
 		// Calculate Delaunay fundamental arguments in radians
-		final double arcsecToRad = StrictMath.PI / (180. * JulianDate.SECONDS_PER_HOUR);
+		final double arcsecToRad = MathHelper.ARCSEC_TO_RADIANS;
 
 		// 1. Calculate Lunisolar fundamental arguments [rad]
 		lunisolarFundamentalArgs = new double[FUNDAMENTAL_ARGUMENTS];
@@ -227,23 +229,26 @@ public final class NutationCorrections{
 	 * @return the mean obliquity [rad]
 	 */
 	public static double meanObliquity(final double jc){
-		final double arcsecToRad = StrictMath.PI / (180. * JulianDate.SECONDS_PER_HOUR);
-		return MathHelper.polynomial(jc, MEAN_OBLIQUITY) * arcsecToRad;
+		return MathHelper.polynomial(jc, MEAN_OBLIQUITY) * MathHelper.ARCSEC_TO_RADIANS;
 	}
 
 	public static double moonLongitudeAscendingNode(final double jc){
-		final double arcsecToRad = StrictMath.PI / (180. * JulianDate.SECONDS_PER_HOUR);
-		return MathHelper.mod2pi(MathHelper.polynomial(jc, MOON_LONGITUDE_NODE) * arcsecToRad);
+		return MathHelper.mod2pi(MathHelper.polynomial(jc, MOON_LONGITUDE_NODE) * MathHelper.ARCSEC_TO_RADIANS);
 	}
 
 	/** @return Nutation in longitude (Δψ) [rad]. */
 	public double getDeltaPsi(){
-		return evaluateSeries(NUTATION_PSI_SERIES, lunisolarFundamentalArgs, jc);
+		//the series is long: it is summed once, on the first request
+		if(Double.isNaN(deltaPsi))
+			deltaPsi = evaluateSeries(NUTATION_PSI_SERIES, lunisolarFundamentalArgs, jc);
+		return deltaPsi;
 	}
 
 	/** @return Nutation in obliquity (Δε) [rad]. */
 	public double getDeltaEpsilon(){
-		return evaluateSeries(NUTATION_EPS_SERIES, lunisolarFundamentalArgs, jc);
+		if(Double.isNaN(deltaEpsilon))
+			deltaEpsilon = evaluateSeries(NUTATION_EPS_SERIES, lunisolarFundamentalArgs, jc);
+		return deltaEpsilon;
 	}
 
 }

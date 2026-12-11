@@ -67,24 +67,28 @@ import java.util.function.DoubleUnaryOperator;
  *   <li><b>Espenak-Meeus polynomials</b> — the piecewise-polynomial
  *       approximation from the NASA Five Millennium Canon of Solar
  *       Eclipses, valid from −1999 to +3000. Used only outside the spline
- *       range or when the spline table is unavailable.</li>
+ *       range.</li>
  * </ol>
  *
- * <p><b>Continuity.</b> The three sources disagree by a few seconds at
- * their boundaries. To avoid visible steps, the value returned by
- * {@link #deltaTSeconds(double)} is a weighted average of the two sources
- * that bracket each boundary, with the weight computed by a cubic Hermite
- * smoothstep. The result is C¹-continuous across the entire time line:
- * neither the value nor its first derivative jumps at any boundary.
- * The width of each transition zone is {@link #TAPER_YEARS} years on
- * either side of the boundary.</p>
+ * <p><b>Continuity.</b> The sources disagree by a few seconds at
+ * their boundaries. Between the polynomial and the spline (at the start of the
+ * spline) the value returned by {@link #deltaTSeconds(double)} is a weighted
+ * average of the two sources, with the weight computed by a cubic Hermite
+ * smoothstep, over {@link #TAPER_YEARS} years on either side. The observations
+ * of the IERS table are never altered: below the table the spline is used
+ * alone (a step of a fraction of a second at its start), and above it the
+ * polynomial is shifted to start from the last observation, the shift fading
+ * out over {@link #EXTRAPOLATION_FADE_YEARS} years, so the value is continuous
+ * at the end of the table.</p>
  *
- * <p><b>Lunar secular acceleration.</b> The Espenak-Meeus polynomials and
- * the S/M/H spline both assume a tidal acceleration of −26.0″/cy². The
- * ELP/MPP02 lunar theory used by {@link io.github.mtrevisan.ephemeris.engine.MoonPosition}
+ * <p><b>Lunar secular acceleration.</b> The Espenak-Meeus polynomials
+ * assume a tidal acceleration of −26.0″/cy², the S/M/H spline the lunar laser
+ * ranging value, −25.85″/cy² (the one of the DE430 ephemeris, as in the HMNAO
+ * table). The ELP/MPP02 lunar theory used by {@link io.github.mtrevisan.ephemeris.engine.MoonPosition}
  * adopts −25.858″/cy². To keep historical values consistent with the
- * lunar ephemeris, a correction {@code −0.000012932·(y−1955)²} seconds is
- * added to the polynomial and spline branches. The correction is not
+ * lunar ephemeris, a correction {@code −0.91072·(n_ELP − n_source)·u²}
+ * seconds, with {@code u = (y−1955)/100}, is added to the polynomial and
+ * spline branches (−0.12932·u² and +0.0073·u² respectively). The correction is not
  * applied to the IERS branch, because those values are direct
  * observations of the Earth's rotation and do not depend on any lunar
  * model.</p>
@@ -124,17 +128,25 @@ public final class DeltaT{
 	 */
 	private static final double TAPER_YEARS = 10.;
 
+	/** The lunar tidal acceleration of ELP/MPP02 [″/cy²]. */
+	private static final double ELP_TIDAL_ACCELERATION = -25.858;
+	/** The lunar tidal acceleration of the Espenak-Meeus polynomials [″/cy²]. */
+	private static final double POLYNOMIAL_TIDAL_ACCELERATION = -26.;
+	/** The lunar tidal acceleration of the S/M/H spline (lunar laser ranging, DE430) [″/cy²]. */
+	private static final double SPLINE_TIDAL_ACCELERATION = -25.85;
+	/** The years over which the anchoring of the extrapolation to the last observation fades out. */
+	private static final double EXTRAPOLATION_FADE_YEARS = 100.;
+
 
 	/* ======================================================================
 	 *                          IERS data
 	 * ====================================================================== */
 
 	/**
-	 * A single IERS observation: the Julian Day Number at 0h UT of the
-	 * first day of the month, the same instant as a decimal year, and
+	 * A single IERS observation: the instant (0h UT of the first day of the month) as a decimal year, and
 	 * the corresponding ΔT in seconds.
 	 */
-	private record IersSample(double jd, double decimalYear, double deltaT){}
+	private record IersSample(double decimalYear, double deltaT){}
 
 
 	private static final List<IersSample> IERS_SAMPLES;
@@ -170,26 +182,36 @@ public final class DeltaT{
 		// IERS table
 		List<IersSample> iers;
 		try(final InputStream in = DeltaT.class.getResourceAsStream(IERS_RESOURCE)){
-			iers = (in != null? parseIERSFile(in): List.of());
+			if(in == null)
+				throw new IllegalStateException("Missing Delta T resource " + IERS_RESOURCE);
+
+			iers = parseIERSFile(in);
 		}
 		catch(final IOException e){
 			throw new UncheckedIOException("Cannot read the IERS table", e);
 		}
 		IERS_SAMPLES = iers;
-		IERS_START = (iers.isEmpty()? 0.: iers.getFirst().decimalYear());
-		IERS_END = (iers.isEmpty()? 0.: iers.getLast().decimalYear());
+		if(iers.isEmpty())
+			throw new IllegalStateException("Empty Delta T resource " + IERS_RESOURCE);
+		IERS_START = iers.getFirst().decimalYear();
+		IERS_END = iers.getLast().decimalYear();
 
 		// S/M/H spline table
 		List<SplineRow> spline;
 		try(final InputStream in = DeltaT.class.getResourceAsStream(SPLINE_RESOURCE)){
-			spline = (in != null? parseSplineFile(in): List.of());
+			if(in == null)
+				throw new IllegalStateException("Missing Delta T resource " + SPLINE_RESOURCE);
+
+			spline = parseSplineFile(in);
 		}
 		catch(final IOException e){
 			throw new UncheckedIOException("Cannot read the S/M/H spline", e);
 		}
 		SPLINE_ROWS = spline;
-		SPLINE_START = (spline.isEmpty()? 0.: spline.getFirst().kStart());
-		SPLINE_END = (spline.isEmpty()? 0.: spline.getLast().kEnd());
+		if(spline.isEmpty())
+			throw new IllegalStateException("Empty Delta T resource " + SPLINE_RESOURCE);
+		SPLINE_START = spline.getFirst().kStart();
+		SPLINE_END = spline.getLast().kEnd();
 	}
 
 
@@ -210,16 +232,6 @@ public final class DeltaT{
 	}
 
 	/**
-	 * Returns ΔT in seconds for the given calendar date. The month is
-	 * evaluated at its midpoint, matching the convention used by the
-	 * Espenak-Meeus polynomials.
-	 */
-	public static double deltaTSeconds(final int year, final int month){
-		final double decimalYear = year + (month - 0.5) / 12.;
-		return deltaTSeconds(decimalYear);
-	}
-
-	/**
 	 * Returns ΔT in seconds at the given instant, expressed as a decimal
 	 * year (e.g. 1980.083 for 1980-01-31 00:00 UT). The value is taken
 	 * from the highest-priority source whose range contains the instant,
@@ -230,36 +242,24 @@ public final class DeltaT{
 	 * @return ΔT [seconds]
 	 */
 	public static double deltaTSeconds(final double decimalYear){
-		final boolean hasIers = !IERS_SAMPLES.isEmpty();
-		final boolean hasSpline = !SPLINE_ROWS.isEmpty();
-
 		// ------------------------------------------------------------------
 		// IERS region: the highest-priority source, with a smooth blend
 		// toward the spline just below the start and toward the polynomial
 		// just above the end.
 		// ------------------------------------------------------------------
-		// The blends lie outside the observed range, so that the observations are never altered.
-		if(hasIers
-			&& decimalYear >= IERS_START - TAPER_YEARS
-			&& decimalYear <= IERS_END + TAPER_YEARS){
-			if(decimalYear < IERS_START)
-				return (hasSpline
-					? blend(decimalYear, IERS_START - TAPER_YEARS, IERS_START,
-						DeltaT::splineValueCorrected, DeltaT::iersValue)
-					: iersValue(decimalYear));
-			if(decimalYear <= IERS_END)
-				return iersValue(decimalYear);
-			return blend(decimalYear, IERS_END, IERS_END + TAPER_YEARS,
-				DeltaT::iersValue, DeltaT::polynomialValueCorrected);
-		}
+		// The observations are never altered. Below the table the spline is used alone (it agrees with the observations
+		// within a fraction of a second, so the step at the start of the table is small); above it the extrapolation is
+		// anchored to the last observation.
+		if(decimalYear >= IERS_START && decimalYear <= IERS_END)
+			return iersValue(decimalYear);
+		if(decimalYear > IERS_END)
+			return anchoredExtrapolation(decimalYear);
 
 		// ------------------------------------------------------------------
 		// Spline region: used below the IERS range and above the polynomial
 		// range, with a smooth blend at its lower boundary (poly -> spline).
 		// ------------------------------------------------------------------
-		if(hasSpline
-			&& decimalYear >= SPLINE_START - TAPER_YEARS
-			&& decimalYear <= SPLINE_END + TAPER_YEARS){
+		if(decimalYear >= SPLINE_START - TAPER_YEARS && decimalYear <= SPLINE_END + TAPER_YEARS){
 			if(decimalYear < SPLINE_START + TAPER_YEARS)
 				return blend(decimalYear, SPLINE_START - TAPER_YEARS, SPLINE_START + TAPER_YEARS,
 					DeltaT::polynomialValueCorrected, DeltaT::splineValueCorrected);
@@ -274,33 +274,36 @@ public final class DeltaT{
 		return polynomialValueCorrected(decimalYear);
 	}
 
-	/**
-	 * Returns ΔT in days, the unit expected by {@link JulianDate} when
-	 * converting between UT and TT.
-	 */
-	public static double deltaTDays(final double decimalYear){
-		return deltaTSeconds(decimalYear) / JulianDate.SECONDS_PER_DAY;
-	}
-
 
 	/**
-	 * Returns {@code true} when the IERS table covers the given instant.
+	 * An order of magnitude of the uncertainty of ΔT, from the accuracy of the sources (IERS observations, then the
+	 * Stephenson-Morrison-Hohenkerk analysis of the historical observations, then the extrapolation of the long-term
+	 * parabola): it tells how far an event computed in UT can be from the true one. Near midnight, or when it is larger than the
+	 * distance of the event from midnight, the civil day of the event is not certain.
+	 *
+	 * @param decimalYear the year with fractional part
+	 * @return the approximate uncertainty (one standard deviation) of ΔT [seconds]
 	 */
-	public static boolean hasIERSCoverage(final double decimalYear){
-		return (!IERS_SAMPLES.isEmpty()
-			&& decimalYear >= IERS_START
-			&& decimalYear <= IERS_END);
-	}
-
-
-	/**
-	 * Returns {@code true} when the S/M/H spline table covers the given
-	 * instant.
-	 */
-	public static boolean hasSplineCoverage(final double decimalYear){
-		return (!SPLINE_ROWS.isEmpty()
-			&& decimalYear >= SPLINE_START
-			&& decimalYear <= SPLINE_END);
+	public static double deltaTUncertaintySeconds(final double decimalYear){
+		if(decimalYear >= IERS_START && decimalYear <= IERS_END)
+			return 0.01;
+		if(decimalYear > IERS_END)
+			//the extrapolation of the Earth rotation: about 0.1 s now, growing with the square of the distance
+			return 0.1 + 0.5 * sq((decimalYear - IERS_END) / 10.);
+		if(decimalYear >= 1900.)
+			return 0.1;
+		if(decimalYear >= 1800.)
+			return 1.;
+		if(decimalYear >= 1600.)
+			return 3.;
+		if(decimalYear >= 1000.)
+			return 15.;
+		if(decimalYear >= 0.)
+			return 60.;
+		if(decimalYear >= -720.)
+			return 120.;
+		//outside the observations the long-term parabola is all there is: the error grows with the square of the time from them
+		return 120. + 0.02 * sq(decimalYear + 720.);
 	}
 
 
@@ -336,9 +339,6 @@ public final class DeltaT{
 	 * exactly at the table edge.
 	 */
 	private static double iersValue(final double y){
-		if(IERS_SAMPLES.isEmpty())
-			return 0.;
-
 		final double yc = Math.clamp(y, IERS_START, IERS_END);
 
 		int lo = 0;
@@ -399,8 +399,11 @@ public final class DeltaT{
 					continue;
 
 				final String[] tokens = StringUtils.split(trimmed);
-				if(tokens.length < 4)
+				if(tokens.length < 4){
+					if(Character.isDigit(trimmed.charAt(0)))
+						throw new IOException("Truncated Delta T row '" + trimmed + "'");
 					continue;
+				}
 
 				try{
 					final int year = Integer.parseInt(tokens[0]);
@@ -408,16 +411,12 @@ public final class DeltaT{
 					final int day = Integer.parseInt(tokens[2]);
 					final double dt = Double.parseDouble(tokens[3]);
 
-					final double jd = JulianDate.of(year, month, day);
-					final double decimalYear = year + (month - 1) / 12.
-						+ (day - 1) / 365.25;
-
-					out.add(new IersSample(jd, decimalYear, dt));
+					//the same convention of the queries (a mean Julian year of 365.25 days from J2000.0)
+					out.add(new IersSample(jdToDecimalYear(JulianDate.of(year, month, day)), dt));
 				}
-				catch(final NumberFormatException | ArrayIndexOutOfBoundsException ignored){
-					// Skip malformed lines silently. In production, a logger
-					// call here would help trace a file whose format has
-					// drifted from the expected one.
+				catch(final IllegalArgumentException iae){
+					// a line that starts like a data row but does not parse: the file is corrupted, not a header
+					throw new IOException("Malformed Delta T row '" + trimmed + "'", iae);
 				}
 			}
 		}
@@ -444,9 +443,6 @@ public final class DeltaT{
 	 * which is what the blend expects near the boundary.
 	 */
 	private static double splineValue(final double y){
-		if(SPLINE_ROWS.isEmpty())
-			return 0.;
-
 		final double yc = Math.clamp(y, SPLINE_START, SPLINE_END - 1.e-9);
 
 		int lo = 0;
@@ -484,8 +480,11 @@ public final class DeltaT{
 					continue;
 
 				final String[] tokens = StringUtils.split(trimmed);
-				if(tokens.length < 7)
+				if(tokens.length < 7){
+					if(Character.isDigit(trimmed.charAt(0)))
+						throw new IOException("Truncated Delta T spline row '" + trimmed + "'");
 					continue;
+				}
 
 				try{
 					// tokens[0] is the row index; skip it.
@@ -497,8 +496,10 @@ public final class DeltaT{
 					final double a3 = Double.parseDouble(tokens[6]);
 					out.add(new SplineRow(kStart, kEnd, a0, a1, a2, a3));
 				}
-				catch(final NumberFormatException ignored){
-					// Skip malformed lines.
+				catch(final NumberFormatException nfe){
+					// the header lines are text; a row that starts with a number but does not parse is a corrupted file
+					if(Character.isDigit(trimmed.charAt(0)))
+						throw new IOException("Malformed Delta T spline row '" + trimmed + "'", nfe);
 				}
 			}
 		}
@@ -512,10 +513,10 @@ public final class DeltaT{
 
 	/**
 	 * S/M/H spline value with the secular-acceleration correction that
-	 * brings it onto the ELP/MPP02 convention.
+	 * brings it onto the ELP/MPP02 convention (from the −25.85″/cy² the spline was computed with).
 	 */
 	private static double splineValueCorrected(final double y){
-		return splineValue(y) + secularAccelerationCorrection(y);
+		return splineValue(y) + secularAccelerationCorrection(y, SPLINE_TIDAL_ACCELERATION);
 	}
 
 	/**
@@ -523,7 +524,18 @@ public final class DeltaT{
 	 * that brings it onto the ELP/MPP02 convention.
 	 */
 	private static double polynomialValueCorrected(final double y){
-		return polynomialDeltaT(y) + secularAccelerationCorrection(y);
+		return polynomialDeltaT(y) + secularAccelerationCorrection(y, POLYNOMIAL_TIDAL_ACCELERATION);
+	}
+
+	/**
+	 * Extrapolation after the last IERS observation: the Espenak-Meeus polynomial, shifted so that it starts from the
+	 * last observed value (the polynomial of 2005-2050 is out of date: it would be about 6 s above it already now). The shift
+	 * fades out linearly over {@link #EXTRAPOLATION_FADE_YEARS} years.
+	 */
+	private static double anchoredExtrapolation(final double y){
+		final double offset = iersValue(IERS_END) - polynomialValueCorrected(IERS_END);
+		final double weight = Math.max(0., 1. - (y - IERS_END) / EXTRAPOLATION_FADE_YEARS);
+		return polynomialValueCorrected(y) + offset * weight;
 	}
 
 
@@ -618,14 +630,16 @@ public final class DeltaT{
 
 	/**
 	 * Correction for the difference in the adopted lunar secular
-	 * acceleration. The Espenak-Meeus polynomials and the S/M/H spline
-	 * assume −26″/cy²; ELP/MPP02 uses −25.858″/cy². The correction is
-	 * quadratic around 1955 and is applied over the whole time line, so that the
-	 * polynomial and spline branches stay continuous (it is below 0.04 s within
-	 * 2005 and 0.01 s within 1955 ± 28 years, hence negligible there).
+	 * acceleration: {@code −0.91072·(n_ELP − n_source)·u²} seconds, with {@code u = (y − 1955)/100}. The
+	 * Espenak-Meeus polynomials assume −26″/cy²; the S/M/H spline was computed with the lunar laser ranging
+	 * value (−25.85″/cy², as in the DE430 ephemeris, the one of the HMNAO table); ELP/MPP02 uses −25.858″/cy².
+	 * The correction is quadratic around 1955 (below 0.04 s within 2005).
+	 *
+	 * @param y      the decimal year
+	 * @param source the tidal acceleration the source assumes [″/cy²]
 	 */
-	private static double secularAccelerationCorrection(final double y){
-		return -0.000012932 * sq(y - 1955.);
+	private static double secularAccelerationCorrection(final double y, final double source){
+		return -0.91072 * (ELP_TIDAL_ACCELERATION - source) * sq((y - 1955.) / 100.);
 	}
 
 

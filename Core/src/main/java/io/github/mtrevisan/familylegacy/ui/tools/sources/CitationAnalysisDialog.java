@@ -44,6 +44,8 @@ import io.github.mtrevisan.familylegacy.ui.helpers.MessageDialogs;
 import io.github.mtrevisan.familylegacy.ui.helpers.SavedFileNotice;
 import net.miginfocom.swing.MigLayout;
 import org.apache.commons.lang3.StringUtils;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import javax.swing.JButton;
 import javax.swing.JDialog;
@@ -83,6 +85,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.function.BooleanSupplier;
 import java.util.function.Function;
+import java.util.function.Supplier;
 
 
 /**
@@ -99,6 +102,8 @@ import java.util.function.Function;
  */
 final class CitationAnalysisDialog extends JDialog{
 
+	private static final Logger LOGGER = LoggerFactory.getLogger(CitationAnalysisDialog.class);
+
 	private static final int UNCITED_TAB = 2;
 	private static final String CARD_SUMMARY = "summary";
 	private static final String CARD_LIST = "list";
@@ -107,6 +112,8 @@ final class CitationAnalysisDialog extends JDialog{
 
 
 	private final FLEFModel model;
+	/** Gives the copy of the model that the search reads in the background (called on the event dispatch thread). */
+	private final Supplier<FLEFModel> reading;
 
 	private final JTabbedPane tabs = new JTabbedPane();
 	private final JButton exportCsv = new JButton(I18N.t("button.export_csv"));
@@ -130,11 +137,16 @@ final class CitationAnalysisDialog extends JDialog{
 
 
 	CitationAnalysisDialog(final Window owner, final FLEFModel model){
+		this(owner, model, () -> model);
+	}
+
+	CitationAnalysisDialog(final Window owner, final FLEFModel model, final Supplier<FLEFModel> reading){
 		super(owner, I18N.t("dialog.citation_analysis.title"), ModalityType.APPLICATION_MODAL);
 
 		ToolDialogs.installEscapeToClose(this);
 
 		this.model = model;
+		this.reading = reading;
 
 		tabs.setPreferredSize(new Dimension(820, 520));
 		tabs.addChangeListener(e -> updateButtons());
@@ -380,11 +392,13 @@ final class CitationAnalysisDialog extends JDialog{
 
 		final Set<SearchMode> modes = searchBox.modes();
 		final List<FLEFRecord> candidates = listBase.records();
+		//the copy is taken here, on the event dispatch thread: the background must not read the model the user may be editing
+		final FLEFModel reader = reading.get();
 		listTitle.setText(I18N.t("search.searching"));
 		searchWorker = new SwingWorker<>(){
 			@Override
 			protected List<FLEFRecord> doInBackground(){
-				return search(candidates, query, modes, this::isCancelled);
+				return search(reader, candidates, query, modes, this::isCancelled);
 			}
 
 			@Override
@@ -395,7 +409,8 @@ final class CitationAnalysisDialog extends JDialog{
 				try{
 					setListModel(newUncitedModel(get()));
 				}
-				catch(final Exception ignored){
+				catch(final Exception ex){
+					LOGGER.debug("Search of the uncited records failed, showing the whole list", ex);
 					setListModel(listBase);
 				}
 			}
@@ -403,7 +418,7 @@ final class CitationAnalysisDialog extends JDialog{
 		searchWorker.execute();
 	}
 
-	private List<FLEFRecord> search(final List<FLEFRecord> records, final String query, final Set<SearchMode> modes,
+	private List<FLEFRecord> search(final FLEFModel reader, final List<FLEFRecord> records, final String query, final Set<SearchMode> modes,
 			final BooleanSupplier cancelled){
 		record Scored(FLEFRecord record, String text, SearchMatcher.MatchScore match){}
 
@@ -415,8 +430,8 @@ final class CitationAnalysisDialog extends JDialog{
 				return List.of();
 
 			final RecordTypeHandler<?> handler = HandlerRegistry.getHandler(record.getTag());
-			final String text = (handler != null? handler.getDisplayText(record, model): record.getId());
-			final String target = text + (inNotes? '\n' + AttachedTextExtractor.extract(record, model): "")
+			final String text = (handler != null? handler.getDisplayText(record, reader): record.getId());
+			final String target = text + (inNotes? '\n' + AttachedTextExtractor.extract(record, reader): "")
 				+ (inStories? '\n' + AttachedTextExtractor.extractStories(record): "");
 			final SearchMatcher.MatchScore match = SearchMatcher.score(query, target, modes);
 			if(match.passes())
@@ -554,7 +569,7 @@ final class CitationAnalysisDialog extends JDialog{
 
 		try{
 			//the byte order mark makes Excel read the accents right
-			Files.writeString(target.toPath(), "﻿" + CsvFormat.format(rows), StandardCharsets.UTF_8);
+			Files.writeString(target.toPath(), "\uFEFF" + CsvFormat.format(rows), StandardCharsets.UTF_8);
 		}
 		catch(final IOException e){
 			MessageDialogs.show(this, I18N.tf("error.csv.export", target.getAbsolutePath(), e.getMessage()),

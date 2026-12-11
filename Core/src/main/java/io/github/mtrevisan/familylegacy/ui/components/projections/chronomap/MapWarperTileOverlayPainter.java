@@ -357,13 +357,8 @@ public final class MapWarperTileOverlayPainter implements ChronomapLayer{
 					final int py = (int)(y * tileSize - viewportBounds.getY());
 					g2.drawImage(image, px, py, tileSize, tileSize, null);
 				}
-				else if(!tile.isLoaded() && listenedTiles.add(tile))
-					tile.addPropertyChangeListener("loaded", evt -> {
-						listenedTiles.remove(tile);
-
-						if(Boolean.TRUE.equals(evt.getNewValue()))
-							SwingUtilities.invokeLater(map::repaint);
-					});
+				else if(!tile.isLoaded())
+					TileRepaint.repaintWhenLoaded(listenedTiles, tile, map);
 			}
 	}
 

@@ -96,6 +96,7 @@ final class IndianMonthNames{
 		int year = 0;
 		int month = 0;
 		int day = 0;
+		TextNormalizer.rejectNegativeNumbers(rawDate);
 		final String[] words = TextNormalizer.tokenize(rawDate);
 		for(final String word : words){
 			if(ERA_WORDS.contains(word))

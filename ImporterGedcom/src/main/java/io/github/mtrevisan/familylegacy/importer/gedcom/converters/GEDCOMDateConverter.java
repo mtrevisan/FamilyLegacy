@@ -34,6 +34,7 @@ import io.github.mtrevisan.familylegacy.importer.gedcom.GEDCOM7Normalizer;
 import io.github.mtrevisan.familylegacy.importer.gedcom.GEDCOMDateParser;
 import io.github.mtrevisan.familylegacy.importer.gedcom.GEDCOMHelper;
 import io.github.mtrevisan.familylegacy.importer.gedcom.GEDCOMImportContext;
+import io.github.mtrevisan.familylegacy.importer.gedcom.GEDCOMMapper;
 import io.github.mtrevisan.familylegacy.importer.gedcom.GEDCOMNode;
 import io.github.mtrevisan.familylegacy.io.model.readers.date.DateReader;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecord;
@@ -844,7 +845,7 @@ public final class GEDCOMDateConverter{
 		}
 
 		LocalTime time = LocalTime.MIDNIGHT;
-		final GEDCOMNode timeNode = GEDCOMHelper.findFirstChild(dateNode, "TIME");
+		final GEDCOMNode timeNode = GEDCOMHelper.findFirstChild(dateNode, GEDCOMMapper.TAG_TIME);
 		if(timeNode != null && StringUtils.isNotBlank(timeNode.getValue())){
 			try{
 				// GEDCOM 7 marks UTC with a trailing Z, the time zone GEDCOM 5.5.1 times are taken in anyway

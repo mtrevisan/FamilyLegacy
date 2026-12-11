@@ -37,6 +37,7 @@ import io.github.mtrevisan.familylegacy.io.model.readers.date.DateRange;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 
+import java.time.Duration;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -244,6 +245,49 @@ public class GapCheckerTest{
 		Assertions.assertTrue(finding.title().startsWith("Probably dead, no death recorded: Person g [g] (born 1930 at the latest, from relatives)"),
 			finding.title());
 		Assertions.assertEquals(55., finding.rank());
+	}
+
+	@Test
+	void aDescendantSharedByTwoBranchesOfThePedigreeGivesTheSameBoundAndTheTightestBranchWins(){
+		//g has two children, a and b, that are the parents of the same child c (pedigree collapse: a diamond)
+		final Diagnostic shared = only(new Builder()
+			.person(dated("g", null, false, null)).person(dated("a", null, true, null)).person(dated("b", null, true, null))
+			.person(dated("c", 1930, true, null))
+			.parent("a", "g").parent("b", "g").parent("c", "a").parent("c", "b").union("a", "b")
+			.check());
+		Assertions.assertTrue(shared.title().contains("born 1930 at the latest"), shared.title());
+
+		//one branch says more: b died in 1925, so g was born in 1925 at the latest, whatever the order the branches are walked in
+		final Diagnostic tighter = only(new Builder()
+			.person(dated("g", null, false, null)).person(dated("a", null, true, null)).person(dated("b", null, true, 1925))
+			.person(dated("c", 1930, true, null))
+			.parent("a", "g").parent("b", "g").parent("c", "a").parent("c", "b").union("a", "b")
+			.check());
+		Assertions.assertTrue(tighter.title().contains("born 1925 at the latest"), tighter.title());
+
+		final Diagnostic reversed = only(new Builder()
+			.person(dated("g", null, false, null)).person(dated("b", null, true, 1925)).person(dated("a", null, true, null))
+			.person(dated("c", 1930, true, null))
+			.parent("b", "g").parent("a", "g").parent("c", "b").parent("c", "a").union("a", "b")
+			.check());
+		Assertions.assertTrue(reversed.title().contains("born 1925 at the latest"), reversed.title());
+	}
+
+	@Test
+	void manyDiamondsOneAfterTheOtherAreWorkedOutOncePerIndividualNotOncePerPath(){
+		//60 diamonds in a row have 2^60 paths from the top to the bottom
+		final Builder builder = new Builder().person(dated("t0", null, false, null));
+		final int diamonds = 60;
+		for(int i = 0; i < diamonds; i ++){
+			builder.person(dated("l" + i, null, true, null)).person(dated("r" + i, null, true, null))
+				.person(dated("t" + (i + 1), (i == diamonds - 1? 1930: null), true, null))
+				.parent("l" + i, "t" + i).parent("r" + i, "t" + i)
+				.parent("t" + (i + 1), "l" + i).parent("t" + (i + 1), "r" + i).union("l" + i, "r" + i);
+		}
+
+		final Diagnostic finding = Assertions.assertTimeoutPreemptively(Duration.ofSeconds(20), () -> only(builder.check()));
+
+		Assertions.assertTrue(finding.title().contains("born 1930 at the latest"), finding.title());
 	}
 
 	@Test

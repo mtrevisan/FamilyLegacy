@@ -137,6 +137,10 @@ public final class GEDCOMMapper{
 	public static final String TAG_TEMPLE = "TEMP";
 	public static final String TAG_CONCATENATION = "CONC";
 	public static final String TAG_CONTINUATION = "CONT";
+	public static final String TAG_CHARACTER_SET = "CHAR";
+	public static final String TAG_GEDCOM = "GEDC";
+	public static final String TAG_PHRASE = "PHRASE";
+	public static final String TAG_CALL_NUMBER = "CALN";
 	public static final String TAG_MIME = "MIME";
 	public static final String TAG_CUSTOM_DATE = "_DATE";
 	public static final String TAG_CUSTOM_PUBLISHER = "_PUBL";
@@ -155,6 +159,29 @@ public final class GEDCOMMapper{
 	public static final String TAG_SURNAME_PREFIX = "SPFX";
 	public static final String TAG_SURNAME = "SURN";
 	public static final String TAG_NAME_SUFFIX = "NSFX";
+	public static final String TAG_MARRIAGE = "MARR";
+	public static final String TAG_DEATH = "DEAT";
+	public static final String TAG_RESIDENCE = "RESI";
+	public static final String TAG_DIVORCE = "DIV";
+	public static final String TAG_ANNULMENT = "ANUL";
+	public static final String TAG_PEDIGREE = "PEDI";
+	public static final String TAG_TIME = "TIME";
+	public static final String TAG_PAGE = "PAGE";
+	public static final String TAG_QUALITY = "QUAY";
+	public static final String TAG_MEDIA_TYPE = "MEDI";
+	public static final String TAG_LEFT = "LEFT";
+	public static final String TAG_TOP = "TOP";
+	public static final String TAG_WIDTH = "WIDTH";
+	public static final String TAG_HEIGHT = "HEIGHT";
+	public static final String TAG_RELATIONSHIP = "RELA";
+	public static final String TAG_ADDRESS_LINE_1 = "ADR1";
+	public static final String TAG_ADDRESS_LINE_2 = "ADR2";
+	public static final String TAG_ADDRESS_LINE_3 = "ADR3";
+	public static final String TAG_CITY = "CITY";
+	public static final String TAG_STATE = "STAE";
+	public static final String TAG_COUNTRY = "CTRY";
+	public static final String TAG_COPYRIGHT = "COPR";
+	public static final String TAG_SHARED_NOTE = "SNOTE";
 
 	/** The identifiers that FLEF cannot store: reported as discarded. */
 	public static final Set<String> IDENTIFIER_TAGS = Set.of(TAG_REFERENCE_NUMBER, TAG_UID, TAG_CUSTOM_UID, TAG_EXTERNAL_ID,
@@ -164,7 +191,7 @@ public final class GEDCOMMapper{
 	 * loss is not reported.
 	 */
 	public static final Set<String> TECHNICAL_TAGS = Set.of("RIN", "SUBN", "SDATE", "ANCI", "DESI", TAG_SPOUSE_FAMILY, TAG_SUBMITTER,
-		"CHAR", "GEDC", "DEST", TAG_FILE, "SCHMA", "_CRE", "_UPD", TAG_CHANGE, TAG_CREATION, TAG_CONCATENATION, TAG_CONTINUATION);
+		TAG_CHARACTER_SET, TAG_GEDCOM, "DEST", TAG_FILE, "SCHMA", "_CRE", "_UPD", TAG_CHANGE, TAG_CREATION, TAG_CONCATENATION, TAG_CONTINUATION);
 	/** The contact tags of an address. */
 	public static final Set<String> CONTACT_TAGS = Set.of(TAG_PHONE, TAG_EMAIL, TAG_FAX, TAG_WEB, TAG_CUSTOM_EMAIL, TAG_CUSTOM_WEB);
 
@@ -200,7 +227,7 @@ public final class GEDCOMMapper{
 	/** Custom tags (underscore tags) that never are an event, even with a date: they are about the record itself. */
 	static final Set<String> CUSTOM_NON_EVENT_TAGS = Set.of("_UID", "_FSFTID", "_CRE", "_UPD");
 
-	// ---- Tag degli eventi (INDIVIDUAL_EVENT_STRUCTURE, FAMILY_EVENT_STRUCTURE, LDS ordinances) ----
+	// ---- Tags of the events (INDIVIDUAL_EVENT_STRUCTURE, FAMILY_EVENT_STRUCTURE, LDS ordinances) ----
 	public static final Set<String> INDIVIDUAL_EVENT_TAGS = Set.of("BIRT", "CHR", "DEAT", "BURI", "CREM", TAG_ADOPTION, "BAPM",
 		"BARM", "BASM", "BLES", "CHRA", "CONF", "FCOM", "ORDN", "NATU", "EMIG", "IMMI", "CENS", "PROB", "WILL", "GRAD", "RETI",
 		TAG_GENERIC_EVENT, "BAPL", "CONL", "ENDL", "INIL", "SLGC");
@@ -1035,7 +1062,7 @@ public final class GEDCOMMapper{
 			return null;
 		}
 
-		// Gestione di valori multipli separati da spazio o virgola (es. "privacy, locked"): vince il più restrittivo
+		// several values separated by a space or a comma (e.g. "privacy, locked"): the most restrictive one wins
 		String level = null;
 		for(final String value : StringUtils.split(gedcomLevel.trim().toUpperCase(Locale.ROOT), ", ")){
 			final String mapped = PRIVACY_LEVEL_MAP.get(value);

@@ -202,12 +202,15 @@ class StoryBlocksTest{
 		final Path file = Files.createFile(directory.resolve("my pic.png"));
 		final String address = file.toAbsolutePath().toString().replace(File.separatorChar, '/').replace(" ", "%20");
 
-		final List<ReportSection> blocks = StoryBlocks.parse("![A pic](" + address + ")\n\n![Lost](" + address + "x)\n\nbefore ![A pic](" + address + ") after", true, 2, true);
+		final List<ReportSection> blocks = StoryBlocks.parse("![A pic](" + address + ")\n\n![Lost](" + address + "x)\n\nbefore ![A pic](" + address + ") after", true, 2, true,
+			allowed -> allowed.toAbsolutePath().equals(file.toAbsolutePath()));
 
 		Assertions.assertEquals(new ReportSection.Image(file.toAbsolutePath(), "A pic"), blocks.get(0));
 		//(a file that is not there, and an image in the middle of a text, are text)
 		Assertions.assertInstanceOf(ReportSection.Paragraph.class, blocks.get(1));
 		Assertions.assertInstanceOf(ReportSection.Paragraph.class, blocks.get(2));
+		//(a file that is not one of the media of the model is not read, whatever the text says)
+		Assertions.assertInstanceOf(ReportSection.Paragraph.class, StoryBlocks.parse("![A pic](" + address + ")", true, 2, true).get(0));
 		//(the address of a site is not read)
 		Assertions.assertInstanceOf(ReportSection.Paragraph.class, StoryBlocks.parse("![x](https://x.org/a.png)", true, 2, true).get(0));
 	}

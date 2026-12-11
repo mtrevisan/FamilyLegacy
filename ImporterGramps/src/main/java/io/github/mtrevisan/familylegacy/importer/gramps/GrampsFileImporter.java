@@ -29,6 +29,7 @@ import io.github.mtrevisan.familylegacy.importer.FileImporter;
 import io.github.mtrevisan.familylegacy.importer.ImportReport;
 import io.github.mtrevisan.familylegacy.importer.SameSexParentsCheck;
 import io.github.mtrevisan.familylegacy.io.model.FLEFModel;
+import org.w3c.dom.Document;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -85,15 +86,21 @@ public final class GrampsFileImporter implements FileImporter{
 		final Path mediaDirectory = (name.toLowerCase(Locale.ROOT).endsWith(".gpkg")
 			? file.toAbsolutePath().resolveSibling(name.substring(0, name.length() - ".gpkg".length()) + "_media")
 			: null);
+		final Document document = readDocument(file, mediaDirectory, progress);
+		final FLEFModel model = GrampsXMLToFLEFConverter.convert(document, progress::onProgress, report, mediaDirectory);
+		SameSexParentsCheck.report(model, report);
+		return model;
+	}
+
+	/** Reads and parses the XML: its bytes are out of reach when this returns, so they are not kept during the conversion. */
+	private static Document readDocument(final Path file, final Path mediaDirectory, final ProgressListener progress) throws IOException{
 		final byte[] grampsXml;
 		try(final InputStream in = Files.newInputStream(file)){
 			grampsXml = GrampsPackageReader.readXml(in, mediaDirectory);
 		}
 
 		progress.onProgress(-1, I18N.t("progress.parsing_gramps"));
-		final FLEFModel model = GrampsXMLToFLEFConverter.convert(grampsXml, progress::onProgress, report, mediaDirectory);
-		SameSexParentsCheck.report(model, report);
-		return model;
+		return GrampsXMLToFLEFConverter.parse(grampsXml);
 	}
 
 }

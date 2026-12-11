@@ -181,12 +181,15 @@ final class Json{
 				case 'u' -> {
 					if(position + 4 > text.length())
 						throw error("bad unicode escape");
-					try{
-						sb.append((char)Integer.parseInt(text.substring(position, position + 4), 16));
+					int code = 0;
+					for(int i = 0; i < 4; i ++){
+						//(Integer.parseInt would accept a sign)
+						final int digit = Character.digit(text.charAt(position + i), 16);
+						if(digit < 0)
+							throw error("bad unicode escape");
+						code = code * 16 + digit;
 					}
-					catch(final NumberFormatException e){
-						throw error("bad unicode escape");
-					}
+					sb.append((char)code);
 					position += 4;
 				}
 				default -> throw error("bad escape");

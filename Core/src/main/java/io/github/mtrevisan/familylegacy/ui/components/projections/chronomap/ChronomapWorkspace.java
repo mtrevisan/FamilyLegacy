@@ -26,7 +26,6 @@ package io.github.mtrevisan.familylegacy.ui.components.projections.chronomap;
 
 import io.github.mtrevisan.familylegacy.chronomap.ChronomapIndex;
 import io.github.mtrevisan.familylegacy.chronomap.PlaceCoordinateResolver;
-import io.github.mtrevisan.familylegacy.io.FLEFParser;
 import io.github.mtrevisan.familylegacy.io.model.FLEFModel;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecord;
 import io.github.mtrevisan.familylegacy.privacy.PrivacyService;
@@ -36,11 +35,8 @@ import javax.swing.JFrame;
 import javax.swing.JPanel;
 import javax.swing.JSplitPane;
 import javax.swing.SwingUtilities;
-import javax.swing.UIManager;
 import java.awt.BorderLayout;
 import java.io.IOException;
-import java.io.InputStream;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.util.Collection;
 import java.util.List;
@@ -227,18 +223,7 @@ public final class ChronomapWorkspace extends JPanel{
 	 * ====================================================================== */
 
 	static void main(final String[] args) throws IOException{
-		try{
-			UIManager.setLookAndFeel(UIManager.getSystemLookAndFeelClassName());
-		}
-		catch(final Exception ignored){}
-
-		final String content;
-		try(final InputStream is = ChronomapWorkspace.class.getResourceAsStream("/tests/TGMZ.flef")){
-			content = new String(is.readAllBytes(), StandardCharsets.UTF_8);
-		}
-
-		final FLEFParser parser = new FLEFParser();
-		final FLEFModel model = parser.parse(content);
+		final FLEFModel model = ChronomapDemo.load();
 
 		SwingUtilities.invokeLater(() -> {
 			final ChronomapWorkspace workspace = new ChronomapWorkspace(model);

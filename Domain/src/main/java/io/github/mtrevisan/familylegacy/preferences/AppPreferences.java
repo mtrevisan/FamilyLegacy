@@ -28,7 +28,6 @@ package io.github.mtrevisan.familylegacy.preferences;
 import io.github.mtrevisan.familylegacy.util.AtomicFileWriter;
 import org.apache.commons.lang3.StringUtils;
 
-import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
@@ -36,6 +35,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Properties;
 import java.util.Set;
@@ -466,6 +466,17 @@ public final class AppPreferences{
 		put(key, value);
 	}
 
+	/** Persists the text of several keys with a single save (an empty text removes the key). */
+	public synchronized void setStringValues(final Map<String, String> values){
+		for(final Map.Entry<String, String> entry : values.entrySet()){
+			if(StringUtils.isEmpty(entry.getValue()))
+				properties.remove(entry.getKey());
+			else
+				properties.setProperty(entry.getKey(), entry.getValue());
+		}
+		save();
+	}
+
 	/** Returns the file path of the preferences file (may not exist yet). */
 	public static Path filePath(){
 		return CONFIG_FILE;
@@ -486,13 +497,20 @@ public final class AppPreferences{
 
 
 	private void load(){
-		if(!Files.exists(CONFIG_FILE))
+		load(CONFIG_FILE, properties);
+	}
+
+	/** Reads a preferences file into the properties: a missing, unreadable or corrupt file reads as no preferences at all. */
+	static void load(final Path file, final Properties target){
+		if(!Files.exists(file))
 			return;
 
-		try(final InputStream in = Files.newInputStream(CONFIG_FILE)){
-			properties.load(in);
+		try(final InputStream in = Files.newInputStream(file)){
+			target.load(in);
 		}
-		catch(final IOException ignored){
+		catch(final IOException | IllegalArgumentException ignored){
+			//a malformed unicode escape in the file throws IllegalArgumentException, and the half-read entries are dropped too
+			target.clear();
 			// A corrupted or unreadable file is treated as "no preferences":
 			// the application starts with defaults. The user can delete the
 			// file to reset everything.
@@ -504,9 +522,9 @@ public final class AppPreferences{
 		try{
 			Files.createDirectories(CONFIG_DIR);
 			//written to a temporary file and moved in place, so that a crash cannot leave a truncated file
-			final ByteArrayOutputStream out = new ByteArrayOutputStream();
-			properties.store(out, "Family Legacy -- user preferences");
-			AtomicFileWriter.write(CONFIG_FILE, out.toString(StandardCharsets.ISO_8859_1), StandardCharsets.ISO_8859_1);
+			//(same bytes for the same preferences: a save that changes nothing does not touch the disk)
+			final byte[] content = ProjectMeta.stableBytes(properties, "Family Legacy -- user preferences");
+			AtomicFileWriter.writeIfChanged(CONFIG_FILE, new String(content, StandardCharsets.ISO_8859_1), StandardCharsets.ISO_8859_1);
 		}
 		catch(final IOException ignored){
 			// If writing fails (read-only home, disk full), the preference

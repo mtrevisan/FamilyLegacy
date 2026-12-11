@@ -72,13 +72,15 @@ public final class StatisticsTool implements ToolOperation{
 			return;
 		}
 
+		//the copy is taken here, on the event dispatch thread: the computation must not read the model the user may be editing
+		final FLEFModel reading = context.readOnlyModel();
 		final ProgressDialog progress = new ProgressDialog(context.owner(),
 			I18N.t("dialog.statistics.title"), I18N.t("progress.statistics.preparing"));
 
 		final SwingWorker<Statistics, Void> worker = new SwingWorker<>(){
 			@Override
 			protected Statistics doInBackground(){
-				return new StatisticsCalculator(model)
+				return new StatisticsCalculator(reading)
 					.compute((percent, message) -> {
 						//the computation stops at its next progress step once the user has abandoned it
 						if(isCancelled())

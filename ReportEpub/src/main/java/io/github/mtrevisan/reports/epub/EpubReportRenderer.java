@@ -26,6 +26,8 @@ package io.github.mtrevisan.reports.epub;
 
 import io.github.mtrevisan.reports.ReportChapter;
 import io.github.mtrevisan.reports.ReportDocument;
+import io.github.mtrevisan.reports.ReportFiles;
+import io.github.mtrevisan.reports.ReportImages;
 import io.github.mtrevisan.reports.ReportMarkup;
 import io.github.mtrevisan.reports.ReportRenderer;
 import io.github.mtrevisan.reports.ReportSection;
@@ -42,15 +44,13 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Collection;
-import java.util.HashMap;
 import java.util.HashSet;
-import java.util.HexFormat;
 import java.util.IdentityHashMap;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -69,14 +69,16 @@ import java.util.zip.ZipOutputStream;
  * ({@code [I12]}); inline Markdown ({@code **bold**}, {@code *italic*}, {@code `code`}) is converted as in the HTML renderer. A page
  * break has no meaning in a reflowable book and is ignored. The language of the report is the one of the book.
  * <p>
- * The identifier of the book depends on the report (title, subtitle, language), not on the moment of the export, so that a reader
- * recognizes a regenerated book as the same one (and keeps its position). The file is written aside and then moved in place: a failure
+ * The identifier of the book depends on the report (title, subtitle, language, a digest of the chapters and of the images), not on the moment
+ * of the export, so that the same report regenerated is recognized by a reader as the same book (and keeps its position), and two different
+ * books with the same title are not mixed. The file is written aside and then moved in place: a failure
  * never leaves a truncated book.
  */
 public final class EpubReportRenderer implements ReportRenderer{
 
 	private static final String MIME_TYPE = "application/epub+zip";
 	private static final String PUBLISHER = "FamilyLegacy";
+	private static final LocalDateTime ENTRY_TIME = LocalDateTime.of(1980, 1, 1, 0, 0);
 	private static final String STYLE = "body{font-family:Georgia,serif;line-height:1.5;}"
 		+ "h1,h2,h3,h4,h5,h6{page-break-after:avoid;break-after:avoid;clear:both;}"
 		+ "h1,h2,h3{border-bottom:1px solid #ccc;padding-bottom:.2em;}"
@@ -129,7 +131,7 @@ public final class EpubReportRenderer implements ReportRenderer{
 		final String[] files = new String[chapters.size()];
 		for(int i = 0; i < files.length; i ++)
 			files[i] = chapterFile(i);
-		final Images images = new Images();
+		final ReportImages images = new ReportImages("images", IMAGE_TYPES.keySet(), true);
 
 		//the headings of the second level, that the table of contents links
 		final Map<ReportSection, String> headingIds = new IdentityHashMap<>();
@@ -149,27 +151,31 @@ public final class EpubReportRenderer implements ReportRenderer{
 			sections.add(entries);
 		}
 
-		final List<String> pages = new ArrayList<>(chapters.size());
-		for(final ReportChapter chapter : chapters)
-			pages.add(writeChapter(doc, chapter, anchors, files, headingIds, images));
-
+		//(the chapters are written as they are made, and only their digest is kept for the identifier: not the text of the whole book)
+		final MessageDigest pagesDigest = newDigest();
 		final Instant now = Instant.now()
 			.truncatedTo(ChronoUnit.SECONDS);
 		final Path folder = target.toAbsolutePath()
 			.getParent();
-		final Path temporary = Files.createTempFile(folder, ".epub-", ".tmp");
+		if(folder == null)
+			throw new IOException("The target has no folder to write in: " + target);
+
+		final Path temporary = ReportFiles.createTempFile(folder, ".epub-", ".tmp");
 		try{
 			try(final OutputStream out = Files.newOutputStream(temporary);
 					final ZipOutputStream zip = new ZipOutputStream(out)){
 				writeMimeType(zip);
 				writeEntry(zip, "META-INF/container.xml", CONTAINER);
 				writeEntry(zip, "OEBPS/style.css", STYLE);
-				for(int i = 0; i < chapters.size(); i ++)
-					writeEntry(zip, "OEBPS/" + files[i], pages.get(i));
-				for(final Image image : images.all())
-					writeBytes(zip, "OEBPS/" + image.href(), image.data());
+				for(int i = 0; i < chapters.size(); i ++){
+					final String page = writeChapter(doc, chapters.get(i), anchors, files, headingIds, images);
+					update(pagesDigest, page);
+					writeEntry(zip, "OEBPS/" + files[i], page);
+				}
+				for(final ReportImages.Image image : images.all())
+					writeFile(zip, "OEBPS/" + image.href(), image.file());
 				writeEntry(zip, "OEBPS/nav.xhtml", navigation(doc, chapters, files, sections));
-				writeEntry(zip, "OEBPS/content.opf", packageDocument(doc, chapters, files, images.all(), now));
+				writeEntry(zip, "OEBPS/content.opf", packageDocument(doc, chapters, files, pagesDigest.digest(), images, now));
 			}
 			move(temporary, target);
 		}
@@ -192,82 +198,46 @@ public final class EpubReportRenderer implements ReportRenderer{
 	 *                          Chapters
 	 * ====================================================================== */
 
-	private record Image(String href, String mediaType, byte[] data){}
-
 	private record TocEntry(String title, String href){}
 
-	/** The images of the book: the same file, or two files with the same bytes, are in the book once; an unreadable one is tried once. */
-	private static final class Images{
-
-		private final Map<Path, Image> byPath = new HashMap<>();
-		private final Map<String, Image> byContent = new LinkedHashMap<>();
-		private final Set<Path> unusable = new HashSet<>();
-
-
-		Collection<Image> all(){
-			return byContent.values();
+	private static MessageDigest newDigest(){
+		try{
+			return MessageDigest.getInstance("SHA-256");
 		}
-
-		/** @return	The image as it is in the book, {@code null} if the file cannot be used (missing, unreadable, of an unknown format). */
-		Image register(final Path file){
-			if(file == null)
-				return null;
-
-			final Path key = file.toAbsolutePath()
-				.normalize();
-			final Image known = byPath.get(key);
-			if(known != null)
-				return known;
-			if(unusable.contains(key))
-				return null;
-
-			final String name = key.getFileName()
-				.toString();
-			final int dot = name.lastIndexOf('.');
-			final String extension = (dot >= 0? name.substring(dot + 1).toLowerCase(Locale.ROOT): "");
-			final String mediaType = IMAGE_TYPES.get(extension);
-			if(mediaType == null){
-				unusable.add(key);
-				return null;
-			}
-
-			try{
-				final byte[] data = Files.readAllBytes(key);
-				final String digest = sha256(data);
-				Image image = byContent.get(digest);
-				if(image == null){
-					image = new Image("images/image-" + (byContent.size() + 1) + "." + extension, mediaType, data);
-					byContent.put(digest, image);
-				}
-				byPath.put(key, image);
-				return image;
-			}
-			catch(final IOException ignored){
-				unusable.add(key);
-				return null;
-			}
+		catch(final NoSuchAlgorithmException nsae){
+			//every Java platform has SHA-256
+			throw new IllegalStateException(nsae);
 		}
-
-		private static String sha256(final byte[] data){
-			try{
-				return HexFormat.of()
-					.formatHex(MessageDigest.getInstance("SHA-256").digest(data));
-			}
-			catch(final NoSuchAlgorithmException nsae){
-				//every Java platform has SHA-256
-				throw new IllegalStateException(nsae);
-			}
-		}
-
 	}
 
+	/**
+	 * The identifier of the book: of the title, the subtitle, the language, the chapters as written and the contents of the images, so that
+	 * the same report gives always the same one and two different books with the same title do not.
+	 */
+	private static UUID identifier(final String title, final String subtitle, final String language, final byte[] pagesDigest,
+			final Collection<String> imageDigests){
+		final MessageDigest digest = newDigest();
+		update(digest, title);
+		update(digest, subtitle);
+		update(digest, language);
+		digest.update(pagesDigest);
+		for(final String imageDigest : imageDigests)
+			update(digest, imageDigest);
+		return UUID.nameUUIDFromBytes(digest.digest());
+	}
+
+	private static void update(final MessageDigest digest, final String text){
+		digest.update(text.getBytes(StandardCharsets.UTF_8));
+		//(a separator, so that "ab" + "c" differs from "a" + "bc")
+		digest.update((byte)0);
+	}
 
 	private static String chapterFile(final int index){
 		return String.format(Locale.ROOT, "chapter-%03d.xhtml", index + 1);
 	}
 
 	private static String writeChapter(final ReportDocument doc, final ReportChapter chapter, final Map<String, Integer> anchors,
-			final String[] files, final Map<ReportSection, String> headingIds, final Images images){
+			final String[] files, final Map<ReportSection, String> headingIds, final ReportImages images){
 		final StringBuilder sb = new StringBuilder();
 		if(chapter.titlePage()){
 			sb.append("<h1>").append(ReportMarkup.escape(chapter.title())).append("</h1>\n");
@@ -279,7 +249,7 @@ public final class EpubReportRenderer implements ReportRenderer{
 		chapter.sections().forEach(section -> ReportXhtml.writeSection(sb, section,
 			id -> (anchors.containsKey(id)? files[anchors.get(id)] + "#" + id: null),
 			file -> {
-				final Image image = images.register(file);
+				final ReportImages.Image image = images.register(file, null);
 				return (image != null? image.href(): null);
 			}, writtenAnchors, headingIds));
 		return xhtml(doc, chapter.title(), sb.toString());
@@ -333,16 +303,17 @@ public final class EpubReportRenderer implements ReportRenderer{
 	}
 
 	private static String packageDocument(final ReportDocument doc, final List<ReportChapter> chapters, final String[] files,
-			final Collection<Image> images, final Instant now){
+			final byte[] pagesDigest, final ReportImages images, final Instant now){
 		final String title = ReportMarkup.plain(doc.title());
 		final String subtitle = (doc.subtitle() == null? "": doc.subtitle());
-		final UUID identifier = UUID.nameUUIDFromBytes((title + "\n" + subtitle + "\n" + doc.language()).getBytes(StandardCharsets.UTF_8));
+		final UUID identifier = identifier(title, subtitle, doc.language(), pagesDigest, images.digests());
 		final StringBuilder sb = new StringBuilder("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
 			+ "<package xmlns=\"http://www.idpf.org/2007/opf\" version=\"3.0\" unique-identifier=\"book-id\" xml:lang=\""
 			+ ReportMarkup.escape(doc.language()) + "\">\n<metadata xmlns:dc=\"http://purl.org/dc/elements/1.1/\">\n");
 		sb.append("<dc:identifier id=\"book-id\">urn:uuid:").append(identifier).append("</dc:identifier>\n");
 		sb.append("<dc:title>").append(ReportMarkup.escape(title.isBlank()? "-": title)).append("</dc:title>\n");
 		sb.append("<dc:language>").append(ReportMarkup.escape(doc.language())).append("</dc:language>\n");
+		sb.append("<dc:creator>").append(PUBLISHER).append("</dc:creator>\n");
 		sb.append("<dc:publisher>").append(PUBLISHER).append("</dc:publisher>\n");
 		sb.append("<dc:date>").append(LocalDate.ofInstant(now, ZoneOffset.UTC)).append("</dc:date>\n");
 		if(!subtitle.isBlank())
@@ -355,9 +326,9 @@ public final class EpubReportRenderer implements ReportRenderer{
 			sb.append("<item id=\"chapter-").append(i + 1).append("\" href=\"").append(files[i])
 				.append("\" media-type=\"application/xhtml+xml\"/>\n");
 		int index = 0;
-		for(final Image image : images)
+		for(final ReportImages.Image image : images.all())
 			sb.append("<item id=\"image-").append(++ index).append("\" href=\"").append(ReportMarkup.escape(image.href()))
-				.append("\" media-type=\"").append(image.mediaType()).append("\"/>\n");
+				.append("\" media-type=\"").append(IMAGE_TYPES.get(image.extension())).append("\"/>\n");
 		sb.append("</manifest>\n<spine").append(doc.isRightToLeft()? " page-progression-direction=\"rtl\"": "").append(">\n");
 		for(int i = 0; i < chapters.size(); i ++)
 			sb.append("<itemref idref=\"chapter-").append(i + 1).append("\"/>\n");
@@ -376,7 +347,7 @@ public final class EpubReportRenderer implements ReportRenderer{
 		final CRC32 crc = new CRC32();
 		crc.update(data);
 
-		final ZipEntry entry = new ZipEntry("mimetype");
+		final ZipEntry entry = entry("mimetype");
 		entry.setMethod(ZipEntry.STORED);
 		entry.setSize(data.length);
 		entry.setCompressedSize(data.length);
@@ -386,12 +357,25 @@ public final class EpubReportRenderer implements ReportRenderer{
 		zip.closeEntry();
 	}
 
+	/** An entry with a fixed time (the first moment that a ZIP file can tell), so that the same book gives the same entries each time. */
+	private static ZipEntry entry(final String name){
+		final ZipEntry entry = new ZipEntry(name);
+		entry.setTimeLocal(ENTRY_TIME);
+		return entry;
+	}
+
 	private static void writeEntry(final ZipOutputStream zip, final String name, final String content) throws IOException{
 		writeBytes(zip, name, content.getBytes(StandardCharsets.UTF_8));
 	}
 
+	private static void writeFile(final ZipOutputStream zip, final String name, final Path file) throws IOException{
+		zip.putNextEntry(entry(name));
+		Files.copy(file, zip);
+		zip.closeEntry();
+	}
+
 	private static void writeBytes(final ZipOutputStream zip, final String name, final byte[] data) throws IOException{
-		zip.putNextEntry(new ZipEntry(name));
+		zip.putNextEntry(entry(name));
 		zip.write(data);
 		zip.closeEntry();
 	}

@@ -36,6 +36,7 @@ import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import java.awt.event.FocusAdapter;
 import java.awt.event.FocusEvent;
+import java.awt.event.HierarchyEvent;
 import java.util.Objects;
 
 
@@ -64,7 +65,15 @@ public class EditableComboAdapter extends FocusAdapter implements ActionListener
 		this.undoController = undoController;
 		baseValue = getCurrentValue();
 
-		undoDebouncer = new Debouncer<>(key -> SwingUtilities.invokeLater(this::commitEdit), DEBOUNCE_TIME);
+		undoDebouncer = new Debouncer<>(key -> SwingUtilities.invokeLater(() -> {
+			//the dialog may have been closed in the meantime: nothing to record any more
+			if(comboBox.isDisplayable())
+				commitEdit();
+		}), DEBOUNCE_TIME);
+		comboBox.addHierarchyListener(e -> {
+			if((e.getChangeFlags() & HierarchyEvent.DISPLAYABILITY_CHANGED) != 0 && !comboBox.isDisplayable())
+				undoDebouncer.terminate();
+		});
 	}
 
 

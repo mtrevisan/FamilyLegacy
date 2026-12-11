@@ -73,7 +73,7 @@ final class CitedBibliography{
 	/** The identifier of a record in a heading: {@code [I12]}. */
 	private static final Pattern RECORD_ID = Pattern.compile("\\[([A-Za-z]+\\d+)\\]");
 	/** A link to an entry of the bibliography: the text of the link is the first group, the number of the entry the second. */
-	private static final Pattern ENTRY_LINK = Pattern.compile("\\[([^\\[\\]]*)\\]\\(@B(\\d+)@\\)");
+	private static final Pattern ENTRY_LINK = Pattern.compile("\\[([^\\[\\]]*)\\]\\(@B(\\d{1,9})@\\)");
 	/** What is written when a source has no year. */
 	private static final String NO_YEAR = "n.d.";
 
@@ -195,7 +195,7 @@ final class CitedBibliography{
 	}
 
 	/** @return	The texts of a section where a citation can be. */
-	private static List<String> textsOf(final ReportSection section){
+	static List<String> textsOf(final ReportSection section){
 		return switch(section){
 			case ReportSection.Paragraph paragraph -> List.of(paragraph.text());
 			case ReportSection.BulletList list -> list.items();

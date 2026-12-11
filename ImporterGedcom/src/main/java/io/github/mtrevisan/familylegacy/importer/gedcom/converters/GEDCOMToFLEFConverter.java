@@ -79,11 +79,11 @@ public class GEDCOMToFLEFConverter {
 	/** Records referred to by other records, converted first. */
 	private static final List<String> REFERENCED_RECORD_TAGS = List.of(GEDCOMMapper.TAG_MULTIMEDIA, GEDCOMMapper.TAG_REPOSITORY, GEDCOMMapper.TAG_SOURCE);
 	/** Records that refer to other records. */
-	private static final Set<String> REFERRING_RECORD_TAGS = Set.of(GEDCOMMapper.TAG_INDIVIDUAL, "FAM");
+	private static final Set<String> REFERRING_RECORD_TAGS = Set.of(GEDCOMMapper.TAG_INDIVIDUAL, GEDCOMMapper.TAG_FAMILY);
 
 
-	/** The converters keep their state in statics (identifiers, deduplication, report): one conversion at a time. */
-	private static final Object CONVERSION_LOCK = new Object();
+	/** The converters (also the one of Gramps) keep their state in statics (identifiers, deduplication, report): one conversion at a time. */
+	public static final Object CONVERSION_LOCK = new Object();
 
 
 	/** @return	The pages (PAGE, lower case) of the citations of each source, by the id of the source. */
@@ -97,7 +97,7 @@ public class GEDCOMToFLEFConverter {
 		for(final GEDCOMNode node : nodes){
 			if(GEDCOMMapper.TAG_SOURCE.equals(node.getTag())){
 				final String sourceId = GEDCOMHelper.pointer(node.getValue());
-				final String page = GEDCOMHelper.findFirstValue(node, "PAGE");
+				final String page = GEDCOMHelper.findFirstValue(node, GEDCOMMapper.TAG_PAGE);
 				if(sourceId != null && page != null)
 					pages.computeIfAbsent(sourceId, k -> new HashSet<>(1))
 						.add(page.trim().toLowerCase());
@@ -153,6 +153,10 @@ public class GEDCOMToFLEFConverter {
 			}
 			finally{
 				GEDCOMImportContext.end();
+				//the whole imported model would stay reachable from the statics until the next import
+				Deduplicator.reset();
+				GEDCOMRecordBuilder.resetSourceEventTypes();
+				IDGenerator.reset();
 			}
 		}
 	}
@@ -218,14 +222,14 @@ public class GEDCOMToFLEFConverter {
 
 		// ---- 3. Header and the records referred to by other records ----
 		for(GEDCOMNode node : roots)
-			if("SUBM".equals(node.getTag()))
+			if(GEDCOMMapper.TAG_SUBMITTER.equals(node.getTag()))
 				submitterConverter.convert(node);
 		for(GEDCOMNode node : roots)
-			if("HEAD".equals(node.getTag()))
+			if(GEDCOMMapper.TAG_HEADER.equals(node.getTag()))
 				headerConverter.convert(node, submitterMap);
 		//a file without a header still gets one, with the data of the application
-		if(roots.stream().noneMatch(node -> "HEAD".equals(node.getTag())))
-			headerConverter.convert(new GEDCOMNode(0, "HEAD", null), submitterMap);
+		if(roots.stream().noneMatch(node -> GEDCOMMapper.TAG_HEADER.equals(node.getTag())))
+			headerConverter.convert(new GEDCOMNode(0, GEDCOMMapper.TAG_HEADER, null), submitterMap);
 		for(final String tag : REFERENCED_RECORD_TAGS)
 			for(GEDCOMNode node : roots){
 				if(!tag.equals(node.getTag()))

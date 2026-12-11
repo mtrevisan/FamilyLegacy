@@ -26,6 +26,8 @@ package io.github.mtrevisan.familylegacy.imaging.opencv;
 
 import org.bytedeco.javacpp.FloatPointer;
 import org.bytedeco.javacpp.PointerScope;
+import org.bytedeco.opencv.global.opencv_core;
+import org.bytedeco.opencv.global.opencv_dnn;
 import org.bytedeco.opencv.opencv_core.Mat;
 import org.bytedeco.opencv.opencv_core.Size;
 import org.bytedeco.opencv.opencv_objdetect.FaceDetectorYN;
@@ -44,10 +46,6 @@ import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
-
-import static org.bytedeco.opencv.global.opencv_core.CV_8UC3;
-import static org.bytedeco.opencv.global.opencv_dnn.DNN_BACKEND_OPENCV;
-import static org.bytedeco.opencv.global.opencv_dnn.DNN_TARGET_CPU;
 
 
 /**
@@ -68,6 +66,8 @@ public class FaceDetector implements io.github.mtrevisan.familylegacy.imaging.Fa
 
 
 	private Path modelFile;
+	/** The network is loaded once (the costly part); only the input size changes from a picture to the next. */
+	private FaceDetectorYN detector;
 
 
 	@Override
@@ -89,27 +89,47 @@ public class FaceDetector implements io.github.mtrevisan.familylegacy.imaging.Fa
 		try{
 			return detect(image);
 		}
-		catch(final UnsatisfiedLinkError | NoClassDefFoundError | RuntimeException e){
-			//the native libraries of the platform are missing, or OpenCV refused the model or the picture
-			throw new IOException("The face detector cannot work: " + e.getMessage(), e);
+		catch(final UnsatisfiedLinkError | NoClassDefFoundError e){
+			//the native libraries of the platform are missing: no picture can be examined
+			throw new IOException("The face detector cannot work, a native library is missing: " + e.getMessage(), e);
+		}
+		catch(final RuntimeException e){
+			//OpenCV refused the model or this picture: another picture may work
+			throw new IOException("The face detector cannot examine this picture: " + e.getMessage(), e);
+		}
+	}
+
+	/** Releases the native network (it is held until then, once loaded). */
+	@Override
+	public synchronized void close(){
+		if(detector != null){
+			detector.deallocate();
+			detector = null;
 		}
 	}
 
 	private List<Rectangle> detect(final BufferedImage image) throws IOException{
 		final Path model = modelFile();
 
-		final double scale = Math.min(1., (double)MAX_SIDE / Math.max(image.getWidth(), image.getHeight()));
-		final BufferedImage bgr = toBgr(image, scale);
+		final double shrink = Math.min(1., (double)MAX_SIDE / Math.max(image.getWidth(), image.getHeight()));
+		final BufferedImage bgr = toBgr(image, shrink);
 		final int width = bgr.getWidth();
 		final int height = bgr.getHeight();
+		//(the size is rounded: the real ratios of each side, not the one asked for, bring the boxes back)
+		final double scaleX = (double)width / image.getWidth();
+		final double scaleY = (double)height / image.getHeight();
+
+		//(created outside the scope: it must outlive it)
+		if(detector == null)
+			detector = FaceDetectorYN.create(model.toString(), "", new Size(width, height), SCORE_THRESHOLD, NMS_THRESHOLD, TOP_K,
+				opencv_dnn.DNN_BACKEND_OPENCV, opencv_dnn.DNN_TARGET_CPU);
 
 		final List<float[]> found = new ArrayList<>();
 		try(final PointerScope scope = new PointerScope()){
-			final Mat mat = new Mat(height, width, CV_8UC3);
+			final Mat mat = new Mat(height, width, opencv_core.CV_8UC3);
 			mat.data().put(((DataBufferByte)bgr.getRaster().getDataBuffer()).getData());
 
-			final FaceDetectorYN detector = FaceDetectorYN.create(model.toString(), "", new Size(width, height), SCORE_THRESHOLD,
-				NMS_THRESHOLD, TOP_K, DNN_BACKEND_OPENCV, DNN_TARGET_CPU);
+			detector.setInputSize(new Size(width, height));
 			final Mat faces = new Mat();
 			detector.detect(mat, faces);
 
@@ -130,8 +150,8 @@ public class FaceDetector implements io.github.mtrevisan.familylegacy.imaging.Fa
 		final List<Rectangle> rectangles = new ArrayList<>(found.size());
 		for(final float[] face : found){
 			final Rectangle box = new Rectangle(
-				(int)Math.round(face[0] / scale), (int)Math.round(face[1] / scale),
-				(int)Math.round(face[2] / scale), (int)Math.round(face[3] / scale))
+				(int)Math.round(face[0] / scaleX), (int)Math.round(face[1] / scaleY),
+				(int)Math.round(face[2] / scaleX), (int)Math.round(face[3] / scaleY))
 				.intersection(bounds);
 			if(box.width > 0 && box.height > 0)
 				rectangles.add(box);

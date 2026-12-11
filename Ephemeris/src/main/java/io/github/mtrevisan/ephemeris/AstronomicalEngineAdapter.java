@@ -47,7 +47,7 @@ import java.util.function.DoubleUnaryOperator;
 
 /**
  * Astronomical engine implementation strictly using VSOP2013 theory for solar position
- * and ELP2000-82B for lunar position.
+ * and ELP/MPP02 (the LLR-fitted parameter set) for lunar position.
  */
 public final class AstronomicalEngineAdapter implements EphemerisEngine{
 
@@ -94,7 +94,8 @@ public final class AstronomicalEngineAdapter implements EphemerisEngine{
 			AstronomicalEngineAdapter::evaluateNewMoonFunction);
 		if(root >= fromJd - ACCURACY_THRESHOLD && root - guess <= MAX_SECANT_DISTANCE
 				&& guess - root <= MAX_SECANT_DISTANCE)
-			return root;
+			//a conjunction a hair before the start (within the accuracy) is the start itself: never return an earlier instant
+			return Math.max(root, fromJd);
 
 		// 2. Fallback Step: scan forward day by day to bracket the conjunction
 		final double step = 1.;
@@ -112,7 +113,7 @@ public final class AstronomicalEngineAdapter implements EphemerisEngine{
 			f1 = f2;
 		}
 
-		throw new IllegalArgumentException("Unable to find the next new moon starting from JD: " + fromJd);
+		throw new IllegalStateException("Unable to find the next new moon starting from JD: " + fromJd);
 	}
 
 	private static double evaluateNewMoonFunction(final double jdUT){
@@ -132,7 +133,7 @@ public final class AstronomicalEngineAdapter implements EphemerisEngine{
 
 	/**
 	 * Computes the apparent (geocentric) ecliptic longitude of the Moon for a given Universal Time instant.
-	 * Uses the ELP2000-82B lunar theory and IAU 2000A nutation.
+	 * Uses the ELP/MPP02 lunar theory and IAU 2000A nutation.
 	 *
 	 * @param jdUT the Julian Date in Universal Time (UT/UTC) scale
 	 * @return the apparent lunar longitude in radians, reduced to the interval [0, 2π)
@@ -185,7 +186,7 @@ public final class AstronomicalEngineAdapter implements EphemerisEngine{
 			f1 = f2;
 		}
 
-		throw new IllegalArgumentException("Unable to find the solar longitude event for approximate JD UT "
+		throw new IllegalStateException("Unable to find the solar longitude event for approximate JD UT "
 			+ approximateJdUT + " and target angle: " + targetLongitude);
 	}
 

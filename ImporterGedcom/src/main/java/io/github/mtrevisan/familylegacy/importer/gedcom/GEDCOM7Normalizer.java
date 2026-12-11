@@ -24,6 +24,7 @@
  */
 package io.github.mtrevisan.familylegacy.importer.gedcom;
 
+import io.github.mtrevisan.familylegacy.importer.ImportReasons;
 import org.apache.commons.lang3.StringUtils;
 
 import java.util.ArrayList;
@@ -66,8 +67,8 @@ public final class GEDCOM7Normalizer{
 	/** Whether the forest is a GEDCOM 7 one, as declared by HEAD.GEDC.VERS. */
 	public static boolean isGEDCOM7(final List<GEDCOMNode> roots){
 		for(final GEDCOMNode root : roots)
-			if("HEAD".equals(root.getTag())){
-				final String version = GEDCOMHelper.findFirstValue(GEDCOMHelper.findFirstChild(root, "GEDC"), GEDCOMMapper.TAG_VERSION);
+			if(GEDCOMMapper.TAG_HEADER.equals(root.getTag())){
+				final String version = GEDCOMHelper.findFirstValue(GEDCOMHelper.findFirstChild(root, GEDCOMMapper.TAG_GEDCOM), GEDCOMMapper.TAG_VERSION);
 				return (version != null && version.startsWith("7"));
 			}
 		return false;
@@ -79,7 +80,7 @@ public final class GEDCOM7Normalizer{
 	}
 
 	private static void normalizeNode(final GEDCOMNode node){
-		if("SNOTE".equals(node.getTag()))
+		if(GEDCOMMapper.TAG_SHARED_NOTE.equals(node.getTag()))
 			node.setTag(GEDCOMMapper.TAG_NOTE);
 		if(GEDCOMMapper.TAG_DATE.equals(node.getTag()))
 			normalizeDate(node);
@@ -100,8 +101,13 @@ public final class GEDCOM7Normalizer{
 			final GEDCOMNode replacement = replaceVoidPointer(child);
 			if(replacement != null)
 				itr.set(replacement);
-			else
+			else{
+				//notes instead of loss: what hung on the pointer to nothing (a NOTE, a SOUR) is reported
+				if(!child.getChildren().isEmpty())
+					GEDCOMImportContext.discard(ImportReasons.OTHER, GedcomTexts.tf("text.void_pointer_dropped",
+						GEDCOMImportContext.describe(child)), child.getTag());
 				itr.remove();
+			}
 		}
 	}
 
@@ -120,7 +126,7 @@ public final class GEDCOM7Normalizer{
 			date = sb.toString();
 		}
 
-		final GEDCOMNode phraseNode = GEDCOMHelper.findFirstChild(dateNode, "PHRASE");
+		final GEDCOMNode phraseNode = GEDCOMHelper.findFirstChild(dateNode, GEDCOMMapper.TAG_PHRASE);
 		final String phrase = (phraseNode != null? StringUtils.trimToNull(phraseNode.getValue()): null);
 		if(phrase != null){
 			date = (date != null? "INT " + date + " (" + phrase + ")": "(" + phrase + ")");
@@ -132,7 +138,7 @@ public final class GEDCOM7Normalizer{
 
 	/** Replaces a missing value, or the value {@code OTHER}, with the PHRASE of the node. */
 	private static void applyPhrase(final GEDCOMNode node){
-		final String phrase = GEDCOMHelper.findFirstValue(node, "PHRASE");
+		final String phrase = GEDCOMHelper.findFirstValue(node, GEDCOMMapper.TAG_PHRASE);
 		if(phrase != null && (StringUtils.isBlank(node.getValue()) || ENUM_OTHER.equalsIgnoreCase(node.getValue().trim())))
 			node.setValue(phrase);
 	}
@@ -151,20 +157,21 @@ public final class GEDCOM7Normalizer{
 			}
 			case GEDCOMMapper.TAG_REPOSITORY -> {
 				final List<String> callNumbers = new ArrayList<>();
-				for(final GEDCOMNode calnNode : GEDCOMHelper.findChildren(node, "CALN"))
+				for(final GEDCOMNode calnNode : GEDCOMHelper.findChildren(node, GEDCOMMapper.TAG_CALL_NUMBER))
 					if(StringUtils.isNotBlank(calnNode.getValue()))
 						callNumbers.add(calnNode.getValue().trim());
 				yield (!callNumbers.isEmpty()
-					? new GEDCOMNode(node.getLevel(), GEDCOMMapper.TAG_NOTE, "Call number in an unrecorded repository: "
-						+ String.join("; ", callNumbers))
+					? new GEDCOMNode(node.getLevel(), GEDCOMMapper.TAG_NOTE, GedcomTexts.tf("text.call_number_unrecorded_repository",
+						String.join("; ", callNumbers)))
 					: null);
 			}
 			case GEDCOMMapper.TAG_ASSOCIATION -> {
-				final String associate = GEDCOMHelper.findFirstValue(node, "PHRASE");
+				final String associate = GEDCOMHelper.findFirstValue(node, GEDCOMMapper.TAG_PHRASE);
 				final String role = GEDCOMMapper.mapAssociationRoleLabel(GEDCOMHelper.findFirstValue(node, GEDCOMMapper.TAG_ROLE));
 				yield (associate != null || role != null
-					? new GEDCOMNode(node.getLevel(), GEDCOMMapper.TAG_NOTE, "Associate: " + Objects.toString(associate, "unknown")
-						+ (role != null? " (" + role + ")": StringUtils.EMPTY))
+					? new GEDCOMNode(node.getLevel(), GEDCOMMapper.TAG_NOTE, GedcomTexts.tf("text.associate", Objects.toString(associate,
+						GedcomTexts.t("text.associate_unknown"))
+						+ (role != null? " (" + role + ")": StringUtils.EMPTY)))
 					: null);
 			}
 			default -> null;

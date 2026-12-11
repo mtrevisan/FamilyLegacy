@@ -47,7 +47,7 @@ public class AuditBuilder{
 	 * @return	The date and time of its creation ({@code CREA}) or, lacking it, of its last change ({@code CHAN}), {@code null} if it has none.
 	 */
 	public static String dateTimeOf(final GEDCOMNode record){
-		for(final String tag : new String[]{"CREA", "CHAN"}){
+		for(final String tag : new String[]{GEDCOMMapper.TAG_CREATION, GEDCOMMapper.TAG_CHANGE}){
 			final String dateTime = GEDCOMDateConverter.toDateTime(GEDCOMHelper.findFirstChild(GEDCOMHelper.findFirstChild(record, tag),
 				GEDCOMMapper.TAG_DATE));
 			if(dateTime != null)
@@ -62,7 +62,7 @@ public class AuditBuilder{
 
 	public static FLEFRecord build(GEDCOMNode node){
 		FLEFRecord audit = FLEFRecord.createChildWithTag(AuditReader.TAG_AUDIT);
-		GEDCOMNode chanNode = (node != null? GEDCOMHelper.findFirstChild(node, "CHAN"): null);
+		GEDCOMNode chanNode = (node != null? GEDCOMHelper.findFirstChild(node, GEDCOMMapper.TAG_CHANGE): null);
 
 		// Extraction of CHAN -> DATE and TIME
 		//what has no date is as old as its record, or as the file (the date of the import is the last resort)
@@ -80,7 +80,7 @@ public class AuditBuilder{
 //		}
 
 		// GEDCOM 7 records the creation (CREA): the last change (CHAN) is then an update
-		final GEDCOMNode creaNode = (node != null? GEDCOMHelper.findFirstChild(node, "CREA"): null);
+		final GEDCOMNode creaNode = (node != null? GEDCOMHelper.findFirstChild(node, GEDCOMMapper.TAG_CREATION): null);
 		final String creationDateTime = GEDCOMDateConverter.toDateTime(GEDCOMHelper.findFirstChild(creaNode, GEDCOMMapper.TAG_DATE));
 
 		final String creationDate = (creationDateTime != null? creationDateTime: isoDateTime);

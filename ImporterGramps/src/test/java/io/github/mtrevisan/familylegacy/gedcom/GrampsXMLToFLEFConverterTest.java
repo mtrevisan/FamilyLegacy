@@ -41,6 +41,7 @@ import io.github.mtrevisan.familylegacy.io.model.readers.EvidenceQualifiersReade
 import io.github.mtrevisan.familylegacy.io.model.readers.ExtractReader;
 import io.github.mtrevisan.familylegacy.io.model.readers.IndividualAttributeReader;
 import io.github.mtrevisan.familylegacy.io.model.readers.IndividualReader;
+import io.github.mtrevisan.familylegacy.io.model.readers.MediaReader;
 import io.github.mtrevisan.familylegacy.io.model.readers.NameReader;
 import io.github.mtrevisan.familylegacy.io.model.readers.NoteReader;
 import io.github.mtrevisan.familylegacy.io.model.readers.PlaceReader;
@@ -632,11 +633,30 @@ class GrampsXMLToFLEFConverterTest{
 	}
 
 	@Test
+	void anIdentifierOfAnotherKindOfRecordIsNotKept() throws IOException{
+		//O is the letter of the media of Gramps, M the one of FLEF; P0001 would be taken for a place
+		final FLEFModel model = convertXml("<people><person handle=\"_i\" id=\"P0001\" change=\"1\"><gender>M</gender></person></people>"
+			+ "<objects><object handle=\"_o\" id=\"I0002\" change=\"1\"><file src=\"x.png\" mime=\"image/png\"/></object></objects>");
+
+		Assertions.assertEquals(1, model.getRecordsByType(IndividualReader.TYPE).size());
+		Assertions.assertTrue(model.getRecordsByType(IndividualReader.TYPE).getFirst().getId().startsWith("I"));
+		Assertions.assertEquals(1, model.getRecordsByType(MediaReader.TYPE).size());
+		Assertions.assertTrue(model.getRecordsByType(MediaReader.TYPE).getFirst().getId().startsWith("M"));
+	}
+
+	@Test
+	void anIdentifierOfTheRightKindIsKept() throws IOException{
+		final FLEFModel model = convertXml("<people><person handle=\"_i\" id=\"I0042\" change=\"1\"><gender>M</gender></person></people>");
+
+		Assertions.assertNotNull(model.getRecordById("I0042"));
+	}
+
+	@Test
 	void theDateOfAMediaIsTheDateOfTheRecord() throws IOException{
 		final FLEFModel model = convertXml("<objects><object handle=\"_o\" id=\"O1\" change=\"1\"><file src=\"x.png\" mime=\"image/png\"/>"
 			+ "<dateval val=\"1900-01-01\"/></object></objects>");
 
-		final FLEFRecord media = record(model, "O1");
+		final FLEFRecord media = record(model, "M1");
 		Assertions.assertEquals("1 JAN 1900", FLEFRecordHelper.getChildValue(media, "date.value.point.value.full_date"));
 		Assertions.assertTrue(notesTitled(media, "Date").isEmpty());
 	}
@@ -761,7 +781,7 @@ class GrampsXMLToFLEFConverterTest{
 		final FLEFRecord extract = ExtractReader.extractsOf(FLEFRecordHelper.findChild(individual, "source"), model).getFirst();
 		Assertions.assertEquals("20", FLEFRecordHelper.getChildValue(extract, "media_part.crop.x"));
 		Assertions.assertEquals("50", FLEFRecordHelper.getChildValue(extract, "media_part.crop.height"));
-		Assertions.assertTrue(notesTitled(individual, "Region of O1").isEmpty());
+		Assertions.assertTrue(notesTitled(individual, "Region of M1").isEmpty());
 	}
 
 	@Test
@@ -769,7 +789,7 @@ class GrampsXMLToFLEFConverterTest{
 		final FLEFRecord individual = record(convertRegion(directory.resolve("missing.png").toString()), "I1");
 
 		Assertions.assertNull(FLEFRecordHelper.findChild(individual, "preferred_image.crop"));
-		Assertions.assertEquals(1, notesTitled(individual, "Region of O1").size());
+		Assertions.assertEquals(1, notesTitled(individual, "Region of M1").size());
 	}
 
 
@@ -808,7 +828,7 @@ class GrampsXMLToFLEFConverterTest{
 		final FLEFRecord individual = record(model, "I1");
 		Assertions.assertEquals("20", FLEFRecordHelper.getChildValue(individual, "preferred_image.crop.x"));
 		Assertions.assertEquals("100", FLEFRecordHelper.getChildValue(individual, "preferred_image.crop.width"));
-		Assertions.assertTrue(notesTitled(individual, "Region of O1").isEmpty());
+		Assertions.assertTrue(notesTitled(individual, "Region of M1").isEmpty());
 		Assertions.assertTrue(report.countsByReason().isEmpty());
 		Assertions.assertTrue(Files.isRegularFile(directory.resolve("family_media").resolve("picture.png")));
 		Assertions.assertFalse(Files.exists(directory.resolve("escape.png")));
@@ -831,7 +851,7 @@ class GrampsXMLToFLEFConverterTest{
 			+ "<objects><object handle=\"_o\" id=\"O1\" change=\"1\"><file src=\"" + source + "\" mime=\"image/png\"/></object></objects>");
 
 		Assertions.assertEquals(List.of(ImportReasons.MEDIA_DETAIL), List.copyOf(report.countsByReason().keySet()));
-		Assertions.assertEquals("O1", report.issues().getFirst().where());
+		Assertions.assertEquals("M1", report.issues().getFirst().where());
 	}
 
 	@Test
@@ -902,6 +922,55 @@ class GrampsXMLToFLEFConverterTest{
 		Assertions.assertEquals(DateReader.ENUM_CALENDAR_JULIAN,
 			FLEFRecordHelper.getChildValue(record(convertXml(xml), "E1"), "date.value.point.calendar"));
 		Assertions.assertEquals(List.of(ImportReasons.DATE_DETAIL), List.copyOf(report(xml).countsByReason().keySet()));
+	}
+
+	@Test
+	void aVenetanDateIsTheYearOfGrampsMinusOneInTheVenetanCalendar() throws IOException{
+		final FLEFModel model = convertXml("<events>"
+			+ "<event handle=\"_a\" id=\"E1\" change=\"1\"><type>Birth</type><dateval val=\"1499-06-20\" cformat=\"Julian\" newyear=\"Mar1\"/></event>"
+			+ "<event handle=\"_b\" id=\"E2\" change=\"1\"><type>Birth</type>"
+			+ "<daterange start=\"1499-02-10\" stop=\"1499-06-20\" cformat=\"Julian\" newyear=\"Mar1\"/></event>"
+			+ "<event handle=\"_c\" id=\"E3\" change=\"1\"><type>Birth</type><dateval val=\"1499-06-20\" type=\"before\" cformat=\"Julian\" newyear=\"Mar1\"/></event>"
+			+ "</events>");
+
+		final FLEFRecord point = record(model, "E1");
+		Assertions.assertEquals("20 JUN 1498", FLEFRecordHelper.getChildValue(point, "date.value.point.value.full_date"));
+		Assertions.assertEquals(DateReader.ENUM_CALENDAR_VENETAN, FLEFRecordHelper.getChildValue(point, "date.value.point.calendar"));
+		final FLEFRecord range = record(model, "E2");
+		Assertions.assertEquals("10 FEB 1498", FLEFRecordHelper.getChildValue(range, "date.value.bounded.not_before.value.full_date"));
+		Assertions.assertEquals("20 JUN 1498", FLEFRecordHelper.getChildValue(range, "date.value.bounded.not_after.value.full_date"));
+		Assertions.assertEquals(DateReader.ENUM_CALENDAR_VENETAN, FLEFRecordHelper.getChildValue(range, "date.value.bounded.not_after.calendar"));
+		final FLEFRecord before = record(model, "E3");
+		Assertions.assertEquals("20 JUN 1498", FLEFRecordHelper.getChildValue(before, "date.value.bounded.not_after.value.full_date"));
+		Assertions.assertEquals(DateReader.ENUM_CALENDAR_VENETAN, FLEFRecordHelper.getChildValue(before, "date.value.bounded.not_after.calendar"));
+	}
+
+	@Test
+	void aDateBeforeTheCommonEraKeepsTheEraAndItsCalendar() throws IOException{
+		final FLEFModel model = convertXml("<events>"
+			+ "<event handle=\"_a\" id=\"E1\" change=\"1\"><type>Death</type><dateval val=\"-0044-03-15\"/></event>"
+			+ "<event handle=\"_b\" id=\"E2\" change=\"1\"><type>Death</type><dateval val=\"-0044-03-15\" cformat=\"Julian\"/></event>"
+			+ "<event handle=\"_c\" id=\"E3\" change=\"1\"><type>Death</type><daterange start=\"-0100-00-00\" stop=\"-0050-00-00\"/></event>"
+			+ "<event handle=\"_d\" id=\"E4\" change=\"1\"><type>Death</type><datespan start=\"-0100-05-00\" stop=\"-0090-00-00\"/></event>"
+			//the year-start styles do not read a date before the era: the rule is dropped and the plain Julian date stays
+			+ "<event handle=\"_e\" id=\"E5\" change=\"1\"><type>Death</type><dateval val=\"-0044-03-15\" cformat=\"Julian\" newyear=\"Mar25\"/></event>"
+			+ "</events>");
+
+		final FLEFRecord gregorian = record(model, "E1");
+		Assertions.assertEquals("15 MAR 44 BCE", FLEFRecordHelper.getChildValue(gregorian, "date.value.point.value.full_date"));
+		Assertions.assertEquals(DateReader.ENUM_CALENDAR_GREGORIAN, FLEFRecordHelper.getChildValue(gregorian, "date.value.point.calendar"));
+		final FLEFRecord julian = record(model, "E2");
+		Assertions.assertEquals("15 MAR 44 BCE", FLEFRecordHelper.getChildValue(julian, "date.value.point.value.full_date"));
+		Assertions.assertEquals(DateReader.ENUM_CALENDAR_JULIAN, FLEFRecordHelper.getChildValue(julian, "date.value.point.calendar"));
+		final FLEFRecord range = record(model, "E3");
+		Assertions.assertEquals("100 BCE", FLEFRecordHelper.getChildValue(range, "date.value.bounded.not_before.value.full_date"));
+		Assertions.assertEquals("50 BCE", FLEFRecordHelper.getChildValue(range, "date.value.bounded.not_after.value.full_date"));
+		final FLEFRecord span = record(model, "E4");
+		Assertions.assertEquals("MAY 100 BCE", FLEFRecordHelper.getChildValue(span, "date.value.spanning.from.value.full_date"));
+		Assertions.assertEquals("90 BCE", FLEFRecordHelper.getChildValue(span, "date.value.spanning.to.value.full_date"));
+		final FLEFRecord rule = record(model, "E5");
+		Assertions.assertEquals("15 MAR 44 BCE", FLEFRecordHelper.getChildValue(rule, "date.value.point.value.full_date"));
+		Assertions.assertEquals(DateReader.ENUM_CALENDAR_JULIAN, FLEFRecordHelper.getChildValue(rule, "date.value.point.calendar"));
 	}
 
 	@Test

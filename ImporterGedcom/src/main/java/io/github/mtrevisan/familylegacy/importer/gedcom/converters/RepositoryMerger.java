@@ -84,10 +84,9 @@ final class RepositoryMerger{
 
 		for(final FLEFRecord record : model.getRecords())
 			remap(record, merged);
-		for(final String duplicateId : merged.keySet()){
-			model.removeRecord(duplicateId);
+		model.removeAllRecords(merged.keySet());
+		for(final String duplicateId : merged.keySet())
 			repositoryMap.remove(duplicateId);
-		}
 		for(final FLEFRecord source : model.getRecords())
 			removeRepeatedCitations(source);
 	}

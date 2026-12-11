@@ -204,7 +204,7 @@ public final class GEDCOMRecordBuilder{
 	/** Attaches the media type, the language, and the translations of a note, before its audit. */
 	private static void attachNoteFormat(final FLEFRecord note, final GEDCOMNode noteNode){
 		final List<FLEFRecord> format = new ArrayList<>();
-		final String mime = GEDCOMHelper.findFirstValue(noteNode, "MIME");
+		final String mime = GEDCOMHelper.findFirstValue(noteNode, GEDCOMMapper.TAG_MIME);
 		if(mime != null)
 			format.add(FLEFRecord.createChildWithTagAndValue(NoteReader.TAG_MIME, mime));
 		final String locale = GEDCOMHelper.findFirstValue(noteNode, GEDCOMMapper.TAG_LANGUAGE);
@@ -257,9 +257,9 @@ public final class GEDCOMRecordBuilder{
 		if(name == null)
 			return;
 
-		for(GEDCOMNode foneNode : GEDCOMHelper.findChildren(nameNode, "FONE"))
+		for(GEDCOMNode foneNode : GEDCOMHelper.findChildren(nameNode, GEDCOMMapper.TAG_PHONETIC))
 			attachNameVariant(name, foneNode, TextValueVariantReader.TAG_PHONETIC, GedcomTexts.t("title.variation_phonetic"));
-		for(GEDCOMNode romnNode : GEDCOMHelper.findChildren(nameNode, "ROMN"))
+		for(GEDCOMNode romnNode : GEDCOMHelper.findChildren(nameNode, GEDCOMMapper.TAG_ROMANIZED))
 			attachNameVariant(name, romnNode, TextValueVariantReader.TAG_TRANSCRIPTION, GedcomTexts.t("title.variation_romanized"));
 		// GEDCOM 7 replaces FONE and ROMN with translations, distinguished by their language
 		for(GEDCOMNode tranNode : GEDCOMHelper.findChildren(nameNode, GEDCOMMapper.TAG_TRANSLATION))
@@ -353,12 +353,12 @@ public final class GEDCOMRecordBuilder{
 		}
 
 		final Map<String, List<String>> pieces = new LinkedHashMap<>();
-		putNamePieces(pieces, NameReader.ENUM_PART_TYPE_PREFIX, GEDCOMHelper.findFirstValue(piecesNode, "NPFX"));
-		putNamePieces(pieces, NameReader.ENUM_PART_TYPE_GIVEN, ObjectUtils.firstNonNull(GEDCOMHelper.findFirstValue(piecesNode, "GIVN"),
+		putNamePieces(pieces, NameReader.ENUM_PART_TYPE_PREFIX, GEDCOMHelper.findFirstValue(piecesNode, GEDCOMMapper.TAG_NAME_PREFIX));
+		putNamePieces(pieces, NameReader.ENUM_PART_TYPE_GIVEN, ObjectUtils.firstNonNull(GEDCOMHelper.findFirstValue(piecesNode, GEDCOMMapper.TAG_GIVEN_NAME),
 			StringUtils.trimToNull(given)));
-		putNamePieces(pieces, NameReader.ENUM_PART_TYPE_NICKNAME, GEDCOMHelper.findFirstValue(piecesNode, "NICK"));
-		final String surnamePrefix = GEDCOMHelper.findFirstValue(piecesNode, "SPFX");
-		final String surnames = ObjectUtils.firstNonNull(GEDCOMHelper.findFirstValue(piecesNode, "SURN"), StringUtils.trimToNull(surname));
+		putNamePieces(pieces, NameReader.ENUM_PART_TYPE_NICKNAME, GEDCOMHelper.findFirstValue(piecesNode, GEDCOMMapper.TAG_NICKNAME));
+		final String surnamePrefix = GEDCOMHelper.findFirstValue(piecesNode, GEDCOMMapper.TAG_SURNAME_PREFIX);
+		final String surnames = ObjectUtils.firstNonNull(GEDCOMHelper.findFirstValue(piecesNode, GEDCOMMapper.TAG_SURNAME), StringUtils.trimToNull(surname));
 		if(surnames != null){
 			//the surname prefix (e.g. "de", "van der") is a part of its own, just before the family name (unless the surname
 			//already starts with it)
@@ -367,7 +367,7 @@ public final class GEDCOMRecordBuilder{
 				putNamePieces(pieces, NameReader.ENUM_PART_TYPE_FAMILY_PREFIX, surnamePrefix);
 			putNamePieces(pieces, NameReader.ENUM_PART_TYPE_FAMILY, String.join(",", families));
 		}
-		putNamePieces(pieces, NameReader.ENUM_PART_TYPE_SUFFIX, ObjectUtils.firstNonNull(GEDCOMHelper.findFirstValue(piecesNode, "NSFX"),
+		putNamePieces(pieces, NameReader.ENUM_PART_TYPE_SUFFIX, ObjectUtils.firstNonNull(GEDCOMHelper.findFirstValue(piecesNode, GEDCOMMapper.TAG_NAME_SUFFIX),
 			StringUtils.trimToNull(suffix)));
 		return pieces;
 	}
@@ -407,7 +407,7 @@ public final class GEDCOMRecordBuilder{
 		final List<FLEFRecord> parts = FLEFRecordHelper.findChildren(name, NameReader.TAG_PART);
 		//a variation without the surname delimiters cannot be matched to the parts of a name made of more parts
 		final boolean splittable = (parts.size() == 1 || StringUtils.contains(variantNode.getValue(), '/')
-			|| GEDCOMHelper.findFirstChild(variantNode, "GIVN") != null || GEDCOMHelper.findFirstChild(variantNode, "SURN") != null);
+			|| GEDCOMHelper.findFirstChild(variantNode, GEDCOMMapper.TAG_GIVEN_NAME) != null || GEDCOMHelper.findFirstChild(variantNode, GEDCOMMapper.TAG_SURNAME) != null);
 		boolean attached = false;
 		if(splittable)
 			for(final FLEFRecord part : parts){
@@ -498,7 +498,7 @@ public final class GEDCOMRecordBuilder{
 			source = model.getRecordById(sourceId);
 		}
 
-		final String page = GEDCOMHelper.findFirstValue(node, "PAGE");
+		final String page = GEDCOMHelper.findFirstValue(node, GEDCOMMapper.TAG_PAGE);
 		if(page != null)
 			locator.add(page);
 		//the cited event (EVEN) is not carried over: it is the event the citation is attached to, and it is used only to qualify the evidence
@@ -509,7 +509,7 @@ public final class GEDCOMRecordBuilder{
 		if(roleNode != null && StringUtils.isNotBlank(roleNode.getValue()) && !EventReader.isOfType(parent)
 				&& !GEDCOMMapper.isKinshipRole(roleNode.getValue()))
 			discardCitedRole(roleNode, StringUtils.EMPTY);
-		final GEDCOMNode dataNode = GEDCOMHelper.findFirstChild(node, "DATA");
+		final GEDCOMNode dataNode = GEDCOMHelper.findFirstChild(node, GEDCOMMapper.TAG_DATA);
 		//the date the entry was recorded in the source is the date this source was created
 		final String entryDate = GEDCOMHelper.findFirstValue(dataNode, GEDCOMMapper.TAG_DATE);
 		//the locator is only the physical position in the source: a source already dated keeps its date
@@ -523,8 +523,8 @@ public final class GEDCOMRecordBuilder{
 		}
 
 		// a citation of a recorded source has its texts in DATA, a source description directly
-		final List<GEDCOMNode> textNodes = new ArrayList<>(GEDCOMHelper.findChildren(node, "TEXT"));
-		textNodes.addAll(GEDCOMHelper.findChildren(dataNode, "TEXT"));
+		final List<GEDCOMNode> textNodes = new ArrayList<>(GEDCOMHelper.findChildren(node, GEDCOMMapper.TAG_TEXT));
+		textNodes.addAll(GEDCOMHelper.findChildren(dataNode, GEDCOMMapper.TAG_TEXT));
 		for(final GEDCOMNode textNode : textNodes){
 			final String text = GEDCOMHelper.extractFullText(textNode);
 			if(StringUtils.isNotBlank(text)){
@@ -730,7 +730,7 @@ public final class GEDCOMRecordBuilder{
 	 * </ul>
 	 */
 	private static FLEFRecord buildEvidence(final GEDCOMNode citationNode){
-		final String quay = GEDCOMHelper.findFirstValue(citationNode, "QUAY");
+		final String quay = GEDCOMHelper.findFirstValue(citationNode, GEDCOMMapper.TAG_QUALITY);
 		if(quay == null)
 			return null;
 
@@ -784,7 +784,7 @@ public final class GEDCOMRecordBuilder{
 			GEDCOMImportContext.discard(ImportReasons.MEDIA_DETAIL, cropNode, GEDCOMMapper.TAG_MULTIMEDIA);
 
 		final boolean preferred = ("Y".equalsIgnoreCase(GEDCOMHelper.findFirstValue(node, "_PRIMARY"))
-			|| "Y".equalsIgnoreCase(GEDCOMHelper.findFirstValue(node, "_PREF")));
+			|| "Y".equalsIgnoreCase(GEDCOMHelper.findFirstValue(node, GEDCOMMapper.TAG_CUSTOM_PREFERRED)));
 		final boolean canHavePreferredImage = (IndividualReader.isOfType(parent) || GroupReader.isOfType(parent));
 		for(final String mediaId : mediaIds){
 			if(preferred && canHavePreferredImage && FLEFRecordHelper.findChild(parent, IndividualReader.TAG_PREFERRED_IMAGE) == null)
@@ -839,7 +839,7 @@ public final class GEDCOMRecordBuilder{
 			return (model.hasRecord(objeId)? List.of(objeId): List.of());
 
 		final List<String> mediaIds = new ArrayList<>();
-		final List<GEDCOMNode> fileNodes = GEDCOMHelper.findChildren(node, "FILE");
+		final List<GEDCOMNode> fileNodes = GEDCOMHelper.findChildren(node, GEDCOMMapper.TAG_FILE);
 		if(fileNodes.isEmpty() && GEDCOMHelper.findFirstChild(node, GEDCOMMapper.TAG_BLOB) != null){
 			//an embedded file (BLOB, GEDCOM 5.5)
 			final FLEFRecord media = FLEFRecord.createMainRecord(IDGenerator.nextId(MediaReader.ID_PREFIX), MediaReader.TYPE);
@@ -898,9 +898,9 @@ public final class GEDCOMRecordBuilder{
 		//the uri of a media with an embedded file (BLOB, GEDCOM 5.5) is a placeholder, until the file is written (see registerEmbeddedFile)
 		final String uri = (fileNode != null? StringUtils.trimToNull(fileNode.getValue()): null);
 		// 5.5.1 has FORM under FILE, 5.5 under OBJE
-		final GEDCOMNode formNode = ObjectUtils.firstNonNull(GEDCOMHelper.findFirstChild(fileNode, "FORM"), GEDCOMHelper.findFirstChild(objeNode, "FORM"));
+		final GEDCOMNode formNode = ObjectUtils.firstNonNull(GEDCOMHelper.findFirstChild(fileNode, GEDCOMMapper.TAG_FORM), GEDCOMHelper.findFirstChild(objeNode, GEDCOMMapper.TAG_FORM));
 		final String format = (formNode != null? StringUtils.trimToNull(formNode.getValue()): null);
-		final String mediaType = ObjectUtils.firstNonNull(GEDCOMHelper.findFirstValue(formNode, GEDCOMMapper.TAG_TYPE), GEDCOMHelper.findFirstValue(formNode, "MEDI"));
+		final String mediaType = ObjectUtils.firstNonNull(GEDCOMHelper.findFirstValue(formNode, GEDCOMMapper.TAG_TYPE), GEDCOMHelper.findFirstValue(formNode, GEDCOMMapper.TAG_MEDIA_TYPE));
 		media.addChild(FLEFRecord.createChildWithTagAndValue(MediaReader.TAG_URI, ObjectUtils.firstNonNull(uri, "unknown")))
 			.addChild(FLEFRecord.createChildWithTagAndValue(MediaReader.TAG_KIND, GEDCOMMapper.mapMediaKind(mediaType, format, uri)));
 
@@ -909,16 +909,16 @@ public final class GEDCOMRecordBuilder{
 			media.addChild(FLEFRecord.createChildWithTagAndValue(MediaReader.TAG_DESCRIPTION, title));
 
 		//the custom date is the one the media was created (a date that cannot be normalized is kept as a note)
-		attachDate(media, MediaReader.TAG_DATE, GEDCOMHelper.findFirstValue(objeNode, "_DATE"));
+		attachDate(media, MediaReader.TAG_DATE, GEDCOMHelper.findFirstValue(objeNode, GEDCOMMapper.TAG_CUSTOM_DATE));
 		media.addChild(NoteBuilder.createNoteStruct(GedcomTexts.t("title.format"), format, objeNode))
 			.addChild(NoteBuilder.createNoteStruct(GedcomTexts.t("title.media_type"), mediaType, objeNode));
-		final String publisher = GEDCOMHelper.findFirstValue(objeNode, "_PUBL");
+		final String publisher = GEDCOMHelper.findFirstValue(objeNode, GEDCOMMapper.TAG_CUSTOM_PUBLISHER);
 		if(publisher != null && !GEDCOMHelper.isFlag(publisher))
 			media.addChild(NoteBuilder.createNoteStruct(GedcomTexts.t("title.published_by"), publisher, objeNode));
 		// GEDCOM 7 alternative versions of the file (e.g. a thumbnail, a transcription)
 		for(final GEDCOMNode tranNode : GEDCOMHelper.findChildren(fileNode, GEDCOMMapper.TAG_TRANSLATION)){
 			final String tranUri = StringUtils.trimToNull(tranNode.getValue());
-			final String tranFormat = GEDCOMHelper.findFirstValue(tranNode, "FORM");
+			final String tranFormat = GEDCOMHelper.findFirstValue(tranNode, GEDCOMMapper.TAG_FORM);
 			if(tranUri != null)
 				media.addChild(NoteBuilder.createNoteStruct(GedcomTexts.t("title.alternative_file"),
 					tranUri + (tranFormat != null? " (" + tranFormat + ")": StringUtils.EMPTY), objeNode));
@@ -953,13 +953,13 @@ public final class GEDCOMRecordBuilder{
 	 * A CROP without HEIGHT or WIDTH extends to the edge of the image, whose size is not known here: it is dropped.
 	 */
 	private static FLEFRecord buildCrop(final GEDCOMNode objeNode){
-		final GEDCOMNode cropNode = GEDCOMHelper.findFirstChild(objeNode, "CROP");
+		final GEDCOMNode cropNode = GEDCOMHelper.findFirstChild(objeNode, GEDCOMMapper.TAG_CROP);
 		if(cropNode != null)
-			return createCrop(ObjectUtils.firstNonNull(GEDCOMHelper.findFirstValue(cropNode, "LEFT"), "0"),
-				ObjectUtils.firstNonNull(GEDCOMHelper.findFirstValue(cropNode, "TOP"), "0"),
-				GEDCOMHelper.findFirstValue(cropNode, "WIDTH"), GEDCOMHelper.findFirstValue(cropNode, "HEIGHT"));
+			return createCrop(ObjectUtils.firstNonNull(GEDCOMHelper.findFirstValue(cropNode, GEDCOMMapper.TAG_LEFT), "0"),
+				ObjectUtils.firstNonNull(GEDCOMHelper.findFirstValue(cropNode, GEDCOMMapper.TAG_TOP), "0"),
+				GEDCOMHelper.findFirstValue(cropNode, GEDCOMMapper.TAG_WIDTH), GEDCOMHelper.findFirstValue(cropNode, GEDCOMMapper.TAG_HEIGHT));
 
-		final String cut = GEDCOMHelper.findFirstValue(objeNode, "_CUTD");
+		final String cut = GEDCOMHelper.findFirstValue(objeNode, GEDCOMMapper.TAG_CUSTOM_CUT);
 		if(cut == null)
 			return null;
 
@@ -1037,7 +1037,7 @@ public final class GEDCOMRecordBuilder{
 		final FLEFRecord place = attachPlaceCitation(event, model, GEDCOMHelper.findFirstChild(node, GEDCOMMapper.TAG_PLACE),
 			GEDCOMHelper.findFirstChild(node, GEDCOMMapper.TAG_ADDRESS), noteRawMap, placeCache);
 
-		final String cause = GEDCOMHelper.findFirstValue(node, "CAUS");
+		final String cause = GEDCOMHelper.findFirstValue(node, GEDCOMMapper.TAG_CAUSE);
 		if(cause != null)
 			event.addChild(FLEFRecord.createChildWithTag(EventReader.TAG_CAUSE)
 				.addChild(FLEFRecord.createChildWithTagAndValue(EventReader.TAG_REASON, cause)));
@@ -1158,7 +1158,7 @@ public final class GEDCOMRecordBuilder{
 			GEDCOMHelper.findFirstChild(node, GEDCOMMapper.TAG_ADDRESS), noteRawMap, placeCache);
 
 		// Cause and age have no place in an attribute
-		attribute.addChild(NoteBuilder.createNoteStruct(GedcomTexts.t("title.cause"), GEDCOMHelper.findFirstValue(node, "CAUS"), node));
+		attribute.addChild(NoteBuilder.createNoteStruct(GedcomTexts.t("title.cause"), GEDCOMHelper.findFirstValue(node, GEDCOMMapper.TAG_CAUSE), node));
 		attribute.addChild(NoteBuilder.createNoteStruct(NoteBuilder.AGE_NOTE_TITLE, GEDCOMHelper.findFirstValue(node, GEDCOMMapper.TAG_AGE), node));
 
 		attachEventDetail(attribute, place, model, node, noteRawMap);
@@ -1194,11 +1194,11 @@ public final class GEDCOMRecordBuilder{
 	/** Attaches the details shared by events and attributes, the audit, and adds the record to the model. */
 	private static void attachEventDetail(FLEFRecord record, FLEFRecord place, FLEFModel model, GEDCOMNode node,
 			Map<String, GEDCOMNode> noteRawMap){
-		attachNote(record, model, GEDCOMHelper.findFirstChild(node, "AGNC"), noteRawMap, GedcomTexts.t("title.agency"));
-		attachNote(record, model, GEDCOMHelper.findFirstChild(node, "RELI"), noteRawMap, GedcomTexts.t("title.religion"));
+		attachNote(record, model, GEDCOMHelper.findFirstChild(node, GEDCOMMapper.TAG_AGENCY), noteRawMap, GedcomTexts.t("title.agency"));
+		attachNote(record, model, GEDCOMHelper.findFirstChild(node, GEDCOMMapper.TAG_RELIGION), noteRawMap, GedcomTexts.t("title.religion"));
 		// LDS ordinances
-		attachNote(record, model, GEDCOMHelper.findFirstChild(node, "TEMP"), noteRawMap, GedcomTexts.t("title.temple"));
-		attachNote(record, model, GEDCOMHelper.findFirstChild(node, "STAT"), noteRawMap, GedcomTexts.t("title.status"));
+		attachNote(record, model, GEDCOMHelper.findFirstChild(node, GEDCOMMapper.TAG_TEMPLE), noteRawMap, GedcomTexts.t("title.temple"));
+		attachNote(record, model, GEDCOMHelper.findFirstChild(node, GEDCOMMapper.TAG_STATUS), noteRawMap, GedcomTexts.t("title.status"));
 		// the family a child was sealed to (LDS ordinance): the group has the same id as the FAM record, converted or not yet
 		if(GEDCOMMapper.TAG_SEALING_CHILD.equalsIgnoreCase(node.getTag())){
 			final String familyId = GEDCOMHelper.pointer(GEDCOMHelper.findFirstValue(node, GEDCOMMapper.TAG_FAMILY_CHILD));
@@ -1274,7 +1274,7 @@ public final class GEDCOMRecordBuilder{
 
 			//GEDCOM 5.5.1 states the role as RELA, GEDCOM 7 as ROLE
 			final String gedcomRole = ObjectUtils.firstNonNull(GEDCOMHelper.findFirstValue(assoNode, GEDCOMMapper.TAG_ROLE),
-				GEDCOMHelper.findFirstValue(assoNode, "RELA"));
+				GEDCOMHelper.findFirstValue(assoNode, GEDCOMMapper.TAG_RELATIONSHIP));
 			final String role = GEDCOMMapper.mapEventRole(gedcomRole);
 			final FLEFRecord participation = FLEFRecord.createMainRecord(IDGenerator.nextId(EventParticipationReader.ID_PREFIX),
 					EventParticipationReader.TYPE)
@@ -1412,7 +1412,7 @@ public final class GEDCOMRecordBuilder{
 			final String familyId = GEDCOMHelper.pointer(famcNode.getValue());
 			final GEDCOMNode familyNode = recordsById.get(familyId);
 			if(familyNode == null || adoptionFamilyIds.contains(familyId)
-					|| !RelationshipReader.ENUM_TYPE_BIOLOGICAL_CHILD.equals(GEDCOMMapper.mapPedigree(GEDCOMHelper.findFirstValue(famcNode, "PEDI"))))
+					|| !RelationshipReader.ENUM_TYPE_BIOLOGICAL_CHILD.equals(GEDCOMMapper.mapPedigree(GEDCOMHelper.findFirstValue(famcNode, GEDCOMMapper.TAG_PEDIGREE))))
 				continue;
 
 			for(String spouseTag : List.of(GEDCOMMapper.TAG_HUSBAND, GEDCOMMapper.TAG_WIFE)){
@@ -1504,7 +1504,7 @@ public final class GEDCOMRecordBuilder{
 		String addressPlaceName = null;
 		if(addrNode != null){
 			boolean hasSubTags = false;
-			for(final String subTag : List.of("ADR1", "ADR2", "ADR3")){
+			for(final String subTag : List.of(GEDCOMMapper.TAG_ADDRESS_LINE_1, GEDCOMMapper.TAG_ADDRESS_LINE_2, GEDCOMMapper.TAG_ADDRESS_LINE_3)){
 				final GEDCOMNode sub = GEDCOMHelper.findFirstChild(addrNode, subTag);
 				if(sub != null && sub.getValue() != null){
 					hasSubTags = true;
@@ -1520,7 +1520,7 @@ public final class GEDCOMRecordBuilder{
 
 			// The jurisdictions of the address, used when there is no place
 			final List<String> jurisdictions = new ArrayList<>();
-			for(final String subTag : List.of("CITY", "STAE", "CTRY")){
+			for(final String subTag : List.of(GEDCOMMapper.TAG_CITY, GEDCOMMapper.TAG_STATE, GEDCOMMapper.TAG_COUNTRY)){
 				final String jurisdiction = GEDCOMHelper.findFirstValue(addrNode, subTag);
 				if(jurisdiction != null)
 					jurisdictions.add(jurisdiction);
@@ -1606,7 +1606,7 @@ public final class GEDCOMRecordBuilder{
 
 
 	public static void attachRestriction(FLEFRecord parent, GEDCOMNode node){
-		final String level = GEDCOMMapper.mapPrivacyLevel(GEDCOMHelper.findFirstValue(node, "RESN"));
+		final String level = GEDCOMMapper.mapPrivacyLevel(GEDCOMHelper.findFirstValue(node, GEDCOMMapper.TAG_RESTRICTION));
 		if(level != null)
 			parent.addChild(FLEFRecord.createChildWithTag(IndividualReader.TAG_PRIVACY)
 				.addChild(FLEFRecord.createChildWithTagAndValue(PrivacyReader.TAG_LEVEL, level)));
@@ -1636,7 +1636,7 @@ public final class GEDCOMRecordBuilder{
 		if(addrNode != null){
 			final String formattedAddress = StringUtils.trimToNull(GEDCOMHelper.extractFullText(addrNode));
 			final StringBuilder fullAddr = new StringBuilder(StringUtils.defaultString(formattedAddress));
-			for(String subTag : List.of("ADR1", "ADR2", "ADR3", "CITY", "STAE", "POST", "CTRY")){
+			for(String subTag : List.of(GEDCOMMapper.TAG_ADDRESS_LINE_1, GEDCOMMapper.TAG_ADDRESS_LINE_2, GEDCOMMapper.TAG_ADDRESS_LINE_3, GEDCOMMapper.TAG_CITY, GEDCOMMapper.TAG_STATE, GEDCOMMapper.TAG_POSTAL_CODE, GEDCOMMapper.TAG_COUNTRY)){
 				final String sub = GEDCOMHelper.findFirstValue(addrNode, subTag);
 				// the ADDR value already holds the formatted address, its parts only make it machine-readable
 				if(sub != null && (formattedAddress == null || !Strings.CI.contains(formattedAddress, sub))){
@@ -1655,10 +1655,10 @@ public final class GEDCOMRecordBuilder{
 		for(final GEDCOMNode holder : holders)
 			for(final GEDCOMNode child : holder.getChildren()){
 				final String type = switch(child.getTag()){
-					case "PHON" -> ContactReader.ENUM_TYPE_PHONE;
-					case "EMAIL", "_EMAIL" -> ContactReader.ENUM_TYPE_EMAIL;
-					case "FAX" -> ContactReader.ENUM_TYPE_FAX;
-					case "WWW", "_WWW" -> ContactReader.ENUM_TYPE_WEBSITE;
+					case GEDCOMMapper.TAG_PHONE -> ContactReader.ENUM_TYPE_PHONE;
+					case GEDCOMMapper.TAG_EMAIL, GEDCOMMapper.TAG_CUSTOM_EMAIL -> ContactReader.ENUM_TYPE_EMAIL;
+					case GEDCOMMapper.TAG_FAX -> ContactReader.ENUM_TYPE_FAX;
+					case GEDCOMMapper.TAG_WEB, GEDCOMMapper.TAG_CUSTOM_WEB -> ContactReader.ENUM_TYPE_WEBSITE;
 					default -> null;
 				};
 				if(type != null)

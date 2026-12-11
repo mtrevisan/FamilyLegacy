@@ -27,6 +27,11 @@ package io.github.mtrevisan.ephemeris.helpers;
 
 /**
  * Greenwich sidereal time, IAU 2006 (IERS Conventions 2010, chapter 5; SOFA {@code iauEra00}, {@code iauGmst06}).
+ * <p>
+ * The callers pass the civil time (UTC, or the local mean time of a historical date) as UT1: UT1 − UTC is not modelled (it is
+ * below 0.9 s, so the hour angle is wrong by up to 13″ and the rise and set times by about one second), which is far below
+ * the uncertainty of ΔT before the twentieth century.
+ * </p>
  */
 public final class SiderealTime{
 
@@ -41,8 +46,6 @@ public final class SiderealTime{
 		-0.000029956,
 		-0.0000000368
 	};
-
-	private static final double ARCSEC_TO_RADIANS = StrictMath.PI / 648_000.;
 
 
 	private SiderealTime(){}
@@ -69,7 +72,7 @@ public final class SiderealTime{
 	 * @return the Greenwich mean sidereal time [rad], in the interval [0, 2π)
 	 */
 	public static double greenwichMeanSiderealTime(final double jdUT, final double ttJc){
-		return MathHelper.mod2pi(earthRotationAngle(jdUT) + MathHelper.polynomial(ttJc, GMST_COEFFS) * ARCSEC_TO_RADIANS);
+		return MathHelper.mod2pi(earthRotationAngle(jdUT) + MathHelper.polynomial(ttJc, GMST_COEFFS) * MathHelper.ARCSEC_TO_RADIANS);
 	}
 
 	/**

@@ -36,6 +36,8 @@ import java.util.regex.Pattern;
  */
 public final class TextNormalizer{
 
+	/** A minus (or a Unicode minus) that starts a number: not preceded by a letter or a digit, so "1-5" is not matched. */
+	private static final Pattern NEGATIVE_NUMBER = Pattern.compile("(?<![\\p{L}\\p{N}])[-−]\\d");
 	private static final Pattern COMBINING_MARKS = Pattern.compile("\\p{M}+");
 	/** Apostrophes, punctuation, and the ordinal indicators (e.g. "1ª", "3°"). */
 	private static final Pattern PUNCTUATION = Pattern.compile("[\\p{Punct}’‘“”«»ºª°·–—ʻʼʿʾ]");
@@ -81,6 +83,18 @@ public final class TextNormalizer{
 			sb.append(c > 0x7F && Character.isDigit(c)? (char)('0' + Character.digit(c, 10)): c);
 		}
 		return sb.toString();
+	}
+
+	/**
+	 * Rejects a minus sign right before a number ("1 Baha -5"), that {@link #normalize(String)} would turn into a space and so
+	 * read as a positive number. For the calendars that have no negative years.
+	 *
+	 * @param text the text
+	 * @throws IllegalArgumentException if the text has a negative number
+	 */
+	public static void rejectNegativeNumbers(final String text){
+		if(text != null && NEGATIVE_NUMBER.matcher(asciiDigits(text)).find())
+			throw new IllegalArgumentException("Negative years are not supported: " + text);
 	}
 
 	/**

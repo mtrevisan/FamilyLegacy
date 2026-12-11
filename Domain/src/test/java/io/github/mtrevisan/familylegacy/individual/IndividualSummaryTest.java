@@ -123,6 +123,11 @@ class IndividualSummaryTest{
 	}
 
 
+	@Test
+	void aDeathBeforeTheBirthHasNoAge(){
+		Assertions.assertNull(age(exact(1719), exact(1716)));
+	}
+
 	private static String age(final TemporalSpan birth, final TemporalSpan death){
 		return IndividualSummary.formatAge(birth, death);
 	}

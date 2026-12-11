@@ -270,6 +270,7 @@ public class VikramSamvatCalendarStrategy implements CalendarConverterPlugin{
 		int tithi = 0;
 		boolean amanta = false;
 		boolean kartikadi = false;
+		TextNormalizer.rejectNegativeNumbers(rawDate);
 		final String[] words = TextNormalizer.tokenize(rawDate);
 		for(final String word : words){
 			if(VikramSamvatGrammar.FILLERS.contains(word) || VikramSamvatGrammar.NIJA.contains(word) || VikramSamvatGrammar.PURNIMANTA.contains(word))

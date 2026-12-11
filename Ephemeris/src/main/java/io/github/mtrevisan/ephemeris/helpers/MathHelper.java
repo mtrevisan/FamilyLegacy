@@ -28,26 +28,13 @@ package io.github.mtrevisan.ephemeris.helpers;
 public final class MathHelper{
 
 	public static final double TWO_PI = StrictMath.PI * 2.;
+	/** Arcsecond to radian conversion factor (π / 648 000). */
+	public static final double ARCSEC_TO_RADIANS = StrictMath.PI / 648_000.;
 
 
 	private MathHelper(){}
 
 
-
-	/**
-	 * Reduce a value to the range {@code 0} to {@code max}.
-	 */
-	public static double mod(final double x, final double max){
-		return (x % max + max) % max;
-	}
-
-	/**
-	 * Reduce a value to the range {@code min} to {@code max}.
-	 */
-	public static double mod(final double x, final double min, final double max){
-		final double normalized = (x - min) % (max - min);
-		return (normalized >= 0.? normalized + min: normalized + max);
-	}
 
 	/**
 	 * Reduce an angle in radians to the range {@code 0} to {@code 2π}.
@@ -65,20 +52,6 @@ public final class MathHelper{
 
 	public static double toDegrees(final int degree, final int minute, final double second){
 		return degree + (minute + second / JulianDate.MINUTES_PER_HOUR) / JulianDate.MINUTES_PER_HOUR;
-	}
-
-	public static double limitRangeHour(double degree){
-		degree %= 24;
-		return (degree < 0.? degree + JulianDate.HOURS_PER_DAY: degree);
-	}
-
-	public static double limitRangeDay(double value){
-		value %= 1;
-		return (value < 0.? value + 1.: value);
-	}
-
-	public static double degToHrs(final double degrees){
-		return degrees / JulianDate.DEGREES_PER_HOUR;
 	}
 
 	/**

@@ -50,14 +50,16 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.FileSystemNotFoundException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
 import java.nio.file.StandardOpenOption;
 import java.time.Instant;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Properties;
+import java.util.Set;
 import java.util.stream.Stream;
+import java.util.zip.Deflater;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
 import java.util.zip.ZipOutputStream;
@@ -86,6 +88,9 @@ public final class ProjectArchive{
 	private static final String MANIFEST = "manifest.properties";
 	private static final String MEDIA_MAP = "media-map.properties";
 	private static final String MEDIA_FOLDER = "media/";
+	/** Media formats that are already compressed: they are stored in the archive as they are. */
+	private static final Set<String> COMPRESSED_EXTENSIONS = Set.of("jpg", "jpeg", "png", "gif", "webp", "heic", "avif", "mp3", "m4a",
+		"aac", "ogg", "flac", "mp4", "m4v", "mov", "mkv", "webm", "avi", "pdf", "zip", "gz", "7z", "docx", "xlsx", "pptx");
 	private static final String KEY_FLEF = "flef";
 	private static final String DEFAULT_NAME = "project";
 	private static final String FILE_SCHEME = "file";
@@ -129,7 +134,7 @@ public final class ProjectArchive{
 			final ProgressListener listener) throws IOException{
 		final String name = (documentPath != null? FilenameUtils.getBaseName(documentPath): DEFAULT_NAME);
 		final String flefName = name + ".flef";
-		final Path temporary = zip.resolveSibling(zip.getFileName() + ".tmp");
+		final Path temporary = Files.createTempFile(zip.toAbsolutePath().getParent(), zip.getFileName() + ".", ".tmp");
 
 		int included = 0;
 		int missing = 0;
@@ -180,9 +185,12 @@ public final class ProjectArchive{
 							//a point where the archive can be abandoned: the file is only a temporary one until the end
 							(listener != null? listener: ProgressListener.NOOP).onProgress(-1, I18N.t("progress.backup.media"));
 							entries.put(key, entry);
+							//media are already compressed: deflating them again only costs time
+							out.setLevel(isCompressed(file)? Deflater.NO_COMPRESSION: Deflater.DEFAULT_COMPRESSION);
 							out.putNextEntry(new ZipEntry(entry));
 							Files.copy(file, out);
 							out.closeEntry();
+							out.setLevel(Deflater.DEFAULT_COMPRESSION);
 							included ++;
 						}
 						map.setProperty(media.getId(), entry);
@@ -191,7 +199,7 @@ public final class ProjectArchive{
 						put(out, MEDIA_MAP, ProjectMeta.toBytes(map, "archive media"));
 				}
 			}
-			Files.move(temporary, zip, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+			AtomicFileWriter.replace(temporary, zip.toAbsolutePath());
 		}
 		finally{
 			Files.deleteIfExists(temporary);
@@ -216,8 +224,10 @@ public final class ProjectArchive{
 	 */
 	public static Extracted extract(final Path zip, final Path folder, final ProgressListener listener) throws IOException{
 		if(Files.exists(folder)){
+			if(!Files.isDirectory(folder))
+				throw new IOException("The folder is not empty: " + folder);
 			try(final Stream<Path> content = Files.list(folder)){
-				if(!Files.isDirectory(folder) || content.findAny().isPresent())
+				if(content.findAny().isPresent())
 					throw new IOException("The folder is not empty: " + folder);
 			}
 		}
@@ -336,6 +346,10 @@ public final class ProjectArchive{
 		out.putNextEntry(new ZipEntry(name));
 		out.write(content);
 		out.closeEntry();
+	}
+
+	private static boolean isCompressed(final Path file){
+		return COMPRESSED_EXTENSIONS.contains(FilenameUtils.getExtension(file.getFileName().toString()).toLowerCase(Locale.ROOT));
 	}
 
 	private static boolean isRemote(final String uri){

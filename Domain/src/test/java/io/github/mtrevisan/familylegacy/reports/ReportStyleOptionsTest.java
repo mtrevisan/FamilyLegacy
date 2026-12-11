@@ -257,6 +257,66 @@ class ReportStyleOptionsTest{
 		Assertions.assertEquals("111", marks.numberOf(model.getRecordById("I8")));
 	}
 
+	/** A grandchild (I10, born 1920) of Maria with two parents that are both her children, and a child of Luca only (I11, born 1925). */
+	private void addTheSharedGrandchild(){
+		model.addRecord(person("I10", "Rosa", "Neri", "female"));
+		model.addRecord(person("I11", "Aldo", "Neri", "male"));
+		child("I10", "I7");
+		child("I10", "I6");
+		child("I11", "I6");
+		event("I10", EventReader.ENUM_TYPE_BIRTH, "1920-01-01");
+		event("I11", EventReader.ENUM_TYPE_BIRTH, "1925-01-01");
+	}
+
+	@Test
+	void aPersonThatDescendsInTwoWaysKeepsTheNumberOfTheFirstBranchAndStillCountsInTheSiblingPosition(){
+		addTheSharedGrandchild();
+		final ReportContext ctx = ReportContext.build(model, model.getRecordById("I1"), everything());
+
+		final PersonMarks marks = PersonMarks.of(ctx, ReportType.DESCENDANT);
+
+		//depth first: Rosa (born 1920) is met first under Sara (1.1), not under Luca, and she comes before the undated Ugo
+		Assertions.assertEquals("1.1.1", marks.numberOf(model.getRecordById("I10")));
+		Assertions.assertEquals("1.1.2", marks.numberOf(model.getRecordById("I8")));
+		//under Luca, Rosa is skipped but she holds the first place: Aldo is 1.2.2, not 1.2.1
+		Assertions.assertEquals("1.2.2", marks.numberOf(model.getRecordById("I11")));
+	}
+
+	@Test
+	void henryAlsoCountsTheSkippedChildInThePositionOfTheNextOne(){
+		addTheSharedGrandchild();
+		final ReportContext ctx = ReportContext.build(model, model.getRecordById("I1"), everything().with(ReportOption.NUMBERING, NumberingSystem.HENRY));
+
+		final PersonMarks marks = PersonMarks.of(ctx, ReportType.DESCENDANT);
+
+		Assertions.assertEquals("111", marks.numberOf(model.getRecordById("I10")));
+		Assertions.assertEquals("112", marks.numberOf(model.getRecordById("I8")));
+		Assertions.assertEquals("122", marks.numberOf(model.getRecordById("I11")));
+	}
+
+	@Test
+	void henryWritesTenAsXThenLettersAndFromTheThirtySeventhThePositionBetweenParentheses(){
+		//Sara and Luca are the first two children of Maria, so the child Kn, born in 1900 + n, is in position n + 2
+		for(int i = 1; i <= 36; i ++){
+			final String id = "K" + i;
+			model.addRecord(person(id, "Kid" + i, "Neri", "male"));
+			child(id, "I1");
+			event(id, EventReader.ENUM_TYPE_BIRTH, (1900 + i) + "-01-01");
+		}
+		final ReportContext henry = ReportContext.build(model, model.getRecordById("I1"), everything().with(ReportOption.NUMBERING, NumberingSystem.HENRY));
+		final ReportContext aboville = ReportContext.build(model, model.getRecordById("I1"), everything());
+
+		final PersonMarks henryMarks = PersonMarks.of(henry, ReportType.DESCENDANT);
+		final PersonMarks abovilleMarks = PersonMarks.of(aboville, ReportType.DESCENDANT);
+
+		Assertions.assertEquals("19", henryMarks.numberOf(model.getRecordById("K7")));
+		Assertions.assertEquals("1X", henryMarks.numberOf(model.getRecordById("K8")));
+		Assertions.assertEquals("1A", henryMarks.numberOf(model.getRecordById("K9")));
+		Assertions.assertEquals("1Z", henryMarks.numberOf(model.getRecordById("K34")));
+		Assertions.assertEquals("1(37)", henryMarks.numberOf(model.getRecordById("K35")));
+		Assertions.assertEquals("1(38)", henryMarks.numberOf(model.getRecordById("K36")));
+		Assertions.assertEquals("1.37", abovilleMarks.numberOf(model.getRecordById("K35")));
+	}
 	@Test
 	void aSystemOfTheOtherDirectionIsReplacedByTheOneOfTheReport(){
 		Assertions.assertEquals(NumberingSystem.AHNENTAFEL, NumberingSystem.AUTO.resolve(ReportType.ANCESTOR));

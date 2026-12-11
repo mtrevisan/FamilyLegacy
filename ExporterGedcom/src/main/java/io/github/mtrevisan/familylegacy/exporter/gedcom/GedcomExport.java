@@ -29,6 +29,7 @@ import io.github.mtrevisan.familylegacy.exporter.ExportDate;
 import io.github.mtrevisan.familylegacy.exporter.ExportOptions;
 import io.github.mtrevisan.familylegacy.exporter.ExportReport;
 import io.github.mtrevisan.familylegacy.exporter.ExportView;
+import io.github.mtrevisan.familylegacy.exporter.FamilyNames;
 import io.github.mtrevisan.familylegacy.exporter.FileExporter;
 import io.github.mtrevisan.familylegacy.exporter.SourceLevel;
 import io.github.mtrevisan.familylegacy.i18n.I18N;
@@ -42,9 +43,11 @@ import io.github.mtrevisan.familylegacy.io.model.readers.ExtractReader;
 import io.github.mtrevisan.familylegacy.io.model.readers.GeoCoordinate;
 import io.github.mtrevisan.familylegacy.io.model.readers.GroupAttributeReader;
 import io.github.mtrevisan.familylegacy.io.model.readers.GroupReader;
+import io.github.mtrevisan.familylegacy.io.model.readers.IdentityHypothesisReader;
 import io.github.mtrevisan.familylegacy.io.model.readers.IndividualAttributeReader;
 import io.github.mtrevisan.familylegacy.io.model.readers.IndividualReader;
 import io.github.mtrevisan.familylegacy.io.model.readers.MediaReader;
+import io.github.mtrevisan.familylegacy.io.model.readers.NameReader;
 import io.github.mtrevisan.familylegacy.io.model.readers.NoteReader;
 import io.github.mtrevisan.familylegacy.io.model.readers.PlaceReader;
 import io.github.mtrevisan.familylegacy.io.model.readers.PlaceRelationshipReader;
@@ -61,6 +64,8 @@ import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.Strings;
 
 import java.io.IOException;
+import java.net.URI;
+import java.net.URISyntaxException;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
@@ -68,10 +73,12 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.regex.Pattern;
 
 
@@ -105,30 +112,22 @@ final class GedcomExport{
 		Map.entry(IndividualAttributeReader.ENUM_TYPE_TITLE, "TITL"));
 	/** The type names that stand for the generic tag, written without a TYPE. */
 	private static final Set<String> GENERIC_TYPES = Set.of("event", "fact");
-	private static final Set<String> ALIAS_NAME_TYPES = Set.of(NameTypes.ALIAS, NameTypes.NICKNAME, NameTypes.PEN_NAME, NameTypes.ARTISTIC,
-		NameTypes.ADAPTED, NameTypes.REGNAL, NameTypes.SLAVE_NAME);
-	private static final Set<String> SURNAME_PARTS = Set.of("family", "patronymic", "matronymic", "toponymic", "lineage", "house", "clan",
-		"tribal", "caste", "family_nickname");
-	private static final Set<String> GIVEN_PARTS = Set.of("given", "kunya", "regnal", "religious", "posthumous", "occupational");
-	private static final Pattern FAMILY_NAME = Pattern.compile("^.* and .* family$", Pattern.DOTALL);
+	private static final Set<String> ALIAS_NAME_TYPES = Set.of(NameReader.ENUM_PERSONAL_TYPE_ALIAS, NameReader.ENUM_PERSONAL_TYPE_NICKNAME,
+		NameReader.ENUM_PERSONAL_TYPE_PEN_NAME, NameReader.ENUM_PERSONAL_TYPE_ARTISTIC, NameReader.ENUM_PERSONAL_TYPE_ADAPTED,
+		NameReader.ENUM_PERSONAL_TYPE_REGNAL, NameReader.ENUM_PERSONAL_TYPE_SLAVE_NAME);
+	private static final Set<String> SURNAME_PARTS = Set.of(NameReader.ENUM_PART_TYPE_FAMILY, NameReader.ENUM_PART_TYPE_PATRONYMIC,
+		NameReader.ENUM_PART_TYPE_MATRONYMIC, NameReader.ENUM_PART_TYPE_TOPONYMIC, NameReader.ENUM_PART_TYPE_LINEAGE,
+		NameReader.ENUM_PART_TYPE_HOUSE, NameReader.ENUM_PART_TYPE_CLAN, NameReader.ENUM_PART_TYPE_TRIBAL, NameReader.ENUM_PART_TYPE_CASTE,
+		NameReader.ENUM_PART_TYPE_FAMILY_NICKNAME);
+	private static final Set<String> GIVEN_PARTS = Set.of(NameReader.ENUM_PART_TYPE_GIVEN, NameReader.ENUM_PART_TYPE_KUNYA,
+		NameReader.ENUM_PART_TYPE_REGNAL, NameReader.ENUM_PART_TYPE_RELIGIOUS, NameReader.ENUM_PART_TYPE_POSTHUMOUS,
+		NameReader.ENUM_PART_TYPE_OCCUPATIONAL);
 	private static final Pattern RECORD_LINK = Pattern.compile("\\[([^\\]]*)\\]\\(flef:[^)\\s]+\\)");
 	private static final DateTimeFormatter HEADER_DATE = DateTimeFormatter.ofPattern("d MMM uuuu", Locale.ENGLISH);
 	private static final DateTimeFormatter HEADER_TIME = DateTimeFormatter.ofPattern("HH:mm:ss", Locale.ROOT);
 
-	/** The names of a person that are not the usual ones. */
-	private static final class NameTypes{
-
-		static final String ALIAS = "alias";
-		static final String NICKNAME = "nickname";
-		static final String PEN_NAME = "pen_name";
-		static final String ARTISTIC = "artistic";
-		static final String ADAPTED = "adapted";
-		static final String REGNAL = "regnal";
-		static final String SLAVE_NAME = "slave_name";
-
-		private NameTypes(){}
-
-	}
+	/** The titles of the notes that the importer makes, by key, in the languages of the interface (the cache of {@link #titlesOf(String)}). */
+	private static final Map<String, Set<String>> TITLES = new ConcurrentHashMap<>(8);
 
 
 	private final FLEFModel model;
@@ -144,7 +143,8 @@ final class GedcomExport{
 	private final Map<String, String> sourceX = new LinkedHashMap<>();
 	private final Map<String, String> repositoryX = new LinkedHashMap<>();
 	private final Map<String, String> mediaX = new LinkedHashMap<>();
-	private final Map<String, String> placeParent = new HashMap<>();
+	/** The jurisdictions that contain a place, with the years in which each one is valid. */
+	private final Map<String, List<PlaceLink>> placeParents = new HashMap<>();
 	private final Set<String> placesWritten = new HashSet<>();
 	private final Map<String, Integer> lost = new LinkedHashMap<>();
 	private final boolean withSources;
@@ -178,7 +178,10 @@ final class GedcomExport{
 				final String child = FLEFRecordHelper.getChildValue(relationship, PlaceRelationshipReader.TAG_SUBJECT_PLACE);
 				final String parent = FLEFRecordHelper.getChildValue(relationship, PlaceRelationshipReader.TAG_TARGET_PLACE);
 				if(child != null && parent != null)
-					placeParent.putIfAbsent(child, parent);
+					placeParents.computeIfAbsent(child, key -> new ArrayList<>(1))
+						.add(new PlaceLink(parent,
+							yearOf(ExportDate.read(FLEFRecordHelper.findChild(relationship, PlaceRelationshipReader.TAG_VALID_FROM))),
+							yearOf(ExportDate.read(FLEFRecordHelper.findChild(relationship, PlaceRelationshipReader.TAG_VALID_TO)))));
 			}
 		}
 
@@ -207,7 +210,7 @@ final class GedcomExport{
 		if(options.includeMedia())
 			for(final FLEFRecord media : model.getRecordsByType(MediaReader.TYPE))
 				writeMedia(media);
-		w.line(0, "TRLR");
+		w.line(0, GedcomTags.TRLR);
 
 		finish();
 		return report;
@@ -262,8 +265,9 @@ final class GedcomExport{
 		countRelationshipsNotWritten();
 		final String[][] messages = {
 			{"contradicting", "export.warning.contradicting"}, {"names", "export.warning.name_details"}, {"media_details", "export.warning.media_details"},
-			{"phrases", "export.warning.date_phrases"}, {"steps", "export.warning.step_children"},
-			{"relationships", "export.warning.relationships"}, {"groups", "export.warning.groups"}};
+			{"phrases", "export.warning.date_phrases"}, {"citations", "export.warning.duplicate_citations"}, {"steps", "export.warning.step_children"},
+			{"relationships", "export.warning.relationships"}, {"groups", "export.warning.groups"},
+			{"place_eras", "export.warning.place_eras"}};
 		lost.merge("steps", view.stepChildren(), Integer::sum);
 		for(final String[] message : messages){
 			final int count = lost.getOrDefault(message[0], 0);
@@ -279,8 +283,7 @@ final class GedcomExport{
 			final String type = RelationshipReader.extractType(relationship);
 			final boolean written = (RelationshipReader.isTypeAssociate(type)
 				&& FLEFRecordHelper.getChildValue(relationship, RelationshipReader.TAG_SUBJECT_INDIVIDUAL) != null
-				&& (FLEFRecordHelper.getChildValue(relationship, RelationshipReader.TAG_TARGET_INDIVIDUAL) != null
-				|| FLEFRecordHelper.getChildValue(relationship, RelationshipReader.TAG_TARGET_GROUP) != null));
+				&& FLEFRecordHelper.getChildValue(relationship, RelationshipReader.TAG_TARGET_INDIVIDUAL) != null);
 			if(!written && !RelationshipReader.isTypeChild(type) && !RelationshipReader.isTypePartner(type) && !RelationshipReader.isTypeGroupMember(type))
 				others ++;
 		}
@@ -297,28 +300,28 @@ final class GedcomExport{
 	 * ====================================================================== */
 
 	private void writeHeader() throws IOException{
-		w.line(0, "HEAD");
-		w.line(1, "GEDC");
-		w.verbatim(2, "VERS", (version7? "7.0": "5.5.1"));
+		w.line(0, GedcomTags.HEAD);
+		w.line(1, GedcomTags.GEDC);
+		w.verbatim(2, GedcomTags.VERS, (version7? "7.0": "5.5.1"));
 		if(!version7)
-			w.verbatim(2, "FORM", "LINEAGE-LINKED");
+			w.verbatim(2, GedcomTags.FORM, "LINEAGE-LINKED");
 		if(!version7)
-			w.verbatim(1, "CHAR", "UTF-8");
-		w.line(1, "SOUR", "FamilyLegacy");
+			w.verbatim(1, GedcomTags.CHAR, "UTF-8");
+		w.line(1, GedcomTags.SOUR, "FamilyLegacy");
 		final LocalDateTime now = LocalDateTime.now(ZoneOffset.UTC);
-		w.verbatim(1, "DATE", now.format(HEADER_DATE).toUpperCase(Locale.ROOT));
-		w.verbatim(2, "TIME", now.format(HEADER_TIME));
-		w.pointer(1, "SUBM", "U1");
+		w.verbatim(1, GedcomTags.DATE, now.format(HEADER_DATE).toUpperCase(Locale.ROOT));
+		w.verbatim(2, GedcomTags.TIME, now.format(HEADER_TIME));
+		w.pointer(1, GedcomTags.SUBM, "U1");
 		final String copyright = FLEFRecordHelper.getChildValue(model.getHeader(), "copyright");
 		if(StringUtils.isNotBlank(copyright))
-			w.line(1, "COPR", copyright);
+			w.line(1, GedcomTags.COPR, copyright);
 		final String scope = FLEFRecordHelper.getChildValue(model.getHeader(), "scope");
 		if(StringUtils.isNotBlank(scope))
-			w.line(1, "NOTE", scope);
+			w.line(1, GedcomTags.NOTE, scope);
 	}
 
 	private void writeSubmitter() throws IOException{
-		w.record("U1", "SUBM");
+		w.record("U1", GedcomTags.SUBM);
 		String name = null;
 		final List<FLEFRecord> contacts = new ArrayList<>();
 		for(final FLEFRecord submitter : FLEFRecordHelper.findChildren(model.getHeader(), "submitter"))
@@ -328,7 +331,7 @@ final class GedcomExport{
 			if(name == null && StringUtils.isNotBlank(contactName))
 				name = contactName;
 		}
-		w.line(1, "NAME", StringUtils.defaultIfBlank(name, "Unknown"));
+		w.line(1, GedcomTags.NAME, StringUtils.defaultIfBlank(name, I18N.t("export.gedcom.submitter_unknown")));
 		writeContacts(1, contacts);
 	}
 
@@ -341,12 +344,12 @@ final class GedcomExport{
 
 			final String type = StringUtils.defaultString(ContactReader.extractType(contact)).toLowerCase(Locale.ROOT);
 			switch(type){
-				case ContactReader.ENUM_TYPE_POSTAL -> w.line(level, "ADDR", value);
-				case ContactReader.ENUM_TYPE_EMAIL -> w.line(level, "EMAIL", value);
-				case ContactReader.ENUM_TYPE_FAX -> w.line(level, "FAX", value);
-				case ContactReader.ENUM_TYPE_WEBSITE, ContactReader.ENUM_TYPE_BLOG, ContactReader.ENUM_TYPE_SOCIAL -> w.line(level, "WWW", value);
-				case ContactReader.ENUM_TYPE_PHONE, ContactReader.ENUM_TYPE_MOBILE -> w.line(level, "PHON", value);
-				default -> w.line(level, "NOTE", (type.isEmpty()? "": type + ": ") + value);
+				case ContactReader.ENUM_TYPE_POSTAL -> w.line(level, GedcomTags.ADDR, value);
+				case ContactReader.ENUM_TYPE_EMAIL -> w.line(level, GedcomTags.EMAIL, value);
+				case ContactReader.ENUM_TYPE_FAX -> w.line(level, GedcomTags.FAX, value);
+				case ContactReader.ENUM_TYPE_WEBSITE, ContactReader.ENUM_TYPE_BLOG, ContactReader.ENUM_TYPE_SOCIAL -> w.line(level, GedcomTags.WWW, value);
+				case ContactReader.ENUM_TYPE_PHONE, ContactReader.ENUM_TYPE_MOBILE -> w.line(level, GedcomTags.PHON, value);
+				default -> w.line(level, GedcomTags.NOTE, (type.isEmpty()? "": type + ": ") + value);
 			}
 		}
 	}
@@ -357,7 +360,7 @@ final class GedcomExport{
 
 	private void writeIndividual(final FLEFRecord individual) throws IOException{
 		final String id = individual.getId();
-		w.record(individualX.get(id), "INDI");
+		w.record(individualX.get(id), GedcomTags.INDI);
 		writeRestriction(1, individual);
 		final List<FLEFRecord> familyNicknames = new ArrayList<>();
 		for(final FLEFRecord name : FLEFRecordHelper.findChildren(individual, IndividualReader.TAG_NAME)){
@@ -368,7 +371,7 @@ final class GedcomExport{
 		}
 		final SexType sex = PreferredSex.of(individual, model);
 		if(sex != SexType.UNKNOWN)
-			w.verbatim(1, "SEX", (sex == SexType.MALE? "M": "F"));
+			w.verbatim(1, GedcomTags.SEX, (sex == SexType.MALE? GedcomTags.SEX_MALE: GedcomTags.SEX_FEMALE));
 
 		for(final ExportView.EventUse use : view.eventsOf(id)){
 			//an event of more individuals is written once, under the first one, the others are associated to it
@@ -389,18 +392,18 @@ final class GedcomExport{
 			writeAttribute(attribute);
 
 		for(final ExportView.Family family : view.familiesAsChild(id)){
-			w.pointer(1, "FAMC", familyX.get(family));
+			w.pointer(1, GedcomTags.FAMC, familyX.get(family));
 			for(final ExportView.ChildLink link : family.children())
 				if(link.childId().equals(id) && link.pedigree() != ExportView.Pedigree.BIRTH)
-					w.verbatim(2, "PEDI", (version7? link.pedigree().name(): link.pedigree().name().toLowerCase(Locale.ROOT)));
+					w.verbatim(2, GedcomTags.PEDI, (version7? link.pedigree().name(): link.pedigree().name().toLowerCase(Locale.ROOT)));
 		}
 		for(final ExportView.Family family : view.familiesAsPartner(id))
-			w.pointer(1, "FAMS", familyX.get(family));
+			w.pointer(1, GedcomTags.FAMS, familyX.get(family));
 
 		for(final String alias : aliasesOf(id)){
 			final String xref = individualX.get(alias);
 			if(xref != null)
-				w.pointer(1, "ALIA", xref);
+				w.pointer(1, GedcomTags.ALIA, xref);
 		}
 		for(final FLEFRecord name : familyNicknames)
 			writeFamilyNickname(name);
@@ -415,10 +418,10 @@ final class GedcomExport{
 	private List<String> aliasesOf(final String individualId){
 		if(aliases == null){
 			aliases = new HashMap<>();
-			for(final FLEFRecord hypothesis : model.getRecordsByType("IDENTITY_HYPOTHESIS")){
+			for(final FLEFRecord hypothesis : model.getRecordsByType(IdentityHypothesisReader.TYPE)){
 				final List<String> identities = new ArrayList<>();
-				for(final FLEFRecord identity : FLEFRecordHelper.findChildren(hypothesis, "identity")){
-					final String id = FLEFRecordHelper.getChildValue(identity, "individual");
+				for(final FLEFRecord identity : FLEFRecordHelper.findChildren(hypothesis, IdentityHypothesisReader.TAG_IDENTITY)){
+					final String id = FLEFRecordHelper.getChildValue(identity, IdentityHypothesisReader.TAG_IDENTITY_INDIVIDUAL);
 					if(id != null)
 						identities.add(id);
 				}
@@ -448,65 +451,76 @@ final class GedcomExport{
 				final String targetGroup = FLEFRecordHelper.getChildValue(relationship, RelationshipReader.TAG_TARGET_GROUP);
 				if(targetIndividual != null && subjectIndividual != null && individualX.containsKey(subjectIndividual))
 					associations.computeIfAbsent(targetIndividual, key -> new ArrayList<>())
-						.add(new Association(relationship, individualX.get(subjectIndividual)));
+						.add(new Association(relationship, individualX.get(subjectIndividual), false));
 				else if(subjectIndividual != null && targetGroup != null && familyOfGroup.containsKey(targetGroup))
 					associations.computeIfAbsent(subjectIndividual, key -> new ArrayList<>())
-						.add(new Association(relationship, familyOfGroup.get(targetGroup)));
+						.add(new Association(relationship, familyOfGroup.get(targetGroup), true));
 			}
 		}
 		for(final Association association : associations.getOrDefault(individualId, List.of())){
 			final FLEFRecord relationship = association.relationship();
-			w.pointer(1, "ASSO", association.xref());
 			final String role = StringUtils.trimToNull(RelationshipReader.extractRole(relationship));
+			if(association.family()){
+				//ASSO must point to an individual: an association with a family is written as a note (and counted as not written)
+				w.line(1, GedcomTags.NOTE, familyAssociationNote(association.xref(), role));
+				continue;
+			}
+			w.pointer(1, GedcomTags.ASSO, association.xref());
 			if(version7){
-				w.verbatim(2, "ROLE", "OTHER");
+				w.verbatim(2, GedcomTags.ROLE, GedcomTags.OTHER);
 				if(role != null)
-					w.line(3, "PHRASE", role);
+					w.line(3, GedcomTags.PHRASE, role);
 			}
 			else
-				w.line(2, "RELA", StringUtils.defaultIfBlank(role, RelationshipReader.ENUM_TYPE_ASSOCIATE));
+				w.line(2, GedcomTags.RELA, StringUtils.defaultIfBlank(role, RelationshipReader.ENUM_TYPE_ASSOCIATE));
 			writeCitations(2, citationsOf(relationship), RelationshipReader.ENUM_TYPE_ASSOCIATE.toUpperCase(Locale.ROOT));
 			writeNotes(2, relationship);
 		}
 	}
 
+	/** @return	The text of the note that stands for an association with a family (ASSO cannot point to one). */
+	static String familyAssociationNote(final String familyXref, final String role){
+		return I18N.tf("export.gedcom.association_family", familyXref) + (role != null? ": " + role: "");
+	}
+
 	/** An association of a person: the relationship and the reference of the record it points to. */
-	private record Association(FLEFRecord relationship, String xref){}
+	private record Association(FLEFRecord relationship, String xref, boolean family){}
 
 	/** @return	Whether the name is a nickname of the whole family (it is written as a fact, as the files that have it do). */
 	private static boolean isFamilyNickname(final FLEFRecord name){
-		final List<FLEFRecord> parts = FLEFRecordHelper.findChildren(name, "part");
+		final List<FLEFRecord> parts = FLEFRecordHelper.findChildren(name, NameReader.TAG_PART);
 		boolean onlyNicknames = !parts.isEmpty();
 		for(final FLEFRecord part : parts){
-			final String type = FLEFRecordHelper.getChildValue(part, "type");
-			if("family_nickname".equals(type))
+			final String type = FLEFRecordHelper.getChildValue(part, NameReader.TAG_PART_TYPE);
+			if(NameReader.ENUM_PART_TYPE_FAMILY_NICKNAME.equals(type))
 				return true;
-			onlyNicknames &= "nickname".equals(type);
+			onlyNicknames &= NameReader.ENUM_PART_TYPE_NICKNAME.equals(type);
 		}
 		//a nickname that held for a period has no place in a NAME structure: it is written as a fact, that has a date
-		return (onlyNicknames && (FLEFRecordHelper.findChild(name, "valid_from") != null || FLEFRecordHelper.findChild(name, "valid_to") != null));
+		return (onlyNicknames && (FLEFRecordHelper.findChild(name, NameReader.TAG_VALID_FROM) != null
+			|| FLEFRecordHelper.findChild(name, NameReader.TAG_VALID_TO) != null));
 	}
 
 	private void writeFamilyNickname(final FLEFRecord name) throws IOException{
 		final List<String> values = new ArrayList<>();
-		for(final FLEFRecord part : FLEFRecordHelper.findChildren(name, "part")){
-			final String value = StringUtils.trimToNull(FLEFRecordHelper.getChildValue(part, "value"));
+		for(final FLEFRecord part : FLEFRecordHelper.findChildren(name, NameReader.TAG_PART)){
+			final String value = StringUtils.trimToNull(FLEFRecordHelper.getChildValue(part, NameReader.TAG_PART_VALUE));
 			if(value != null)
 				values.add(value + phoneticOf(part));
 		}
-		final boolean family = FLEFRecordHelper.findChildren(name, "part").stream()
-			.anyMatch(part -> "family_nickname".equals(FLEFRecordHelper.getChildValue(part, "type")));
-		w.line(1, "EVEN", String.join(" ", values));
-		w.line(2, "TYPE", (family? "Family nickname": "Nickname"));
-		writeDate(2, validity(ExportDate.read(FLEFRecordHelper.findChild(name, "valid_from")),
-			ExportDate.read(FLEFRecordHelper.findChild(name, "valid_to"))));
+		final boolean family = FLEFRecordHelper.findChildren(name, NameReader.TAG_PART).stream()
+			.anyMatch(part -> NameReader.ENUM_PART_TYPE_FAMILY_NICKNAME.equals(FLEFRecordHelper.getChildValue(part, NameReader.TAG_PART_TYPE)));
+		w.line(1, GedcomTags.EVEN, String.join(" ", values));
+		w.line(2, GedcomTags.TYPE, (family? "Family nickname": "Nickname"));
+		writeDate(2, validity(ExportDate.read(FLEFRecordHelper.findChild(name, NameReader.TAG_VALID_FROM)),
+			ExportDate.read(FLEFRecordHelper.findChild(name, NameReader.TAG_VALID_TO))));
 		writeCitations(2, citationsOf(name));
 		writeNotes(2, name);
 	}
 
 	/** @return	The IPA pronunciation of a name part, with a leading space ({@code " /ˈmi.ljo/"}), or an empty string. */
 	private static String phoneticOf(final FLEFRecord part){
-		for(final FLEFRecord variant : FLEFRecordHelper.findChildren(part, "variant")){
+		for(final FLEFRecord variant : FLEFRecordHelper.findChildren(part, NameReader.TAG_PART_VARIANT)){
 			final String value = StringUtils.trimToNull(FLEFRecordHelper.getChildValue(variant, "phonetic.value"));
 			if(value != null)
 				return " " + value;
@@ -521,25 +535,26 @@ final class GedcomExport{
 		final List<String> surname = new ArrayList<>();
 		final List<String> suffix = new ArrayList<>();
 		final List<String> nickname = new ArrayList<>();
-		for(final FLEFRecord part : FLEFRecordHelper.findChildren(name, "part")){
-			final String type = StringUtils.defaultString(FLEFRecordHelper.getChildValue(part, "type")).toLowerCase(Locale.ROOT);
-			final String value = StringUtils.trimToNull(FLEFRecordHelper.getChildValue(part, "value"));
+		for(final FLEFRecord part : FLEFRecordHelper.findChildren(name, NameReader.TAG_PART)){
+			final String type = StringUtils.defaultString(FLEFRecordHelper.getChildValue(part, NameReader.TAG_PART_TYPE)).toLowerCase(Locale.ROOT);
+			final String value = StringUtils.trimToNull(FLEFRecordHelper.getChildValue(part, NameReader.TAG_PART_VALUE));
 			if(value == null)
 				continue;
 
-			if(type.equals("title") || type.equals("prefix"))
+			if(type.equals(NameReader.ENUM_PART_TYPE_TITLE) || type.equals(NameReader.ENUM_PART_TYPE_PREFIX))
 				prefix.add(value);
-			else if(type.equals("suffix") || type.equals("generation"))
+			else if(type.equals(NameReader.ENUM_PART_TYPE_SUFFIX) || type.equals(NameReader.ENUM_PART_TYPE_GENERATION))
 				suffix.add(value);
-			else if(type.equals("nickname"))
+			else if(type.equals(NameReader.ENUM_PART_TYPE_NICKNAME))
 				nickname.add(value + phoneticOf(part));
-			else if(type.equals("family_prefix"))
+			else if(type.equals(NameReader.ENUM_PART_TYPE_FAMILY_PREFIX))
 				surnamePrefix.add(value);
 			else if(SURNAME_PARTS.contains(type))
 				surname.add(value);
 			else
 				given.add(value);
-			if(!FLEFRecordHelper.findChildren(part, "variant").isEmpty() && !(type.equals("nickname") && !phoneticOf(part).isEmpty()))
+			if(!FLEFRecordHelper.findChildren(part, NameReader.TAG_PART_VARIANT).isEmpty()
+					&& !(type.equals(NameReader.ENUM_PART_TYPE_NICKNAME) && !phoneticOf(part).isEmpty()))
 				lost.merge("names", 1, Integer::sum);
 		}
 		if(prefix.size() + given.size() + surname.size() + surnamePrefix.size() + suffix.size() == 0 && nickname.isEmpty())
@@ -548,49 +563,60 @@ final class GedcomExport{
 		final String givenText = String.join(" ", given);
 		final String surnameText = String.join(" ", surnamePrefix) + (surnamePrefix.isEmpty() || surname.isEmpty()? "": " ") + String.join(" ", surname);
 		final StringBuilder sb = new StringBuilder();
-		sb.append(StringUtils.trim(String.join(" ", prefix) + " " + givenText));
-		sb.append(" /").append(surnameText).append('/');
+		sb.append(StringUtils.trim(String.join(" ", prefix) + " " + withoutSlash(givenText)));
+		sb.append(" /").append(withoutSlash(surnameText)).append('/');
 		if(!suffix.isEmpty())
-			sb.append(' ').append(String.join(" ", suffix));
-		w.line(1, "NAME", sb.toString().trim());
+			sb.append(' ').append(withoutSlash(String.join(" ", suffix)));
+		w.line(1, GedcomTags.NAME, sb.toString().trim());
 
-		writeNameType(StringUtils.defaultString(FLEFRecordHelper.getChildValue(name, "type")).toLowerCase(Locale.ROOT));
+		writeNameType(StringUtils.defaultString(FLEFRecordHelper.getChildValue(name, NameReader.TAG_TYPE)).toLowerCase(Locale.ROOT));
 		if(!prefix.isEmpty())
-			w.line(2, "NPFX", String.join(" ", prefix));
+			w.line(2, GedcomTags.NPFX, String.join(" ", prefix));
 		if(!given.isEmpty())
 			//the given names (and the nicknames) are a list separated by commas: each one comes back as a part of its own
-			w.line(2, "GIVN", String.join(", ", given));
+			w.line(2, GedcomTags.GIVN, String.join(", ", given));
 		if(!nickname.isEmpty())
-			w.line(2, "NICK", String.join(", ", nickname));
+			w.line(2, GedcomTags.NICK, String.join(", ", nickname));
 		if(!surnamePrefix.isEmpty())
-			w.line(2, "SPFX", String.join(" ", surnamePrefix));
+			w.line(2, GedcomTags.SPFX, String.join(" ", surnamePrefix));
 		if(!surname.isEmpty())
-			w.line(2, "SURN", String.join(" ", surname));
+			w.line(2, GedcomTags.SURN, String.join(" ", surname));
 		if(!suffix.isEmpty())
-			w.line(2, "NSFX", String.join(" ", suffix));
+			w.line(2, GedcomTags.NSFX, String.join(" ", suffix));
 		writeCitations(2, citationsOf(name));
 		writeNotes(2, name);
-		if(FLEFRecordHelper.findChild(name, "valid_from") != null || FLEFRecordHelper.findChild(name, "valid_to") != null
-				|| !FLEFRecordHelper.findChildren(name, "cultural_norm").isEmpty())
+		if(FLEFRecordHelper.findChild(name, NameReader.TAG_VALID_FROM) != null || FLEFRecordHelper.findChild(name, NameReader.TAG_VALID_TO) != null
+				|| !FLEFRecordHelper.findChildren(name, NameReader.TAG_CULTURAL_NORM).isEmpty())
 			lost.merge("names", 1, Integer::sum);
+	}
+
+	/** @return	The text of a part of the name line, where a slash would end the surname (the GIVN and SURN lines keep it). */
+	private static String withoutSlash(final String text){
+		return text.replace('/', ' ');
+	}
+
+	/** @return	The value of NAME.TYPE: the enumeration of GEDCOM 7.0 is uppercase ({@code MAIDEN}), the one of 5.5.1 lowercase. */
+	private String nameTypeValue(final String type){
+		return (version7? type.toUpperCase(Locale.ROOT): type);
 	}
 
 	private void writeNameType(final String type) throws IOException{
 		if(type.isEmpty())
 			return;
 
-		if(type.equals("birth") || type.equals("maiden") || type.equals("married") || type.equals("immigrant"))
-			w.verbatim(2, "TYPE", type);
-		else if(ALIAS_NAME_TYPES.contains(type) || (!version7 && type.equals("professional")))
-			w.verbatim(2, "TYPE", "aka");
-		else if(version7 && type.equals("professional"))
-			w.verbatim(2, "TYPE", "professional");
+		if(type.equals(NameReader.ENUM_PERSONAL_TYPE_BIRTH) || type.equals(NameReader.ENUM_PERSONAL_TYPE_MAIDEN)
+				|| type.equals(NameReader.ENUM_PERSONAL_TYPE_MARRIED) || type.equals(NameReader.ENUM_PERSONAL_TYPE_IMMIGRANT))
+			w.verbatim(2, GedcomTags.TYPE, nameTypeValue(type));
+		else if(ALIAS_NAME_TYPES.contains(type) || (!version7 && type.equals(NameReader.ENUM_PERSONAL_TYPE_PROFESSIONAL)))
+			w.verbatim(2, GedcomTags.TYPE, nameTypeValue("aka"));
+		else if(version7 && type.equals(NameReader.ENUM_PERSONAL_TYPE_PROFESSIONAL))
+			w.verbatim(2, GedcomTags.TYPE, nameTypeValue(NameReader.ENUM_PERSONAL_TYPE_PROFESSIONAL));
 		else if(version7){
-			w.verbatim(2, "TYPE", "OTHER");
-			w.line(3, "PHRASE", type);
+			w.verbatim(2, GedcomTags.TYPE, GedcomTags.OTHER);
+			w.line(3, GedcomTags.PHRASE, type);
 		}
 		else
-			w.line(2, "TYPE", type);
+			w.line(2, GedcomTags.TYPE, type);
 	}
 
 	/* ======================================================================
@@ -614,13 +640,13 @@ final class GedcomExport{
 
 	/** @return	The age of the individual at the event, kept by the importer as a note of the participation, {@code null} if there is none. */
 	private static String ageOf(final ExportView.EventUse use, final String individualId){
-		final String title = I18N.t("import.gedcom.title.age");
+		final Set<String> title = titlesOf("import.gedcom.title.age");
 		for(final FLEFRecord participation : use.principals()){
 			if(!individualId.equals(participantOf(participation)))
 				continue;
 
 			for(final FLEFRecord note : FLEFRecordHelper.findChildren(participation, NoteReader.TAG_NOTE))
-				if(title.equals(FLEFRecordHelper.getChildValue(note, NoteReader.TAG_TITLE)))
+				if(title.contains(FLEFRecordHelper.getChildValue(note, NoteReader.TAG_TITLE)))
 					return StringUtils.trimToNull(NoteReader.extractText(note));
 		}
 		return null;
@@ -662,20 +688,20 @@ final class GedcomExport{
 				w.verbatim(level, tag, "Y");
 		}
 		else{
-			w.line(level, "EVEN", description);
+			w.line(level, GedcomTags.EVEN, description);
 			if(!GENERIC_TYPES.contains(type) && !type.isEmpty())
-				w.line(level + 1, "TYPE", Strings.CS.replace(type, "_", " "));
+				w.line(level + 1, GedcomTags.TYPE, Strings.CS.replace(type, "_", " "));
 		}
 		if(standard && description != null)
-			w.line(level + 1, "TYPE", description);
+			w.line(level + 1, GedcomTags.TYPE, description);
 		writeDate(level + 1, date);
 		if(place != null)
-			writePlace(level + 1, place);
+			writePlace(level + 1, place, ExportDate.read(FLEFRecordHelper.findChild(event, EventReader.TAG_DATE)));
 		if(cause != null)
-			w.line(level + 1, "CAUS", cause);
+			w.line(level + 1, GedcomTags.CAUS, cause);
 		writeRestriction(level + 1, event);
 		if(age != null)
-			w.line(level + 1, "AGE", age);
+			w.line(level + 1, GedcomTags.AGE, age);
 		for(final FLEFRecord participation : use.others())
 			writeAssociate(level + 1, participation);
 		for(final FLEFRecord participation : together)
@@ -694,16 +720,16 @@ final class GedcomExport{
 
 		final String role = StringUtils.defaultIfBlank(FLEFRecordHelper.getChildValue(participation, EventParticipationReader.TAG_ROLE),
 			EventParticipationReader.ENUM_ROLE_PRINCIPAL).toLowerCase(Locale.ROOT);
-		w.pointer(level, "ASSO", xref);
+		w.pointer(level, GedcomTags.ASSO, xref);
 		if(!version7)
-			w.line(level + 1, "RELA", Strings.CS.replace(role, "_", " "));
+			w.line(level + 1, GedcomTags.RELA, Strings.CS.replace(role, "_", " "));
 		else
 			switch(role){
-				case EventParticipationReader.ENUM_ROLE_WITNESS -> w.verbatim(level + 1, "ROLE", "WITN");
-				case EventParticipationReader.ENUM_ROLE_OFFICIANT -> w.verbatim(level + 1, "ROLE", "OFFICIATOR");
+				case EventParticipationReader.ENUM_ROLE_WITNESS -> w.verbatim(level + 1, GedcomTags.ROLE, GedcomTags.WITN);
+				case EventParticipationReader.ENUM_ROLE_OFFICIANT -> w.verbatim(level + 1, GedcomTags.ROLE, GedcomTags.OFFICIATOR);
 				default -> {
-					w.verbatim(level + 1, "ROLE", "OTHER");
-					w.line(level + 2, "PHRASE", Strings.CS.replace(role, "_", " "));
+					w.verbatim(level + 1, GedcomTags.ROLE, GedcomTags.OTHER);
+					w.line(level + 2, GedcomTags.PHRASE, Strings.CS.replace(role, "_", " "));
 				}
 			}
 		writeCitations(level + 1, citationsOf(participation));
@@ -718,9 +744,9 @@ final class GedcomExport{
 		if(tag != null)
 			w.line(1, tag, value);
 		else{
-			w.line(1, "FACT", value);
+			w.line(1, GedcomTags.FACT, value);
 			if(!GENERIC_TYPES.contains(type) && !type.isEmpty())
-				w.line(2, "TYPE", Strings.CS.replace(type, "_", " "));
+				w.line(2, GedcomTags.TYPE, Strings.CS.replace(type, "_", " "));
 		}
 
 		final ExportDate.Value from = ExportDate.read(FLEFRecordHelper.findChild(attribute, IndividualAttributeReader.TAG_VALID_FROM));
@@ -728,7 +754,7 @@ final class GedcomExport{
 		writeDate(2, validity(from, to));
 		final FLEFRecord place = FLEFRecordHelper.findChild(attribute, IndividualAttributeReader.TAG_PLACE);
 		if(place != null)
-			writePlace(2, place);
+			writePlace(2, place, from);
 		writeRestriction(2, attribute);
 		writeCitations(2, citationsOf(attribute), citedTagOf(tag, type));
 		writeNotes(2, attribute);
@@ -761,47 +787,94 @@ final class GedcomExport{
 			return;
 
 		if(date.text() != null){
-			w.verbatim(level, "DATE", date.text());
+			w.verbatim(level, GedcomTags.DATE, date.text());
 			if(date.phrase() != null)
-				w.line(level + 1, "PHRASE", date.phrase());
+				w.line(level + 1, GedcomTags.PHRASE, date.phrase());
 			if(date.text().startsWith("("))
 				lost.merge("phrases", 1, Integer::sum);
 		}
 		if(date.note() != null){
-			w.line(level, "NOTE", date.note());
+			w.line(level, GedcomTags.NOTE, date.note());
 			lost.merge("phrases", 1, Integer::sum);
 		}
 	}
 
-	private void writePlace(final int level, final FLEFRecord citation) throws IOException{
+	/** A jurisdiction that contains a place: the years in which it is valid are {@code null} if it is not known when it began or ended. */
+	private record PlaceLink(String parent, Integer from, Integer to){
+
+		boolean contains(final int year){
+			return ((from == null || from <= year) && (to == null || year <= to));
+		}
+	}
+
+
+	/** @return	The year of a date (the first one it says), {@code null} if there is none. */
+	private static Integer yearOf(final ExportDate.Value date){
+		if(date == null)
+			return null;
+
+		final ExportDate.Single single = (date.first() != null? date.first(): date.second());
+		return (single != null? (single.bce()? -single.year(): single.year()): null);
+	}
+
+	/**
+	 * The jurisdiction that contains a place when something happened: the one valid in that year, or, if the date is not known, the only
+	 * one the place has. When the choice is a guess, the loss is counted.
+	 *
+	 * @param placeId	The place.
+	 * @param year	The year of the event, {@code null} if it has no date.
+	 * @return	The container, {@code null} if there is none.
+	 */
+	private String parentOf(final String placeId, final Integer year){
+		final List<PlaceLink> links = placeParents.get(placeId);
+		if(links == null)
+			return null;
+		if(links.size() == 1)
+			return links.getFirst().parent();
+
+		if(year != null)
+			for(final PlaceLink link : links)
+				if(link.contains(year))
+					return link.parent();
+
+		//no era fits: the one that has no limit, else the first one
+		lost.merge("place_eras", 1, Integer::sum);
+		for(final PlaceLink link : links)
+			if(link.from() == null && link.to() == null)
+				return link.parent();
+		return links.getFirst().parent();
+	}
+
+	private void writePlace(final int level, final FLEFRecord citation, final ExportDate.Value when) throws IOException{
 		final String placeId = FLEFRecordHelper.getChildValue(citation, "place");
 		final FLEFRecord place = model.getRecordById(placeId);
 		if(place == null && StringUtils.isBlank(FLEFRecordHelper.getChildValue(citation, "original_text")))
 			return;
 
-		final String text = (place != null? placeText(placeId): FLEFRecordHelper.getChildValue(citation, "original_text"));
+		final Integer year = yearOf(when);
+		final String text = (place != null? placeText(placeId, year): FLEFRecordHelper.getChildValue(citation, "original_text"));
 		if(StringUtils.isBlank(text))
 			return;
 
-		w.line(level, "PLAC", text);
+		w.line(level, GedcomTags.PLAC, text);
 		if(place == null)
 			return;
 
-		final String form = placeForm(placeId);
+		final String form = placeForm(placeId, year);
 		if(form != null)
-			w.line(level + 1, "FORM", form);
+			w.line(level + 1, GedcomTags.FORM, form);
 
 		final GeoCoordinate coordinates = GeoCoordinate.parse(PlaceReader.extractCoordinates(place));
 		if(coordinates != null){
-			w.line(level + 1, "MAP");
-			w.verbatim(level + 2, "LATI", (coordinates.latitude() >= 0? "N": "S") + String.format(Locale.ROOT, "%.6f", Math.abs(coordinates.latitude())));
-			w.verbatim(level + 2, "LONG", (coordinates.longitude() >= 0? "E": "W") + String.format(Locale.ROOT, "%.6f", Math.abs(coordinates.longitude())));
+			w.line(level + 1, GedcomTags.MAP);
+			w.verbatim(level + 2, GedcomTags.LATI, (coordinates.latitude() >= 0? "N": "S") + String.format(Locale.ROOT, "%.6f", Math.abs(coordinates.latitude())));
+			w.verbatim(level + 2, GedcomTags.LONG, (coordinates.longitude() >= 0? "E": "W") + String.format(Locale.ROOT, "%.6f", Math.abs(coordinates.longitude())));
 		}
 		writeNotes(level + 1, place);
 	}
 
 	/** The names of the levels of a place ({@code City, County, Country}: its type and the ones of the places that contain it), null if none is known. */
-	private String placeForm(final String placeId){
+	private String placeForm(final String placeId, final Integer year){
 		final List<String> levels = new ArrayList<>();
 		final Set<String> visited = new HashSet<>();
 		boolean known = false;
@@ -816,13 +889,13 @@ final class GedcomExport{
 				known |= (type != null);
 				levels.add(type != null? StringUtils.capitalize(Strings.CS.replace(type, "_", " ")): "");
 			}
-			id = placeParent.get(id);
+			id = parentOf(id, year);
 		}
 		return (known? String.join(", ", levels): null);
 	}
 
 	/** The name of a place with the ones of the places that contain it: {@code Borgo, Treviso, Veneto}. */
-	private String placeText(final String placeId){
+	private String placeText(final String placeId, final Integer year){
 		final StringBuilder sb = new StringBuilder();
 		final Set<String> visited = new HashSet<>();
 		String id = placeId;
@@ -838,7 +911,7 @@ final class GedcomExport{
 					sb.append(", ");
 				sb.append(name);
 			}
-			id = placeParent.get(id);
+			id = parentOf(id, year);
 		}
 		return sb.toString();
 	}
@@ -848,7 +921,7 @@ final class GedcomExport{
 	 * ====================================================================== */
 
 	private void writeFamily(final ExportView.Family family, final String xref) throws IOException{
-		w.record(xref, "FAM");
+		w.record(xref, GedcomTags.FAM);
 		final FLEFRecord group = family.group();
 		if(group != null)
 			writeRestriction(1, group);
@@ -868,16 +941,16 @@ final class GedcomExport{
 			wife = swap;
 		}
 		if(husband != null)
-			w.pointer(1, "HUSB", individualX.get(husband));
+			w.pointer(1, GedcomTags.HUSB, individualX.get(husband));
 		if(wife != null)
-			w.pointer(1, "WIFE", individualX.get(wife));
+			w.pointer(1, GedcomTags.WIFE, individualX.get(wife));
 		for(final ExportView.ChildLink child : family.children())
 			if(individualX.containsKey(child.childId()))
-				w.pointer(1, "CHIL", individualX.get(child.childId()));
+				w.pointer(1, GedcomTags.CHIL, individualX.get(child.childId()));
 
 		unionKind = unionKindOf(family.union());
 		if(unionKind != null)
-			w.verbatim(1, "_KIND", unionKind);
+			w.verbatim(1, GedcomTags.CUSTOM_UNION_KIND, unionKind);
 		boolean hasMarriage = false;
 		for(final ExportView.EventUse use : family.events()){
 			writeEvent(1, use, true);
@@ -895,8 +968,8 @@ final class GedcomExport{
 			writeMediaLinks(1, group);
 			//(the name that the importer gives to a family, "A and B family", is not a note)
 			final String name = StringUtils.trimToNull(GroupReader.displayName(group));
-			if(name != null && !FAMILY_NAME.matcher(name).matches())
-				w.line(1, "NOTE", name);
+			if(name != null && !FamilyNames.isGenerated(name))
+				w.line(1, GedcomTags.NOTE, name);
 			writeChange(1, group);
 		}
 	}
@@ -905,8 +978,8 @@ final class GedcomExport{
 	private static String unionKindOf(final FLEFRecord union){
 		final String type = (union != null? RelationshipReader.extractType(union): null);
 		if(RelationshipReader.ENUM_TYPE_CIVIL_SPOUSE.equals(type))
-			return "civil";
-		return (RelationshipReader.ENUM_TYPE_RELIGIOUS_SPOUSE.equals(type)? "religious": null);
+			return GedcomTags.MARRIAGE_CIVIL;
+		return (RelationshipReader.ENUM_TYPE_RELIGIOUS_SPOUSE.equals(type)? GedcomTags.MARRIAGE_RELIGIOUS: null);
 	}
 
 	private List<FLEFRecord> groupAttributesOf(final String groupId){
@@ -929,14 +1002,14 @@ final class GedcomExport{
 		switch(type){
 			case GroupAttributeReader.ENUM_TYPE_RESIDENCE -> {
 				if(value != null)
-					w.line(1, "RESI", value);
+					w.line(1, GedcomTags.RESI, value);
 				else
-					w.verbatim(1, "RESI", "Y");
+					w.verbatim(1, GedcomTags.RESI, "Y");
 			}
-			case GroupAttributeReader.ENUM_TYPE_CHILDREN_COUNT -> w.line(1, "NCHI", value);
+			case GroupAttributeReader.ENUM_TYPE_CHILDREN_COUNT -> w.line(1, GedcomTags.NCHI, value);
 			default -> {
-				w.line(1, (version7? "FACT": "EVEN"), value);
-				w.line(2, "TYPE", Strings.CS.replace(type, "_", " "));
+				w.line(1, (version7? GedcomTags.FACT: GedcomTags.EVEN), value);
+				w.line(2, GedcomTags.TYPE, Strings.CS.replace(type, "_", " "));
 			}
 		}
 		final ExportDate.Value from = ExportDate.read(FLEFRecordHelper.findChild(attribute, GroupAttributeReader.TAG_VALID_FROM));
@@ -944,7 +1017,7 @@ final class GedcomExport{
 		writeDate(2, validity(from, to));
 		final FLEFRecord place = FLEFRecordHelper.findChild(attribute, GroupAttributeReader.TAG_PLACE);
 		if(place != null)
-			writePlace(2, place);
+			writePlace(2, place, from);
 		writeRestriction(2, attribute);
 		writeCitations(2, citationsOf(attribute));
 		writeNotes(2, attribute);
@@ -957,18 +1030,16 @@ final class GedcomExport{
 		final boolean engagement = RelationshipReader.ENUM_TYPE_ENGAGED_PARTNER.equals(type);
 		final boolean partnership = RelationshipReader.ENUM_TYPE_COHABITING_PARTNER.equals(type);
 		final ExportDate.Value from = ExportDate.read(FLEFRecordHelper.findChild(relationship, RelationshipReader.TAG_VALID_FROM));
-		final GedcomDates.Text date = (from != null
-			? GedcomDates.format(new ExportDate.Value(ExportDate.Kind.POINT, (from.first() != null? from.first(): from.second()), null, null), version7)
-			: null);
+		final GedcomDates.Text date = GedcomDates.format(from, version7);
 		final List<FLEFRecord> citations = citationsOf(relationship);
 		final boolean details = (date != null || partnership || !citations.isEmpty() || FLEFRecordHelper.findChild(relationship, "note") != null);
-		final String tag = (engagement? "ENGA": (partnership? "EVEN": "MARR"));
+		final String tag = (engagement? GedcomTags.ENGA: (partnership? GedcomTags.EVEN: GedcomTags.MARR));
 		if(details)
 			w.line(1, tag);
 		else
 			w.verbatim(1, tag, "Y");
 		if(partnership)
-			w.line(2, "TYPE", "cohabitation");
+			w.line(2, GedcomTags.TYPE, "cohabitation");
 		writeDate(2, date);
 		writeCitations(2, citations);
 		writeNotes(2, relationship);
@@ -984,66 +1055,67 @@ final class GedcomExport{
 	 * ====================================================================== */
 
 	private void writeSource(final FLEFRecord source) throws IOException{
-		w.record(sourceX.get(source.getId()), "SOUR");
+		w.record(sourceX.get(source.getId()), GedcomTags.SOUR);
 		final List<String> titles = SourceReader.extractTitles(source);
-		w.line(1, "TITL", (titles.isEmpty()? source.getId(): titles.getFirst()));
+		w.line(1, GedcomTags.TITL, (titles.isEmpty()? source.getId(): titles.getFirst()));
 
 		final List<String> authors = new ArrayList<>();
 		for(final FLEFRecord author : FLEFRecordHelper.findChildren(source, SourceReader.TAG_AUTHOR))
 			authors.add(agentText(author));
 		authors.removeIf(StringUtils::isBlank);
 		if(!authors.isEmpty())
-			w.line(1, "AUTH", String.join(", ", authors));
+			w.line(1, GedcomTags.AUTH, String.join(", ", authors));
 		final String publisher = StringUtils.trimToNull(SourceReader.extractPublisher(source));
 		if(publisher != null)
-			w.line(1, "PUBL", publisher);
+			w.line(1, GedcomTags.PUBL, publisher);
 
 		for(final FLEFRecord citation : FLEFRecordHelper.findChildren(source, SourceReader.TAG_REPOSITORY))
 			writeRepositoryCitation(citation, source);
 		for(final FLEFRecord identifier : FLEFRecordHelper.findChildren(source, SourceReader.TAG_IDENTIFIER)){
 			final String value = StringUtils.trimToNull(FLEFRecordHelper.getChildValue(identifier, "value"));
 			if(value != null){
-				w.line(1, "REFN", value);
-				w.line(2, "TYPE", Strings.CS.replace(StringUtils.defaultString(FLEFRecordHelper.getChildValue(identifier, "scheme")), "_", " "));
+				w.line(1, GedcomTags.REFN, value);
+				w.line(2, GedcomTags.TYPE, Strings.CS.replace(StringUtils.defaultString(FLEFRecordHelper.getChildValue(identifier, "scheme")), "_", " "));
 			}
 		}
 
 		//what GEDCOM has no place for goes in a note
 		final List<String> extra = new ArrayList<>();
 		for(int i = 1; i < titles.size(); i ++)
-			extra.add("Alternative title: " + titles.get(i));
+			extra.add(I18N.tf("export.source_note.alternative_title", titles.get(i)));
 		final GedcomDates.Text date = GedcomDates.format(ExportDate.read(FLEFRecordHelper.findChild(source, SourceReader.TAG_DATE)), version7);
 		//(the date of a cited source is written by the citations, as the date the entry was recorded)
 		if(date != null && !citedSources().contains(source.getId()))
-			extra.add("Date: " + StringUtils.defaultIfBlank(Strings.CS.removeEnd(Strings.CS.removeStart(date.text(), "("), ")"), date.note()));
+			extra.add(I18N.tf("export.source_note.date",
+				StringUtils.defaultIfBlank(Strings.CS.removeEnd(Strings.CS.removeStart(date.text(), "("), ")"), date.note())));
 		final FLEFRecord place = FLEFRecordHelper.findChild(source, SourceReader.TAG_PLACE);
 		if(place != null){
 			final String placeId = FLEFRecordHelper.getChildValue(place, "place");
 			if(model.getRecordById(placeId) != null)
-				extra.add("Place: " + placeText(placeId));
+				extra.add(I18N.tf("export.source_note.place", placeText(placeId, null)));
 		}
 		final String kind = StringUtils.trimToNull(SourceReader.extractKind(source));
 		if(kind != null)
-			w.line(1, "_TYPE", Strings.CS.replace(kind, "_", " "));
+			w.line(1, GedcomTags.CUSTOM_TYPE, Strings.CS.replace(kind, "_", " "));
 		for(final String derived : SourceReader.extractDerivedFromIds(source)){
 			final FLEFRecord from = model.getRecordById(derived);
 			if(from != null)
-				extra.add("Derived from: " + SourceReader.extractPrimaryTitle(from));
+				extra.add(I18N.tf("export.source_note.derived_from", SourceReader.extractPrimaryTitle(from)));
 		}
 		if(!extra.isEmpty())
-			w.line(1, "NOTE", String.join("\n", extra));
+			w.line(1, GedcomTags.NOTE, String.join("\n", extra));
 		if(options.sources() == SourceLevel.FULL){
 			//the texts that no citation references are the text of the source itself
 			for(final FLEFRecord extract : ExtractReader.extractsOfSource(source.getId(), model)){
 				final String text = StringUtils.trimToNull(ExtractReader.extractText(extract));
 				if(text != null && !citedExtracts().contains(extract.getId()))
-					w.line(1, "TEXT", text);
+					w.line(1, GedcomTags.TEXT, text);
 			}
 		}
 		writeNotes(1, source);
 		for(final FLEFRecord media : FLEFRecordHelper.findChildren(source, SourceReader.TAG_MEDIA))
 			if(options.includeMedia() && mediaX.containsKey(media.getValue()))
-				w.pointer(1, "OBJE", mediaX.get(media.getValue()));
+				w.pointer(1, GedcomTags.OBJE, mediaX.get(media.getValue()));
 		writeChange(1, source);
 	}
 
@@ -1084,69 +1156,110 @@ final class GedcomExport{
 		if(xref == null)
 			return;
 
-		w.pointer(1, "REPO", xref);
+		w.pointer(1, GedcomTags.REPO, xref);
 		String call = StringUtils.trimToNull(FLEFRecordHelper.getChildValue(citation, "locator"));
 		if(call == null)
 			for(final FLEFRecord identifier : FLEFRecordHelper.findChildren(citation, "identifier"))
 				if(call == null)
 					call = StringUtils.trimToNull(FLEFRecordHelper.getChildValue(identifier, "value"));
 		if(call != null){
-			w.line(2, "CALN", call);
+			w.line(2, GedcomTags.CALN, call);
 			final String mediaType = StringUtils.trimToNull(SourceReader.extractMediaType(source));
 			if(mediaType != null)
-				w.line(3, "MEDI", mediaType);
+				w.line(3, GedcomTags.MEDI, mediaType);
 		}
 		for(final FLEFRecord remark : FLEFRecordHelper.findChildren(citation, "remark"))
 			if(StringUtils.isNotBlank(remark.getValue()))
-				w.line(2, "NOTE", remark.getValue());
+				w.line(2, GedcomTags.NOTE, remark.getValue());
 	}
 
 	private void writeRepository(final FLEFRecord repository) throws IOException{
-		w.record(repositoryX.get(repository.getId()), "REPO");
+		w.record(repositoryX.get(repository.getId()), GedcomTags.REPO);
 		final List<String> names = RepositoryReader.extractNames(repository);
-		w.line(1, "NAME", (names.isEmpty()? repository.getId(): names.getFirst()));
+		w.line(1, GedcomTags.NAME, (names.isEmpty()? repository.getId(): names.getFirst()));
 		writeContacts(1, FLEFRecordHelper.findChildren(repository, RepositoryReader.TAG_CONTACT));
 		final FLEFRecord place = FLEFRecordHelper.findChild(repository, RepositoryReader.TAG_PLACE);
 		if(place != null)
-			writePlace(1, place);
+			writePlace(1, place, null);
 		writeNotes(1, repository);
 		writeChange(1, repository);
 	}
 
 	private void writeMedia(final FLEFRecord media) throws IOException{
-		w.record(mediaX.get(media.getId()), "OBJE");
+		w.record(mediaX.get(media.getId()), GedcomTags.OBJE);
 		final String uri = StringUtils.defaultString(MediaReader.extractUri(media));
-		w.line(1, "FILE", uri);
+		w.line(1, GedcomTags.FILE, fileReference(uri, version7));
 		final String extension = StringUtils.lowerCase(StringUtils.substringAfterLast(StringUtils.substringBefore(uri, "?"), "."));
 		//the format and the media type are the ones the file stated (kept as notes of the media), else the ones that the file name tells
-		final String format = noteText(media, I18N.t("import.gedcom.title.format"));
-		final String mediaType = noteText(media, I18N.t("import.gedcom.title.media_type"));
+		final String format = noteText(media, titlesOf("import.gedcom.title.format"));
+		final String mediaType = noteText(media, titlesOf("import.gedcom.title.media_type"));
 		if(version7)
-			w.line(2, "FORM", mimeOf(extension, MediaReader.extractKind(media)));
+			w.line(2, GedcomTags.FORM, mimeOf(extension, MediaReader.extractKind(media)));
 		else{
-			w.line(2, "FORM", StringUtils.defaultIfBlank(format, StringUtils.defaultIfBlank(extension, "unknown")));
+			w.line(2, GedcomTags.FORM, StringUtils.defaultIfBlank(format, StringUtils.defaultIfBlank(extension, "unknown")));
 			if(mediaType != null)
-				w.line(3, "MEDI", mediaType);
+				w.line(3, GedcomTags.MEDI, mediaType);
 		}
 		final String description = StringUtils.trimToNull(MediaReader.extractDescription(media));
 		if(description != null)
-			w.line(2, "TITL", description);
+			w.line(2, GedcomTags.TITL, description);
 		final GedcomDates.Text date = GedcomDates.format(ExportDate.read(FLEFRecordHelper.findChild(media, MediaReader.TAG_DATE)), version7);
 		if(date != null && date.text() != null)
-			w.verbatim(1, "_DATE", date.text());
-		final String publishedBy = I18N.t("import.gedcom.title.published_by");
+			w.verbatim(1, GedcomTags.CUSTOM_DATE, date.text());
+		final Set<String> publishedBy = titlesOf("import.gedcom.title.published_by");
 		for(final FLEFRecord note : FLEFRecordHelper.findChildren(media, NoteReader.TAG_NOTE))
-			if(publishedBy.equals(FLEFRecordHelper.getChildValue(note, NoteReader.TAG_TITLE))
+			if(publishedBy.contains(FLEFRecordHelper.getChildValue(note, NoteReader.TAG_TITLE))
 					&& StringUtils.isNotBlank(NoteReader.extractText(note)))
-				w.line(1, "_PUBL", NoteReader.extractText(note));
+				w.line(1, GedcomTags.CUSTOM_PUBLISHER, NoteReader.extractText(note));
 		//the format and the media type are written as such
-		writeNotes(1, media, Set.of(I18N.t("import.gedcom.title.format"), I18N.t("import.gedcom.title.media_type"), publishedBy));
+		final Set<String> skipped = new HashSet<>(titlesOf("import.gedcom.title.format"));
+		skipped.addAll(titlesOf("import.gedcom.title.media_type"));
+		skipped.addAll(publishedBy);
+		writeNotes(1, media, skipped);
 		writeChange(1, media);
 	}
 
-	private static String noteText(final FLEFRecord record, final String title){
+	/**
+	 * @return	The title of the note that the importer makes in every language (the file may have been imported with an interface
+	 * 	language other than the current one).
+	 */
+	private static Set<String> titlesOf(final String key){
+		return TITLES.computeIfAbsent(key, k -> {
+			final Set<String> titles = new HashSet<>();
+			titles.add(I18N.t(k));
+			for(final String language : Locale.getISOLanguages()){
+				final String title = I18N.t(Locale.of(language), k, null);
+				if(title != null)
+					titles.add(title);
+			}
+			return titles;
+		});
+	}
+
+	/** @return	The reference to a file as the format wants it: a path is written as it is in GEDCOM 5.5.1, as a URI reference in GEDCOM 7.0. */
+	static String fileReference(final String path, final boolean version7){
+		if(!version7 || path.isEmpty())
+			return path;
+
+		final String slashed = StringUtils.replaceChars(path, '\\', '/');
+		try{
+			if(slashed.length() > 2 && Character.isLetter(slashed.charAt(0)) && slashed.charAt(1) == ':' && slashed.charAt(2) == '/')
+				return "file://" + new URI(null, null, "/" + slashed, null).toASCIIString();
+			return new URI(slashed).toString();
+		}
+		catch(final URISyntaxException ignored){
+			try{
+				return new URI(null, null, slashed, null).toASCIIString();
+			}
+			catch(final URISyntaxException ignoredAgain){
+				return slashed;
+			}
+		}
+	}
+
+	private static String noteText(final FLEFRecord record, final Set<String> titles){
 		for(final FLEFRecord note : FLEFRecordHelper.findChildren(record, NoteReader.TAG_NOTE))
-			if(title.equals(FLEFRecordHelper.getChildValue(note, NoteReader.TAG_TITLE)))
+			if(titles.contains(FLEFRecordHelper.getChildValue(note, NoteReader.TAG_TITLE)))
 				return StringUtils.trimToNull(NoteReader.extractText(note));
 		return null;
 	}
@@ -1214,7 +1327,8 @@ final class GedcomExport{
 	/** @param role	The role of the individual in the cited event, if it is not the principal one. */
 	private void writeCitations(final int level, final List<FLEFRecord> citations, final String citedTag, final String role)
 			throws IOException{
-		final Set<String> written = new HashSet<>();
+		//the citations of the same source and page are one entry (GEDCOM has one for it): the information of all of them is merged into it
+		final Map<String, List<FLEFRecord>> groups = new LinkedHashMap<>();
 		for(final FLEFRecord citation : citations){
 			final String source = SourceCitationReader.extractSource(citation);
 			final String xref = (source != null? sourceX.get(source): null);
@@ -1226,62 +1340,96 @@ final class GedcomExport{
 				continue;
 			}
 			final String locator = StringUtils.trimToNull(FLEFRecordHelper.getChildValue(citation, SourceCitationReader.TAG_LOCATOR));
-			if(!written.add(xref + "|" + locator))
-				continue;
+			groups.computeIfAbsent(xref + "|" + locator, key -> new ArrayList<>())
+				.add(citation);
+		}
 
-			w.pointer(level, "SOUR", xref);
+		for(final List<FLEFRecord> group : groups.values()){
+			final FLEFRecord first = group.get(0);
+			final String source = SourceCitationReader.extractSource(first);
+			final String xref = sourceX.get(source);
+			final String locator = StringUtils.trimToNull(FLEFRecordHelper.getChildValue(first, SourceCitationReader.TAG_LOCATOR));
+
+			w.pointer(level, GedcomTags.SOUR, xref);
 			if(locator != null)
-				w.line(level + 1, "PAGE", locator);
+				w.line(level + 1, GedcomTags.PAGE, locator);
 
 			//the date the entry was recorded in the source is the date of the source (the importer moves it there)
 			final GedcomDates.Text entryDate = GedcomDates.format(ExportDate.read(FLEFRecordHelper.findChild(model.getRecordById(source),
 				SourceReader.TAG_DATE)), version7);
-			final List<String> texts = new ArrayList<>();
-			if(options.sources() == SourceLevel.FULL)
-				for(final FLEFRecord extract : ExtractReader.extractsOf(citation, model)){
-					final String text = StringUtils.trimToNull(ExtractReader.extractText(extract));
-					if(text != null)
-						texts.add(text);
+			final Set<String> texts = new LinkedHashSet<>();
+			final Set<FLEFRecord> extracts = new LinkedHashSet<>();
+			String quality = null;
+			String cited = null;
+			for(final FLEFRecord citation : group){
+				if(options.sources() == SourceLevel.FULL)
+					for(final FLEFRecord extract : ExtractReader.extractsOf(citation, model)){
+						extracts.add(extract);
+						final String text = StringUtils.trimToNull(ExtractReader.extractText(extract));
+						if(text != null)
+							texts.add(text);
+					}
+				if(citedTag != null && options.sources() == SourceLevel.FULL){
+					final String citedEvent = citedEventOf(citation, citedTag, role);
+					if(cited == null)
+						cited = citedEvent;
+					else if(citedEvent != null && !cited.equals(citedEvent))
+						//a citation has one cited event: this is the only information that cannot be merged
+						lost.merge("citations", 1, Integer::sum);
 				}
+				//the best assessment of the merged citations
+				final String assessed = qualityOf(citation);
+				if(assessed != null && (quality == null || assessed.compareTo(quality) > 0))
+					quality = assessed;
+			}
 			final boolean hasEntryDate = (entryDate != null && entryDate.text() != null && !entryDate.text().startsWith("("));
 			if(hasEntryDate || !texts.isEmpty()){
-				w.line(level + 1, "DATA");
+				w.line(level + 1, GedcomTags.DATA);
 				if(hasEntryDate)
-					w.verbatim(level + 2, "DATE", entryDate.text());
+					w.verbatim(level + 2, GedcomTags.DATE, entryDate.text());
 				for(final String text : texts)
-					w.line(level + 2, "TEXT", text);
+					w.line(level + 2, GedcomTags.TEXT, text);
 			}
-			if(citedTag != null && options.sources() == SourceLevel.FULL){
-				final FLEFRecord evidence = FLEFRecordHelper.findChild(citation, SourceCitationReader.TAG_EVIDENCE);
-				final String evidenceType = (evidence != null
-					? FLEFRecordHelper.getChildValue(evidence, EvidenceQualifiersReader.TAG_EVIDENCE_TYPE): null);
-				String cited = null;
-				if(EvidenceQualifiersReader.ENUM_EVIDENCE_TYPE_DIRECT.equals(evidenceType))
-					cited = citedTag;
-				else if(EvidenceQualifiersReader.ENUM_EVIDENCE_TYPE_INDIRECT.equals(evidenceType))
-					//the source is about another event (which FLEF does not say): the one that is not this one
-					cited = (citedTag.equals("EVEN")? "OTHER": "EVEN");
-				if(cited == null && role != null)
-					cited = citedTag;
-				if(cited != null){
-					w.verbatim(level + 1, "EVEN", cited);
-					if(role != null)
-						writeCitedRole(level + 2, role);
-				}
+			if(cited != null){
+				w.verbatim(level + 1, GedcomTags.EVEN, cited);
+				if(role != null)
+					writeCitedRole(level + 2, role);
 			}
-			if(options.includeMedia() && options.sources() == SourceLevel.FULL)
-				for(final FLEFRecord extract : ExtractReader.extractsOf(citation, model)){
+			if(options.includeMedia() && options.sources() == SourceLevel.FULL){
+				final Set<String> mediaWritten = new HashSet<>();
+				for(final FLEFRecord extract : extracts){
 					final FLEFRecord part = FLEFRecordHelper.findChild(extract, ExtractReader.TAG_MEDIA_PART);
 					final String mediaXref = (part != null? mediaX.get(FLEFRecordHelper.getChildValue(part, ExtractReader.TAG_MEDIA)): null);
 					if(mediaXref != null){
-						w.pointer(level + 1, "OBJE", mediaXref);
-						writeCrop(level + 2, FLEFRecordHelper.findChild(part, ExtractReader.TAG_CROP));
+						final FLEFRecord crop = FLEFRecordHelper.findChild(part, ExtractReader.TAG_CROP);
+						//the same media (and crop) of two merged citations is written once
+						if(!mediaWritten.add(mediaXref + "|" + crop))
+							continue;
+
+						w.pointer(level + 1, GedcomTags.OBJE, mediaXref);
+						writeCrop(level + 2, crop);
 					}
 				}
-			final String quality = qualityOf(citation);
+			}
 			if(quality != null)
-				w.verbatim(level + 1, "QUAY", quality);
+				w.verbatim(level + 1, GedcomTags.QUAY, quality);
 		}
+	}
+
+	/** @return	The event that the citation says it is about ({@code null} if it says nothing about it). */
+	private static String citedEventOf(final FLEFRecord citation, final String citedTag, final String role){
+		final FLEFRecord evidence = FLEFRecordHelper.findChild(citation, SourceCitationReader.TAG_EVIDENCE);
+		final String evidenceType = (evidence != null
+			? FLEFRecordHelper.getChildValue(evidence, EvidenceQualifiersReader.TAG_EVIDENCE_TYPE): null);
+		String cited = null;
+		if(EvidenceQualifiersReader.ENUM_EVIDENCE_TYPE_DIRECT.equals(evidenceType))
+			cited = citedTag;
+		else if(EvidenceQualifiersReader.ENUM_EVIDENCE_TYPE_INDIRECT.equals(evidenceType))
+			//the source is about another event (which FLEF does not say): the one that is not this one
+			cited = (citedTag.equals(GedcomTags.EVEN)? GedcomTags.OTHER: GedcomTags.EVEN);
+		if(cited == null && role != null)
+			cited = citedTag;
+		return cited;
 	}
 
 	/** @return	What a citation says is the cited event: its tag, or its type when it has no tag of its own (the importer reads it back). */
@@ -1289,22 +1437,22 @@ final class GedcomExport{
 		if(tag != null)
 			return tag;
 
-		return (StringUtils.isBlank(type) || GENERIC_TYPES.contains(type)? "EVEN": type.toUpperCase(Locale.ROOT));
+		return (StringUtils.isBlank(type) || GENERIC_TYPES.contains(type)? GedcomTags.EVEN: type.toUpperCase(Locale.ROOT));
 	}
 
 	/** The role of the individual in the cited event, as the importer reads it ({@code SOUR.EVEN.ROLE}). */
 	private void writeCitedRole(final int level, final String role) throws IOException{
 		final String name = Strings.CS.replace(role.toLowerCase(Locale.ROOT), "_", " ");
 		switch(role.toLowerCase(Locale.ROOT)){
-			case EventParticipationReader.ENUM_ROLE_WITNESS -> w.verbatim(level, "ROLE", "WITN");
-			case EventParticipationReader.ENUM_ROLE_OFFICIANT -> w.verbatim(level, "ROLE", "OFFICIATOR");
+			case EventParticipationReader.ENUM_ROLE_WITNESS -> w.verbatim(level, GedcomTags.ROLE, GedcomTags.WITN);
+			case EventParticipationReader.ENUM_ROLE_OFFICIANT -> w.verbatim(level, GedcomTags.ROLE, GedcomTags.OFFICIATOR);
 			default -> {
 				if(version7){
-					w.verbatim(level, "ROLE", "OTHER");
-					w.line(level + 1, "PHRASE", name);
+					w.verbatim(level, GedcomTags.ROLE, GedcomTags.OTHER);
+					w.line(level + 1, GedcomTags.PHRASE, name);
 				}
 				else
-					w.line(level, "ROLE", name.toUpperCase(Locale.ROOT));
+					w.line(level, GedcomTags.ROLE, name.toUpperCase(Locale.ROOT));
 			}
 		}
 	}
@@ -1320,8 +1468,8 @@ final class GedcomExport{
 
 		final String information = FLEFRecordHelper.getChildValue(evidence, EvidenceQualifiersReader.TAG_INFORMATION_TYPE);
 		if(EvidenceQualifiersReader.INFORMATION_TYPE_PRIMARY.equals(information))
-			return "3";
-		return (EvidenceQualifiersReader.INFORMATION_TYPE_SECONDARY.equals(information)? "2": "1");
+			return GedcomTags.QUALITY_PRIMARY;
+		return (EvidenceQualifiersReader.INFORMATION_TYPE_SECONDARY.equals(information)? GedcomTags.QUALITY_SECONDARY: GedcomTags.QUALITY_OTHER);
 	}
 
 	private void writeNotes(final int level, final FLEFRecord record) throws IOException{
@@ -1331,17 +1479,19 @@ final class GedcomExport{
 	/** @param skippedTitles	The titles of the notes that are not written (they are written in another way). */
 	private void writeNotes(final int level, final FLEFRecord record, final Set<String> skippedTitles) throws IOException{
 		for(final FLEFRecord note : FLEFRecordHelper.findChildren(record, NoteReader.TAG_NOTE)){
-			final String text = StringUtils.trimToNull(RECORD_LINK.matcher(StringUtils.defaultString(NoteReader.extractText(note))).replaceAll("$1"));
-			if(text == null)
+			//only the end is trimmed (and the leading blank lines): the indentation of Markdown (lists, code) is kept
+			final String text = StringUtils.stripStart(StringUtils.stripEnd(RECORD_LINK.matcher(StringUtils.defaultString(NoteReader.extractText(note)))
+				.replaceAll("$1"), null), "\r\n");
+			if(StringUtils.isBlank(text))
 				continue;
 
 			final String title = StringUtils.trimToNull(FLEFRecordHelper.getChildValue(note, NoteReader.TAG_TITLE));
 			if(title != null && skippedTitles.contains(title))
 				continue;
 
-			w.line(level, "NOTE", (title != null? title + "\n\n": "") + text);
+			w.line(level, GedcomTags.NOTE, (title != null? title + "\n\n": "") + text);
 			if(version7 && NoteReader.MIME_MARKDOWN.equals(NoteReader.normalizeMime(FLEFRecordHelper.getChildValue(note, NoteReader.TAG_MIME))))
-				w.verbatim(level + 1, "MIME", NoteReader.MIME_MARKDOWN);
+				w.verbatim(level + 1, GedcomTags.MIME, NoteReader.MIME_MARKDOWN);
 			//the sources of a note are the ones of the note itself
 			if(withSources)
 				writeCitations(level + 1, FLEFRecordHelper.findChildren(note, "source"));
@@ -1361,15 +1511,15 @@ final class GedcomExport{
 			if(xref == null)
 				continue;
 
-			w.pointer(level, "OBJE", xref);
+			w.pointer(level, GedcomTags.OBJE, xref);
 			final boolean isPreferred = (!preferredWritten && mediaId.equals(preferredId));
 			preferredWritten |= isPreferred;
 			if(isPreferred)
-				w.verbatim(level + 1, "_PREF", "Y");
+				w.verbatim(level + 1, GedcomTags.CUSTOM_PREFERRED, "Y");
 			writeCrop(level + 1, FLEFRecordHelper.findChild(citation, "crop"));
 			final String caption = StringUtils.trimToNull(FLEFRecordHelper.getChildValue(citation, "caption"));
 			if(version7 && caption != null)
-				w.line(level + 1, "TITL", caption);
+				w.line(level + 1, GedcomTags.TITL, caption);
 			else if(caption != null)
 				lost.merge("media_details", 1, Integer::sum);
 		}
@@ -1388,24 +1538,24 @@ final class GedcomExport{
 			return;
 
 		if(version7){
-			w.line(level, "CROP");
-			w.verbatim(level + 1, "TOP", y);
-			w.verbatim(level + 1, "LEFT", x);
-			w.verbatim(level + 1, "HEIGHT", height);
-			w.verbatim(level + 1, "WIDTH", width);
+			w.line(level, GedcomTags.CROP);
+			w.verbatim(level + 1, GedcomTags.TOP, y);
+			w.verbatim(level + 1, GedcomTags.LEFT, x);
+			w.verbatim(level + 1, GedcomTags.HEIGHT, height);
+			w.verbatim(level + 1, GedcomTags.WIDTH, width);
 		}
 		else{
-			w.verbatim(level, "_CUT", "Y");
-			w.verbatim(level, "_CUTD", x + " " + y + " " + width + " " + height);
+			w.verbatim(level, GedcomTags.CUSTOM_CUT_FLAG, "Y");
+			w.verbatim(level, GedcomTags.CUSTOM_CUT, x + " " + y + " " + width + " " + height);
 		}
 	}
 
 	private void writeRestriction(final int level, final FLEFRecord record) throws IOException{
 		final String privacy = StringUtils.defaultString(FLEFRecordHelper.getChildValue(record, PrivacyReader.TAG_PRIVACY + "." + PrivacyReader.TAG_LEVEL));
 		if(PrivacyReader.isConfidential(privacy))
-			w.verbatim(level, "RESN", "CONFIDENTIAL");
+			w.verbatim(level, GedcomTags.RESN, GedcomTags.CONFIDENTIAL);
 		else if(PrivacyReader.isRestricted(privacy))
-			w.verbatim(level, "RESN", "PRIVACY");
+			w.verbatim(level, GedcomTags.RESN, "PRIVACY");
 	}
 
 	private void writeChange(final int level, final FLEFRecord record) throws IOException{
@@ -1418,15 +1568,15 @@ final class GedcomExport{
 				changed = date;
 		}
 		if(version7 && GedcomDates.administrativeDate(created) != null){
-			w.line(level, "CREA");
-			w.verbatim(level + 1, "DATE", GedcomDates.administrativeDate(created));
-			w.verbatim(level + 2, "TIME", GedcomDates.administrativeTime(created));
+			w.line(level, GedcomTags.CREA);
+			w.verbatim(level + 1, GedcomTags.DATE, GedcomDates.administrativeDate(created));
+			w.verbatim(level + 2, GedcomTags.TIME, GedcomDates.administrativeTime(created));
 		}
 		final String last = (changed != null? changed: (version7? null: created));
 		if(last != null && GedcomDates.administrativeDate(last) != null){
-			w.line(level, "CHAN");
-			w.verbatim(level + 1, "DATE", GedcomDates.administrativeDate(last));
-			w.verbatim(level + 2, "TIME", GedcomDates.administrativeTime(last));
+			w.line(level, GedcomTags.CHAN);
+			w.verbatim(level + 1, GedcomTags.DATE, GedcomDates.administrativeDate(last));
+			w.verbatim(level + 2, GedcomTags.TIME, GedcomDates.administrativeTime(last));
 		}
 	}
 

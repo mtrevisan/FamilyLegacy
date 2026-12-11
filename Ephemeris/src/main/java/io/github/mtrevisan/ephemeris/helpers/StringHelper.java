@@ -37,27 +37,32 @@ public final class StringHelper{
 	private StringHelper(){}
 
 
-	public static String degreeToHMSString(double degree, final int precision){
-		degree /= JulianDate.DEGREES_PER_HOUR;
-		final int hour = (int)degree;
-		degree -= hour;
-		degree *= JulianDate.MINUTES_PER_HOUR;
-		final int minute = (int)degree;
-		degree -= minute;
-		degree *= JulianDate.MINUTES_PER_HOUR;
-		final double second = degree;
-		final DecimalFormat df = decimalFormat(precision);
-		return hour + "h " + minute + "m " + df.format(second) + "s";
+	public static String degreeToHMSString(final double degree, final int precision){
+		return sexagesimal(degree / JulianDate.DEGREES_PER_HOUR, precision, "h ", "m ", "s");
 	}
 
-	@SuppressWarnings("NumericCastThatLosesPrecision")
 	public static String degreeToDegMinSecString(final double degree, final int precision){
-		final int hour = (int)degree;
-		final double deg = Math.abs((degree - hour) * JulianDate.MINUTES_PER_HOUR);
-		final int minute = (int)deg;
-		final double second = (deg - minute) * JulianDate.MINUTES_PER_HOUR;
+		return sexagesimal(degree, precision, "° ", "' ", "\"");
+	}
+
+	/**
+	 * Formats a value as units, minutes and seconds. The total is rounded to the requested precision first, so that the
+	 * seconds never show 60 (the carry goes to the minutes and the units), and the sign is kept even when the units are 0.
+	 */
+	@SuppressWarnings("NumericCastThatLosesPrecision")
+	private static String sexagesimal(final double value, final int precision, final String unitSign, final String minuteSign,
+			final String secondSign){
+		final long scale = Math.round(Math.pow(10., Math.max(precision, 0)));
+		final long minuteUnits = Math.round(JulianDate.MINUTES_PER_HOUR * scale);
+		final long totalUnits = Math.round(Math.abs(value) * JulianDate.MINUTES_PER_HOUR * JulianDate.MINUTES_PER_HOUR * scale);
+		final long secondUnits = totalUnits % minuteUnits;
+		final long totalMinutes = totalUnits / minuteUnits;
+		final long minute = totalMinutes % (long)JulianDate.MINUTES_PER_HOUR;
+		final long unit = totalMinutes / (long)JulianDate.MINUTES_PER_HOUR;
+
 		final DecimalFormat df = decimalFormat(precision);
-		return hour + "° " + minute + "' " + df.format(second) + "\"";
+		return (value < 0. && totalUnits > 0? "-": "") + unit + unitSign + minute + minuteSign + df.format((double)secondUnits / scale)
+			+ secondSign;
 	}
 
 	public static DecimalFormat decimalFormat(final int precision){

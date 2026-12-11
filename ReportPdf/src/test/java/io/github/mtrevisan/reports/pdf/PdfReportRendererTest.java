@@ -352,6 +352,12 @@ class PdfReportRendererTest{
 	}
 
 	@Test
+	void theTextOfANumberedListAndOfAQuoteCountsForTheFontsAndTheMonospacedOne(){
+		Assertions.assertTrue(renderer.fonts(document(new ReportSection.NumberedList(List.of("你好，世界"), 1))).contains("Noto Sans SC"));
+		Assertions.assertTrue(renderer.fonts(document(new ReportSection.Quote("こんにちは"))).contains("Noto Sans JP"));
+	}
+
+	@Test
 	void withoutTheFontsDirectoryTheReportIsStillWritten(@TempDir final Path directory) throws IOException{
 		final String previous = System.getProperty("familylegacy.fonts.dir");
 		System.setProperty("familylegacy.fonts.dir", directory.resolve("missing").toString());

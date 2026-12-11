@@ -176,6 +176,17 @@ public final class PlaceNameResolver{
 		return CalendarReforms.resolveByNames(nameLevels(placeId));
 	}
 
+	/**
+	 * The historical jurisdiction (as listed by {@link CalendarReforms#jurisdictions()}) a place belongs to: unlike its reform,
+	 * it tells apart jurisdictions that changed on the same days.
+	 *
+	 * @param placeId	the id of the place
+	 * @return	the jurisdiction, empty if neither the place nor its containers are a known jurisdiction
+	 */
+	public Optional<String> calendarJurisdiction(final String placeId){
+		return CalendarReforms.resolveJurisdictionByNames(nameLevels(placeId));
+	}
+
 
 	/**
 	 * @param placeId	the id of the place

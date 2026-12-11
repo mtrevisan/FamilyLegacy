@@ -35,6 +35,14 @@ import java.util.List;
 class ReportSectionTest{
 
 	@Test
+	void aTableWithoutRowsOrHeadersIsEmpty(){
+		final ReportSection.Table table = new ReportSection.Table(null, null);
+
+		Assertions.assertEquals(0, table.columns());
+		Assertions.assertEquals(new ReportDocument("T", "", null).sections(), List.of());
+	}
+
+	@Test
 	void nullTextsAreEmpty(){
 		Assertions.assertEquals("", new ReportSection.Paragraph(null).text());
 		Assertions.assertEquals("", new ReportSection.Heading(1, null).text());

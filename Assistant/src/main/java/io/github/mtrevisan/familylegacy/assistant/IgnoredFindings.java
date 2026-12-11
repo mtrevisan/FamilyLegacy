@@ -126,6 +126,8 @@ public final class IgnoredFindings{
 	/** The findings ignored for a file with no identity (never saved), for the session only. */
 	private final Set<String> session = new HashSet<>();
 	private final List<Runnable> listeners = new CopyOnWriteArrayList<>();
+	/** Whether something changed since the listeners were told (read and written with the lock). */
+	private boolean changed;
 
 
 	public IgnoredFindings(final Storage storage){
@@ -221,6 +223,26 @@ public final class IgnoredFindings{
 		if(keys.isEmpty())
 			return false;
 
+		return isIgnored(keys, snoozedByDigest(keys), today.get(), diagnostic);
+	}
+
+	/** @return	The day each finding put aside comes back, by the digest of its key. */
+	private static Map<String, LocalDate> snoozedByDigest(final Set<String> keys){
+		final Map<String, LocalDate> snoozed = new HashMap<>();
+		for(final String key : keys)
+			if(key.startsWith(SNOOZE_PREFIX)){
+				final int end = key.indexOf(SNOOZE_SEPARATOR, SNOOZE_PREFIX.length());
+				if(end > 0)
+					snoozed.merge(key.substring(end + 1), snoozedUntil(key), (a, b) -> (a.isAfter(b)? a: b));
+			}
+		return snoozed;
+	}
+
+	private static boolean isIgnored(final Set<String> keys, final Map<String, LocalDate> snoozed, final LocalDate now,
+			final Diagnostic diagnostic){
+		if(!diagnostic.isIgnorable() || keys.isEmpty())
+			return false;
+
 		final String own = digest(diagnostic.key());
 		if(keys.contains(own) || keys.contains(KIND_PREFIX + digest(diagnostic.kind())))
 			return true;
@@ -228,28 +250,86 @@ public final class IgnoredFindings{
 			if(keys.contains(RECORD_PREFIX + digest(recordId)))
 				return true;
 
-		final LocalDate now = today.get();
-		final String suffix = SNOOZE_SEPARATOR + own;
-		for(final String key : keys)
-			if(key.startsWith(SNOOZE_PREFIX) && key.endsWith(suffix) && snoozedUntil(key).isAfter(now))
-				return true;
-		return false;
+		final LocalDate until = snoozed.get(own);
+		return (until != null && until.isAfter(now));
+	}
+
+	/*
+	 * The listeners are told after the lock is released: a listener that asks something of this object (it refreshes a view that asks
+	 * which findings are ignored) from another thread, while this one waits for it, would be a deadlock.
+	 */
+
+	/** Ignores a finding; nothing happens if it has no key. */
+	public void ignore(final String scope, final Diagnostic diagnostic){
+		ignoreLocked(scope, diagnostic);
+		fireIfChanged();
+	}
+
+	/** Ignores every finding of the kind of this one (the kind is the same in every language); nothing happens if it has no key. */
+	public void ignoreKind(final String scope, final Diagnostic diagnostic){
+		ignoreKindLocked(scope, diagnostic);
+		fireIfChanged();
+	}
+
+	/** Ignores every finding about a record (it is not an identity: a finding that names it among others is ignored too). */
+	public void ignoreRecord(final String scope, final String recordId){
+		ignoreRecordLocked(scope, recordId);
+		fireIfChanged();
+	}
+
+	/**
+	 * Puts a finding aside until a date: it comes back by itself that day, if it is still there. Nothing happens if it has no key.
+	 *
+	 * @param until the first day the finding is shown again
+	 */
+	public void snooze(final String scope, final Diagnostic diagnostic, final LocalDate until){
+		snoozeLocked(scope, diagnostic, until);
+		fireIfChanged();
+	}
+
+	/** Shows a finding again, whatever made it ignored (its own key, the putting aside, and the rules that cover it). */
+	public void restore(final String scope, final Diagnostic diagnostic){
+		restoreLocked(scope, diagnostic);
+		fireIfChanged();
+	}
+
+	/**
+	 * Adds to what is ignored in the file the entries of a text written by {@link #export(String)} (what is ignored already stays so).
+	 * The lines that are not entries are skipped.
+	 *
+	 * @return how many entries are new
+	 * @throws IllegalArgumentException if the text is not a file of ignored findings
+	 */
+	public int importFrom(final String scope, final String text){
+		final int added = importFromLocked(scope, text);
+		fireIfChanged();
+		return added;
+	}
+
+	private void fireIfChanged(){
+		final boolean fire;
+		synchronized(this){
+			fire = changed;
+			changed = false;
+		}
+		if(fire)
+			listeners.forEach(Runnable::run);
 	}
 
 	/** Ignores a finding; nothing happens if it has no key. */
-	public synchronized void ignore(final String scope, final Diagnostic diagnostic){
+	private synchronized void ignoreLocked(final String scope, final Diagnostic diagnostic){
 		if(diagnostic.isIgnorable())
 			add(scope, digest(diagnostic.key()));
 	}
 
 	/** Ignores every finding of the kind of this one (the kind is the same in every language); nothing happens if it has no key. */
-	public synchronized void ignoreKind(final String scope, final Diagnostic diagnostic){
+	private synchronized void ignoreKindLocked(final String scope, final Diagnostic diagnostic){
 		if(diagnostic.isIgnorable())
 			add(scope, KIND_PREFIX + digest(diagnostic.kind()));
 	}
 
 	/** Ignores every finding about a record (it is not an identity: a finding that names it among others is ignored too). */
-	public synchronized void ignoreRecord(final String scope, final String recordId){
+	private synchronized void ignoreRecordLocked(final String scope, final String recordId){
 		if(recordId != null)
 			add(scope, RECORD_PREFIX + digest(recordId));
 	}
@@ -259,7 +339,7 @@ public final class IgnoredFindings{
 	 *
 	 * @param until the first day the finding is shown again
 	 */
-	public synchronized void snooze(final String scope, final Diagnostic diagnostic, final LocalDate until){
+	private synchronized void snoozeLocked(final String scope, final Diagnostic diagnostic, final LocalDate until){
 		if(diagnostic.isIgnorable())
 			add(scope, SNOOZE_PREFIX + until + SNOOZE_SEPARATOR + digest(diagnostic.key()));
 	}
@@ -268,7 +348,7 @@ public final class IgnoredFindings{
 	 * Shows a finding again, whatever made it ignored: its own key, the putting aside, and the rules that cover it (its kind, the records
 	 * it is about): these rules cover other findings too, which are shown again with it.
 	 */
-	public synchronized void restore(final String scope, final Diagnostic diagnostic){
+	private synchronized void restoreLocked(final String scope, final Diagnostic diagnostic){
 		if(!diagnostic.isIgnorable())
 			return;
 
@@ -316,8 +396,9 @@ public final class IgnoredFindings{
 	 * @return how many entries are new
 	 * @throws IllegalArgumentException if the text is not a file of ignored findings
 	 */
-	public synchronized int importFrom(final String scope, final String text){
-		final String[] lines = StringUtils.split(text, "\r\n");
+	private synchronized int importFromLocked(final String scope, final String text){
+		//(a file saved with a byte order mark starts with it)
+		final String[] lines = StringUtils.split(StringUtils.removeStart(text, "\uFEFF"), "\r\n");
 		if(lines == null || lines.length == 0 || !EXPORT_HEADER.equals(lines[0].trim()))
 			throw new IllegalArgumentException("Not a file of ignored findings");
 
@@ -383,8 +464,11 @@ public final class IgnoredFindings{
 	public synchronized Split split(final String scope, final List<Diagnostic> diagnostics){
 		final List<Diagnostic> active = new ArrayList<>();
 		final List<Diagnostic> ignored = new ArrayList<>();
+		final Set<String> keys = keys(scope);
+		final Map<String, LocalDate> snoozed = snoozedByDigest(keys);
+		final LocalDate now = today.get();
 		for(final Diagnostic diagnostic : diagnostics)
-			(isIgnored(scope, diagnostic)? ignored: active).add(diagnostic);
+			(isIgnored(keys, snoozed, now, diagnostic)? ignored: active).add(diagnostic);
 		return new Split(active, ignored);
 	}
 
@@ -406,7 +490,7 @@ public final class IgnoredFindings{
 			cache.put(scopeDigest, keys);
 			storage.save(scope, scopeDigest, keys);
 		}
-		listeners.forEach(Runnable::run);
+		changed = true;
 	}
 
 	/** @param listener told every time a finding is ignored or shown again (it must be quick) */

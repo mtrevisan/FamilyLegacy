@@ -26,6 +26,7 @@ package io.github.mtrevisan.familylegacy.util;
 
 import java.io.BufferedWriter;
 import java.io.IOException;
+import java.io.OutputStream;
 import java.io.OutputStreamWriter;
 import java.io.Writer;
 import java.nio.channels.FileChannel;
@@ -35,6 +36,8 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.nio.file.StandardOpenOption;
+import java.util.Arrays;
+import java.util.zip.GZIPOutputStream;
 
 
 /**
@@ -62,6 +65,20 @@ public final class AtomicFileWriter{
 		write(target, charset, writer -> writer.write(content));
 	}
 
+	/**
+	 * As {@link #write(Path, String, Charset)}, but a file that already has exactly that content is left alone (no write, no flush to
+	 * the disk).
+	 *
+	 * @return	Whether the file was written.
+	 */
+	public static boolean writeIfChanged(final Path target, final String content, final Charset charset) throws IOException{
+		if(Files.isRegularFile(target) && Arrays.equals(Files.readAllBytes(target), content.getBytes(charset)))
+			return false;
+
+		write(target, content, charset);
+		return true;
+	}
+
 	/** What is written to the file: it is given the writer, and is called once. */
 	@FunctionalInterface
 	public interface Content{
@@ -80,29 +97,51 @@ public final class AtomicFileWriter{
 	 * @throws IOException	If the content cannot be written or the file replaced; the target is not touched in that case.
 	 */
 	public static void write(final Path target, final Charset charset, final Content content) throws IOException{
+		write(target, charset, false, content);
+	}
+
+	/**
+	 * As {@link #write(Path, Charset, Content)}, optionally with the text compressed (GZIP) on its way to the file.
+	 *
+	 * @param gzip	Whether the file is a GZIP of the text.
+	 */
+	public static void write(final Path target, final Charset charset, final boolean gzip, final Content content) throws IOException{
 		final Path absolute = target.toAbsolutePath();
 		final Path directory = absolute.getParent();
 		final Path temporary = Files.createTempFile(directory, absolute.getFileName().toString() + ".", TEMPORARY_SUFFIX);
 		try{
-			try(final Writer writer = new BufferedWriter(new OutputStreamWriter(Files.newOutputStream(temporary), charset), 1 << 16)){
+			final OutputStream stream = Files.newOutputStream(temporary);
+			try(final Writer writer = new BufferedWriter(new OutputStreamWriter((gzip? new GZIPOutputStream(stream, 1 << 16): stream),
+					charset), 1 << 16)){
 				content.writeTo(writer);
 			}
-			//the bytes must be on the disk before the old file disappears
-			try(final FileChannel channel = FileChannel.open(temporary, StandardOpenOption.WRITE)){
-				channel.force(true);
-			}
-
-			try{
-				Files.move(temporary, absolute, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
-			}
-			catch(final AtomicMoveNotSupportedException ignored){
-				//the file system cannot move atomically: still replace the file in a single call
-				Files.move(temporary, absolute, StandardCopyOption.REPLACE_EXISTING);
-			}
+			replace(temporary, absolute);
 		}
 		catch(final IOException | RuntimeException e){
 			Files.deleteIfExists(temporary);
 			throw e;
+		}
+	}
+
+	/**
+	 * Forces the content of a file to the disk, then moves it over the target (atomically where the file system can), so that after a
+	 * power loss the target is either the old file or the complete new one, never an empty one.
+	 *
+	 * @param temporary	The complete file, in the same directory as the target.
+	 * @param target	The file to replace.
+	 */
+	public static void replace(final Path temporary, final Path target) throws IOException{
+		//the bytes must be on the disk before the old file disappears
+		try(final FileChannel channel = FileChannel.open(temporary, StandardOpenOption.WRITE)){
+			channel.force(true);
+		}
+
+		try{
+			Files.move(temporary, target, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+		}
+		catch(final AtomicMoveNotSupportedException ignored){
+			//the file system cannot move atomically: still replace the file in a single call
+			Files.move(temporary, target, StandardCopyOption.REPLACE_EXISTING);
 		}
 	}
 

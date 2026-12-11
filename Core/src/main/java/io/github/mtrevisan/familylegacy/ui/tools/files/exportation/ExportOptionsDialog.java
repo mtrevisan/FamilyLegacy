@@ -55,6 +55,8 @@ import java.awt.BorderLayout;
 import java.awt.Component;
 import java.awt.FlowLayout;
 import java.awt.Window;
+import java.nio.file.InvalidPathException;
+import java.nio.file.Path;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
@@ -79,6 +81,7 @@ final class ExportOptionsDialog extends JDialog{
 	private final JComboBox<String> sources = new JComboBox<>();
 	private final String focusId;
 	private final SavedSearchStore searches;
+	private final Path projectDirectory;
 
 	private ExportOptions result;
 
@@ -91,6 +94,16 @@ final class ExportOptionsDialog extends JDialog{
 
 		this.focusId = focusId;
 		searches = SavedSearchStore.forDocument(documentPath);
+		Path directory = null;
+		if(StringUtils.isNotBlank(documentPath))
+			try{
+				final Path parent = Path.of(documentPath).toAbsolutePath().getParent();
+				directory = parent;
+			}
+			catch(final InvalidPathException ignored){
+				//no usable path: relative media are resolved against the working directory
+			}
+		projectDirectory = directory;
 
 		for(final SavedSearchStore.SavedSearch search : searches.list())
 			groups.addItem(search.name());
@@ -197,7 +210,8 @@ final class ExportOptionsDialog extends JDialog{
 		final String tag = (scope == ExportScope.TAGGED? (String)tags.getSelectedItem(): null);
 		final SavedSearchStore.SavedSearch search = (scope == ExportScope.GROUP? searches.get((String)groups.getSelectedItem()): null);
 		result = new ExportOptions(scope, (scope == ExportScope.PERSON_AND_RELATIVES? focusId: null), tag,
-			(search != null? search.query(): null), PrivacyPolicy.values()[privacy.getSelectedIndex()], media.isSelected(), SourceLevel.values()[sources.getSelectedIndex()]);
+			(search != null? search.query(): null), PrivacyPolicy.values()[privacy.getSelectedIndex()], media.isSelected(), SourceLevel.values()[sources.getSelectedIndex()],
+			projectDirectory);
 		dispose();
 	}
 

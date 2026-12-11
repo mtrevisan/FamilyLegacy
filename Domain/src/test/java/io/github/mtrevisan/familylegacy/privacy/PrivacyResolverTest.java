@@ -29,6 +29,7 @@ import io.github.mtrevisan.familylegacy.io.grammar.FLEFGrammarParser;
 import io.github.mtrevisan.familylegacy.io.model.FLEFModel;
 import io.github.mtrevisan.familylegacy.io.model.readers.EventParticipationReader;
 import io.github.mtrevisan.familylegacy.io.model.readers.EventReader;
+import io.github.mtrevisan.familylegacy.io.model.readers.IndividualReader;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecord;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecordHelper;
 import org.apache.commons.lang3.StringUtils;
@@ -303,4 +304,23 @@ class PrivacyResolverTest{
 		Assertions.assertTrue(PrivacyPolicy.HIDE_RESTRICTED_AND_CONFIDENTIAL.hides(PrivacyLevel.CONFIDENTIAL));
 	}
 
+	@Test
+	void aReferenceCycleDoesNotCacheTheProvisionalValueOfTheRecordsOfTheCycle(){
+		final FLEFModel model = parse(individual("I1", ""));
+		//E1 refers to E2 first, so E2 is resolved while E1 is in progress and sees E1 skipped (provisionally public); E2 refers to E1 only
+		model.addRecord(FLEFRecord.createMainRecord("E1", EventReader.TYPE)
+			.addChild(FLEFRecord.createChildWithTagAndValue(EventReader.TYPE, "E2"))
+			.addChild(FLEFRecord.createChildWithTagAndValue(IndividualReader.TYPE, "I1")));
+		model.addRecord(FLEFRecord.createMainRecord("E2", EventReader.TYPE)
+			.addChild(FLEFRecord.createChildWithTagAndValue(EventReader.TYPE, "E1")));
+		final PrivacyResolver resolver = new PrivacyResolver(model, TODAY);
+
+		//the individual may be living: E1 is restricted, and so is E2, that depends on E1
+		Assertions.assertEquals(PrivacyLevel.RESTRICTED, resolver.effectiveLevel(model.getRecordById("E1")));
+		Assertions.assertEquals(PrivacyLevel.RESTRICTED, resolver.effectiveLevel(model.getRecordById("E2")));
+		//(asked again, from a fresh resolver and in the other order, the result is the same)
+		final PrivacyResolver other = new PrivacyResolver(model, TODAY);
+		Assertions.assertEquals(PrivacyLevel.RESTRICTED, other.effectiveLevel(model.getRecordById("E2")));
+		Assertions.assertEquals(PrivacyLevel.RESTRICTED, other.effectiveLevel(model.getRecordById("E1")));
+	}
 }

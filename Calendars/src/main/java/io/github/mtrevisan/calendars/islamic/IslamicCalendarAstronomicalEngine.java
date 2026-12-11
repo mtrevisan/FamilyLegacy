@@ -151,10 +151,30 @@ public final class IslamicCalendarAstronomicalEngine{
 		return MONTH_STARTS.get(monthIndex, IslamicCalendarAstronomicalEngine::computeMonthStartJdn);
 	}
 
+	/**
+	 * @param year	the Islamic year
+	 * @return	whether the dates of the year are an approximation: true outside the official Umm al-Qura table (1300-1600 AH),
+	 *		where the months are computed (and, without the Ephemeris plugin, taken from the tabular civil calendar, that can
+	 *		differ by a day or two from the observed ones)
+	 */
+	public static boolean isApproximate(final int year){
+		return !UmmAlQuraTable.covers(year);
+	}
+
+	/**
+	 * The tabular (arithmetical) civil Islamic calendar, used outside the official table when the Ephemeris plugin is not
+	 * available: a 30-year cycle of 11 leap years, with month starts that can be a day or two away from the observed ones.
+	 */
+	private static long tabularMonthStartJdn(final long monthIndex){
+		final long year = Math.floorDiv(monthIndex, 12L) + 1L;
+		final long month = Math.floorMod(monthIndex, 12L) + 1L;
+		return (long)Math.ceil(29.5 * (month - 1L)) + (year - 1L) * 354L + Math.floorDiv(3L + 11L * year, 30L) + ISLAMIC_EPOCH_JDN;
+	}
+
 	private static long computeMonthStartJdn(final long monthIndex){
 		final EphemerisEngine engine = EphemerisEngineFactory.getEngine();
 		if(!engine.isAvailable())
-			throw new UnsupportedOperationException("Islamic astronomical calendar requires the Ephemeris plugin.");
+			return tabularMonthStartJdn(monthIndex);
 
 		// the conjunction (new moon) of the month: the first one after a few days before the mean start of the month
 		final double approximateStartJd = ISLAMIC_EPOCH_JDN + monthIndex * MEAN_SYNODIC_MONTH;

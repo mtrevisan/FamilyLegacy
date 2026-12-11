@@ -41,6 +41,8 @@ import java.util.function.BooleanSupplier;
 public final class InstallerDownloader{
 
 	private static final int BUFFER_SIZE = 64 * 1024;
+	/** What a file may weigh when nobody published its size. */
+	static final long MAX_UNKNOWN_SIZE = 512L * 1024 * 1024;
 
 
 	/** Told how far the download is. */
@@ -67,10 +69,16 @@ public final class InstallerDownloader{
 
 
 	private final Transport transport;
+	private final long maxUnknownSize;
 
 
 	public InstallerDownloader(final Transport transport){
+		this(transport, MAX_UNKNOWN_SIZE);
+	}
+
+	InstallerDownloader(final Transport transport, final long maxUnknownSize){
 		this.transport = transport;
+		this.maxUnknownSize = maxUnknownSize;
 	}
 
 	/**
@@ -142,6 +150,8 @@ public final class InstallerDownloader{
 				done += read;
 				if(total >= 0 && done > total)
 					throw new IOException("The file is bigger than the published " + total + " bytes");
+				if(total < 0 && done > maxUnknownSize)
+					throw new IOException("The file is bigger than " + maxUnknownSize + " bytes and its size is not published");
 
 				if(progress != null)
 					progress.update(done, total);

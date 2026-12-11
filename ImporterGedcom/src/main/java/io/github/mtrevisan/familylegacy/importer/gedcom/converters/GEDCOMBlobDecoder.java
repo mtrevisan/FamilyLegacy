@@ -24,7 +24,6 @@
  */
 package io.github.mtrevisan.familylegacy.importer.gedcom.converters;
 
-import io.github.mtrevisan.familylegacy.importer.gedcom.GEDCOMMapper;
 import io.github.mtrevisan.familylegacy.importer.gedcom.GEDCOMNode;
 import org.apache.commons.lang3.StringUtils;
 
@@ -52,7 +51,7 @@ public final class GEDCOMBlobDecoder{
 
 
 	/**
-	 * Decodes the BLOB line: its value and its continuation lines (CONT, CONC), concatenated, are the encoded text.
+	 * Decodes the BLOB line: its value (the parser has already joined the continuation lines, CONT and CONC) is the encoded text.
 	 *
 	 * @return	The bytes, or {@code null} if there is no data or it is not valid.
 	 */
@@ -60,11 +59,8 @@ public final class GEDCOMBlobDecoder{
 		if(blobNode == null)
 			return null;
 
-		final StringBuilder text = new StringBuilder(StringUtils.defaultString(blobNode.getValue()));
-		for(final GEDCOMNode child : blobNode.getChildren())
-			if(GEDCOMMapper.TAG_CONTINUATION.equals(child.getTag()) || GEDCOMMapper.TAG_CONCATENATION.equals(child.getTag()))
-				text.append(StringUtils.defaultString(child.getValue()));
-		return decode(text.toString());
+		//the parser has already joined the continuation lines (CONT, CONC) into the value
+		return decode(StringUtils.defaultString(blobNode.getValue()));
 	}
 
 	/**

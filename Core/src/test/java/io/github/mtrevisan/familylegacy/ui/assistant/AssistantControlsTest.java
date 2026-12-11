@@ -403,6 +403,37 @@ class AssistantControlsTest{
 	}
 
 	@Test
+	void aFileSavedWithAByteOrderMarkIsRead(){
+		final IgnoredFindings ignored = IgnoredFindings.inMemory();
+
+		final int added = ignored.importFrom(FILE, "\uFEFF" + IgnoredFindings.EXPORT_HEADER + "\n0123456789abcdef\n");
+
+		Assertions.assertEquals(1, added);
+	}
+
+	@Test
+	void aListenerThatAsksAnotherThreadForWhatIsIgnoredDoesNotBlock() throws Exception{
+		final IgnoredFindings ignored = IgnoredFindings.inMemory();
+		final Diagnostic single = finding("gap.no_death", "a", List.of("I1"));
+		final int[] seen = {-1};
+		//the listener waits for another thread that asks the object: with the lock held while the listeners run, this never ends
+		ignored.addListener(() -> {
+			final Thread thread = new Thread(() -> seen[0] = ignored.count(FILE));
+			thread.start();
+			try{
+				thread.join(5_000L);
+			}
+			catch(final InterruptedException ie){
+				Thread.currentThread().interrupt();
+			}
+		});
+
+		ignored.ignore(FILE, single);
+
+		Assertions.assertEquals(1, seen[0]);
+	}
+
+	@Test
 	void aTextThatIsNotAFileOfIgnoredFindingsIsRefusedAndItsBadLinesAreSkipped(){
 		final IgnoredFindings ignored = IgnoredFindings.inMemory();
 

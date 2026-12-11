@@ -27,6 +27,7 @@ package io.github.mtrevisan.familylegacy.io;
 import io.github.mtrevisan.familylegacy.i18n.I18N;
 import io.github.mtrevisan.familylegacy.io.model.FLEFModel;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecord;
+import io.github.mtrevisan.familylegacy.util.AtomicFileWriter;
 import org.apache.commons.lang3.StringUtils;
 
 import java.io.IOException;
@@ -35,10 +36,8 @@ import java.io.OutputStreamWriter;
 import java.io.StringWriter;
 import java.io.Writer;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
 import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.List;
@@ -134,12 +133,7 @@ public class FLEFWriter{
 			try(final OutputStream os = Files.newOutputStream(temporary)){
 				write(model, os, compress);
 			}
-			try{
-				Files.move(temporary, path, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
-			}
-			catch(final AtomicMoveNotSupportedException ignored){
-				Files.move(temporary, path, StandardCopyOption.REPLACE_EXISTING);
-			}
+			AtomicFileWriter.replace(temporary, path);
 		}
 		catch(final IOException | RuntimeException e){
 			Files.deleteIfExists(temporary);

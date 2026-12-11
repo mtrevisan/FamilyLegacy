@@ -42,6 +42,7 @@ import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecordHelper;
 import io.github.mtrevisan.familylegacy.privacy.PrivacyService;
 import org.apache.commons.lang3.StringUtils;
 
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -76,6 +77,10 @@ public final class ChronomapIndex{
 
 	/** Same cap, expressed as a JDN offset from the birth date. */
 	private static final long MAX_PLAUSIBLE_AGE_JDN = (long)(MAX_PLAUSIBLE_AGE_YEARS * 365.2425);
+	/** The Julian Day Number of the day 0 of {@link java.time.LocalDate#toEpochDay()} (1970-01-01). */
+	private static final long JDN_OF_EPOCH_DAY_ZERO = 2_440_588L;
+	/** The earliest date that can be on the axis: about the year 5000 BC. */
+	private static final long LOWEST_PLAUSIBLE_JDN = -105_000L;
 
 	/** Average length of a Gregorian year, in days. */
 	public static final double DAYS_PER_YEAR = 365.2425;
@@ -167,6 +172,11 @@ public final class ChronomapIndex{
 	public long[] computeGlobalDateRange(){
 		long min = Long.MAX_VALUE;
 		long max = Long.MIN_VALUE;
+		//a date outside a plausible window (a typo such as the year 9999) must not stretch the axis
+		final long lowest = LOWEST_PLAUSIBLE_JDN;
+		final long highest = LocalDate.now()
+			.plusYears(1)
+			.toEpochDay() + JDN_OF_EPOCH_DAY_ZERO;
 
 		final List<FLEFRecord> records = model.getRecords();
 		for(final FLEFRecord record : records){
@@ -176,20 +186,21 @@ public final class ChronomapIndex{
 					continue;
 
 				final TemporalSpan span = DateNormalizer.normalize(dateStruct);
-				if(span == null || span.start() == null)
+				if(span == null)
 					continue;
 
-				final long jdn = span.start()
-					.jdn();
-				if(jdn < min)
-					min = jdn;
-				if(jdn > max)
-					max = jdn;
-				if(span.end() != null){
-					final long endJdn = span.end()
-						.jdn();
-					if(endJdn > max)
-						max = endJdn;
+				//an open start ("before 1850") counts through its end
+				final long[] bounds = new long[]{
+					(span.start() != null? span.start().jdn(): Long.MIN_VALUE),
+					(span.end() != null? span.end().jdn(): Long.MIN_VALUE)};
+				for(final long jdn : bounds){
+					if(jdn < lowest || jdn > highest)
+						continue;
+
+					if(jdn < min)
+						min = jdn;
+					if(jdn > max)
+						max = jdn;
 				}
 			}
 		}

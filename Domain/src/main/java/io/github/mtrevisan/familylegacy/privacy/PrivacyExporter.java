@@ -39,8 +39,6 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 
 
 /**
@@ -82,8 +80,7 @@ public final class PrivacyExporter{
 	private static final String TAG_CONTACT = RepositoryReader.TAG_CONTACT;
 	private static final String LINK_PREFIX = "flef:";
 	private static final String OMITTED = "[omitted]";
-	private static final Pattern CONFIDENTIAL_LINK = Pattern.compile("\\[[^\\]]*\\]\\(flef:confidential\\)");
-	private static final Pattern RECORD_LINK = Pattern.compile("\\[[^\\]]*\\]\\(flef:([^)\\s]+)\\)");
+	private static final String CONFIDENTIAL = "confidential";
 
 
 	private final PrivacyPolicy policy;
@@ -145,6 +142,8 @@ public final class PrivacyExporter{
 		model.getHeader()
 			.deepCopyTo(header);
 		omitSubmitterContacts(header);
+		//the header may link to records, or carry nodes that the policy hides, as much as any record
+		prune(header, header);
 		final boolean hasHeader = header.hasData();
 		if(hasHeader)
 			flef.writeRecord(header, out, 0);
@@ -178,6 +177,8 @@ public final class PrivacyExporter{
 		model.getHeader()
 			.deepCopyTo(header);
 		omitSubmitterContacts(header);
+		//the header may link to records, or carry nodes that the policy hides, as much as any record
+		prune(header, header);
 		result.setHeader(header);
 
 		for(final FLEFRecord record : records){
@@ -216,7 +217,7 @@ public final class PrivacyExporter{
 				continue;
 			}
 
-			if(Strings.CS.contains(child.getValue(), LINK_PREFIX))
+			if(Strings.CI.contains(child.getValue(), LINK_PREFIX))
 				child.setValue(redact(child.getValue()));
 
 			final boolean hadChildren = child.hasChildren();
@@ -241,18 +242,61 @@ public final class PrivacyExporter{
 		return policy.hides(child.hasChildren()? resolver.effectiveLevel(container, child): resolver.describe(child).level());
 	}
 
+	/**
+	 * Removes the confidential links and replaces the links to an omitted record with {@code [omitted]}. The link text may contain
+	 * balanced brackets ({@code [Smith [Jr]](flef:I5)}) and the {@code flef:} prefix is read without regard to the case.
+	 */
 	private String redact(final String text){
-		final String withoutConfidential = CONFIDENTIAL_LINK.matcher(text)
-			.replaceAll(StringUtils.EMPTY);
+		final StringBuilder sb = new StringBuilder(text);
+		int from = 0;
+		while(true){
+			final int closing = sb.indexOf("](", from);
+			if(closing < 0)
+				break;
 
-		final Matcher matcher = RECORD_LINK.matcher(withoutConfidential);
-		final StringBuilder sb = new StringBuilder();
-		while(matcher.find())
-			matcher.appendReplacement(sb, Matcher.quoteReplacement(hiddenIds.contains(matcher.group(1))
-				? OMITTED
-				: matcher.group()));
-		matcher.appendTail(sb);
+			final int targetStart = closing + 2;
+			final int targetEnd = sb.indexOf(")", targetStart);
+			if(targetEnd < 0)
+				break;
+
+			from = targetStart;
+			final String target = sb.substring(targetStart, targetEnd);
+			if(!Strings.CI.startsWith(target, LINK_PREFIX) || StringUtils.containsWhitespace(target))
+				continue;
+
+			final int opening = openingBracket(sb, closing);
+			if(opening < 0)
+				continue;
+
+			final String id = target.substring(LINK_PREFIX.length());
+			final String replacement;
+			if(Strings.CI.equals(id, CONFIDENTIAL))
+				replacement = StringUtils.EMPTY;
+			else if(hiddenIds.contains(id))
+				replacement = OMITTED;
+			else
+				continue;
+
+			sb.replace(opening, targetEnd + 1, replacement);
+			from = opening + replacement.length();
+		}
 		return sb.toString();
+	}
+
+	/** @return	The position of the {@code [} that matches the {@code ]} at the given position, -1 if there is none. */
+	private static int openingBracket(final CharSequence text, final int closing){
+		int depth = 1;
+		for(int i = closing - 1; i >= 0; i --){
+			final char c = text.charAt(i);
+			if(c == ']')
+				depth ++;
+			else if(c == '['){
+				depth --;
+				if(depth == 0)
+					return i;
+			}
+		}
+		return -1;
 	}
 
 }

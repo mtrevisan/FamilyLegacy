@@ -26,6 +26,7 @@ package io.github.mtrevisan.calendars.cache;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Objects;
 import java.util.function.Function;
 
 
@@ -66,6 +67,8 @@ public final class BoundedCache<K, V>{
 	 * @param key    the key
 	 * @param loader computes the value of a key (not {@code null} result)
 	 * @return the cached value, or the one computed by the loader
+	 * @throws NullPointerException if the loader returns {@code null} (it could not be told from a missing entry, and the loader would
+	 * 	be called again at every request)
 	 */
 	public V get(final K key, final Function<? super K, ? extends V> loader){
 		synchronized(entries){
@@ -74,7 +77,7 @@ public final class BoundedCache<K, V>{
 				return cached;
 		}
 
-		final V value = loader.apply(key);
+		final V value = Objects.requireNonNull(loader.apply(key), "The loader returned null for the key " + key);
 		synchronized(entries){
 			entries.put(key, value);
 		}

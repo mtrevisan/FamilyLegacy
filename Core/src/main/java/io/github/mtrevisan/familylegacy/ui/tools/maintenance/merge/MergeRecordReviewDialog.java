@@ -52,6 +52,8 @@ import io.github.mtrevisan.familylegacy.ui.helpers.ThemeColors;
 import net.miginfocom.swing.MigLayout;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.text.StringEscapeUtils;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import javax.swing.AbstractAction;
 import javax.swing.BorderFactory;
@@ -136,6 +138,8 @@ import java.util.stream.Collectors;
  * caller then applies; nothing in the file changes here.
  */
 public final class MergeRecordReviewDialog extends JDialog{
+
+	private static final Logger LOGGER = LoggerFactory.getLogger(MergeRecordReviewDialog.class);
 
 	/** The fixed-width font of the texts (as large as the font of the labels, less one). */
 	private static Font mono(){
@@ -1437,7 +1441,8 @@ public final class MergeRecordReviewDialog extends JDialog{
 								.map(StringEscapeUtils::escapeHtml4)
 								.collect(Collectors.joining("<br>")) + "</html>");
 				}
-				catch(final Exception ignored){
+				catch(final Exception ex){
+					LOGGER.debug("Validity check of the texts failed", ex);
 					say(null, StringUtils.SPACE, DiffPainters.muted(), null);
 				}
 			}

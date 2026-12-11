@@ -28,6 +28,7 @@ import io.github.mtrevisan.familylegacy.i18n.I18N;
 import io.github.mtrevisan.familylegacy.importer.FileImporter;
 import io.github.mtrevisan.familylegacy.importer.ImportReport;
 import io.github.mtrevisan.familylegacy.io.FLEFParser;
+import io.github.mtrevisan.familylegacy.io.FlefFiles;
 import io.github.mtrevisan.familylegacy.io.merger.FileJoin;
 import io.github.mtrevisan.familylegacy.io.merger.manual.MergeGrammar;
 import io.github.mtrevisan.familylegacy.io.model.FLEFModel;
@@ -105,14 +106,14 @@ public final class ImportIntoOpenFileTool implements ToolOperation{
 		final JFileChooser chooser = new JFileChooser();
 		chooser.setDialogTitle(I18N.t("dialog.join.chooser"));
 		chooser.setAcceptAllFileFilterUsed(false);
-		final List<String> extensions = new ArrayList<>(List.of(FLEF_EXTENSION));
+		final List<String> extensions = new ArrayList<>(List.of(FLEF_EXTENSION, FlefFiles.COMPRESSED_EXTENSION));
 		for(final FileImporter importer : importers)
 			extensions.addAll(importer.fileExtensions());
 		final FileNameExtensionFilter all = new FileNameExtensionFilter(I18N.t("import.files.all"), extensions.stream()
 			.distinct()
 			.toArray(String[]::new));
 		chooser.addChoosableFileFilter(all);
-		final FileNameExtensionFilter flefFilter = new FileNameExtensionFilter(I18N.t("file.filter.flef"), FLEF_EXTENSION);
+		final FileNameExtensionFilter flefFilter = new FileNameExtensionFilter(I18N.t("file.filter.flef"), FLEF_EXTENSION, FlefFiles.COMPRESSED_EXTENSION);
 		chooser.addChoosableFileFilter(flefFilter);
 		final Map<FileFilter, FileImporter> filters = new HashMap<>(importers.size());
 		for(final FileImporter importer : importers){
@@ -158,9 +159,7 @@ public final class ImportIntoOpenFileTool implements ToolOperation{
 	}
 
 	private static boolean isFlef(final File file){
-		return file.getName()
-			.toLowerCase(Locale.ROOT)
-			.endsWith('.' + FLEF_EXTENSION);
+		return FlefFiles.isFlefName(file.getName());
 	}
 
 

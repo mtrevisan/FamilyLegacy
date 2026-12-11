@@ -49,6 +49,23 @@ class AnselInputStreamReaderTest{
 	}
 
 	@Test
+	void theBytesThatTheTableDoesNotKnowAreCounted() throws IOException{
+		final AnselInputStreamReader reader = reader('a', 0xFF, 'b', 0xFF);
+
+		Assertions.assertEquals("a\uFFFDb\uFFFD", readAll(reader));
+		Assertions.assertEquals(2, reader.getInvalidSequences());
+	}
+
+	@Test
+	void aTextThatTheTableKnowsHasNoInvalidSequences() throws IOException{
+		final AnselInputStreamReader reader = reader('a', 0xE2, 'e', 'b');
+
+		readAll(reader);
+
+		Assertions.assertEquals(0, reader.getInvalidSequences());
+	}
+
+	@Test
 	void precomposedPairIsMerged() throws IOException{
 		//acute + e
 		Assertions.assertEquals("aéb", readAll(reader('a', 0xE2, 'e', 'b')));

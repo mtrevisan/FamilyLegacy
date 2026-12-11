@@ -26,7 +26,6 @@
 open module io.github.mtrevisan.exporters.gramps {
 	requires io.github.mtrevisan.familylegacy.domain;
 	requires org.apache.commons.lang3;
-	requires org.slf4j;
 	requires java.desktop;
 
 	exports io.github.mtrevisan.familylegacy.exporter.gramps;

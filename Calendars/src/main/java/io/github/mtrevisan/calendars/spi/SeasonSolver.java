@@ -72,7 +72,23 @@ public final class SeasonSolver{
 	 * @throws UnsupportedOperationException if the Ephemeris plugin is not installed
 	 */
 	public static long jdnAtLongitude(final double anchorJdUT, final double targetLongitude, final String calendarName){
-		return (long)Math.floor(instantAtLongitude(anchorJdUT, targetLongitude, calendarName) + 0.5);
+		return jdnAtLongitude(anchorJdUT, targetLongitude, calendarName, 0.);
+	}
+
+	/**
+	 * Finds the civil day when the Sun reaches a tropical longitude, in a time zone: an event in the last hours of the UT
+	 * day falls on the next day for a calendar east of Greenwich (Persian and Baha'i, Tehran UTC+3:30).
+	 *
+	 * @param anchorJdUT      the Julian Date (UT) near the event
+	 * @param targetLongitude the tropical longitude [rad]
+	 * @param calendarName    the name of the calendar, for the error message
+	 * @param utcOffsetHours  the offset of the local time from UT [hours]
+	 * @return the Julian Day Number of the local civil day of the event
+	 * @throws UnsupportedOperationException if the Ephemeris plugin is not installed
+	 */
+	public static long jdnAtLongitude(final double anchorJdUT, final double targetLongitude, final String calendarName,
+			final double utcOffsetHours){
+		return (long)Math.floor(instantAtLongitude(anchorJdUT, targetLongitude, calendarName) + utcOffsetHours / 24. + 0.5);
 	}
 
 	/**
@@ -107,7 +123,21 @@ public final class SeasonSolver{
 	 * @throws UnsupportedOperationException if the Ephemeris plugin is not installed
 	 */
 	public static long jdnNear(final long anchorJdn, final int season, final String calendarName){
-		return jdn(anchorJdn - 0.5, season, calendarName);
+		return jdnNear(anchorJdn, season, calendarName, 0.);
+	}
+
+	/**
+	 * Finds the civil day, in a time zone, of the start of a season near an anchor day.
+	 *
+	 * @param anchorJdn      the Julian Day Number of the anchor day
+	 * @param season         the season
+	 * @param calendarName   the name of the calendar, for the error message
+	 * @param utcOffsetHours the offset of the local time from UT [hours] (3.5 for Tehran)
+	 * @return the Julian Day Number of the local civil day when the season starts
+	 * @throws UnsupportedOperationException if the Ephemeris plugin is not installed
+	 */
+	public static long jdnNear(final long anchorJdn, final int season, final String calendarName, final double utcOffsetHours){
+		return jdnAtLongitude(anchorJdn - 0.5, CalendarSeason.getGeneralTargetLongitude(season), calendarName, utcOffsetHours);
 	}
 
 }

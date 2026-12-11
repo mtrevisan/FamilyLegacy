@@ -26,6 +26,7 @@ package io.github.mtrevisan.familylegacy.ui.components;
 
 import io.github.mtrevisan.familylegacy.i18n.I18N;
 import io.github.mtrevisan.familylegacy.preferences.MediaPathDisplay;
+import io.github.mtrevisan.familylegacy.ui.helpers.CancellableTask;
 import io.github.mtrevisan.familylegacy.ui.helpers.ResourceHelper;
 import io.github.mtrevisan.familylegacy.ui.helpers.TextRendering;
 import io.github.mtrevisan.familylegacy.ui.helpers.ThemedColor;
@@ -75,7 +76,7 @@ public class ImageCarouselPanel extends JPanel{
 	private final DefaultListModel<ThumbnailInfo> model = new DefaultListModel<>();
 
 	private List<String> imageUris = new ArrayList<>();
-	private SwingWorker<Void, ThumbnailInfo> thumbnailWorker;
+	private final CancellableTask thumbnailTask = new CancellableTask();
 	/** What to do with the URI of a thumbnail that was double clicked ({@code null} for nothing). */
 	private Consumer<String> openListener;
 
@@ -138,10 +139,7 @@ public class ImageCarouselPanel extends JPanel{
 
 	@Override
 	public void removeNotify(){
-		if(thumbnailWorker != null){
-			thumbnailWorker.cancel(true);
-			thumbnailWorker = null;
-		}
+		thumbnailTask.cancel();
 
 		super.removeNotify();
 	}
@@ -178,8 +176,7 @@ public class ImageCarouselPanel extends JPanel{
 
 	private void loadThumbnails(){
 		//the list of the images changed: the thumbnails of the previous one are not needed any more
-		if(thumbnailWorker != null)
-			thumbnailWorker.cancel(true);
+		thumbnailTask.cancel();
 		if(imageUris.isEmpty())
 			return;
 
@@ -220,8 +217,7 @@ public class ImageCarouselPanel extends JPanel{
 					repaint();
 			}
 		};
-		thumbnailWorker = worker;
-		worker.execute();
+		thumbnailTask.start(worker);
 	}
 
 	private ImageIcon loadThumbnail(final String uri){

@@ -28,8 +28,10 @@ import javax.swing.AbstractButton;
 import javax.swing.JComboBox;
 import javax.swing.JList;
 import javax.swing.JPopupMenu;
+import javax.swing.JScrollBar;
 import javax.swing.JSlider;
 import javax.swing.JSpinner;
+import javax.swing.JSplitPane;
 import javax.swing.JTabbedPane;
 import javax.swing.JTable;
 import javax.swing.JTree;
@@ -60,6 +62,7 @@ public final class ArrowKeyOwners{
 
 		return (focusOwner instanceof JTextComponent || focusOwner instanceof JTable || focusOwner instanceof JList<?>
 			|| focusOwner instanceof JTree || focusOwner instanceof JComboBox<?> || focusOwner instanceof JSlider
+			|| focusOwner instanceof JScrollBar || focusOwner instanceof JSplitPane
 			|| focusOwner instanceof JSpinner || focusOwner instanceof JTabbedPane || focusOwner instanceof AbstractButton
 			|| SwingUtilities.getAncestorOfClass(JPopupMenu.class, focusOwner) != null
 			|| SwingUtilities.getAncestorOfClass(JSpinner.class, focusOwner) != null);

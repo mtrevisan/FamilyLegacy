@@ -41,6 +41,7 @@ import java.util.Comparator;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.function.DoubleSupplier;
 
@@ -149,7 +150,7 @@ public final class HistoricalMapOverlays{
 		factory.setUserAgent("FamilyLegacy/1.0 (genealogy research)");
 
 		final File cacheDir = new File(System.getProperty("user.home")
-			+ File.separator + ".familylegacy" + File.separator + "tiles" + File.separator + info.getName().toLowerCase());
+			+ File.separator + ".familylegacy" + File.separator + "tiles" + File.separator + info.getName().toLowerCase(Locale.ROOT));
 		factory.setLocalCache(new FileBasedLocalCache(cacheDir, false));
 		return factory;
 	}

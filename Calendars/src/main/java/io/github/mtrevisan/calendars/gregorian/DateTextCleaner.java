@@ -32,13 +32,6 @@ import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-import static io.github.mtrevisan.calendars.gregorian.DateLanguages.LANGUAGE_MARKER;
-import static io.github.mtrevisan.calendars.gregorian.DateLanguages.languagesOf;
-import static io.github.mtrevisan.calendars.gregorian.MonthNames.HISTORICAL_MONTHS;
-import static io.github.mtrevisan.calendars.gregorian.MonthNames.MONTHS;
-import static io.github.mtrevisan.calendars.gregorian.MonthNames.SEASONS;
-
-
 /** The cleaning of a Gregorian date expression: language, indiction, formulas, era, and layout. */
 final class DateTextCleaner{
 
@@ -76,12 +69,12 @@ final class DateTextCleaner{
 		final String plainDate = DateFormulas.plainSpaces(rawDate);
 		// the language is between parentheses at the end: without a closing one the pattern cannot match
 		final Matcher languageMatcher = (StringUtils.stripEnd(plainDate, null).endsWith(")")
-			? LANGUAGE_MARKER.matcher(plainDate)
+			? DateLanguages.LANGUAGE_MARKER.matcher(plainDate)
 			: null);
 		Set<String> languages = null;
 		String dateText = plainDate;
 		if(languageMatcher != null && languageMatcher.find()){
-			languages = languagesOf(languageMatcher.group(1));
+			languages = DateLanguages.languagesOf(languageMatcher.group(1));
 			if(languages != null){
 				dateText = plainDate.substring(0, languageMatcher.start());
 				// a language (or a code like "(ca)") next to a year alone, with no month word, is not the language of a date
@@ -107,8 +100,8 @@ final class DateTextCleaner{
 	 */
 	static String removeFormulas(final String text){
 		//a formula word that is also the name of a month or of a season in some language is not removed
-		return DateFormulas.removeFormulas(text, word -> MONTHS.containsKey(word) || HISTORICAL_MONTHS.containsKey(word)
-			|| SEASONS.containsKey(word));
+		return DateFormulas.removeFormulas(text, word -> MonthNames.MONTHS.containsKey(word) || MonthNames.HISTORICAL_MONTHS.containsKey(word)
+			|| MonthNames.SEASONS.containsKey(word));
 	}
 
 	static String normalize(final String rawDate){
@@ -144,7 +137,7 @@ final class DateTextCleaner{
 		if(textTokens.length > 0){
 			final String leadingToken = textTokens[0].toLowerCase(Locale.ROOT)
 				.trim();
-			if(SEASONS.containsKey(leadingToken) && !MONTHS.containsKey(leadingToken))
+			if(MonthNames.SEASONS.containsKey(leadingToken) && !MonthNames.MONTHS.containsKey(leadingToken))
 				isSeasonExpression = true;
 		}
 
@@ -169,7 +162,6 @@ final class DateTextCleaner{
 				return false;
 		return true;
 	}
-
 
 	private DateTextCleaner(){}
 

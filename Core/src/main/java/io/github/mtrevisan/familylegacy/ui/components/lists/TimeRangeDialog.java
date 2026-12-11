@@ -25,6 +25,7 @@
 package io.github.mtrevisan.familylegacy.ui.components.lists;
 
 import io.github.mtrevisan.familylegacy.i18n.I18N;
+import io.github.mtrevisan.familylegacy.ui.helpers.CancellableTask;
 import io.github.mtrevisan.familylegacy.ui.helpers.DialogChangeGuard;
 import io.github.mtrevisan.familylegacy.ui.helpers.GUIHelper;
 import io.github.mtrevisan.familylegacy.ui.helpers.MessageDialogs;
@@ -55,6 +56,8 @@ import java.awt.Window;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.io.File;
+import java.io.IOException;
+import java.util.Arrays;
 import java.util.concurrent.ExecutionException;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -79,7 +82,7 @@ public class TimeRangeDialog extends JDialog{
 
 	private boolean isSaved;
 	private long loadTicket;
-	private SwingWorker<byte[], Void> loadWorker;
+	private final CancellableTask loadTask = new CancellableTask();
 
 
 	public static TimeRangeDialog create(final Window parent){
@@ -145,16 +148,15 @@ public class TimeRangeDialog extends JDialog{
 
 	private void loadAudioWaveform(final String uri){
 		final long ticket = ++loadTicket;
-		if(loadWorker != null)
-			loadWorker.cancel(true);
-		waveformPanel.setAudioData(null, 0);
+		loadTask.cancel();
+		waveformPanel.setPeaks(null);
 		if(StringUtils.isBlank(uri))
 			return;
 
-		//the whole audio is read and converted off the event dispatch thread
-		loadWorker = new SwingWorker<>(){
+		//the audio is read, converted and reduced to its peaks, off the event dispatch thread
+		loadTask.start(new SwingWorker<int[], Void>(){
 			@Override
-			protected byte[] doInBackground() throws Exception{
+			protected int[] doInBackground() throws Exception{
 				final File file = new File(uri);
 				if(!file.exists())
 					return null;
@@ -165,10 +167,10 @@ public class TimeRangeDialog extends JDialog{
 					final AudioFormat target = new AudioFormat(AudioFormat.Encoding.PCM_SIGNED, sourceFormat.getSampleRate(), 16,
 						sourceFormat.getChannels(), 2 * sourceFormat.getChannels(), sourceFormat.getSampleRate(), false);
 					if(sourceFormat.matches(target))
-						return source.readAllBytes();
+						return readPeaks(source, target.getFrameSize());
 
 					try(final AudioInputStream converted = AudioSystem.getAudioInputStream(target, source)){
-						return converted.readAllBytes();
+						return readPeaks(converted, target.getFrameSize());
 					}
 				}
 			}
@@ -179,28 +181,93 @@ public class TimeRangeDialog extends JDialog{
 					return;
 
 				try{
-					final byte[] audioBytes = get();
-					waveformPanel.setAudioData(audioBytes, audioBytes != null? 16: 0);
+					waveformPanel.setPeaks(get());
 				}
 				catch(final InterruptedException ie){
 					Thread.currentThread().interrupt();
 				}
 				catch(final ExecutionException ee){
 					LOGGER.error("Error loading audio waveform", ee.getCause());
-					waveformPanel.setAudioData(null, 0);
+					waveformPanel.setPeaks(null);
 				}
 			}
-		};
-		loadWorker.execute();
+		});
+	}
+
+	/**
+	 * Reads 16-bit signed little-endian PCM while streaming, keeping only the peaks of the first channel: a minute of audio is about
+	 * 10 MB, an hour 600 MB, the peaks are at most {@link PeakReducer#MAX_PEAKS} values whatever the length.
+	 *
+	 * @param stream	The 16-bit PCM stream.
+	 * @param frameSize	The bytes of a frame (all the channels).
+	 * @return	The peaks (absolute values, 0 to 32768), in time order.
+	 */
+	static int[] readPeaks(final AudioInputStream stream, final int frameSize) throws IOException{
+		final PeakReducer reducer = new PeakReducer();
+		final byte[] buffer = new byte[frameSize * 8192];
+		int read;
+		while((read = stream.readNBytes(buffer, 0, buffer.length)) > 0){
+			for(int index = 0; index + 1 < read; index += frameSize)
+				reducer.add(Math.abs((buffer[index + 1] << 8) | (buffer[index] & 0xFF)));
+			if(Thread.currentThread().isInterrupted())
+				return null;
+		}
+		return reducer.peaks();
+	}
+
+	/** Keeps the maximum of consecutive samples, merging pairs of buckets whenever the storage is full. */
+	static final class PeakReducer{
+
+		static final int MAX_PEAKS = 8192;
+
+		private final int[] peaks = new int[MAX_PEAKS];
+		private int count;
+		/** Samples per bucket. */
+		private int bucketSize = 1;
+		private int current;
+		private int currentSamples;
+
+
+		void add(final int value){
+			current = Math.max(current, value);
+			currentSamples ++;
+			if(currentSamples < bucketSize)
+				return;
+
+			if(count == MAX_PEAKS){
+				//merge the buckets two by two, the one just completed goes on as the first half of a double-sized bucket
+				merge();
+				return;
+			}
+			peaks[count ++] = current;
+			current = 0;
+			currentSamples = 0;
+		}
+
+		private void merge(){
+			for(int i = 0; i < MAX_PEAKS / 2; i ++)
+				peaks[i] = Math.max(peaks[2 * i], peaks[2 * i + 1]);
+			count = MAX_PEAKS / 2;
+			bucketSize *= 2;
+		}
+
+		int[] peaks(){
+			if(currentSamples > 0){
+				if(count == MAX_PEAKS)
+					merge();
+				peaks[count ++] = current;
+				current = 0;
+				currentSamples = 0;
+			}
+			return Arrays.copyOf(peaks, count);
+		}
+
 	}
 
 	@Override
 	public void dispose(){
-		if(loadWorker != null){
-			loadTicket ++;
-			loadWorker.cancel(true);
-			loadWorker = null;
-		}
+		loadTicket ++;
+		loadTask.cancel();
 
 		super.dispose();
 	}
@@ -291,8 +358,7 @@ public class TimeRangeDialog extends JDialog{
 	 */
 	private static class WaveformPanel extends JPanel{
 
-		private byte[] audioData;
-		private int sampleSizeInBits;
+		private int[] peaks;
 		private Point startDrag;
 		private Point endDrag;
 
@@ -324,9 +390,8 @@ public class TimeRangeDialog extends JDialog{
 			addMouseMotionListener(mouseAdapter);
 		}
 
-		public void setAudioData(final byte[] audioData, final int sampleSizeInBits){
-			this.audioData = audioData;
-			this.sampleSizeInBits = sampleSizeInBits;
+		public void setPeaks(final int[] peaks){
+			this.peaks = peaks;
 			this.startDrag = null;
 			this.endDrag = null;
 			repaint();
@@ -336,7 +401,7 @@ public class TimeRangeDialog extends JDialog{
 		protected void paintComponent(final Graphics g){
 			super.paintComponent(g);
 
-			if(audioData == null || audioData.length == 0){
+			if(peaks == null || peaks.length == 0){
 				final Graphics2D g2 = TextRendering.apply((Graphics2D)g.create());
 				try{
 					g2.setColor(ThemeColors.muted());
@@ -358,26 +423,17 @@ public class TimeRangeDialog extends JDialog{
 			final int centerY = height / 2;
 
 			g2.setColor(new Color(100, 150, 220));
-			final int bytesPerSample = Math.max(1, sampleSizeInBits / 8);
-			final int step = Math.max(1, audioData.length / width / bytesPerSample);
-
-			for(int x = 0; x < width; x++){
-				final int index = x * step * bytesPerSample;
-				if(index >= audioData.length)
+			final int count = peaks.length;
+			for(int x = 0; x < width; x ++){
+				final int from = (int)((long)x * count / width);
+				if(from >= count)
 					break;
+				final int to = Math.max(from + 1, (int)((long)(x + 1) * count / width));
+				int peak = 0;
+				for(int i = from; i < to && i < count; i ++)
+					peak = Math.max(peak, peaks[i]);
 
-				final int sample;
-				final double fullScale;
-				if(bytesPerSample == 2 && index + 1 < audioData.length){
-					sample = (audioData[index + 1] << 8) | (audioData[index] & 0xFF);
-					fullScale = 32768.;
-				}
-				else{
-					sample = audioData[index];
-					fullScale = 128.;
-				}
-
-				final int sampleHeight = (int)(sample / fullScale * centerY);
+				final int sampleHeight = (int)(peak / 32768. * centerY);
 				g2.drawLine(x, centerY - sampleHeight, x, centerY + sampleHeight);
 			}
 

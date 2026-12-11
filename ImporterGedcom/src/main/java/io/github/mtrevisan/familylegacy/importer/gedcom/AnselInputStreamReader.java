@@ -34,7 +34,9 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Properties;
 
 
@@ -49,14 +51,19 @@ class AnselInputStreamReader extends InputStreamReader{
 
 
 	static final String CHARACTER_ENCODING = "ANSEL";
-	static final String ANSEL_FORMATTER = "0x%04X";
 
 	static final Properties ANSEL = getProperties("/ansel.properties");
+	/** The table by code (a byte, or two of them after one another), so that a lookup does not format a key. */
+	private static final Map<Integer, Integer> CODES = codesOf(ANSEL);
 	static final int UNICODE_REPLACEMENT_CHARACTER = 0xFFFD;
+	/** The length of a key of the table: {@code 0x} and four hex digits. */
+	private static final int KEY_LENGTH = 6;
 
 
 	private final InputStream input;
 	private int pending;
+	/** The bytes that the table does not know (each one is read as the replacement character). */
+	private int invalid;
 	/** The characters already decoded, waiting to be returned (the base letter comes before its marks in Unicode). */
 	private final Deque<Integer> decoded = new ArrayDeque<>();
 
@@ -126,17 +133,34 @@ class AnselInputStreamReader extends InputStreamReader{
 
 		//try to match two ansel chars if it is possible
 		if(pending > 0 && ((b >= 0xE0 && b <= 0xFF) || (b >= 0xD7 && b <= 0xD9))){
-			final String chr = ANSEL.getProperty(String.format(ANSEL_FORMATTER, b * 256 + pending));
-			final int u = (chr != null? Integer.decode(chr): -1);
-			if(u > 0){
+			final Integer u = CODES.get(b * 256 + pending);
+			if(u != null && u > 0){
 				pending = input.read();
 				return u;
 			}
 		}
 
 		//else match one char
-		final String chr = ANSEL.getProperty(String.format(ANSEL_FORMATTER, b));
-		return (chr != null? Integer.decode(chr): UNICODE_REPLACEMENT_CHARACTER);
+		final Integer u = CODES.get(b);
+		if(u != null)
+			return u;
+
+		invalid ++;
+		return UNICODE_REPLACEMENT_CHARACTER;
+	}
+
+	/** @return	The number of bytes read so far that have no character in the table. */
+	int getInvalidSequences(){
+		return invalid;
+	}
+
+	private static Map<Integer, Integer> codesOf(final Properties table){
+		final Map<Integer, Integer> codes = new HashMap<>(table.size() * 2);
+		for(final String key : table.stringPropertyNames())
+			//(the keys are written with four hex digits, as {@code 0x00E1}: the shorter ones are not part of the table)
+			if(key.length() == KEY_LENGTH)
+				codes.put(Integer.decode(key), Integer.decode(table.getProperty(key)));
+		return codes;
 	}
 
 	/**

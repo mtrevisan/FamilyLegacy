@@ -80,7 +80,7 @@ final class PdfFonts{
 	private static final String CJK_KOREAN = "noto sans kr";
 	/** The words that are written in capitals in the name of a family. */
 	private static final Set<String> ACRONYMS = Set.of("ui", "sc", "tc", "jp", "kr", "hk", "cjk", "mt", "ms", "mdl2");
-	/** System property that sets the directory of the fonts the program carries (the application sets nothing: it is beside the plugins). */
+	/** The base fonts already loaded, by family (a family that could not be loaded is {@code Optional.empty()} until the fonts of the program are registered). */
 	private static final Map<String, Optional<BaseFont>> BASES = new ConcurrentHashMap<>();
 
 	private static boolean registered;
@@ -88,6 +88,8 @@ final class PdfFonts{
 
 
 	private PdfWriter writer;
+	/** The words drawn by {@link IndicShaper} in the document that is being written. */
+	private final Map<IndicShaper.WordKey, IndicShaper.Drawing> words = new HashMap<>();
 	private final List<String> bodyChain;
 	private final List<String> monoChain;
 	private final Map<Key, FontSelector> selectors = new HashMap<>();
@@ -180,9 +182,15 @@ final class PdfFonts{
 		final Set<Integer> required = new TreeSet<>();
 		text.codePoints()
 			.filter(cp -> !Character.isWhitespace(cp) && !Character.isISOControl(cp) && Character.getType(cp) != Character.FORMAT
-				&& IndicShaper.scriptOf(cp) == null)
+				&& !isShaped(cp))
 			.forEach(required::add);
 		return required;
+	}
+
+	/** @return	Whether the character is drawn by {@link IndicShaper}: its script is shaped and the fonts of the program for it are there. */
+	private static boolean isShaped(final int codePoint){
+		final IndicShaper.Script script = IndicShaper.scriptOf(codePoint);
+		return (script != null && IndicShaper.available(script));
 	}
 
 	/** Makes OpenPDF know the fonts of the system (once: it reads every font file). */
@@ -217,6 +225,8 @@ final class PdfFonts{
 			if(directory != null && Files.isDirectory(directory)){
 				FontFactory.registerDirectory(directory.toString());
 				bundledRegistered = true;
+				//the families that were not found before the fonts were downloaded can be found now
+				BASES.values().removeIf(Optional::isEmpty);
 			}
 		}
 		catch(final RuntimeException ignored){
@@ -358,7 +368,7 @@ final class PdfFonts{
 		//the words that the PDF writer cannot shape are drawn, the rest is written by the fonts
 		final Phrase phrase = new Phrase();
 		for(final IndicShaper.Run run : IndicShaper.split(text)){
-			final Chunk word = (run.script() != null? IndicShaper.chunk(run.text(), run.script(), size, bold, color, writer): null);
+			final Chunk word = (run.script() != null? IndicShaper.chunk(run.text(), run.script(), size, bold, color, writer, words): null);
 			if(word != null)
 				phrase.add(word);
 			else
@@ -370,6 +380,8 @@ final class PdfFonts{
 	/** @param writer	The writer of the PDF that is being written: the drawings of the words that are shaped belong to it. */
 	void attach(final PdfWriter writer){
 		this.writer = writer;
+		//(the templates belong to the writer of one pass)
+		words.clear();
 	}
 
 	private FontSelector createSelector(final Key key){

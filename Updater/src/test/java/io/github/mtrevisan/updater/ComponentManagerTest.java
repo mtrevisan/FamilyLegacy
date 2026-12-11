@@ -36,11 +36,18 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.security.MessageDigest;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Properties;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 
@@ -306,20 +313,73 @@ class ComponentManagerTest{
 	}
 
 	@Test
+	void componentsInstalledAtTheSameTimeAreAllRememberedInTheRegistry(@TempDir final Path directory) throws Exception{
+		final int count = 8;
+		final Path plugins = directory.resolve("app/plugins");
+		final String catalogUrl = "https://example.org/catalog.json";
+		final Map<String, byte[]> content = new HashMap<>();
+		final Map<String, byte[]> assets = new HashMap<>();
+		final StringBuilder catalog = new StringBuilder("{\"components\":[");
+		for(int i = 0; i < count; i ++){
+			final String name = "p" + i + ".jar";
+			final byte[] jar = text("jar " + i);
+			assets.put(name, jar);
+			content.put(DOWNLOADS + "components/" + name, jar);
+			catalog.append(i > 0? ",": "").append("{\"id\":\"p").append(i).append("\",\"name\":\"P").append(i)
+				.append("\",\"target\":\"plugins\",\"asset\":\"").append(name).append("\",\"release\":\"components\"}");
+		}
+		content.put(catalogUrl, text(catalog.append("]}").toString()));
+		content.put(TAG_API, text(release("components", assets)));
+		final ComponentManager manager = manager(serving(content), directory.resolve("app/fonts"), plugins, catalogUrl);
+		final List<ComponentManager.Entry> entries = manager.list("1.0.0");
+		Assertions.assertEquals(count, entries.size());
+
+		final ExecutorService pool = Executors.newFixedThreadPool(count);
+		try{
+			final CountDownLatch start = new CountDownLatch(1);
+			final List<Future<?>> futures = new ArrayList<>();
+			for(final ComponentManager.Entry entry : entries)
+				futures.add(pool.submit(() -> {
+					start.await();
+					manager.install(entry, null, null);
+					return null;
+				}));
+			start.countDown();
+			for(final Future<?> future : futures)
+				future.get(30, TimeUnit.SECONDS);
+		}
+		finally{
+			pool.shutdownNow();
+		}
+
+		for(int i = 0; i < count; i ++)
+			Assertions.assertEquals("jar " + i, Files.readString(plugins.resolve("p" + i + ".jar")));
+		final Properties registry = new Properties();
+		try(final var in = Files.newInputStream(directory.resolve("app").resolve(ComponentManager.REGISTRY))){
+			registry.load(in);
+		}
+		Assertions.assertEquals(count, registry.size(), "no entry is lost to another install");
+		Assertions.assertTrue(manager.list("1.0.0").stream().allMatch(entry -> entry.state() == ComponentManager.State.INSTALLED));
+		try(final var files = Files.list(directory.resolve("app"))){
+			Assertions.assertTrue(files.noneMatch(file -> file.getFileName().toString().startsWith(".registry-")), "no leftover");
+		}
+	}
+
+	@Test
 	void aFileFromAnAddressIsCheckedAgainstTheChecksumOfTheCatalog(@TempDir final Path directory) throws Exception{
 		final byte[] jar = text("a jar");
 		final String catalogUrl = "https://example.org/catalog.json";
 		final Map<String, byte[]> content = new HashMap<>();
-		content.put(catalogUrl, text("{\"components\":[{\"id\":\"x\",\"name\":\"X\",\"target\":\"plugins\",\"url\":\"https://example.org/report-x.jar\","
+		content.put(catalogUrl, text("{\"components\":[{\"id\":\"x\",\"name\":\"X\",\"target\":\"plugins\",\"url\":\"https://github.com/mtrevisan/FamilyLegacy/releases/download/components/report-x.jar\","
 			+ "\"sha256\":\"" + sha256(jar) + "\"}]}"));
-		content.put("https://example.org/report-x.jar", jar);
+		content.put("https://github.com/mtrevisan/FamilyLegacy/releases/download/components/report-x.jar", jar);
 		final Path plugins = directory.resolve("app/plugins");
 		final ComponentManager manager = manager(serving(content), directory.resolve("app/fonts"), plugins, catalogUrl);
 
 		manager.install(manager.list("1.0.0").getFirst(), null, null);
 		Assertions.assertEquals("a jar", Files.readString(plugins.resolve("report-x.jar")));
 
-		content.put("https://example.org/report-x.jar", text("tampered"));
+		content.put("https://github.com/mtrevisan/FamilyLegacy/releases/download/components/report-x.jar", text("tampered"));
 		Files.delete(plugins.resolve("report-x.jar"));
 		Files.delete(directory.resolve("app").resolve(ComponentManager.REGISTRY));
 		final ComponentManager.Entry entry = manager.list("1.0.0").getFirst();

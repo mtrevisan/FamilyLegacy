@@ -220,7 +220,7 @@ public class GenealogyRepository{
 	 * <p>
 	 * The order is computed at render time from the evidence and is not genealogical data: nothing is written to the model.
 	 */
-	public List<String> getPartnerIds(final String individualId){
+	public synchronized List<String> getPartnerIds(final String individualId){
 		if(individualId == null)
 			return Collections.emptyList();
 
@@ -231,7 +231,7 @@ public class GenealogyRepository{
 	}
 
 	/** Orders the partners of an individual by the date of the union (presentation only, see {@link PresentationOrder}). */
-	public List<String> sortPartners(final String individualId, final Collection<String> partnerIds){
+	public synchronized List<String> sortPartners(final String individualId, final Collection<String> partnerIds){
 		return PresentationOrder.partners(partnerIds, partnerId -> unionDate(individualId, partnerId), partnerId -> {
 			final IndividualSummary data = getIndividualData(partnerId);
 			return (data != null && data.hasName()? data.getNameText(): null);
@@ -242,7 +242,7 @@ public class GenealogyRepository{
 	 * @return	The date of the union of two partners, derived from the shared events and from the relationships, or {@code null} if it
 	 * 	cannot be determined.
 	 */
-	public NormalizedDate unionDate(final String individualId, final String partnerId){
+	public synchronized NormalizedDate unionDate(final String individualId, final String partnerId){
 		ensureIndices();
 
 		final List<UnionChronology.SharedEvent> sharedEvents = new ArrayList<>();
@@ -266,7 +266,7 @@ public class GenealogyRepository{
 	/**
 	 * @return	The marriage events both partners took part in (civil, religious, ...), the dated ones first, in chronological order.
 	 */
-	public List<UnionMarriage> getUnionMarriages(final String individualId, final String partnerId){
+	public synchronized List<UnionMarriage> getUnionMarriages(final String individualId, final String partnerId){
 		ensureIndices();
 
 		final Set<String> partnerEventIds = new HashSet<>();
@@ -320,7 +320,7 @@ public class GenealogyRepository{
 	/**
 	 * Flyweight retriever for IndividualSummary instances.
 	 */
-	public IndividualSummary getIndividualData(final String individualId){
+	public synchronized IndividualSummary getIndividualData(final String individualId){
 		if(individualId == null)
 			return null;
 
@@ -332,7 +332,7 @@ public class GenealogyRepository{
 		});
 	}
 
-	public IndividualSummary getIndividualData(final FLEFRecord individual){
+	public synchronized IndividualSummary getIndividualData(final FLEFRecord individual){
 		if(individual == null || individual.getId() == null)
 			return null;
 
@@ -342,7 +342,7 @@ public class GenealogyRepository{
 			id -> IndividualSummary.create(individual, individualToEventMap, model));
 	}
 
-	public List<FLEFRecord> getParents(final String individualId){
+	public synchronized List<FLEFRecord> getParents(final String individualId){
 		ensureIndices();
 
 		final List<FLEFRecord> parents = individualToParentsMap.get(individualId);
@@ -361,7 +361,7 @@ public class GenealogyRepository{
 	 * The sets of parents of an individual: the one by birth first (if any), then one for each adoption (partners with the same kind of
 	 * link are one set, the others are a set each).
 	 */
-	public List<ParentSet> getParentSets(final String individualId){
+	public synchronized List<ParentSet> getParentSets(final String individualId){
 		final List<ParentLink> links = getParentLinks(individualId);
 		if(links.isEmpty())
 			return Collections.emptyList();
@@ -413,20 +413,20 @@ public class GenealogyRepository{
 	}
 
 	/** @return	The position, among {@link #getParentSets(String)}, of the set shown in the tree (the first one unless the user chose another). */
-	public int getParentSetIndex(final String individualId){
+	public synchronized int getParentSetIndex(final String individualId){
 		final Integer index = parentSetChoice.get(individualId);
 		final int count = getParentSets(individualId).size();
 		return (index != null && index < count? index: 0);
 	}
 
 	/** @return	The parents shown in the tree for the individual, {@code null} if it has none. */
-	public ParentSet getSelectedParentSet(final String individualId){
+	public synchronized ParentSet getSelectedParentSet(final String individualId){
 		final List<ParentSet> sets = getParentSets(individualId);
 		return (sets.isEmpty()? null: sets.get(getParentSetIndex(individualId)));
 	}
 
 	/** Shows in the tree the next set of parents of the individual (the first one after the last) and tells the listeners. */
-	public void cycleParentSet(final String individualId){
+	public synchronized void cycleParentSet(final String individualId){
 		final int count = getParentSets(individualId).size();
 		if(count < 2)
 			return;
@@ -449,7 +449,7 @@ public class GenealogyRepository{
 	 * @param childId the child id
 	 * @return the typed parent links; empty list if none or if the id is null
 	 */
-	public List<ParentLink> getParentLinks(final String childId){
+	public synchronized List<ParentLink> getParentLinks(final String childId){
 		if(childId == null)
 			return Collections.emptyList();
 
@@ -472,7 +472,7 @@ public class GenealogyRepository{
 	 * @param parentId the parent id
 	 * @return the relationship type, or {@code null}
 	 */
-	public String getParentLinkType(final String childId, final String parentId){
+	public synchronized String getParentLinkType(final String childId, final String parentId){
 		if(childId == null || parentId == null)
 			return null;
 
@@ -495,7 +495,7 @@ public class GenealogyRepository{
 	 * <p>
 	 * The order is computed at render time from the evidence and is not genealogical data: nothing is written to the model.
 	 */
-	public List<FLEFRecord> getChildren(final String parentId){
+	public synchronized List<FLEFRecord> getChildren(final String parentId){
 		ensureIndices();
 
 		final List<FLEFRecord> children = parentToChildrenMap.get(parentId);
@@ -505,7 +505,7 @@ public class GenealogyRepository{
 		return PresentationOrder.children(children, OrderPreferences.children(), this::getIndividualData);
 	}
 
-	public List<String> getRelationshipIdsForIndividual(final String individualId){
+	public synchronized List<String> getRelationshipIdsForIndividual(final String individualId){
 		if(individualId == null)
 			return Collections.emptyList();
 
@@ -515,7 +515,7 @@ public class GenealogyRepository{
 		return (ids != null? new ArrayList<>(ids): Collections.emptyList());
 	}
 
-	public boolean hasDescendants(final String individualId){
+	public synchronized boolean hasDescendants(final String individualId){
 		ensureIndices();
 
 		return individualsWithDescendantsSet.contains(individualId);
@@ -549,33 +549,35 @@ public class GenealogyRepository{
 			return;
 		}
 
+		//(each entry is added only once: a repeated notification must not duplicate nodes in the tree, or double count the parents)
 		if(relationshipId != null){
 			if(subjectId != null)
-				individualToRelationshipIdsMap.computeIfAbsent(subjectId, k -> new ArrayList<>())
-					.add(relationshipId);
+				addOnce(individualToRelationshipIdsMap, subjectId, relationshipId);
 			if(targetId != null)
-				individualToRelationshipIdsMap.computeIfAbsent(targetId, k -> new ArrayList<>())
-					.add(relationshipId);
+				addOnce(individualToRelationshipIdsMap, targetId, relationshipId);
 		}
 
 		if(subjectId != null && targetId != null){
 			final FLEFRecord parent = model.getRecordById(targetId);
 			final FLEFRecord child = model.getRecordById(subjectId);
 			if(parent != null){
-				individualToParentsMap.computeIfAbsent(subjectId, k -> new ArrayList<>())
-					.add(parent);
-				individualToParentLinksMap.computeIfAbsent(subjectId, k -> new ArrayList<>())
-					.add(new ParentLink(parent, type));
+				addOnce(individualToParentsMap, subjectId, parent);
+				addOnce(individualToParentLinksMap, subjectId, new ParentLink(parent, type));
 			}
 			if(child != null){
-				parentToChildrenMap.computeIfAbsent(targetId, k -> new ArrayList<>())
-					.add(child);
+				addOnce(parentToChildrenMap, targetId, child);
 				individualsWithDescendantsSet.add(targetId);
 			}
 		}
 
 		invalidateIndividual(subjectId);
 		invalidateIndividual(targetId);
+	}
+
+	private static <T> void addOnce(final Map<String, List<T>> index, final String key, final T value){
+		final List<T> values = index.computeIfAbsent(key, k -> new ArrayList<>());
+		if(!values.contains(value))
+			values.add(value);
 	}
 
 	/**
@@ -592,7 +594,7 @@ public class GenealogyRepository{
 	/**
 	 * Invalidates a specific individual entry in the flyweight cache.
 	 */
-	public void invalidateIndividual(final String individualId){
+	public synchronized void invalidateIndividual(final String individualId){
 		if(individualId != null)
 			individualDataCache.remove(individualId);
 	}

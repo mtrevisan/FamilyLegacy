@@ -25,6 +25,7 @@
 package io.github.mtrevisan.ephemeris.engine;
 
 import io.github.mtrevisan.ephemeris.helpers.IllinoisSolver;
+import io.github.mtrevisan.ephemeris.helpers.JulianDate;
 import io.github.mtrevisan.ephemeris.helpers.MathHelper;
 import io.github.mtrevisan.ephemeris.helpers.SiderealTime;
 
@@ -46,6 +47,8 @@ public final class SolarHorizonEvents{
 	// Precision of the events [day] (~0.01 s)
 	private static final double ACCURACY = 1.e-7;
 	private static final int MAX_ITERATIONS = 50;
+	// The samples of the scan of a day (both midnights included)
+	private static final int SAMPLES = (int)Math.round(1. / SCAN_STEP) + 1;
 
 
 	private SolarHorizonEvents(){}
@@ -91,6 +94,11 @@ public final class SolarHorizonEvents{
 		double previousTime = midnightUtJd;
 		double previousHeight = track.altitude(previousTime) - targetAltitude;
 		double previousHourAngle = track.hourAngle(previousTime);
+		final double[] times = new double[SAMPLES];
+		final double[] heights = new double[SAMPLES];
+		times[0] = previousTime;
+		heights[0] = previousHeight;
+		int sample = 1;
 		for(double time = midnightUtJd + SCAN_STEP; time < midnightUtJd + 1. + SCAN_STEP / 2.; time += SCAN_STEP){
 			final double height = track.altitude(time) - targetAltitude;
 			final double hourAngle = track.hourAngle(time);
@@ -107,9 +115,24 @@ public final class SolarHorizonEvents{
 					&& hourAngle - previousHourAngle < StrictMath.PI)
 				transit = IllinoisSolver.solve(previousTime, time, ACCURACY, MAX_ITERATIONS, track::hourAngle);
 
+			if(sample < SAMPLES){
+				times[sample] = time;
+				heights[sample] = height;
+				sample ++;
+			}
 			previousTime = time;
 			previousHeight = height;
 			previousHourAngle = hourAngle;
+		}
+
+		// 3. At high latitudes a rise and a set can both fall between two samples (same sign of the height at both)
+		if(Double.isNaN(rise) || Double.isNaN(set)){
+			final double[] hidden = HorizonScan.hiddenCrossings(times, heights, jd -> track.altitude(jd) - targetAltitude, ACCURACY,
+				MAX_ITERATIONS);
+			if(Double.isNaN(rise))
+				rise = hidden[0];
+			if(Double.isNaN(set))
+				set = hidden[1];
 		}
 
 		final double transitAltitude = track.altitude(Double.isNaN(transit)? midnightUtJd + 0.5: transit);
@@ -139,7 +162,6 @@ public final class SolarHorizonEvents{
 		private final double sinLatitude;
 		private final double cosLatitude;
 		private final double longitude;
-		private final DoubleUnaryOperator ttCenturyFunction;
 
 		// right ascension (unwrapped) and declination at midnight, noon, and the next midnight [rad]
 		private final double[] rightAscension = new double[3];
@@ -147,6 +169,8 @@ public final class SolarHorizonEvents{
 		// nutation in longitude and true obliquity at noon (their variation during a day is negligible) [rad]
 		private final double deltaPsi;
 		private final double trueObliquity;
+		// the Terrestrial century at noon: ΔT changes by milliseconds during a day, so it is not looked up at every iteration
+		private final double noonTtJc;
 
 
 		private SunTrack(final double midnightUtJd, final double latitude, final double longitude,
@@ -156,8 +180,8 @@ public final class SolarHorizonEvents{
 			sinLatitude = StrictMath.sin(latRad);
 			cosLatitude = StrictMath.cos(latRad);
 			this.longitude = StrictMath.toRadians(longitude);
-			this.ttCenturyFunction = ttCenturyFunction;
 
+			double noonTt = 0.;
 			double noonDeltaPsi = 0.;
 			double noonTrueObliquity = 0.;
 			for(int i = 0; i < 3; i ++){
@@ -176,10 +200,12 @@ public final class SolarHorizonEvents{
 				declination[i] = StrictMath.asin(StrictMath.sin(obliquity) * StrictMath.sin(lambda));
 
 				if(i == 1){
+					noonTt = ttJc;
 					noonDeltaPsi = nutation.getDeltaPsi();
 					noonTrueObliquity = obliquity;
 				}
 			}
+			noonTtJc = noonTt;
 			deltaPsi = noonDeltaPsi;
 			trueObliquity = noonTrueObliquity;
 		}
@@ -201,8 +227,8 @@ public final class SolarHorizonEvents{
 		}
 
 		private double rawHourAngle(final double utJd){
-			final double gast = SiderealTime.greenwichApparentSiderealTime(utJd, ttCenturyFunction.applyAsDouble(utJd), deltaPsi,
-				trueObliquity);
+			final double gast = SiderealTime.greenwichApparentSiderealTime(utJd, noonTtJc + (utJd - midnightUtJd - 0.5) / JulianDate.CIVIL_SAECULUM,
+				deltaPsi, trueObliquity);
 			return gast + longitude - interpolate(rightAscension, utJd);
 		}
 

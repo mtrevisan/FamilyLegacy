@@ -35,16 +35,6 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.regex.Matcher;
 
-import static io.github.mtrevisan.calendars.gregorian.DateTextCleaner.CleanedDate;
-import static io.github.mtrevisan.calendars.gregorian.DateTextCleaner.DATE_PATTERN;
-import static io.github.mtrevisan.calendars.gregorian.DateTextCleaner.clean;
-import static io.github.mtrevisan.calendars.gregorian.MonthInterpretations.meanings;
-import static io.github.mtrevisan.calendars.gregorian.MonthNames.MONTH_MAX_DAYS;
-import static io.github.mtrevisan.calendars.gregorian.MonthNames.SEASONS;
-import static io.github.mtrevisan.calendars.gregorian.MonthNames.SEASON_MEANINGS;
-import static io.github.mtrevisan.calendars.gregorian.MonthNames.resolvePolyglotMonth;
-
-
 /**
  * High-fidelity polyglot parser for standard solar calendars (Gregorian, Julian, Reformed Julian).
  * Dynamically resolves month names (full or abbreviated) across all system locales and intercepts seasonal text markers.
@@ -62,9 +52,7 @@ public final class GregorianCalendarParser{
 
 	private record ParseKey(String rawDate, int februaryMaxDays){}
 
-
 	private GregorianCalendarParser(){}
-
 
 	/**
 	 * Parses a raw Gregorian text expression into a validated structural container using exact flags.
@@ -75,7 +63,7 @@ public final class GregorianCalendarParser{
 	 * @throws IllegalArgumentException if the text layout expression matches an invalid layout format or unknown month
 	 */
 	public static GregorianDateInput parse(final String rawDate){
-		return parse(rawDate, MONTH_MAX_DAYS[1]);
+		return parse(rawDate, MonthNames.MONTH_MAX_DAYS[1]);
 	}
 
 	/**
@@ -104,7 +92,7 @@ public final class GregorianCalendarParser{
 	}
 
 	private static GregorianDateInput parseUncached(final String rawDate, final int februaryMaxDays){
-		final CleanedDate cleaned = clean(rawDate);
+		final DateTextCleaner.CleanedDate cleaned = DateTextCleaner.clean(rawDate);
 		final int indiction = cleaned.indiction();
 		final boolean beforeChrist = cleaned.beforeChrist();
 		final String normalized = cleaned.normalized();
@@ -115,7 +103,7 @@ public final class GregorianCalendarParser{
 				indiction);
 
 		// Match via the consolidated structural regex pattern
-		final Matcher matcher = DATE_PATTERN.matcher(normalized);
+		final Matcher matcher = DateTextCleaner.DATE_PATTERN.matcher(normalized);
 		if(!matcher.matches())
 			throw new IllegalArgumentException("Invalid Gregorian date format: " + rawDate);
 
@@ -134,7 +122,7 @@ public final class GregorianCalendarParser{
 		if(cleaned.languages() != null){
 			// The language of the date chooses among the meanings of the word (the day is checked below, also against
 			// the longer February of some calendars, so only its presence is passed)
-			final Set<Integer> meanings = meanings(monthName, (dayGroup != null? 1: 0), cleaned.languages())
+			final Set<Integer> meanings = MonthInterpretations.meanings(monthName, (dayGroup != null? 1: 0), cleaned.languages())
 				.keySet();
 			if(meanings.size() != 1)
 				throw new IllegalArgumentException("The word " + monthName + " has " + (meanings.isEmpty()? "no": "more than one")
@@ -145,24 +133,24 @@ public final class GregorianCalendarParser{
 		else if(dayGroup != null){
 			// When a day is present, strictly resolve as a month (seasons cannot have a day number)
 			try{
-				month = resolvePolyglotMonth(monthName);
+				month = MonthNames.resolvePolyglotMonth(monthName);
 			}
 			catch(final IllegalArgumentException iae){
-				if(SEASONS.containsKey(monthName) || SEASON_MEANINGS.containsKey(monthName))
+				if(MonthNames.SEASONS.containsKey(monthName) || MonthNames.SEASON_MEANINGS.containsKey(monthName))
 					throw new IllegalArgumentException("A season cannot have a day: " + rawDate, iae);
 				throw iae;
 			}
 		}
 		else{
-			final Integer season = SEASONS.get(monthName);
+			final Integer season = MonthNames.SEASONS.get(monthName);
 			if(season != null)
 				month = season;
 			else
 				// Resolve multilingual full or abbreviated months using internal Java internationalization tables
-				month = resolvePolyglotMonth(monthName);
+				month = MonthNames.resolvePolyglotMonth(monthName);
 		}
 
-		final int maxDays = (month == 2? februaryMaxDays: (month > 0? MONTH_MAX_DAYS[month - 1]: 0));
+		final int maxDays = (month == 2? februaryMaxDays: (month > 0? MonthNames.MONTH_MAX_DAYS[month - 1]: 0));
 		if(dayGroup != null && month > 0 && (day < 1 || day > maxDays))
 			throw new IllegalArgumentException("Day variable breaches standard monthly boundaries.");
 

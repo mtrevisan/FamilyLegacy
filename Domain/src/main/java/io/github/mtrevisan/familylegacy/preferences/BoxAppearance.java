@@ -24,7 +24,9 @@
  */
 package io.github.mtrevisan.familylegacy.preferences;
 
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.CopyOnWriteArrayList;
 
@@ -103,14 +105,17 @@ public record BoxAppearance(Density density, boolean photo, boolean occupation, 
 			return;
 
 		current = appearance;
-		final AppPreferences preferences = AppPreferences.getInstance();
-		preferences.setStringValue(KEY_DENSITY, appearance.density.name());
-		preferences.setStringValue(KEY_PHOTO, String.valueOf(appearance.photo));
-		preferences.setStringValue(KEY_OCCUPATION, String.valueOf(appearance.occupation));
-		preferences.setStringValue(KEY_AGE, String.valueOf(appearance.age));
-		preferences.setStringValue(KEY_ID, String.valueOf(appearance.id));
-		preferences.setStringValue(KEY_SEX, String.valueOf(appearance.sex));
-		preferences.setStringValue(KEY_SEX_COLOR, String.valueOf(appearance.sexColor));
+		//(one save for the seven keys)
+		final Map<String, String> values = new LinkedHashMap<>(8);
+		values.put(KEY_DENSITY, appearance.density.name());
+		values.put(KEY_PHOTO, String.valueOf(appearance.photo));
+		values.put(KEY_OCCUPATION, String.valueOf(appearance.occupation));
+		values.put(KEY_AGE, String.valueOf(appearance.age));
+		values.put(KEY_ID, String.valueOf(appearance.id));
+		values.put(KEY_SEX, String.valueOf(appearance.sex));
+		values.put(KEY_SEX_COLOR, String.valueOf(appearance.sexColor));
+		AppPreferences.getInstance()
+			.setStringValues(values);
 		for(final Runnable listener : LISTENERS)
 			listener.run();
 	}

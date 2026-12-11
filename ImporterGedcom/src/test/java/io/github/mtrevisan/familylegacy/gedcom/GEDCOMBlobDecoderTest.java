@@ -25,9 +25,14 @@
 package io.github.mtrevisan.familylegacy.gedcom;
 
 import io.github.mtrevisan.familylegacy.importer.gedcom.GEDCOMNode;
+import io.github.mtrevisan.familylegacy.importer.gedcom.GEDCOMParser;
 import io.github.mtrevisan.familylegacy.importer.gedcom.converters.GEDCOMBlobDecoder;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
+
+import java.io.IOException;
+import java.io.StringReader;
+import java.util.List;
 
 
 /** The decoding of the BLOB of GEDCOM 5.5 (appendix E): 6 bits per character, three bytes read right to left. */
@@ -74,13 +79,14 @@ class GEDCOMBlobDecoderTest{
 	}
 
 	@Test
-	void theContinuationLinesAreJoined(){
-		final GEDCOMNode blob = new GEDCOMNode(1, "BLOB", "");
-		final GEDCOMNode first = new GEDCOMNode(2, "CONT", ".k6/");
-		final GEDCOMNode second = new GEDCOMNode(2, "CONT", "zzzz");
-		blob.addChild(first);
-		blob.addChild(second);
+	void theContinuationLinesAreJoined() throws IOException{
+		//the parser joins the CONT lines (with a line feed, skipped by the decoder) into the value of the BLOB
+		final String gedcom = "0 @M1@ OBJE\n1 BLOB\n2 CONT .k6/\n2 CONT zzzz\n";
+		final List<GEDCOMNode> roots = new GEDCOMParser().parse(new StringReader(gedcom), null);
+		final GEDCOMNode blob = roots.get(0).getChildren().get(0);
 
+		Assertions.assertEquals("BLOB", blob.getTag());
+		Assertions.assertTrue(blob.getChildren().isEmpty());
 		Assertions.assertArrayEquals(new byte[]{1, 2, 3, (byte)0xFF, (byte)0xFF, (byte)0xFF}, GEDCOMBlobDecoder.decode(blob));
 	}
 

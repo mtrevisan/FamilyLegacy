@@ -89,10 +89,9 @@ final class SourceMerger{
 
 		for(final FLEFRecord record : model.getRecords())
 			remap(record, merged);
-		for(final String duplicateId : merged.keySet()){
-			model.removeRecord(duplicateId);
+		model.removeAllRecords(merged.keySet());
+		for(final String duplicateId : merged.keySet())
 			sourceMap.remove(duplicateId);
-		}
 	}
 
 	private static List<String> mediaOf(final FLEFRecord source){

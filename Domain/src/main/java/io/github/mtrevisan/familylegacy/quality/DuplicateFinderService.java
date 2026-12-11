@@ -63,7 +63,9 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.PriorityQueue;
 import java.util.Set;
+import java.util.TreeSet;
 import java.util.function.DoubleConsumer;
 import java.util.function.Supplier;
 import java.util.regex.Matcher;
@@ -107,8 +109,6 @@ public final class DuplicateFinderService{
 	private static final int BIRTH_FAR_YEARS = 10;
 	private static final int BIRTH_VERY_FAR_YEARS = 25;
 	private static final int DEATH_FAR_YEARS = 10;
-	/** How far up the parents are followed to tell that one individual descends from another. */
-	private static final int MAX_ANCESTRY_DEPTH = 15;
 	/** Two children of the same parents, with the same given name, born this many years apart are two siblings (the first one died). */
 	private static final int NAMESAKE_YEARS = 2;
 
@@ -119,6 +119,13 @@ public final class DuplicateFinderService{
 	private static final double PROFILES_SHARE = 0.3;
 	/** The comparisons between two reports of the progress. */
 	private static final int PROGRESS_PAIRS = 2_000;
+	/** The size over which a block of profiles is split by the decade of birth. */
+	private static final int MAX_BLOCK_SIZE = 2_000;
+	/** The order of the candidates: the highest score first, then by the identifiers. */
+	private static final Comparator<Scored> BEST_FIRST = Comparator
+		.comparingInt(Scored::score).reversed()
+		.thenComparing(c -> c.left().id())
+		.thenComparing(c -> c.right().id());
 	/** The individuals described between two reports of the progress. */
 	private static final int PROGRESS_INDIVIDUALS = 200;
 
@@ -291,7 +298,9 @@ public final class DuplicateFinderService{
 		//the blocks of each individual, in order: a pair that shares several is compared in the first of them only (no set of the pairs
 		//already compared, that is millions of strings on a big file)
 		final Map<String, int[]> blocksOf = blocksOfEachProfile(blocks);
-		final List<Scored> candidates = new ArrayList<>();
+		//only the best maxResults are kept (a heap with the worst on top), not every pair that passes the threshold
+		final int limit = Math.max(1, options.maxResults);
+		final PriorityQueue<Scored> candidates = new PriorityQueue<>(Math.min(limit, 1_024) + 1, BEST_FIRST.reversed());
 
 		long totalPairs = 0L;
 		for(final Set<Profile> blockSet : blocks.values())
@@ -334,8 +343,11 @@ public final class DuplicateFinderService{
 					if(!existingHypotheses.isEmpty() && existingHypotheses.contains(pairKey(a.id(), b.id())))
 						continue;
 					final Scored c = compare(a, b, options, frequencies, profiles, connectivity);
-					if(c != null)
+					if(c != null){
 						candidates.add(c);
+						if(candidates.size() > limit)
+							candidates.poll();
+					}
 				}
 
 				//the pairs of this row are done
@@ -350,13 +362,11 @@ public final class DuplicateFinderService{
 		}
 
 		progress.accept(1.);
-		candidates.sort(Comparator
-			.comparingInt(Scored::score).reversed()
-			.thenComparing(c -> c.left().id())
-			.thenComparing(c -> c.right().id()));
+		final List<Scored> sorted = new ArrayList<>(candidates);
+		sorted.sort(BEST_FIRST);
 
 		//the text of the evidence is written only for the pairs that are returned
-		final List<Scored> kept = (candidates.size() > options.maxResults? candidates.subList(0, options.maxResults): candidates);
+		final List<Scored> kept = (sorted.size() > options.maxResults? sorted.subList(0, Math.max(0, options.maxResults)): sorted);
 		final List<Candidate> result = new ArrayList<>(kept.size());
 		for(final Scored scored : kept)
 			result.add(scored.toCandidate());
@@ -854,7 +864,53 @@ public final class DuplicateFinderService{
 			for(final String sex : sexes)
 				addToBlocks(blocks, p, sex);
 		}
-		return blocks;
+		return splitLargeBlocks(blocks);
+	}
+
+	/**
+	 * A block that holds too many profiles (a common name prefix on a big file) is split by the decade of birth, so that the pairs to
+	 * compare do not grow with the square of the file. A profile is in the decade of its birth and, if it is born in the first two or the
+	 * last two years of it, in the neighbour too (a birth in 1899 and one in 1901 must still meet); a profile with no birth year is in
+	 * all of the decades of the block (it can be of any of them).
+	 */
+	private static Map<String, Set<Profile>> splitLargeBlocks(final Map<String, Set<Profile>> blocks){
+		final Map<String, Set<Profile>> result = new LinkedHashMap<>(blocks.size() * 2);
+		for(final Map.Entry<String, Set<Profile>> entry : blocks.entrySet()){
+			final Set<Profile> block = entry.getValue();
+			if(block.size() <= MAX_BLOCK_SIZE){
+				result.put(entry.getKey(), block);
+				continue;
+			}
+
+			final Set<Integer> decades = new TreeSet<>();
+			for(final Profile profile : block)
+				if(profile.birthYear() != null)
+					decades.add(Math.floorDiv(profile.birthYear(), 10));
+			if(decades.size() < 2){
+				//there is nothing to split by
+				result.put(entry.getKey(), block);
+				continue;
+			}
+
+			for(final int decade : decades)
+				result.put(entry.getKey() + "#" + decade, new LinkedHashSet<>());
+			for(final Profile profile : block){
+				if(profile.birthYear() == null){
+					for(final int decade : decades)
+						result.get(entry.getKey() + "#" + decade).add(profile);
+					continue;
+				}
+
+				final int decade = Math.floorDiv(profile.birthYear(), 10);
+				final int digit = Math.floorMod(profile.birthYear(), 10);
+				result.get(entry.getKey() + "#" + decade).add(profile);
+				if(digit <= 1 && decades.contains(decade - 1))
+					result.get(entry.getKey() + "#" + (decade - 1)).add(profile);
+				if(digit >= 8 && decades.contains(decade + 1))
+					result.get(entry.getKey() + "#" + (decade + 1)).add(profile);
+			}
+		}
+		return result;
 	}
 
 	/** @return	For each individual, the positions (in the order of the blocks, ascending) of the blocks it is in. */
@@ -1152,7 +1208,7 @@ public final class DuplicateFinderService{
 			return null;
 
 		// Hard filter: an ancestor and a descendant (a grandfather and the grandson of the same name are two people).
-		if(descends(profiles, a, b.id()) || descends(profiles, b, a.id()))
+		if(Connectivity.descends(profiles, a, b.id()) || Connectivity.descends(profiles, b, a.id()))
 			return null;
 
 		// Relatives of the same tree that are close: not if they share a parent, a child or a spouse, that is the evidence of one person
@@ -1168,135 +1224,6 @@ public final class DuplicateFinderService{
 		}
 
 		return new Scored(a, b, score, matches, differences);
-	}
-
-	/**
-	 * The trees of the file: the individuals that are linked, by parents, children and spouses, however far, are one tree. Made once for
-	 * the search, to tell two individuals of trees that are not connected from two of the same tree, and how far apart these are.
-	 * <p>
-	 * An individual with no relative at all is a tree of one: it tells nothing about the other, so it is neither in a different tree nor
-	 * in the same one as anyone.
-	 */
-	private static final class Connectivity{
-
-		private final Map<String, String> parents = new HashMap<>();
-		private final Map<String, Integer> sizes = new HashMap<>();
-
-
-		static Connectivity of(final Map<String, Profile> profiles){
-			final Connectivity connectivity = new Connectivity();
-			for(final Profile profile : profiles.values()){
-				connectivity.add(profile.id());
-				for(final String relative : profile.parentIds())
-					connectivity.union(profile.id(), relative);
-				for(final String relative : profile.childIds())
-					connectivity.union(profile.id(), relative);
-				for(final String relative : profile.spouseIds())
-					connectivity.union(profile.id(), relative);
-			}
-			return connectivity;
-		}
-
-		private void add(final String id){
-			if(parents.putIfAbsent(id, id) == null)
-				sizes.put(id, 1);
-		}
-
-		private String root(final String id){
-			String root = id;
-			while(!parents.get(root).equals(root))
-				root = parents.get(root);
-			//the ids on the way point straight to the root, so that the next search is short
-			String node = id;
-			while(!node.equals(root)){
-				final String next = parents.get(node);
-				parents.put(node, root);
-				node = next;
-			}
-			return root;
-		}
-
-		private void union(final String a, final String b){
-			add(a);
-			add(b);
-			final String rootA = root(a);
-			final String rootB = root(b);
-			if(rootA.equals(rootB))
-				return;
-
-			//the smaller tree joins the larger
-			final int sizeA = sizes.get(rootA);
-			final int sizeB = sizes.get(rootB);
-			final String larger = (sizeA >= sizeB? rootA: rootB);
-			final String smaller = (larger.equals(rootA)? rootB: rootA);
-			parents.put(smaller, larger);
-			sizes.put(larger, sizeA + sizeB);
-		}
-
-		private boolean hasRelatives(final String id){
-			return (parents.containsKey(id) && sizes.get(root(id)) > 1);
-		}
-
-		/** @return	Whether both have relatives, and they are not in the same tree. */
-		boolean inDifferentTrees(final String a, final String b){
-			return (hasRelatives(a) && hasRelatives(b) && !root(a).equals(root(b)));
-		}
-
-		/** @return	Whether both have relatives, and they are in the same tree. */
-		boolean inSameTree(final String a, final String b){
-			return (hasRelatives(a) && hasRelatives(b) && root(a).equals(root(b)));
-		}
-
-		/**
-		 * The fewest steps, by a parent, a child or a spouse, from one to the other.
-		 *
-		 * @return	The steps, or 0 if there are more than {@code maxSteps} (or no path through the visible individuals).
-		 */
-		int distance(final Map<String, Profile> profiles, final String from, final String to, final int maxSteps){
-			Set<String> frontier = Set.of(from);
-			final Set<String> seen = new HashSet<>(frontier);
-			for(int steps = 1; steps <= maxSteps && !frontier.isEmpty(); steps ++){
-				final Set<String> next = new HashSet<>();
-				for(final String id : frontier){
-					final Profile profile = profiles.get(id);
-					if(profile == null)
-						continue;
-
-					for(final Set<String> relatives : List.of(profile.parentIds(), profile.childIds(), profile.spouseIds()))
-						for(final String relative : relatives){
-							if(relative.equals(to))
-								return steps;
-							if(seen.add(relative))
-								next.add(relative);
-						}
-				}
-				frontier = next;
-			}
-			return 0;
-		}
-
-	}
-
-	/** @return	Whether the ancestor is one of the ancestors of the descendant (the parents, their parents, ...). */
-	private static boolean descends(final Map<String, Profile> profiles, final Profile descendant, final String ancestorId){
-		Set<String> frontier = descendant.parentIds();
-		final Set<String> seen = new HashSet<>();
-		for(int depth = 0; depth < MAX_ANCESTRY_DEPTH && !frontier.isEmpty(); depth ++){
-			if(frontier.contains(ancestorId))
-				return true;
-
-			final Set<String> next = new HashSet<>();
-			for(final String id : frontier){
-				if(!seen.add(id))
-					continue;
-
-				final Profile parent = profiles.get(id);
-				if(parent != null)
-					next.addAll(parent.parentIds());
-			}
-			frontier = next;
-		}
-		return false;
 	}
 
 	/** The score of the names of two profiles, and whether their given names disagree (both have one, and no one agrees with the other). */

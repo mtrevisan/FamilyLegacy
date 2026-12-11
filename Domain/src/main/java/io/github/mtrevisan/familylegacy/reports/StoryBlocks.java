@@ -35,6 +35,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Predicate;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -77,6 +78,7 @@ final class StoryBlocks{
 	 */
 	private static final class Pending{
 
+		private final Predicate<Path> imageAllowed;
 		private final List<ReportSection> blocks = new ArrayList<>();
 		private final List<String> paragraph = new ArrayList<>();
 		private final List<String> items = new ArrayList<>();
@@ -91,6 +93,10 @@ final class StoryBlocks{
 		private final List<String> quote = new ArrayList<>();
 
 
+		Pending(final Predicate<Path> imageAllowed){
+			this.imageAllowed = imageAllowed;
+		}
+
 		void flush(){
 			flushParagraph();
 			flushItems();
@@ -104,7 +110,7 @@ final class StoryBlocks{
 
 			final String text = String.join(StringUtils.EMPTY, paragraph).strip();
 			paragraph.clear();
-			final ReportSection image = imageOf(text);
+			final ReportSection image = imageOf(text, imageAllowed);
 			blocks.add(image != null? image: new ReportSection.Paragraph(text));
 		}
 
@@ -211,7 +217,17 @@ final class StoryBlocks{
 	 * @return	The blocks of the story's text, in order (empty if the text is).
 	 */
 	static List<ReportSection> parse(final String text, final boolean markdown, final int titleLevel, final boolean titled){
-		final Pending pending = new Pending();
+		return parse(text, markdown, titleLevel, titled, file -> false);
+	}
+
+	/**
+	 * @param imageAllowed	Tells whether a file can be embedded as an image of the story (the files of the {@code Media} records of the model): a
+	 * 	path written in a story is never trusted by itself, or a file received from someone else would read the local files into the report.
+	 * @see #parse(String, boolean, int, boolean)
+	 */
+	static List<ReportSection> parse(final String text, final boolean markdown, final int titleLevel, final boolean titled,
+			final Predicate<Path> imageAllowed){
+		final Pending pending = new Pending(imageAllowed);
 		final int headingBase = (titled? titleLevel: titleLevel - 1);
 		final String source = Strings.CS.replace(StringUtils.defaultString(text), "\r\n", "\n");
 		final String[] lines = StringUtils.splitPreserveAllTokens((markdown? withoutComments(source): source), '\n');
@@ -437,16 +453,16 @@ final class StoryBlocks{
 		return sb.append(text, start, text.length()).toString();
 	}
 
-	/**
-	 * @return	The image of a paragraph that is only {@code ![alt](file)}, if the file is there (a path of the disk, or a {@code file:} address; the spaces
-	 * 	and the parentheses are encoded); {@code null} if the paragraph is something else, or the file is not.
-	 */
 	/** The definition that follows the marker (two characters) of a {@code : } line. */
 	private static ReportSection quote(final String stripped){
 		return new ReportSection.Quote(stripped.substring(2).strip());
 	}
 
-	private static ReportSection imageOf(final String paragraph){
+	/**
+	 * @return	The image of a paragraph that is only {@code ![alt](file)}, if the file is there and is allowed (a path of the disk, or a {@code file:}
+	 * 	address; the spaces and the parentheses are encoded); {@code null} if the paragraph is something else, or the file is not.
+	 */
+	private static ReportSection imageOf(final String paragraph, final Predicate<Path> imageAllowed){
 		final Matcher matcher = IMAGE.matcher(paragraph);
 		if(!matcher.matches())
 			return null;
@@ -460,7 +476,7 @@ final class StoryBlocks{
 			return null;
 		try{
 			final Path file = Path.of(URLDecoder.decode(address.replace("+", "%2B"), StandardCharsets.UTF_8));
-			return (Files.isRegularFile(file)? new ReportSection.Image(file, matcher.group(1)): null);
+			return (Files.isRegularFile(file) && imageAllowed.test(file)? new ReportSection.Image(file, matcher.group(1)): null);
 		}
 		catch(final IllegalArgumentException e){
 			return null;

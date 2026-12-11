@@ -80,7 +80,7 @@ public final class CitationAnalysisTool implements ToolOperation{
 
 	@Override
 	public void run(final ToolContext context){
-		new CitationAnalysisDialog(context.owner(), context.model())
+		new CitationAnalysisDialog(context.owner(), context.model(), context::readOnlyModel)
 			.setVisible(true);
 	}
 

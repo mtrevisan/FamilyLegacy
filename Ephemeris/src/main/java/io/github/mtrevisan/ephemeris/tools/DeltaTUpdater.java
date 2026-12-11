@@ -31,8 +31,10 @@ import java.io.InputStream;
 import java.net.HttpURLConnection;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -76,8 +78,19 @@ public final class DeltaTUpdater{
 
 		try{
 			final List<String> rows = parse(download());
+			//a target that cannot be updated does not prevent the others from being
+			IOException failure = null;
 			for(final Path target : targets)
-				update(target, rows);
+				try{
+					update(target, rows);
+				}
+				catch(final IOException | IllegalArgumentException e){
+					System.err.println(target + " not updated: " + e.getMessage());
+					if(failure == null)
+						failure = (e instanceof IOException ioe? ioe: new IOException(e));
+				}
+			if(failure != null && strict)
+				throw failure;
 		}
 		catch(final IOException | IllegalArgumentException e){
 			if(strict)
@@ -164,16 +177,35 @@ public final class DeltaTUpdater{
 			}
 
 			final List<String> currentRows = parse(current);
-			if(rows.size() < currentRows.size())
-				throw new IllegalArgumentException("the downloaded table has fewer rows (" + rows.size() + ") than "
-					+ target + " (" + currentRows.size() + ")");
+			if(lastDate(rows) < lastDate(currentRows))
+				throw new IllegalArgumentException("the downloaded table ends earlier (" + StringUtils.normalizeSpace(rows.getLast())
+					+ ") than " + target + " (" + StringUtils.normalizeSpace(currentRows.getLast()) + ")");
 		}
 		else if(target.getParent() != null && !Files.isDirectory(target.getParent()))
 			//a copy in a directory that does not exist yet (nothing to update): skip it
 			return;
 
-		Files.writeString(target, updated, StandardCharsets.UTF_8);
+		//written aside and moved over the target, so that an interruption never leaves a truncated table
+		final Path temporary = target.resolveSibling(target.getFileName() + ".tmp");
+		try{
+			Files.writeString(temporary, updated, StandardCharsets.UTF_8);
+			try{
+				Files.move(temporary, target, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+			}
+			catch(final AtomicMoveNotSupportedException ignored){
+				Files.move(temporary, target, StandardCopyOption.REPLACE_EXISTING);
+			}
+		}
+		finally{
+			Files.deleteIfExists(temporary);
+		}
 		System.out.println(target + " updated: " + rows.size() + " rows, up to " + StringUtils.normalizeSpace(rows.getLast()));
+	}
+
+	/** @return the date of the last row, as {@code year * 10000 + month * 100 + day} */
+	private static long lastDate(final List<String> rows){
+		final String[] tokens = StringUtils.split(rows.getLast());
+		return Long.parseLong(tokens[0]) * 10_000L + Long.parseLong(tokens[1]) * 100L + Long.parseLong(tokens[2]);
 	}
 
 }

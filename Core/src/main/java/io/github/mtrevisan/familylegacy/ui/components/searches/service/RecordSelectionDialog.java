@@ -26,7 +26,6 @@ package io.github.mtrevisan.familylegacy.ui.components.searches.service;
 
 import io.github.mtrevisan.familylegacy.events.EventSummary;
 import io.github.mtrevisan.familylegacy.i18n.I18N;
-import io.github.mtrevisan.familylegacy.io.FLEFParser;
 import io.github.mtrevisan.familylegacy.io.grammar.typedefinitions.FLEFGrammar;
 import io.github.mtrevisan.familylegacy.io.merger.RecordDeleter;
 import io.github.mtrevisan.familylegacy.io.merger.manual.MergeGrammar;
@@ -91,7 +90,6 @@ import javax.swing.JScrollPane;
 import javax.swing.JTextField;
 import javax.swing.SwingUtilities;
 import javax.swing.SwingWorker;
-import javax.swing.UIManager;
 import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
 import javax.swing.event.ListDataEvent;
@@ -106,9 +104,6 @@ import java.awt.event.ActionEvent;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.awt.event.MouseMotionAdapter;
-import java.io.IOException;
-import java.io.InputStream;
-import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.EnumSet;
@@ -1472,47 +1467,6 @@ public class RecordSelectionDialog extends JDialog{
 
 	public FLEFRecord getSelectedRecord(){
 		return selectedRecord;
-	}
-
-
-	public static void main(final String[] args) throws IOException{
-		try{
-			UIManager.setLookAndFeel(UIManager.getSystemLookAndFeelClassName());
-		}
-		catch(final Exception ignored){}
-
-		final String modelUri = "/tests/TGMZ.flef";
-
-		final String content;
-		try(final InputStream is = RecordSelectionDialog.class.getResourceAsStream(modelUri)){
-			content = new String(is.readAllBytes(), StandardCharsets.UTF_8);
-		}
-
-		final FLEFParser parser = new FLEFParser();
-		final FLEFModel model = parser.parse(content);
-
-		SwingUtilities.invokeLater(() -> {
-			@SuppressWarnings("unchecked")
-			final RecordSelectionDialog dialog = create(null, model,
-//			final RecordSelectionDialog dialog = createWithAllowRecordCreation(null, model,
-				(record, handler) -> System.out.println(record),
-//				io.github.mtrevisan.familylegacy.ui.handlers.ConclusionHandler.class);
-//				io.github.mtrevisan.familylegacy.ui.handlers.CulturalNormHandler.class);
-//				io.github.mtrevisan.familylegacy.ui.handlers.DocumentHandler.class);
-//				io.github.mtrevisan.familylegacy.ui.handlers.EventHandler.class);
-//				io.github.mtrevisan.familylegacy.ui.handlers.GroupHandler.class);
-//				io.github.mtrevisan.familylegacy.ui.handlers.HistoricEventHandler.class);
-//				io.github.mtrevisan.familylegacy.ui.handlers.IdentityHypothesisHandler.class);
-//				io.github.mtrevisan.familylegacy.ui.handlers.IndividualHandler.class);
-//				io.github.mtrevisan.familylegacy.ui.handlers.PlaceHandler.class);
-				io.github.mtrevisan.familylegacy.ui.handlers.RelationshipHandler.class);
-//				io.github.mtrevisan.familylegacy.ui.handlers.PlaceRelationshipHandler.class);
-//				io.github.mtrevisan.familylegacy.ui.handlers.RepositoryHandler.class);
-//				io.github.mtrevisan.familylegacy.ui.handlers.ResearchActivityHandler.class);
-//				io.github.mtrevisan.familylegacy.ui.handlers.ResearchQuestionHandler.class);
-//				io.github.mtrevisan.familylegacy.ui.handlers.SourceHandler.class);
-			dialog.setVisible(true);
-		});
 	}
 
 }

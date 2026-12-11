@@ -205,4 +205,49 @@ class PrivacyExporterTest{
 		}
 	}
 
+	@Test
+	void linksToAHiddenRecordAreRedactedWhateverTheBracketsAndTheCase(){
+		final FLEFModel model = parse(record("individual", "I1", PUBLIC_INDIVIDUAL
+				+ "\tnote {\n\t\ttext met [Smith [Jr]](flef:I2) and [Smith](FLEF:I2) and [Anna](flef:I3)\n\t}\n")
+			+ record("individual", "I2", "\tprivacy.level confidential\n")
+			+ record("individual", "I3", PUBLIC_INDIVIDUAL));
+
+		final FLEFRecord kept = PrivacyExporter.filter(model, PrivacyPolicy.HIDE_CONFIDENTIAL)
+			.model().getRecordById("I1");
+
+		final String text = FLEFRecordHelper.getChildValue(FLEFRecordHelper.findChildren(kept, "note").getFirst(), "text");
+		Assertions.assertEquals("met [omitted] and [omitted] and [Anna](flef:I3)", text);
+	}
+
+	@Test
+	void confidentialLinksAreRemovedWhateverTheCase(){
+		final FLEFModel model = parse(record("individual", "I1", PUBLIC_INDIVIDUAL
+			+ "\tnote {\n\t\ttext born [at home [yes]](Flef:Confidential) there\n\t}\n"));
+
+		final FLEFRecord kept = PrivacyExporter.filter(model, PrivacyPolicy.HIDE_CONFIDENTIAL)
+			.model().getRecordById("I1");
+
+		Assertions.assertEquals("born  there",
+			FLEFRecordHelper.getChildValue(FLEFRecordHelper.findChildren(kept, "note").getFirst(), "text"));
+	}
+
+	@Test
+	void theHeaderIsPrunedAsTheRecordsAre(){
+		final FLEFModel model = parse("\tscope Ancestors of [Smith](flef:I2)\n", record("individual", "I2", "\tprivacy.level confidential\n"));
+
+		final FLEFModel filtered = PrivacyExporter.filter(model, PrivacyPolicy.HIDE_CONFIDENTIAL)
+			.model();
+
+		Assertions.assertEquals("Ancestors of [omitted]", FLEFRecordHelper.getChildValue(filtered.getHeader(), "scope"));
+		//the text written is the same
+		final StringWriter out = new StringWriter();
+		try{
+			PrivacyExporter.write(model, PrivacyPolicy.HIDE_CONFIDENTIAL, FLEFWriter.create(), out);
+		}
+		catch(final IOException e){
+			throw new IllegalStateException(e);
+		}
+		Assertions.assertFalse(out.toString().contains("Smith"));
+	}
+
 }

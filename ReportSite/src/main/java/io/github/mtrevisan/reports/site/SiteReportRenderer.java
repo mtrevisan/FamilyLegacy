@@ -26,6 +26,7 @@ package io.github.mtrevisan.reports.site;
 
 import io.github.mtrevisan.reports.ReportChapter;
 import io.github.mtrevisan.reports.ReportDocument;
+import io.github.mtrevisan.reports.ReportImages;
 import io.github.mtrevisan.reports.ReportMarkup;
 import io.github.mtrevisan.reports.ReportRenderer;
 import io.github.mtrevisan.reports.ReportXhtml;
@@ -35,13 +36,15 @@ import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.DirectoryStream;
 import java.nio.file.Files;
+import java.nio.file.LinkOption;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.text.Normalizer;
+import java.time.Duration;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashSet;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -65,11 +68,14 @@ public final class SiteReportRenderer implements ReportRenderer{
 	/** The list of the files written by the last rendering: only these are removed by the next one. */
 	private static final String MANIFEST_FILE = ".site-manifest";
 	private static final String STAGING_PREFIX = ".render-";
+	/** The folder of the files that a publication replaces, to put them back if it fails. */
+	private static final String BACKUP_DIR = ".previous";
+	/** A staging folder that is older than this is the leftover of a render that was killed. */
+	private static final Duration ABANDONED_AFTER = Duration.ofDays(1);
 	private static final int MAX_SLUG_LENGTH = 60;
 	/** Above this number of chapters the navigation lists only the ones around the current page (the home page has all of them). */
 	private static final int NAV_LIMIT = 25;
 	private static final int NAV_RADIUS = 10;
-	private static final System.Logger LOGGER = System.getLogger(SiteReportRenderer.class.getName());
 	private static final Set<String> IMAGE_EXTENSIONS = Set.of("png", "jpg", "jpeg", "gif", "svg", "webp");
 	private static final String STYLE = """
 		:root{--bg:#fff;--ink:#222;--muted:#595959;--line:#d8d8d8;--link:#1f3864;--nav:#f5f6f8;}
@@ -123,10 +129,11 @@ public final class SiteReportRenderer implements ReportRenderer{
 		final Site site = new Site(doc, chapters, pageFiles(chapters), labels(chapters, fallbackTitle(target)));
 
 		Files.createDirectories(target);
+		removeAbandonedStagings(target);
 		//the site is written aside and moved in only when complete: a failure leaves the previous site as it was
 		final Path staging = Files.createTempDirectory(target, STAGING_PREFIX);
 		try{
-			final Map<Path, String> images = new LinkedHashMap<>();
+			final ReportImages images = new ReportImages(IMAGES_DIR, IMAGE_EXTENSIONS, true);
 			for(int i = 0; i < chapters.size(); i ++){
 				final String body = body(site, i, anchors, staging, images);
 				Files.writeString(staging.resolve(site.files().get(i)), page(site, i, body), StandardCharsets.UTF_8);
@@ -156,7 +163,12 @@ public final class SiteReportRenderer implements ReportRenderer{
 	private static List<String> pageFiles(final List<ReportChapter> chapters){
 		final List<String> files = new ArrayList<>(chapters.size());
 		files.add(HOME);
-		final Set<String> reserved = Set.of("index", "style");
+		final Set<String> reserved = new HashSet<>(Set.of("index", "style", "con", "prn", "aux", "nul"));
+		//(Windows cannot create a file named after a device, with whatever extension: "com1.html")
+		for(int device = 1; device <= 9; device ++){
+			reserved.add("com" + device);
+			reserved.add("lpt" + device);
+		}
 		final Set<String> used = new HashSet<>();
 		for(int i = 1; i < chapters.size(); i ++){
 			final String slug = slug(chapters.get(i).title());
@@ -225,8 +237,43 @@ public final class SiteReportRenderer implements ReportRenderer{
 		generated.sort(null);
 
 		final Path root = target.toAbsolutePath().normalize();
-		for(final String previous : previousFiles(root)){
-			final Path file = root.resolve(previous).normalize();
+		final List<String> previous = previousFiles(root);
+
+		//(the manifest is a file like the others: it is replaced with them, or not at all)
+		Files.writeString(staging.resolve(MANIFEST_FILE), String.join("\n", generated) + "\n", StandardCharsets.UTF_8);
+		final List<String> toMove = new ArrayList<>(generated);
+		toMove.add(MANIFEST_FILE);
+
+		//the new files first; if one cannot be moved the files that were replaced are put back, so the site is never a mix of old and new pages
+		final Path backup = staging.resolve(BACKUP_DIR);
+		final List<String> touched = new ArrayList<>(toMove.size());
+		final Set<String> replaced = new HashSet<>();
+		try{
+			for(final String name : toMove){
+				final Path destination = root.resolve(name);
+				Files.createDirectories(destination.getParent());
+				touched.add(name);
+				if(Files.exists(destination, LinkOption.NOFOLLOW_LINKS)){
+					final Path saved = backup.resolve(name);
+					Files.createDirectories(saved.getParent());
+					Files.move(destination, saved);
+					replaced.add(name);
+				}
+				Files.move(staging.resolve(name), destination);
+			}
+		}
+		catch(final IOException | RuntimeException e){
+			restore(root, backup, touched, replaced);
+			throw e;
+		}
+
+		//then the files of the previous rendering that are not in this one
+		final Set<String> current = new HashSet<>(generated);
+		for(final String name : previous){
+			if(current.contains(name))
+				continue;
+
+			final Path file = root.resolve(name).normalize();
 			//an entry that points outside the site is not trusted
 			if(file.startsWith(root) && !file.equals(root.resolve(MANIFEST_FILE)))
 				Files.deleteIfExists(file);
@@ -235,15 +282,21 @@ public final class SiteReportRenderer implements ReportRenderer{
 			Files.delete(root.resolve(IMAGES_DIR));
 		}
 		catch(final IOException ignored){
-			//not there, or it keeps files that are not ours
+			//not there, or it still has files (the images of this rendering, or that are not ours)
 		}
+	}
 
-		for(final String name : generated){
-			final Path destination = root.resolve(name);
-			Files.createDirectories(destination.getParent());
-			Files.move(staging.resolve(name), destination, StandardCopyOption.REPLACE_EXISTING);
-		}
-		Files.writeString(root.resolve(MANIFEST_FILE), String.join("\n", generated) + "\n", StandardCharsets.UTF_8);
+	/** Puts the site back as it was before the publication: what was written is removed, what was replaced is moved back. */
+	private static void restore(final Path root, final Path backup, final List<String> touched, final Set<String> replaced){
+		for(final String name : touched)
+			try{
+				Files.deleteIfExists(root.resolve(name));
+				if(replaced.contains(name))
+					Files.move(backup.resolve(name), root.resolve(name));
+			}
+			catch(final IOException ignored){
+				//(nothing else can be done for this file: the others are still put back)
+			}
 	}
 
 	private static List<String> previousFiles(final Path root) throws IOException{
@@ -285,6 +338,20 @@ public final class SiteReportRenderer implements ReportRenderer{
 		}
 	}
 
+	/** Removes the folders that a render killed in the middle left (never one that is recent: another render may be using it). */
+	private static void removeAbandonedStagings(final Path target){
+		final Instant limit = Instant.now()
+			.minus(ABANDONED_AFTER);
+		try(final DirectoryStream<Path> stream = Files.newDirectoryStream(target, STAGING_PREFIX + "*")){
+			for(final Path folder : stream)
+				if(Files.isDirectory(folder, LinkOption.NOFOLLOW_LINKS) && Files.getLastModifiedTime(folder).toInstant().isBefore(limit))
+					deleteTree(folder);
+		}
+		catch(final IOException | UncheckedIOException ignored){
+			//(it is only a cleanup: the render does not depend on it)
+		}
+	}
+
 	private static void deleteTree(final Path directory){
 		try(final Stream<Path> paths = Files.walk(directory)){
 			for(final Path path : (Iterable<Path>)paths.sorted(Comparator.reverseOrder())::iterator)
@@ -296,7 +363,7 @@ public final class SiteReportRenderer implements ReportRenderer{
 	}
 
 	private static String body(final Site site, final int index, final Map<String, Integer> anchors, final Path target,
-			final Map<Path, String> images){
+			final ReportImages images){
 		final ReportDocument doc = site.doc();
 		final List<ReportChapter> chapters = site.chapters();
 		final ReportChapter chapter = chapters.get(index);
@@ -385,44 +452,12 @@ public final class SiteReportRenderer implements ReportRenderer{
 	 * ====================================================================== */
 
 	/** Copies an image into the site; returns its address there, {@code null} if it is not an image of the web or cannot be read. */
-	private static String copyImage(final Path file, final Path target, final Map<Path, String> images){
-		if(file == null)
-			return null;
-
-		final Path key = file.toAbsolutePath().normalize();
-		if(images.containsKey(key))
-			return images.get(key);
-
-		final String name = key.getFileName().toString();
-		final int dot = name.lastIndexOf('.');
-		final String extension = (dot >= 0? name.substring(dot + 1).toLowerCase(Locale.ROOT): null);
-		if(extension == null || !IMAGE_EXTENSIONS.contains(extension))
-			return null;
-
-		try{
-			//an SVG can carry scripts, that would run if the file is opened by itself
-			if("svg".equals(extension)
-					&& Files.readString(key, StandardCharsets.ISO_8859_1).toLowerCase(Locale.ROOT).contains("<script")){
-				LOGGER.log(System.Logger.Level.WARNING, "SVG image with a script not copied into the site: {0}", key);
-				return null;
-			}
-		}
-		catch(final IOException ioe){
-			LOGGER.log(System.Logger.Level.WARNING, "Image not copied into the site: {0} ({1})", key, ioe.toString());
-			return null;
-		}
-
-		final String href = IMAGES_DIR + "/image-" + (images.size() + 1) + name.substring(dot).toLowerCase(Locale.ROOT);
-		try{
+	private static String copyImage(final Path file, final Path target, final ReportImages images){
+		final ReportImages.Image image = images.register(file, newImage -> {
 			Files.createDirectories(target.resolve(IMAGES_DIR));
-			Files.copy(key, target.resolve(href), StandardCopyOption.REPLACE_EXISTING);
-			images.put(key, href);
-			return href;
-		}
-		catch(final IOException ioe){
-			LOGGER.log(System.Logger.Level.WARNING, "Image not copied into the site: {0} ({1})", key, ioe.toString());
-			return null;
-		}
+			Files.copy(newImage.file(), target.resolve(newImage.href()), StandardCopyOption.REPLACE_EXISTING);
+		});
+		return (image != null? image.href(): null);
 	}
 
 }

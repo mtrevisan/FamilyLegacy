@@ -79,8 +79,10 @@ public final class AssistantToVerify implements ToVerifyAssistance{
 		progress.accept(GAP_END);
 
 		final double span = CHRONOLOGY_END - GAP_END;
-		add(out, ToVerifyFinder.Kind.CHRONOLOGY, model, visible, new ChronologyAssistantContributor().diagnosticProviders().getFirst()
-			.diagnose(new PlainAssistantContext(model), fraction -> progress.accept(GAP_END + span * fraction)));
+		//(a contributor that gives no provider gives no findings, it does not stop the report)
+		for(final var provider : new ChronologyAssistantContributor().diagnosticProviders())
+			add(out, ToVerifyFinder.Kind.CHRONOLOGY, model, visible,
+				provider.diagnose(new PlainAssistantContext(model), fraction -> progress.accept(GAP_END + span * fraction)));
 		progress.accept(CHRONOLOGY_END);
 
 		identities(model, visible, out, fraction -> progress.accept(CHRONOLOGY_END + (IDENTITY_END - CHRONOLOGY_END) * fraction));

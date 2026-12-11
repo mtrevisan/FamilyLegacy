@@ -26,6 +26,7 @@ package io.github.mtrevisan.familylegacy.ui.tools.files.exportation;
 
 import io.github.mtrevisan.familylegacy.i18n.I18N;
 import io.github.mtrevisan.familylegacy.io.FLEFWriter;
+import io.github.mtrevisan.familylegacy.io.FlefFiles;
 import io.github.mtrevisan.familylegacy.privacy.PrivacyExporter;
 import io.github.mtrevisan.familylegacy.privacy.PrivacyPolicy;
 import io.github.mtrevisan.familylegacy.privacy.PrivacyService;
@@ -33,16 +34,13 @@ import io.github.mtrevisan.familylegacy.ui.components.projections.actions.ToolCo
 import io.github.mtrevisan.familylegacy.ui.components.projections.actions.ToolOperation;
 import io.github.mtrevisan.familylegacy.ui.helpers.MessageDialogs;
 import io.github.mtrevisan.familylegacy.ui.helpers.SavedFileNotice;
-import io.github.mtrevisan.familylegacy.util.AtomicFileWriter;
 import org.apache.commons.lang3.StringUtils;
-import org.apache.commons.lang3.Strings;
 
 import javax.swing.JFileChooser;
 import javax.swing.JOptionPane;
 import javax.swing.filechooser.FileNameExtensionFilter;
 import java.io.File;
 import java.io.IOException;
-import java.nio.charset.StandardCharsets;
 import java.util.Locale;
 
 
@@ -74,13 +72,19 @@ public final class ExportFlefTool implements ToolOperation{
 
 		final JFileChooser chooser = new JFileChooser();
 		chooser.setDialogTitle(I18N.t("dialog.export_flef.title"));
-		chooser.setFileFilter(new FileNameExtensionFilter(I18N.t("text.file_filter.flef"), "flef"));
+		chooser.setAcceptAllFileFilterUsed(false);
+		final FileNameExtensionFilter plainFilter = new FileNameExtensionFilter(I18N.t("text.file_filter.flef"), FlefFiles.EXTENSION);
+		final FileNameExtensionFilter packedFilter = new FileNameExtensionFilter(I18N.t("text.file_filter.flefz"), FlefFiles.COMPRESSED_EXTENSION);
+		chooser.addChoosableFileFilter(plainFilter);
+		chooser.addChoosableFileFilter(packedFilter);
+		chooser.setFileFilter(plainFilter);
 		if(chooser.showSaveDialog(context.owner()) != JFileChooser.APPROVE_OPTION)
 			return;
 
 		File target = chooser.getSelectedFile();
-		if(!Strings.CI.endsWith(target.getName(), ".flef"))
-			target = new File(target.getParentFile(), target.getName() + ".flef");
+		if(!FlefFiles.isFlefName(target.getName()))
+			target = new File(target.getParentFile(),
+				target.getName() + "." + (chooser.getFileFilter() == packedFilter? FlefFiles.COMPRESSED_EXTENSION: FlefFiles.EXTENSION));
 
 		if(target.exists()){
 			final int confirm = MessageDialogs.confirm(context.owner(),
@@ -96,7 +100,7 @@ public final class ExportFlefTool implements ToolOperation{
 			//the records and the data reserved by the privacy policy are not distributed
 			//(written as it is filtered: the filtered copy of the model is not held in memory)
 			final PrivacyExporter.Summary[] summary = new PrivacyExporter.Summary[1];
-			AtomicFileWriter.write(target.toPath(), StandardCharsets.UTF_8,
+			FlefFiles.write(target.toPath(),
 				writer -> summary[0] = PrivacyExporter.write(context.model(), policy, FLEFWriter.create(), writer));
 			final PrivacyExporter.Summary result = summary[0];
 

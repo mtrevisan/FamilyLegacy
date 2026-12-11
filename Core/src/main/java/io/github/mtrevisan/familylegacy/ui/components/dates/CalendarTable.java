@@ -119,7 +119,7 @@ final class CalendarTable{
 	static String write(final Calendar calendar, final long jdn){
 		if(calendar == Calendar.JULIAN){
 			final int[] ymd = julianFields(jdn);
-			return String.format("%04d-%02d-%02d", ymd[0], ymd[1], ymd[2]);
+			return String.format(Locale.ROOT, "%04d-%02d-%02d", ymd[0], ymd[1], ymd[2]);
 		}
 
 		final LocalDate iso = toLocalDate(jdn);
@@ -156,7 +156,7 @@ final class CalendarTable{
 				.toString();
 
 		final int year = iso.getYear() + THAI_OFFSET - (iso.getMonthValue() < APRIL? 1: 0);
-		return String.format("ThaiBuddhist BE %d-%02d-%02d", year, iso.getMonthValue(), iso.getDayOfMonth())
+		return String.format(Locale.ROOT, "ThaiBuddhist BE %d-%02d-%02d", year, iso.getMonthValue(), iso.getDayOfMonth())
 			+ StringUtils.SPACE + I18N.t("text.calendar.thai_april_year");
 	}
 

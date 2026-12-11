@@ -74,11 +74,16 @@ public final class NutationReader{
 
 			String line;
 			int currentJ = 0; // Default to j=0 until specified
+			int expected = -1;
+			int found = 0;
 			while((line = reader.readLine()) != null){
 				line = line.trim();
 
 				// Detect section headers for j = 0 or j = 1
 				if(line.startsWith("j =")){
+					checkCount(filename, expected, found);
+					expected = (StringUtils.normalizeSpace(line).contains("Number of terms =")? Integer.parseInt(StringUtils.substringAfterLast(line, "=").trim()): -1);
+					found = 0;
 					if(line.contains("j = 0"))
 						currentJ = 0;
 					else if(line.contains("j = 1"))
@@ -87,14 +92,13 @@ public final class NutationReader{
 					continue;
 				}
 
-				// Skip comments, headers, dashes, and empty lines
-				if(line.isEmpty() || line.startsWith("#") || line.startsWith("-") || line.startsWith("i")
-						|| line.startsWith("("))
+				// Skip comments, headers, dashes, and empty lines: a term starts with its index
+				if(line.isEmpty() || !Character.isDigit(line.charAt(0)))
 					continue;
 
 				final String[] parts = StringUtils.split(line);
 				if(parts.length < 17)
-					continue;
+					throw new IOException("Truncated term in " + filename + ": " + line);
 
 				try{
 					final double bSin = Double.parseDouble(parts[1]);
@@ -105,13 +109,21 @@ public final class NutationReader{
 						arguments[i] = Integer.parseInt(parts[3 + i]);
 
 					terms.add(new NutationTerm(currentJ, arguments, bSin, bCos));
+					found ++;
 				}
-				catch(final NumberFormatException ignored){
-					// Skip lines that fail parsing (header artifacts)
+				catch(final NumberFormatException nfe){
+					throw new IOException("Malformed term in " + filename + ": " + line, nfe);
 				}
 			}
+			checkCount(filename, expected, found);
 		}
 		return terms;
+	}
+
+	/** A section that declares its number of terms must have exactly that many: a truncated file would give a wrong nutation. */
+	private static void checkCount(final String filename, final int expected, final int found) throws IOException{
+		if(expected >= 0 && expected != found)
+			throw new IOException("Truncated " + filename + ": expected " + expected + " terms, found " + found);
 	}
 
 }

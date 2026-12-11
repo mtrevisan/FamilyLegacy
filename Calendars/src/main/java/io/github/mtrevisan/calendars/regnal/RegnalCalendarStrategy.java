@@ -36,6 +36,8 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Set;
+import java.util.SortedMap;
+import java.util.TreeMap;
 
 
 /**
@@ -56,6 +58,10 @@ public class RegnalCalendarStrategy implements CalendarConverterPlugin{
 	private static final Set<String> TITLE_WORDS = Set.of("papae", "papa", "pape", "pope", "pp", "divina", "providentia",
 		"rex", "regis", "regina", "reginae", "king", "queen", "the", "of", "il", "di", "del");
 	private static final int MAX_TITLE_WORDS = 4;
+	/** Words that introduce the day written as a word (e.g. "die quinta martii"). */
+	private static final Set<String> DAY_MARKERS = Set.of("die", "dies", "day", "giorno");
+	/** Articles that are also Roman numerals ("li" is 51, "i" is 1): not taken for a regnal year when there is no marker. */
+	private static final Set<String> ARTICLES = Set.of("li", "i");
 	/** The largest day of a month; a larger number is the year of the Incarnation. */
 	private static final int MAX_DAY = 31;
 	private static final int MIN_INCARNATION_YEAR = 100;
@@ -274,10 +280,11 @@ public class RegnalCalendarStrategy implements CalendarConverterPlugin{
 			}
 
 		// 4. the regnal year(s): preferably next to a marker ("anno tertio", "third year", "3 George II")
-		final List<Integer> regnalYears = new ArrayList<>();
 		final String[] remaining = words.toArray(String[]::new);
-		for(int i = 0; i < remaining.length; i ++){
-			if(YEAR_MARKERS.contains(remaining[i]) || TITLE_WORDS.contains(remaining[i]))
+		final List<Integer> regnalYears = regnalYearsNextToMarkers(remaining);
+		final boolean markerless = regnalYears.isEmpty();
+		for(int i = 0; i < remaining.length && markerless; i ++){
+			if(YEAR_MARKERS.contains(remaining[i]) || TITLE_WORDS.contains(remaining[i]) || ARTICLES.contains(remaining[i]))
 				continue;
 
 			final int[] number = Ordinals.parse(remaining, i);
@@ -292,6 +299,31 @@ public class RegnalCalendarStrategy implements CalendarConverterPlugin{
 			throw new IllegalArgumentException("Ambiguous regnal year: " + rawDate);
 
 		return new RegnalDate(rulers, regnalYears, month, day, incarnationYear);
+	}
+
+	/**
+	 * @return the numbers just after a year marker (skipping other markers and title words: "anno regni regis tertio") or
+	 * just before it ("third year"), in the order of the text
+	 */
+	private static List<Integer> regnalYearsNextToMarkers(final String[] words){
+		final SortedMap<Integer, Integer> found = new TreeMap<>();
+		for(int i = 0; i < words.length; i ++){
+			if(!YEAR_MARKERS.contains(words[i]))
+				continue;
+
+			int next = i + 1;
+			while(next < words.length && (YEAR_MARKERS.contains(words[next]) || TITLE_WORDS.contains(words[next])))
+				next ++;
+			final int[] after = (next < words.length? Ordinals.parse(words, next): null);
+			if(after != null)
+				found.put(next, after[0]);
+			else if(i > 0 && !TITLE_WORDS.contains(words[i - 1]) && !ARTICLES.contains(words[i - 1])){
+				final int before = Ordinals.parse(words[i - 1]);
+				if(before > 0)
+					found.put(i - 1, before);
+			}
+		}
+		return new ArrayList<>(found.values());
 	}
 
 	private static boolean matchesAt(final List<String> words, final int index, final String[] nameWords){
@@ -315,7 +347,9 @@ public class RegnalCalendarStrategy implements CalendarConverterPlugin{
 
 			final String word = words.get(index);
 			final int value = Ordinals.parse(word);
-			if(value >= 1 && value <= MAX_DAY && (Character.isDigit(word.charAt(0))))
+			//a day written as a word needs its marker ("die quinta"), otherwise it is the regnal year ("anno tertio")
+			if(value >= 1 && value <= MAX_DAY && (Character.isDigit(word.charAt(0))
+					|| index > 0 && DAY_MARKERS.contains(words.get(index - 1)) && Ordinals.parseRoman(word) < 0))
 				return index;
 		}
 		return -1;

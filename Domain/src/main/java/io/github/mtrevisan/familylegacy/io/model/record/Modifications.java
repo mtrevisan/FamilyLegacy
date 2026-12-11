@@ -41,7 +41,11 @@ public final class Modifications{
 	private static final AtomicLong count= new AtomicLong(0l);
 	private static volatile boolean shared;
 
-	/** How many of the records modified last are remembered (the ones modified before are forgotten, and it is known that they are). */
+	/**
+	 * How many of the records modified last are remembered (the ones modified before are forgotten, and it is known that they are).
+	 * <p>NOTE: the ring holds strong references, so up to this many records (with their children) stay in memory after their model is
+	 * gone, until later modifications overwrite them: a bounded, deliberate cost (a weak reference per slot would cost an object each).</p>
+	 */
 	private static final int RING = 8192;
 	private static final FLEFRecord[] ringRecords = new FLEFRecord[RING];
 	private static final long[] ringStamps = new long[RING];

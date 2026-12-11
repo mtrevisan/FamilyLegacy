@@ -89,6 +89,14 @@ class BoundedCacheTest{
 	}
 
 	@Test
+	void rejectsANullValue(){
+		final BoundedCache<Integer, Integer> cache = new BoundedCache<>(8);
+
+		Assertions.assertThrows(NullPointerException.class, () -> cache.get(1, key -> null));
+		Assertions.assertEquals(0, cache.size());
+	}
+
+	@Test
 	void rejectsANonPositiveLimit(){
 		Assertions.assertThrows(IllegalArgumentException.class, () -> new BoundedCache<Integer, Integer>(0));
 	}

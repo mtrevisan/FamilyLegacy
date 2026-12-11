@@ -270,6 +270,18 @@ public final class VenetanCalendarParser{
 	private static final String[][] TYPOGRAPHIC_VARIANTS = {{"dh", "đ"}, {"th", "ŧ"}, {"jh", "ɉ"}, {"ɉ", "j"}, {"ƚe", "l"},
 		{"ƚi", "l"}, {"gn", "ñ"}};
 
+	/** The vowels written with a grave or acute accent in the names of the months, and the plain ones that stand for them. */
+	private static final String ACCENTED_VOWELS = "àáèéòó";
+	private static final String PLAIN_VOWELS = "aaeeoo";
+	/** The names of the months and of the seasons with the accents of the vowels removed (e.g. "zener" for "zenèr"). */
+	private static final Map<String, Integer> UNACCENTED = new HashMap<>();
+
+	static{
+		for(final Map<String, Integer> names : List.of(SEASONS, MONTHS))
+			for(final Map.Entry<String, Integer> entry : names.entrySet())
+				UNACCENTED.putIfAbsent(StringUtils.replaceChars(entry.getKey(), ACCENTED_VOWELS, PLAIN_VOWELS), entry.getValue());
+	}
+
 	// Pattern mapping: "Day Month Year" (the year can be dual, e.g. "1500/1") with optional trailing "MV" or "More Veneto"
 	// markers
 	private static final Pattern DATE_PATTERN = Pattern.compile("(?:(\\S+)\\s+)?([\\p{L}\\p{M}\\s-]+?)\\s+(\\d+)(?:/(\\d+))?(?:\\s+(?:"
@@ -378,6 +390,8 @@ public final class VenetanCalendarParser{
 		if(month == null)
 			month = lookup(ARO_SUFFIX.matcher(standard)
 				.replaceAll("èr"));
+		if(month == null)
+			month = UNACCENTED.get(StringUtils.replaceChars(standard, ACCENTED_VOWELS, PLAIN_VOWELS));
 		return month;
 	}
 

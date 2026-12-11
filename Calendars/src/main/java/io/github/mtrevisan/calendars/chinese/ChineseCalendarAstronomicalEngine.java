@@ -24,6 +24,8 @@
  */
 package io.github.mtrevisan.calendars.chinese;
 
+import io.github.mtrevisan.calendars.gregorian.GregorianCalendarStrategy;
+
 
 /**
  * Converter between the Chinese lunisolar calendar and the Gregorian
@@ -47,10 +49,10 @@ package io.github.mtrevisan.calendars.chinese;
  */
 public final class ChineseCalendarAstronomicalEngine{
 
-	// JD for January 29, 1645 (Astronomical Shixian Calendar Reform boundary)
-	private static final double JD1645_SHIXIAN = 2321912.;
-	// JD for January 1, 1929 (Official adoption of modern Standard Time UTC+8)
-	private static final double JD1929_STANDARD_TIME = 2425612.;
+	// JD of the midnight starting January 29, 1645 (Astronomical Shixian Calendar Reform boundary)
+	private static final double JD1645_SHIXIAN = GregorianCalendarStrategy.toJdn(1645, 1, 29) - 0.5;
+	// JD of the midnight starting January 1, 1929 (Official adoption of modern Standard Time UTC+8)
+	private static final double JD1929_STANDARD_TIME = GregorianCalendarStrategy.toJdn(1929, 1, 1) - 0.5;
 
 	private static final LunisolarAstronomicalEngine CHINA = new LunisolarAstronomicalEngine(
 		ChineseCalendarAstronomicalEngine::getChinaUtcOffset);

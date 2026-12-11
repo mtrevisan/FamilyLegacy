@@ -178,6 +178,85 @@ public final class GrampsXMLToFLEFConverter{
 	private static final String GRAMPS_PRIMARY = "prim";
 	private static final String GRAMPS_TITLE = "title";
 	private static final String GRAMPS_SUFFIX = "suffix";
+	private static final String GRAMPS_ALT = "alt";
+	private static final String GRAMPS_CALL = "call";
+	private static final String GRAMPS_CALLNO = "callno";
+	private static final String GRAMPS_CAUSE = "cause";
+	private static final String GRAMPS_CHANGE = "change";
+	private static final String GRAMPS_CHECKSUM = "checksum";
+	private static final String GRAMPS_CHILDREF = "childref";
+	private static final String GRAMPS_CITATION = "citation";
+	private static final String GRAMPS_CODE = "code";
+	private static final String GRAMPS_CONFIDENCE = "confidence";
+	private static final String GRAMPS_CONNECTOR = "connector";
+	private static final String GRAMPS_COORD = "coord";
+	private static final String GRAMPS_CORNER1_X = "corner1_x";
+	private static final String GRAMPS_CORNER1_Y = "corner1_y";
+	private static final String GRAMPS_CORNER2_X = "corner2_x";
+	private static final String GRAMPS_CORNER2_Y = "corner2_y";
+	private static final String GRAMPS_CREATED = "created";
+	private static final String GRAMPS_DATE = "date";
+	private static final String GRAMPS_DERIVATION = "derivation";
+	private static final String GRAMPS_END = "end";
+	private static final String GRAMPS_FAMILYNICK = "familynick";
+	private static final String GRAMPS_FILE = "file";
+	private static final String GRAMPS_FIRST = "first";
+	private static final String GRAMPS_FORMAT = "format";
+	private static final String GRAMPS_FREL = "frel";
+	private static final String GRAMPS_GENDER = "gender";
+	private static final String GRAMPS_GROUP = "group";
+	private static final String GRAMPS_HREF = "href";
+	private static final String GRAMPS_ID = "id";
+	private static final String GRAMPS_KEY = "key";
+	private static final String GRAMPS_LANG = "lang";
+	private static final String GRAMPS_LAT = "lat";
+	private static final String GRAMPS_LDS_ORD = "lds_ord";
+	private static final String GRAMPS_LOCATION = "location";
+	private static final String GRAMPS_LONG = "long";
+	private static final String GRAMPS_MEDIAPATH = "mediapath";
+	private static final String GRAMPS_MEDIUM = "medium";
+	private static final String GRAMPS_MIME = "mime";
+	private static final String GRAMPS_MREL = "mrel";
+	private static final String GRAMPS_NICK = "nick";
+	private static final String GRAMPS_PAGE = "page";
+	private static final String GRAMPS_PERSONREF = "personref";
+	private static final String GRAMPS_PLACEREF = "placeref";
+	private static final String GRAMPS_PNAME = "pname";
+	private static final String GRAMPS_PREFIX = "prefix";
+	private static final String GRAMPS_PRIMARY_FLAG = "primary";
+	private static final String GRAMPS_PRIV = "priv";
+	private static final String GRAMPS_PTITLE = "ptitle";
+	private static final String GRAMPS_RANGE = "range";
+	private static final String GRAMPS_REGION = "region";
+	private static final String GRAMPS_REL = "rel";
+	private static final String GRAMPS_REPOREF = "reporef";
+	private static final String GRAMPS_RESADDR = "resaddr";
+	private static final String GRAMPS_RESCITY = "rescity";
+	private static final String GRAMPS_RESCOUNTRY = "rescountry";
+	private static final String GRAMPS_RESEARCHER = "researcher";
+	private static final String GRAMPS_RESEMAIL = "resemail";
+	private static final String GRAMPS_RESLOCALITY = "reslocality";
+	private static final String GRAMPS_RESNAME = "resname";
+	private static final String GRAMPS_RESPHONE = "resphone";
+	private static final String GRAMPS_RESPOSTAL = "respostal";
+	private static final String GRAMPS_RESSTATE = "resstate";
+	private static final String GRAMPS_RNAME = "rname";
+	private static final String GRAMPS_ROLE = "role";
+	private static final String GRAMPS_SABBREV = "sabbrev";
+	private static final String GRAMPS_SAUTHOR = "sauthor";
+	private static final String GRAMPS_SEALED_TO = "sealed_to";
+	private static final String GRAMPS_SOURCEREF = "sourceref";
+	private static final String GRAMPS_SPUBINFO = "spubinfo";
+	private static final String GRAMPS_SRC = "src";
+	private static final String GRAMPS_SRCATTRIBUTE = "srcattribute";
+	private static final String GRAMPS_START = "start";
+	private static final String GRAMPS_STATUS = "status";
+	private static final String GRAMPS_STITLE = "stitle";
+	private static final String GRAMPS_STYLE = "style";
+	private static final String GRAMPS_SURNAME = "surname";
+	private static final String GRAMPS_TAGREF = "tagref";
+	private static final String GRAMPS_TEMPLE = "temple";
+	private static final String GRAMPS_VAL = "val";
 	/** The types of event of Gramps (lowercase). */
 	private static final String GRAMPS_EVENT_BIRTH = "birth";
 	private static final String GRAMPS_EVENT_DEATH = "death";
@@ -321,8 +400,19 @@ public final class GrampsXMLToFLEFConverter{
 	 * @return	The model.
 	 * @throws IOException	If the document is not a valid XML, or is not a Gramps one.
 	 */
-	public static synchronized FLEFModel convert(final byte[] xml, final GEDCOMToFLEFConverter.ProgressListener listener,
+	public static FLEFModel convert(final byte[] xml, final GEDCOMToFLEFConverter.ProgressListener listener,
 			final ImportReport report, final Path mediaDirectory) throws IOException{
+		return convert(parse(xml), listener, report, mediaDirectory);
+	}
+
+	/**
+	 * Parses the document: the caller does not need to keep the bytes while the conversion goes on.
+	 *
+	 * @param xml	The Gramps XML document.
+	 * @return	The DOM of the document.
+	 * @throws IOException	If the document is not a valid XML, or is not a Gramps one.
+	 */
+	public static Document parse(final byte[] xml) throws IOException{
 		final Document document;
 		try{
 			document = GrampsXML.parse(xml);
@@ -333,9 +423,31 @@ public final class GrampsXMLToFLEFConverter{
 		if(!"database".equals(GrampsXML.name(document.getDocumentElement())))
 			throw new IOException("Not a Gramps XML document");
 
-		Deduplicator.reset();
-		IDGenerator.reset();
-		return new GrampsXMLToFLEFConverter(document, report, mediaDirectory).build(listener);
+		return document;
+	}
+
+	/**
+	 * @param document	The Gramps XML document, as {@link #parse(byte[])} gives it.
+	 * @param listener	Told of the progress of the conversion.
+	 * @param report	Where the important information that is not kept is collected.
+	 * @param mediaDirectory	Where the media files with a relative path are, {@code null} to use the media path of the document.
+	 * @return	The model.
+	 */
+	public static FLEFModel convert(final Document document, final GEDCOMToFLEFConverter.ProgressListener listener,
+			final ImportReport report, final Path mediaDirectory){
+		//the identifiers and the deduplication are statics shared with the GEDCOM converter: one conversion at a time, whichever format
+		synchronized(GEDCOMToFLEFConverter.CONVERSION_LOCK){
+			Deduplicator.reset();
+			IDGenerator.reset();
+			try{
+				return new GrampsXMLToFLEFConverter(document, report, mediaDirectory).build(listener);
+			}
+			finally{
+				//the whole imported model would stay reachable from the statics until the next import
+				Deduplicator.reset();
+				IDGenerator.reset();
+			}
+		}
 	}
 
 
@@ -400,7 +512,7 @@ public final class GrampsXMLToFLEFConverter{
 			referenced.add(GrampsXML.attribute((Element)references.item(i), GRAMPS_HLINK));
 		for(final Element note : items("notes", GRAMPS_NOTE))
 			if(!referenced.contains(GrampsXML.attribute(note, GRAMPS_HANDLE)))
-				discard(ImportReasons.NOTE_DETAIL, tf("discard.note_unattached", GrampsXML.attribute(note, "id"),
+				discard(ImportReasons.NOTE_DETAIL, tf("discard.note_unattached", GrampsXML.attribute(note, GRAMPS_ID),
 					StringUtils.abbreviate(StringUtils.defaultString(GrampsXML.childText(note, GRAMPS_TEXT)), 80)), note);
 	}
 
@@ -415,7 +527,7 @@ public final class GrampsXMLToFLEFConverter{
 				if(handle != null)
 					handles.put(handle, item);
 			}
-		mediaPath = GrampsXML.childText(GrampsXML.child(root, "header"), "mediapath");
+		mediaPath = GrampsXML.childText(GrampsXML.child(root, TAG_HEADER), GRAMPS_MEDIAPATH);
 		for(final Element tag : items("tags", "tag"))
 			tagNames.put(GrampsXML.attribute(tag, GRAMPS_HANDLE), GrampsXML.attribute(tag, GRAMPS_NAME));
 	}
@@ -425,9 +537,9 @@ public final class GrampsXMLToFLEFConverter{
 		if(citedPages == null){
 			citedPages = new HashMap<>(0);
 			for(final Element element : handles.values())
-				if("citation".equals(GrampsXML.name(element))){
-					final String page = GrampsXML.childText(element, "page");
-					final Element cited = target(GrampsXML.child(element, "sourceref"), GRAMPS_SOURCE);
+				if(GRAMPS_CITATION.equals(GrampsXML.name(element))){
+					final String page = GrampsXML.childText(element, GRAMPS_PAGE);
+					final Element cited = target(GrampsXML.child(element, GRAMPS_SOURCEREF), GRAMPS_SOURCE);
 					if(page != null && cited != null)
 						citedPages.computeIfAbsent(GrampsXML.attribute(cited, GRAMPS_HANDLE), k -> new HashSet<>(1))
 							.add(page.trim().toLowerCase());
@@ -491,12 +603,12 @@ public final class GrampsXMLToFLEFConverter{
 	private void dataEntries(final Element holder){
 		for(final String name : List.of("datamap", "data_item"))
 			for(final Element entry : GrampsXML.children(holder, name)){
-				final String key = GrampsXML.attribute(entry, "key");
+				final String key = GrampsXML.attribute(entry, GRAMPS_KEY);
 				final String value = GrampsXML.attribute(entry, GRAMPS_VALUE);
 				if(key != null || value != null)
 					discard(ImportReasons.SOURCE_DETAIL, name + StringUtils.SPACE + Objects.toString(key, "?") + "=" + Objects.toString(value, "?"), holder);
 				for(final Element item : GrampsXML.children(entry))
-					discard(ImportReasons.SOURCE_DETAIL, name + StringUtils.SPACE + Objects.toString(GrampsXML.attribute(item, "key"), "?") + "="
+					discard(ImportReasons.SOURCE_DETAIL, name + StringUtils.SPACE + Objects.toString(GrampsXML.attribute(item, GRAMPS_KEY), "?") + "="
 						+ Objects.toString(GrampsXML.attribute(item, GRAMPS_VALUE), "?"), holder);
 			}
 	}
@@ -520,11 +632,12 @@ public final class GrampsXMLToFLEFConverter{
 			prefixes.put(object, MediaReader.ID_PREFIX);
 
 		for(final Map.Entry<Element, String> entry : prefixes.entrySet()){
-			String id = GrampsXML.attribute(entry.getKey(), "id");
+			String id = GrampsXML.attribute(entry.getKey(), GRAMPS_ID);
 			//the groups are the records that begin with G (the families of Gramps begin with F)
 			if(id != null && entry.getValue().equals(GroupReader.ID_PREFIX) && FAMILY_ID.matcher(id).matches())
 				id = GroupReader.ID_PREFIX + id.substring(1);
-			if(id != null && ID_FORMAT.matcher(id).matches() && usedIds.add(id.toLowerCase(Locale.ROOT))){
+			//an identifier is kept only if its letters are the ones of the kind of record: the kind of a record is told by them
+			if(id != null && ID_FORMAT.matcher(id).matches() && hasPrefix(id, entry.getValue()) && usedIds.add(id.toLowerCase(Locale.ROOT))){
 				ids.put(GrampsXML.attribute(entry.getKey(), GRAMPS_HANDLE), id);
 				IDGenerator.registerExistingId(id);
 			}
@@ -532,6 +645,14 @@ public final class GrampsXMLToFLEFConverter{
 		for(final Map.Entry<Element, String> entry : prefixes.entrySet())
 			if(!ids.containsKey(GrampsXML.attribute(entry.getKey(), GRAMPS_HANDLE)))
 				ids.put(GrampsXML.attribute(entry.getKey(), GRAMPS_HANDLE), nextId(entry.getValue()));
+	}
+
+	/** @return	Whether the letters at the beginning of the identifier are exactly the prefix (case aside), as in {@code I0001} for {@code I}. */
+	private static boolean hasPrefix(final String id, final String prefix){
+		int letters = 0;
+		while(letters < id.length() && Character.isLetter(id.charAt(letters)))
+			letters ++;
+		return id.substring(0, letters).equalsIgnoreCase(prefix);
 	}
 
 	private String nextId(final String prefix){
@@ -568,7 +689,7 @@ public final class GrampsXMLToFLEFConverter{
 		for(final Element person : items(GRAMPS_PEOPLE, GRAMPS_PERSON))
 			for(final Element reference : GrampsXML.children(person, GRAMPS_EVENTREF)){
 				final Element event = target(reference, GRAMPS_EVENT);
-				if(event != null && isBirth(event) && ROLE_PRINCIPAL.equals(roleOf(GrampsXML.attribute(reference, "role")))
+				if(event != null && isBirth(event) && ROLE_PRINCIPAL.equals(roleOf(GrampsXML.attribute(reference, GRAMPS_ROLE)))
 						&& GrampsDates.structure(EventReader.TAG_DATE, dateOf(event)) != null)
 					datedBirths.add(id(person));
 			}
@@ -594,7 +715,7 @@ public final class GrampsXMLToFLEFConverter{
 
 	/** The date and time of the last change of a record of Gramps, in the format of FLEF. */
 	private String isoOf(final Element element){
-		final String change = GrampsXML.attribute(element, "change");
+		final String change = GrampsXML.attribute(element, GRAMPS_CHANGE);
 		if(change != null)
 			try{
 				return DateTimeFormatter.ISO_INSTANT.format(Instant.ofEpochSecond(Long.parseLong(change)));
@@ -621,7 +742,7 @@ public final class GrampsXMLToFLEFConverter{
 	}
 
 	private static boolean isPrivate(final Element element){
-		return "1".equals(GrampsXML.attribute(element, "priv"));
+		return "1".equals(GrampsXML.attribute(element, GRAMPS_PRIV));
 	}
 
 	private static FLEFRecord restricted(){
@@ -670,7 +791,7 @@ public final class GrampsXMLToFLEFConverter{
 				parent.addChild(noteOf(note));
 		}
 		final List<String> tags = new ArrayList<>();
-		for(final Element reference : GrampsXML.children(holder, "tagref")){
+		for(final Element reference : GrampsXML.children(holder, GRAMPS_TAGREF)){
 			final String name = tagNames.get(GrampsXML.attribute(reference, GRAMPS_HLINK));
 			if(name != null)
 				tags.add(name);
@@ -683,7 +804,7 @@ public final class GrampsXMLToFLEFConverter{
 	private FLEFRecord noteOf(final Element note){
 		//the styles are positions in the text as it is written: it is not trimmed before they are applied
 		final String text = GrampsXML.rawText(GrampsXML.child(note, GRAMPS_TEXT));
-		final String markdown = ("1".equals(GrampsXML.attribute(note, "format"))? null: markdown(text, note));
+		final String markdown = ("1".equals(GrampsXML.attribute(note, GRAMPS_FORMAT))? null: markdown(text, note));
 		final String type = GrampsXML.attribute(note, GRAMPS_TYPE);
 		//the types that only say what the note is about are of no use
 		final String title = (type != null && !type.endsWith(" Note") && !"General".equalsIgnoreCase(type)
@@ -704,7 +825,7 @@ public final class GrampsXMLToFLEFConverter{
 		final int length = text.codePointCount(0, text.length());
 		final List<int[]> insertions = new ArrayList<>();
 		final List<String> marks = new ArrayList<>();
-		for(final Element style : GrampsXML.children(note, "style")){
+		for(final Element style : GrampsXML.children(note, GRAMPS_STYLE)){
 			final String name = GrampsXML.attribute(style, GRAMPS_NAME);
 			final String value = GrampsXML.attribute(style, GRAMPS_VALUE);
 			final String open;
@@ -724,11 +845,11 @@ public final class GrampsXMLToFLEFConverter{
 			else
 				continue;
 
-			for(final Element range : GrampsXML.children(style, "range"))
+			for(final Element range : GrampsXML.children(style, GRAMPS_RANGE))
 				try{
 					//Gramps counts the characters of the text, not the units of UTF-16
-					final int start = Integer.parseInt(GrampsXML.attribute(range, "start"));
-					final int end = Integer.parseInt(GrampsXML.attribute(range, "end"));
+					final int start = Integer.parseInt(GrampsXML.attribute(range, GRAMPS_START));
+					final int end = Integer.parseInt(GrampsXML.attribute(range, GRAMPS_END));
 					if(start >= 0 && end <= length && start < end){
 						int from = text.offsetByCodePoints(0, start);
 						int to = text.offsetByCodePoints(0, end);
@@ -830,10 +951,10 @@ public final class GrampsXMLToFLEFConverter{
 	private void citations(final FLEFRecord parent, final Element holder, final boolean indirect){
 		for(final Element reference : GrampsXML.children(holder, GRAMPS_CITATIONREF)){
 			final Element citation = target(reference, "citation");
-			final Element source = (citation != null? target(GrampsXML.child(citation, "sourceref"), GRAMPS_SOURCE): null);
+			final Element source = (citation != null? target(GrampsXML.child(citation, GRAMPS_SOURCEREF), GRAMPS_SOURCE): null);
 			if(source == null){
 				if(citation != null)
-					discard(ImportReasons.SOURCE_DETAIL, tf("discard.citation", Objects.toString(GrampsXML.childText(citation, "page"), t("discard.without_source"))), holder);
+					discard(ImportReasons.SOURCE_DETAIL, tf("discard.citation", Objects.toString(GrampsXML.childText(citation, GRAMPS_PAGE), t("discard.without_source"))), holder);
 				continue;
 			}
 
@@ -842,7 +963,7 @@ public final class GrampsXMLToFLEFConverter{
 			//the date of the citation is not where it is located: it goes with the remarks
 			final List<String> remarks = new ArrayList<>();
 			final List<String> locator = new ArrayList<>();
-			final String page = GrampsXML.childText(citation, "page");
+			final String page = GrampsXML.childText(citation, GRAMPS_PAGE);
 			if(page != null)
 				locator.add(page);
 			newYear(dateOf(citation), citation);
@@ -869,7 +990,7 @@ public final class GrampsXMLToFLEFConverter{
 				if(text != null)
 					remarks.add(text);
 			}
-			for(final Element attribute : GrampsXML.children(citation, "srcattribute"))
+			for(final Element attribute : GrampsXML.children(citation, GRAMPS_SRCATTRIBUTE))
 				if(GrampsXML.attribute(attribute, GRAMPS_TYPE) != null || GrampsXML.attribute(attribute, GRAMPS_VALUE) != null)
 					remarks.add(Objects.toString(GrampsXML.attribute(attribute, GRAMPS_TYPE), "?") + ": "
 						+ Objects.toString(GrampsXML.attribute(attribute, GRAMPS_VALUE), "?"));
@@ -887,7 +1008,7 @@ public final class GrampsXMLToFLEFConverter{
 			for(final FLEFRecord extract : extracts)
 				structure.addChild(extract);
 			structure.addChild(child(SourceCitationReader.TAG_STANCE, SourceCitationReader.STANCE_SUPPORTS))
-				.addChild(indirect? indirectEvidence(): evidence(GrampsXML.childText(citation, "confidence")));
+				.addChild(indirect? indirectEvidence(): evidence(GrampsXML.childText(citation, GRAMPS_CONFIDENCE)));
 			privacy(structure, citation);
 			parent.addChild(structure);
 		}
@@ -934,7 +1055,7 @@ public final class GrampsXMLToFLEFConverter{
 			first = false;
 
 			final FLEFRecord source = mediaSources.computeIfAbsent(mediaId, k -> {
-				final String description = GrampsXML.attribute(GrampsXML.child(object, "file"), GRAMPS_DESCRIPTION);
+				final String description = GrampsXML.attribute(GrampsXML.child(object, GRAMPS_FILE), GRAMPS_DESCRIPTION);
 				final FLEFRecord record = FLEFRecord.createMainRecord(nextId(SourceReader.ID_PREFIX), SourceReader.TYPE)
 					.addChild(FLEFRecord.createChildWithTag(SourceReader.TAG_TITLE)
 						.addChild(child(NameReader.TAG_VALUE, description != null? description: tf("name.media", mediaId))))
@@ -998,7 +1119,7 @@ public final class GrampsXMLToFLEFConverter{
 	 * @return	The crop, {@code null} if there is no region, or it cannot be converted.
 	 */
 	private FLEFRecord cropOrNull(final String tag, final Element object, final Element reference){
-		final Element region = GrampsXML.child(reference, "region");
+		final Element region = GrampsXML.child(reference, GRAMPS_REGION);
 		if(region == null)
 			return null;
 
@@ -1011,10 +1132,10 @@ public final class GrampsXMLToFLEFConverter{
 		final double right;
 		final double bottom;
 		try{
-			left = Double.parseDouble(GrampsXML.attribute(region, "corner1_x"));
-			top = Double.parseDouble(GrampsXML.attribute(region, "corner1_y"));
-			right = Double.parseDouble(GrampsXML.attribute(region, "corner2_x"));
-			bottom = Double.parseDouble(GrampsXML.attribute(region, "corner2_y"));
+			left = Double.parseDouble(GrampsXML.attribute(region, GRAMPS_CORNER1_X));
+			top = Double.parseDouble(GrampsXML.attribute(region, GRAMPS_CORNER1_Y));
+			right = Double.parseDouble(GrampsXML.attribute(region, GRAMPS_CORNER2_X));
+			bottom = Double.parseDouble(GrampsXML.attribute(region, GRAMPS_CORNER2_Y));
 		}
 		catch(final NumberFormatException | NullPointerException ignored){
 			return null;
@@ -1039,7 +1160,7 @@ public final class GrampsXMLToFLEFConverter{
 	/** @return	The width and the height of the image of the media, {@code null} if it cannot be read. */
 	private int[] imageSize(final Element object){
 		final int[] size = imageSizes.computeIfAbsent(id(object),
-			k -> readImageSize(GrampsXML.attribute(GrampsXML.child(object, "file"), "src")));
+			k -> readImageSize(GrampsXML.attribute(GrampsXML.child(object, GRAMPS_FILE), GRAMPS_SRC)));
 		return (size.length == 2? size: null);
 	}
 
@@ -1075,12 +1196,12 @@ public final class GrampsXMLToFLEFConverter{
 
 	/** The region of an image that a reference selects, in percent (FLEF wants pixels, whose size Gramps does not keep). */
 	private static String regionOf(final Element reference){
-		final Element region = GrampsXML.child(reference, "region");
+		final Element region = GrampsXML.child(reference, GRAMPS_REGION);
 		if(region == null)
 			return null;
 
-		return tf("text.region", GrampsXML.attribute(region, "corner1_x"), GrampsXML.attribute(region, "corner1_y"),
-			GrampsXML.attribute(region, "corner2_x"), GrampsXML.attribute(region, "corner2_y"));
+		return tf("text.region", GrampsXML.attribute(region, GRAMPS_CORNER1_X), GrampsXML.attribute(region, GRAMPS_CORNER1_Y),
+			GrampsXML.attribute(region, GRAMPS_CORNER2_X), GrampsXML.attribute(region, GRAMPS_CORNER2_Y));
 	}
 
 
@@ -1089,8 +1210,8 @@ public final class GrampsXMLToFLEFConverter{
 	 * ====================================================================== */
 
 	private void header(){
-		final Element headerElement = GrampsXML.child(root, "header");
-		final Element created = GrampsXML.child(headerElement, "created");
+		final Element headerElement = GrampsXML.child(root, TAG_HEADER);
+		final Element created = GrampsXML.child(headerElement, GRAMPS_CREATED);
 
 		final FLEFRecord header = FLEFRecord.createChildWithTag(TAG_HEADER)
 			.addChild(FLEFRecord.createChildWithTag(HeaderReader.TAG_PROTOCOL)
@@ -1102,20 +1223,20 @@ public final class GrampsXMLToFLEFConverter{
 				.addChild(child(HeaderReader.TAG_VERSION, SoftwareInfo.version()))
 				.addChild(child(HeaderReader.TAG_SOURCE_ORGANIZATION, SoftwareInfo.ORGANIZATION)));
 
-		final String date = GrampsXML.attribute(created, "date");
+		final String date = GrampsXML.attribute(created, GRAMPS_DATE);
 		header.addChild(child(HeaderReader.TAG_DATE, (date != null && date.length() == 10? date + "T00:00:00Z": now)));
 
-		final Element researcher = GrampsXML.child(headerElement, "researcher");
+		final Element researcher = GrampsXML.child(headerElement, GRAMPS_RESEARCHER);
 		if(researcher != null){
 			final FLEFRecord submitter = FLEFRecord.createChildWithTag(HeaderReader.TAG_SUBMITTER);
-			final String name = GrampsXML.childText(researcher, "resname");
-			final String address = addressText(GrampsXML.childText(researcher, "resaddr"),
-				GrampsXML.childText(researcher, "reslocality"), GrampsXML.childText(researcher, "rescity"), null,
-				GrampsXML.childText(researcher, "resstate"), GrampsXML.childText(researcher, "rescountry"),
-				GrampsXML.childText(researcher, "respostal"));
+			final String name = GrampsXML.childText(researcher, GRAMPS_RESNAME);
+			final String address = addressText(GrampsXML.childText(researcher, GRAMPS_RESADDR),
+				GrampsXML.childText(researcher, GRAMPS_RESLOCALITY), GrampsXML.childText(researcher, GRAMPS_RESCITY), null,
+				GrampsXML.childText(researcher, GRAMPS_RESSTATE), GrampsXML.childText(researcher, GRAMPS_RESCOUNTRY),
+				GrampsXML.childText(researcher, GRAMPS_RESPOSTAL));
 			submitter.addChild(contact(address, ContactReader.ENUM_TYPE_POSTAL, name, null))
-				.addChild(contact(GrampsXML.childText(researcher, "resphone"), ContactReader.ENUM_TYPE_PHONE, name, null))
-				.addChild(contact(GrampsXML.childText(researcher, "resemail"), ContactReader.ENUM_TYPE_EMAIL, name, null));
+				.addChild(contact(GrampsXML.childText(researcher, GRAMPS_RESPHONE), ContactReader.ENUM_TYPE_PHONE, name, null))
+				.addChild(contact(GrampsXML.childText(researcher, GRAMPS_RESEMAIL), ContactReader.ENUM_TYPE_EMAIL, name, null));
 			if(name != null)
 				submitter.addChild(child(ContactReader.TAG_REMARK, StringUtils.strip(name, ", ")));
 			header.addChild(submitter);
@@ -1165,19 +1286,19 @@ public final class GrampsXMLToFLEFConverter{
 	private void place(final Element element){
 		final FLEFRecord place = record(element, PlaceReader.TYPE);
 
-		for(final Element name : GrampsXML.children(element, "pname")){
+		for(final Element name : GrampsXML.children(element, GRAMPS_PNAME)){
 			final String value = GrampsXML.attribute(name, GRAMPS_VALUE);
 			if(value == null)
 				continue;
 
 			final FLEFRecord structure = FLEFRecord.createChildWithTag(PlaceReader.TAG_NAME)
 				.addChild(child(NameReader.TAG_VALUE, value))
-				.addChild(child(NameReader.TAG_LOCALE, GrampsXML.attribute(name, "lang")));
+				.addChild(child(NameReader.TAG_LOCALE, GrampsXML.attribute(name, GRAMPS_LANG)));
 			validity(structure, dateOf(name), element);
 			place.addChild(structure);
 		}
 		if(FLEFRecordHelper.findChildren(place, PlaceReader.TAG_NAME).isEmpty()){
-			final String title = GrampsXML.childText(element, "ptitle");
+			final String title = GrampsXML.childText(element, GRAMPS_PTITLE);
 			place.addChild(FLEFRecord.createChildWithTag(PlaceReader.TAG_NAME)
 				.addChild(child(NameReader.TAG_VALUE, title != null? title: tf("name.place", id(element)))));
 		}
@@ -1189,19 +1310,19 @@ public final class GrampsXMLToFLEFConverter{
 			registerPlace(placeKey(FLEFRecordHelper.getChildValue(name, NameReader.TAG_VALUE),
 				FLEFRecordHelper.getChildValue(place, PlaceReader.TAG_TYPE)), place.getId());
 
-		final Element coordinates = GrampsXML.child(element, "coord");
-		final String iso = PlaceCache.toISO6709(GrampsXML.attribute(coordinates, "lat"), GrampsXML.attribute(coordinates, "long"));
+		final Element coordinates = GrampsXML.child(element, GRAMPS_COORD);
+		final String iso = PlaceCache.toISO6709(GrampsXML.attribute(coordinates, GRAMPS_LAT), GrampsXML.attribute(coordinates, GRAMPS_LONG));
 		if(iso != null)
 			place.addChild(FLEFRecord.createChildWithTag(PlaceReader.TAG_LOCATION)
 				.addChild(child(PlaceReader.TAG_COORDINATES, iso)));
 		else if(coordinates != null)
-			discard(ImportReasons.PLACE_DETAIL, tf("discard.coordinates", GrampsXML.attribute(coordinates, "lat"), GrampsXML.attribute(coordinates, "long")), element);
+			discard(ImportReasons.PLACE_DETAIL, tf("discard.coordinates", GrampsXML.attribute(coordinates, GRAMPS_LAT), GrampsXML.attribute(coordinates, GRAMPS_LONG)), element);
 
 		citations(place, element);
-		final String code = GrampsXML.childText(element, "code");
+		final String code = GrampsXML.childText(element, GRAMPS_CODE);
 		if(code != null)
 			place.addChild(note(t("title.code"), code, element));
-		for(final Element location : GrampsXML.children(element, "location"))
+		for(final Element location : GrampsXML.children(element, GRAMPS_LOCATION))
 			place.addChild(note(t("title.location"), locationText(location), element));
 		for(final Element url : GrampsXML.children(element, GRAMPS_URL))
 			place.addChild(note(t("title.url"), urlText(url), element));
@@ -1225,13 +1346,13 @@ public final class GrampsXMLToFLEFConverter{
 	private static String urlText(final Element url){
 		final String type = GrampsXML.attribute(url, GRAMPS_TYPE);
 		final String description = GrampsXML.attribute(url, GRAMPS_DESCRIPTION);
-		return GrampsXML.attribute(url, "href") + (description != null? " (" + description + ")": StringUtils.EMPTY)
+		return GrampsXML.attribute(url, GRAMPS_HREF) + (description != null? " (" + description + ")": StringUtils.EMPTY)
 			+ (type != null? " [" + type + "]": StringUtils.EMPTY);
 	}
 
 	/** A place is part of the places that contain it, for the time that Gramps says. */
 	private void placeRelationships(final Element element){
-		for(final Element reference : GrampsXML.children(element, "placeref")){
+		for(final Element reference : GrampsXML.children(element, GRAMPS_PLACEREF)){
 			final Element container = target(reference, GRAMPS_PLACEOBJ);
 			if(container == null)
 				continue;
@@ -1339,7 +1460,7 @@ public final class GrampsXMLToFLEFConverter{
 	private void repository(final Element element){
 		final FLEFRecord repository = record(element, RepositoryReader.TYPE)
 			.addChild(FLEFRecord.createChildWithTag(RepositoryReader.TAG_NAME)
-				.addChild(child(NameReader.TAG_VALUE, Objects.toString(GrampsXML.childText(element, "rname"),
+				.addChild(child(NameReader.TAG_VALUE, Objects.toString(GrampsXML.childText(element, GRAMPS_RNAME),
 					tf("name.repository", id(element))))));
 
 		for(final Element address : GrampsXML.children(element, GRAMPS_ADDRESS)){
@@ -1348,7 +1469,7 @@ public final class GrampsXMLToFLEFConverter{
 			repository.addChild(addressNote(address, element));
 		}
 		for(final Element url : GrampsXML.children(element, GRAMPS_URL))
-			repository.addChild(contact(GrampsXML.attribute(url, "href"), ContactReader.ENUM_TYPE_WEBSITE, null,
+			repository.addChild(contact(GrampsXML.attribute(url, GRAMPS_HREF), ContactReader.ENUM_TYPE_WEBSITE, null,
 				Objects.toString(GrampsXML.attribute(url, GRAMPS_DESCRIPTION), GrampsXML.attribute(url, GRAMPS_TYPE))));
 
 		final String type = repositoryType(GrampsXML.childText(element, GRAMPS_TYPE));
@@ -1409,16 +1530,16 @@ public final class GrampsXMLToFLEFConverter{
 	}
 
 	private void media(final Element element){
-		final Element file = GrampsXML.child(element, "file");
-		final String source = GrampsXML.attribute(file, "src");
+		final Element file = GrampsXML.child(element, GRAMPS_FILE);
+		final String source = GrampsXML.attribute(file, GRAMPS_SRC);
 		final FLEFRecord media = record(element, MediaReader.TYPE)
 			.addChild(child(MediaReader.TAG_URI, (source != null? location(source): "unknown")))
-			.addChild(child(MediaReader.TAG_KIND, GEDCOMMapper.mapMediaKind(null, GrampsXML.attribute(file, "mime"), source)))
+			.addChild(child(MediaReader.TAG_KIND, GEDCOMMapper.mapMediaKind(null, GrampsXML.attribute(file, GRAMPS_MIME), source)))
 			.addChild(child(MediaReader.TAG_DESCRIPTION, GrampsXML.attribute(file, GRAMPS_DESCRIPTION)));
 
 		//the date the media was created or captured (a text, or a calendar that FLEF cannot write, is kept as a note)
 		date(media, MediaReader.TAG_DATE, dateOf(element), element);
-		final String checksum = GrampsXML.attribute(file, "checksum");
+		final String checksum = GrampsXML.attribute(file, GRAMPS_CHECKSUM);
 		if(checksum != null)
 			media.addChild(note(t("title.checksum"), checksum, element));
 		for(final Element attribute : GrampsXML.children(element, GRAMPS_ATTRIBUTE))
@@ -1450,7 +1571,7 @@ public final class GrampsXMLToFLEFConverter{
 
 	/** @return	The attribute of the source that says what it is ("Type", "Kind", "Source type"), {@code null} if there is none. */
 	private static Element kindAttribute(final Element source){
-		for(final Element attribute : GrampsXML.children(source, "srcattribute")){
+		for(final Element attribute : GrampsXML.children(source, GRAMPS_SRCATTRIBUTE)){
 			final String type = StringUtils.trimToEmpty(GrampsXML.attribute(attribute, GRAMPS_TYPE)).toLowerCase(Locale.ROOT);
 			if(("type".equals(type) || "kind".equals(type) || "source type".equals(type))
 					&& GEDCOMMapper.mapSourceKind(GrampsXML.attribute(attribute, GRAMPS_VALUE)) != null)
@@ -1461,7 +1582,7 @@ public final class GrampsXMLToFLEFConverter{
 
 	/** @return	The first kind of the vocabulary that a tag of the source says (the tags are kept as a note too), {@code null} if none. */
 	private String tagKind(final Element source){
-		for(final Element reference : GrampsXML.children(source, "tagref")){
+		for(final Element reference : GrampsXML.children(source, GRAMPS_TAGREF)){
 			final String kind = GEDCOMMapper.mapKnownSourceKind(tagNames.get(GrampsXML.attribute(reference, GRAMPS_HLINK)));
 			if(kind != null)
 				return kind;
@@ -1473,10 +1594,10 @@ public final class GrampsXMLToFLEFConverter{
 		final FLEFRecord source = record(element, SourceReader.TYPE);
 		dataEntries(element);
 
-		final String title = GrampsXML.childText(element, "stitle");
+		final String title = GrampsXML.childText(element, GRAMPS_STITLE);
 		source.addChild(FLEFRecord.createChildWithTag(SourceReader.TAG_TITLE)
 			.addChild(child(NameReader.TAG_VALUE, title != null? title: tf("name.source", id(element)))));
-		final String abbreviation = GrampsXML.childText(element, "sabbrev");
+		final String abbreviation = GrampsXML.childText(element, GRAMPS_SABBREV);
 		//an abbreviation that is also the page of the citations ('busta 48/2') is where the source is found in the repository, not a name
 		final String shelfMark = (abbreviation != null && title != null
 			&& citedPages().getOrDefault(GrampsXML.attribute(element, GRAMPS_HANDLE), Set.of()).contains(abbreviation.trim().toLowerCase())
@@ -1485,16 +1606,16 @@ public final class GrampsXMLToFLEFConverter{
 			source.addChild(FLEFRecord.createChildWithTag(SourceReader.TAG_TITLE)
 				.addChild(child(NameReader.TAG_TYPE, NameReader.ENUM_TYPE_ABBREVIATED))
 				.addChild(child(NameReader.TAG_VALUE, abbreviation)));
-		final String author = GrampsXML.childText(element, "sauthor");
+		final String author = GrampsXML.childText(element, GRAMPS_SAUTHOR);
 		if(author != null)
 			source.addChild(FLEFRecord.createChildWithTag(SourceReader.TAG_AUTHOR)
 				.addChild(child(AgentReader.TAG_TEXT, author)));
-		source.addChild(child(SourceReader.TAG_PUBLISHER, GrampsXML.childText(element, "spubinfo")));
+		source.addChild(child(SourceReader.TAG_PUBLISHER, GrampsXML.childText(element, GRAMPS_SPUBINFO)));
 
 		String mediaType = null;
 		String mediumKind = null;
 		final List<FLEFRecord> repositories = new ArrayList<>();
-		for(final Element reference : GrampsXML.children(element, "reporef")){
+		for(final Element reference : GrampsXML.children(element, GRAMPS_REPOREF)){
 			final Element repository = target(reference, GRAMPS_REPOSITORY);
 			if(repository == null)
 				continue;
@@ -1503,7 +1624,7 @@ public final class GrampsXMLToFLEFConverter{
 			//position inside the source)
 			final FLEFRecord citation = FLEFRecord.createChildWithTag(SourceReader.TAG_REPOSITORY)
 				.addChild(child(RepositoryCitationReader.TAG_REPOSITORY, id(repository)));
-			final String callNumber = StringUtils.trimToNull(GrampsXML.attribute(reference, "callno"));
+			final String callNumber = StringUtils.trimToNull(GrampsXML.attribute(reference, GRAMPS_CALLNO));
 			if(callNumber != null)
 				citation.addChild(IdentifierReader.create(IdentifierReader.ENUM_SCHEME_CALL_NUMBER, callNumber));
 			for(final Element noteReference : GrampsXML.children(reference, GRAMPS_NOTEREF)){
@@ -1514,7 +1635,7 @@ public final class GrampsXMLToFLEFConverter{
 			}
 			repositories.add(citation);
 
-			final String medium = GEDCOMMapper.toTypeToken(GrampsXML.attribute(reference, "medium"));
+			final String medium = GEDCOMMapper.toTypeToken(GrampsXML.attribute(reference, GRAMPS_MEDIUM));
 			if(mediaType == null && medium != null && !TYPE_UNKNOWN.equals(medium))
 				mediaType = medium;
 			if(mediumKind == null)
@@ -1532,7 +1653,7 @@ public final class GrampsXMLToFLEFConverter{
 		//ones stay notes
 		final Set<Element> identifiers = new HashSet<>(0);
 		final Set<String> written = new HashSet<>(0);
-		for(final Element attribute : GrampsXML.children(element, "srcattribute")){
+		for(final Element attribute : GrampsXML.children(element, GRAMPS_SRCATTRIBUTE)){
 			final String scheme = IdentifierReader.schemeOfLabel(GrampsXML.attribute(attribute, GRAMPS_TYPE));
 			final String value = StringUtils.trimToNull(GrampsXML.attribute(attribute, GRAMPS_VALUE));
 			if(scheme != null && value != null && attribute != kindAttribute){
@@ -1558,7 +1679,7 @@ public final class GrampsXMLToFLEFConverter{
 		for(final String mediaId : media)
 			source.addChild(child(SourceReader.TAG_MEDIA, mediaId));
 
-		for(final Element attribute : GrampsXML.children(element, "srcattribute"))
+		for(final Element attribute : GrampsXML.children(element, GRAMPS_SRCATTRIBUTE))
 			if(!identifiers.contains(attribute) && (attribute != kindAttribute || kind == null || !kind.equals(GEDCOMMapper.mapSourceKind(GrampsXML.attribute(attribute, GRAMPS_VALUE)))))
 				source.addChild(note(GrampsXML.attribute(attribute, GRAMPS_TYPE), GrampsXML.attribute(attribute, GRAMPS_VALUE), element));
 		notes(source, element);
@@ -1579,7 +1700,7 @@ public final class GrampsXMLToFLEFConverter{
 		final List<Element> names = GrampsXML.children(element, GRAMPS_NAME);
 		Element primary = null;
 		for(final Element name : names)
-			if(!"1".equals(GrampsXML.attribute(name, "alt"))){
+			if(!"1".equals(GrampsXML.attribute(name, GRAMPS_ALT))){
 				primary = name;
 
 				break;
@@ -1592,7 +1713,7 @@ public final class GrampsXMLToFLEFConverter{
 			if(name != primary)
 				individual.addChild(name(name));
 
-		final String gender = StringUtils.defaultString(GrampsXML.childText(element, "gender"))
+		final String gender = StringUtils.defaultString(GrampsXML.childText(element, GRAMPS_GENDER))
 			.toUpperCase(Locale.ROOT);
 		switch(gender){
 			case "M" -> sex(element, individual, IndividualReader.ENUM_SEX_MALE);
@@ -1614,9 +1735,9 @@ public final class GrampsXMLToFLEFConverter{
 			personAttribute(element, attribute);
 		for(final Element address : GrampsXML.children(element, GRAMPS_ADDRESS))
 			residence(element, address);
-		for(final Element association : GrampsXML.children(element, "personref"))
+		for(final Element association : GrampsXML.children(element, GRAMPS_PERSONREF))
 			association(element, association);
-		for(final Element lds : GrampsXML.children(element, "lds_ord"))
+		for(final Element lds : GrampsXML.children(element, GRAMPS_LDS_ORD))
 			lds(lds, false, element);
 	}
 
@@ -1627,16 +1748,16 @@ public final class GrampsXMLToFLEFConverter{
 			structure.addChild(child(NameReader.TAG_TYPE, NAME_TYPES.getOrDefault(type.toLowerCase(Locale.ROOT), GEDCOMMapper.toTypeToken(type))));
 
 		part(structure, NameReader.ENUM_PART_TYPE_TITLE, GrampsXML.childText(name, GRAMPS_TITLE));
-		part(structure, NameReader.ENUM_PART_TYPE_GIVEN, GrampsXML.childText(name, "first"));
-		part(structure, NameReader.ENUM_PART_TYPE_NICKNAME, GrampsXML.childText(name, "nick"));
-		final List<Element> surnames = GrampsXML.children(name, "surname");
+		part(structure, NameReader.ENUM_PART_TYPE_GIVEN, GrampsXML.childText(name, GRAMPS_FIRST));
+		part(structure, NameReader.ENUM_PART_TYPE_NICKNAME, GrampsXML.childText(name, GRAMPS_NICK));
+		final List<Element> surnames = GrampsXML.children(name, GRAMPS_SURNAME);
 		for(final Element surname : surnames){
-			final String prefix = StringUtils.trimToNull(GrampsXML.attribute(surname, "prefix"));
+			final String prefix = StringUtils.trimToNull(GrampsXML.attribute(surname, GRAMPS_PREFIX));
 			final String text = StringUtils.trimToNull(GrampsXML.text(surname));
 			final String value = StringUtils.trimToNull(StringUtils.defaultString(prefix) + StringUtils.SPACE + StringUtils.defaultString(text));
-			final String derivation = StringUtils.defaultString(GrampsXML.attribute(surname, "derivation"))
+			final String derivation = StringUtils.defaultString(GrampsXML.attribute(surname, GRAMPS_DERIVATION))
 				.toLowerCase(Locale.ROOT);
-			final String connector = GrampsXML.attribute(surname, "connector");
+			final String connector = GrampsXML.attribute(surname, GRAMPS_CONNECTOR);
 			if(StringUtils.isNotBlank(connector))
 				discard(ImportReasons.NAME_DETAIL, tf("discard.surname_connector", connector, value), name);
 			if(!derivation.isEmpty() && !SURNAME_DERIVATIONS.containsKey(derivation) && !"unknown".equals(derivation) && !"inherited".equals(derivation))
@@ -1648,28 +1769,34 @@ public final class GrampsXMLToFLEFConverter{
 		//the surname that is the primary one is not the first
 		for(int i = 0; i < surnames.size(); i ++){
 			final Element surname = surnames.get(i);
-			if(!"0".equals(GrampsXML.attribute(surname, GRAMPS_PRIMARY)) && !"0".equals(GrampsXML.attribute(surname, "primary"))){
+			if(!"0".equals(GrampsXML.attribute(surname, GRAMPS_PRIMARY)) && !"0".equals(GrampsXML.attribute(surname, GRAMPS_PRIMARY_FLAG))){
 				if(i > 0)
 					discard(ImportReasons.NAME_DETAIL, tf("discard.primary_surname", GrampsXML.text(surname)), name);
 				break;
 			}
 		}
-		part(structure, NameReader.ENUM_PART_TYPE_FAMILY_NICKNAME, GrampsXML.childText(name, "familynick"));
+		part(structure, NameReader.ENUM_PART_TYPE_FAMILY_NICKNAME, GrampsXML.childText(name, GRAMPS_FAMILYNICK));
 		part(structure, NameReader.ENUM_PART_TYPE_SUFFIX, GrampsXML.childText(name, GRAMPS_SUFFIX));
 		if(FLEFRecordHelper.findChildren(structure, NameReader.TAG_PART).isEmpty()){
 			for(final String detail : List.of("call", "group"))
 				if(GrampsXML.childText(name, detail) != null)
 					discard(ImportReasons.NAME_DETAIL, tf("discard.name_without_parts", detail, GrampsXML.childText(name, detail)), name);
+			//what a name has besides its parts is lost with it, too
+			for(final String detail : List.of("dateval", "daterange", "datespan", "datestr", GRAMPS_CITATIONREF, GRAMPS_NOTEREF)){
+				final int count = GrampsXML.children(name, detail).size();
+				if(count > 0)
+					discard(ImportReasons.NAME_DETAIL, tf("discard.name_without_parts", detail, count), name);
+			}
 			return null;
 		}
 
 		validity(structure, dateOf(name), name);
 		citations(structure, name);
 		notes(structure, name);
-		final String call = GrampsXML.childText(name, "call");
+		final String call = GrampsXML.childText(name, GRAMPS_CALL);
 		if(call != null)
 			structure.addChild(note(t("title.call_name"), call, name));
-		final String group = GrampsXML.childText(name, "group");
+		final String group = GrampsXML.childText(name, GRAMPS_GROUP);
 		if(group != null)
 			structure.addChild(note(t("title.grouped_as"), group, name));
 		return structure;
@@ -1749,7 +1876,7 @@ public final class GrampsXMLToFLEFConverter{
 			.addChild(FLEFRecord.createChildWithTag(RelationshipReader.TAG_TARGET)
 				.addChild(child(RelationshipReader.TAG_INDIVIDUAL, id(person))))
 			.addChild(child(RelationshipReader.TAG_TYPE, RelationshipReader.ENUM_TYPE_ASSOCIATE))
-			.addChild(child(RelationshipReader.TAG_ROLE, GrampsXML.attribute(reference, "rel")));
+			.addChild(child(RelationshipReader.TAG_ROLE, GrampsXML.attribute(reference, GRAMPS_REL)));
 		citations(relationship, reference);
 		notes(relationship, reference);
 		privacy(relationship, reference);
@@ -1787,7 +1914,7 @@ public final class GrampsXMLToFLEFConverter{
 			membership(father, group, ROLE_FATHER, element);
 		if(mother != null)
 			membership(mother, group, ROLE_MOTHER, element);
-		for(final Element reference : GrampsXML.children(element, "childref")){
+		for(final Element reference : GrampsXML.children(element, GRAMPS_CHILDREF)){
 			final Element offspring = target(reference, GRAMPS_PERSON);
 			if(offspring == null)
 				continue;
@@ -1795,9 +1922,9 @@ public final class GrampsXMLToFLEFConverter{
 			//a child is a child of its parents (see below), not of the group: no role
 			membership(offspring, group, null, element);
 			if(father != null)
-				parentChild(offspring, father, GrampsXML.attribute(reference, "frel"), reference, element);
+				parentChild(offspring, father, GrampsXML.attribute(reference, GRAMPS_FREL), reference, element);
 			if(mother != null)
-				parentChild(offspring, mother, GrampsXML.attribute(reference, "mrel"), reference, element);
+				parentChild(offspring, mother, GrampsXML.attribute(reference, GRAMPS_MREL), reference, element);
 		}
 		if(father != null && mother != null)
 			spouses(element, father, mother);
@@ -1805,7 +1932,7 @@ public final class GrampsXMLToFLEFConverter{
 		for(final Element attribute : GrampsXML.children(element, GRAMPS_ATTRIBUTE))
 			groupAttribute(element, group, GEDCOMMapper.toTypeToken(GrampsXML.attribute(attribute, GRAMPS_TYPE)),
 				GrampsXML.attribute(attribute, GRAMPS_VALUE), attribute);
-		for(final Element lds : GrampsXML.children(element, "lds_ord"))
+		for(final Element lds : GrampsXML.children(element, GRAMPS_LDS_ORD))
 			lds(lds, true, element);
 	}
 
@@ -1861,7 +1988,7 @@ public final class GrampsXMLToFLEFConverter{
 
 	/** The relationship between the spouses: it lasts from the marriage to the divorce or the annulment. */
 	private void spouses(final Element family, final Element father, final Element mother){
-		final String kind = Objects.toString(GrampsXML.attribute(GrampsXML.child(family, "rel"), GRAMPS_TYPE), TYPE_UNKNOWN);
+		final String kind = Objects.toString(GrampsXML.attribute(GrampsXML.child(family, GRAMPS_REL), GRAMPS_TYPE), TYPE_UNKNOWN);
 		final String type = switch(kind.toLowerCase(Locale.ROOT)){
 			case "civil union" -> RelationshipReader.ENUM_TYPE_CIVIL_SPOUSE;
 			case "unmarried" -> RelationshipReader.ENUM_TYPE_COHABITING_PARTNER;
@@ -1944,7 +2071,7 @@ public final class GrampsXMLToFLEFConverter{
 
 		final List<Owner> principals = new ArrayList<>();
 		for(final Owner owner : eventOwners)
-			if(!owner.isFamily() && ROLE_PRINCIPAL.equals(roleOf(GrampsXML.attribute(owner.reference(), "role"))))
+			if(!owner.isFamily() && ROLE_PRINCIPAL.equals(roleOf(GrampsXML.attribute(owner.reference(), GRAMPS_ROLE))))
 				principals.add(owner);
 		//an attribute of the individuals that have it
 		if(kind.attributeType() != null && !principals.isEmpty()){
@@ -1955,7 +2082,7 @@ public final class GrampsXMLToFLEFConverter{
 
 			if(eventOwners.size() > principals.size())
 				discard(ImportReasons.OTHER, tf("discard.participants", kind.description()), element);
-			if(GrampsXML.childText(element, "cause") != null || !GrampsXML.children(element, GRAMPS_ATTRIBUTE).isEmpty())
+			if(GrampsXML.childText(element, GRAMPS_CAUSE) != null || !GrampsXML.children(element, GRAMPS_ATTRIBUTE).isEmpty())
 				discard(ImportReasons.OTHER, tf("discard.cause_attributes", kind.description()), element);
 			for(final Owner owner : principals)
 				individualAttribute(element, kind, owner);
@@ -1968,7 +2095,7 @@ public final class GrampsXMLToFLEFConverter{
 		date(event, EventReader.TAG_DATE, dateOf(element), element);
 		event.addChild(placeCitation(GrampsXML.child(element, GRAMPS_PLACE)));
 		final List<String> notes = new ArrayList<>();
-		final String cause = GrampsXML.childText(element, "cause");
+		final String cause = GrampsXML.childText(element, GRAMPS_CAUSE);
 		FLEFRecord causeStructure = (cause != null? FLEFRecord.createChildWithTag(EventReader.TAG_CAUSE).addChild(child(EventReader.TAG_REASON, cause)): null);
 		for(final Element attribute : GrampsXML.children(element, GRAMPS_ATTRIBUTE)){
 			final String type = GrampsXML.attribute(attribute, GRAMPS_TYPE);
@@ -2035,9 +2162,9 @@ public final class GrampsXMLToFLEFConverter{
 		for(final Owner owner : eventOwners){
 			final Element holder = handles.get(owner.handle());
 			final String participantTag = (owner.isFamily()? EventParticipationReader.TAG_PARTICIPANT_GROUP: EventParticipationReader.TAG_PARTICIPANT_INDIVIDUAL);
-			final String role = (owner.isFamily()? ROLE_PRINCIPAL: roleOf(GrampsXML.attribute(owner.reference(), "role")));
+			final String role = (owner.isFamily()? ROLE_PRINCIPAL: roleOf(GrampsXML.attribute(owner.reference(), GRAMPS_ROLE)));
 			if(role == null)
-				discard(ImportReasons.OTHER, tf("discard.role", GrampsXML.attribute(owner.reference(), "role"), id(holder)), element);
+				discard(ImportReasons.OTHER, tf("discard.role", GrampsXML.attribute(owner.reference(), GRAMPS_ROLE), id(holder)), element);
 
 			participation(event, participantTag, id(holder), role, owner.reference(), element);
 			if(owner.isFamily())
@@ -2128,13 +2255,13 @@ public final class GrampsXMLToFLEFConverter{
 		date(event, EventReader.TAG_DATE, dateOf(lds), holder);
 		event.addChild(placeCitation(GrampsXML.child(lds, GRAMPS_PLACE)));
 		citations(event, lds);
-		final String temple = GrampsXML.attribute(GrampsXML.child(lds, "temple"), "val");
+		final String temple = GrampsXML.attribute(GrampsXML.child(lds, GRAMPS_TEMPLE), GRAMPS_VAL);
 		if(temple != null)
 			event.addChild(note(t("title.temple"), temple, holder));
-		final String status = GrampsXML.attribute(GrampsXML.child(lds, "status"), "val");
+		final String status = GrampsXML.attribute(GrampsXML.child(lds, GRAMPS_STATUS), GRAMPS_VAL);
 		if(status != null && !"None".equalsIgnoreCase(status))
 			event.addChild(note(t("title.status"), status, holder));
-		final Element sealed = target(GrampsXML.child(lds, "sealed_to"), GRAMPS_FAMILY);
+		final Element sealed = target(GrampsXML.child(lds, GRAMPS_SEALED_TO), GRAMPS_FAMILY);
 		if(sealed != null)
 			event.addChild(noteStructure(t("title.sealed_to"), "[" + id(sealed) + "](flef:" + id(sealed) + ")", MIME_MARKDOWN, isoOf(holder)));
 		notes(event, lds);

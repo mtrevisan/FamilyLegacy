@@ -26,15 +26,17 @@ package io.github.mtrevisan.familylegacy.importer.gramps;
 
 import org.apache.commons.lang3.StringUtils;
 
+import java.io.BufferedInputStream;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
 import java.util.zip.GZIPInputStream;
 
@@ -44,6 +46,8 @@ import java.util.zip.GZIPInputStream;
  * <p>
  * A {@code .gramps} file is an XML document, usually compressed with gzip; a {@code .gpkg} file is a tar archive (itself usually
  * compressed with gzip) that holds the XML as {@code data.gramps}, together with the media files.
+ * <p>
+ * A package is read as a stream, entry by entry: only the XML is kept in memory, the media files are written straight to disk.
  */
 public final class GrampsPackageReader{
 
@@ -63,6 +67,9 @@ public final class GrampsPackageReader{
 	private static final String PACKAGE_DATA_NAME = "data.gramps";
 	/** The biggest content that is read, once decompressed (2 GiB less a bit, the limit of an array). */
 	private static final int MAX_SIZE = Integer.MAX_VALUE - 8;
+	/** The biggest name extension (GNU long name, pax header) that is read. */
+	private static final int MAX_EXTENSION_SIZE = 1 << 20;
+	private static final int COPY_BUFFER_SIZE = 1 << 16;
 
 
 	private GrampsPackageReader(){}
@@ -79,28 +86,197 @@ public final class GrampsPackageReader{
 
 	/**
 	 * @param in	The content of a {@code .gramps} or {@code .gpkg} file.
-	 * @param mediaDirectory	Where the media files of a package are extracted ({@code null} to not extract them). Existing files of
-	 * 	the same size are left alone; the entries that would end outside the directory are skipped.
+	 * @param mediaDirectory	Where the media files of a package are extracted ({@code null} to not extract them). A file that is
+	 * 	already there with the same content is left alone, one with a different content is replaced; the entries that would end
+	 * 	outside the directory are skipped. If the package is not valid, the files that this call created are removed.
 	 * @return	The XML document.
 	 * @throws IOException	If the content cannot be read, or the package has no data.
 	 */
 	public static byte[] readXml(final InputStream in, final Path mediaDirectory) throws IOException{
-		final byte[] content = gunzip(in.readAllBytes());
-		if(!isTar(content))
-			return content;
+		final InputStream content = decompressed(in);
+		final byte[] first = peek(content, TAR_BLOCK);
+		if(!isTar(first)){
+			final byte[] bytes = content.readNBytes(MAX_SIZE + 1);
+			if(bytes.length > MAX_SIZE)
+				throw new IOException("The file is too big");
+			return bytes;
+		}
 
-		final byte[] data = findEntry(content, PACKAGE_DATA_NAME);
-		if(data == null)
+		final List<Path> created = new ArrayList<>(0);
+		boolean valid = false;
+		try{
+			final byte[] xml = readPackage(content, mediaDirectory, created);
+			valid = true;
+			return xml;
+		}
+		finally{
+			//what is not a valid package leaves no file behind
+			if(!valid)
+				for(final Path path : created)
+					Files.deleteIfExists(path);
+		}
+	}
+
+	/** Wraps the stream with a decompression for each gzip layer (a file can be compressed twice, as the package and its data). */
+	private static InputStream decompressed(final InputStream in) throws IOException{
+		InputStream current = new BufferedInputStream(in);
+		while(startsWithGzip(current))
+			current = new BufferedInputStream(new GZIPInputStream(current));
+		return current;
+	}
+
+	private static boolean startsWithGzip(final InputStream in) throws IOException{
+		final byte[] magic = peek(in, 2);
+		return (magic.length == 2 && (magic[0] & 0xFF) == GZIP_MAGIC_FIRST && (magic[1] & 0xFF) == GZIP_MAGIC_SECOND);
+	}
+
+	/** @return	The first bytes of the stream (that is left where it was; it must support mark). */
+	private static byte[] peek(final InputStream in, final int length) throws IOException{
+		in.mark(length);
+		try{
+			return in.readNBytes(length);
+		}
+		finally{
+			in.reset();
+		}
+	}
+
+	/** Walks the entries of the archive, with the names that the long-name extensions (GNU and pax) and the ustar prefix give. */
+	private static byte[] readPackage(final InputStream in, final Path mediaDirectory, final List<Path> created) throws IOException{
+		final Path root = (mediaDirectory != null? mediaDirectory.toAbsolutePath().normalize(): null);
+		final byte[] header = new byte[TAR_BLOCK];
+		byte[] xml = null;
+		String longName = null;
+		while(in.readNBytes(header, 0, TAR_BLOCK) == TAR_BLOCK){
+			final String shortName = cString(header, 0, TAR_NAME_LENGTH);
+			if(shortName.isEmpty())
+				break;
+
+			final long size = sizeOf(header);
+			final byte type = header[TAR_TYPE_OFFSET];
+			if(type == TYPE_GNU_LONG_NAME || type == TYPE_PAX_HEADER){
+				if(size > MAX_EXTENSION_SIZE)
+					throw new IOException("The package is not valid");
+
+				final byte[] extension = readExactly(in, (int)size);
+				if(type == TYPE_GNU_LONG_NAME)
+					longName = cString(extension, 0, extension.length);
+				else{
+					final String path = paxPath(extension);
+					if(path != null)
+						longName = path;
+				}
+			}
+			else{
+				String name = shortName;
+				if(longName != null)
+					name = longName;
+				else{
+					final String prefix = cString(header, TAR_PREFIX_OFFSET, TAR_PREFIX_LENGTH);
+					if(!prefix.isEmpty() && TAR_MAGIC.equals(new String(header, TAR_MAGIC_OFFSET, TAR_MAGIC.length(),
+							StandardCharsets.US_ASCII)))
+						name = prefix + "/" + shortName;
+				}
+				longName = null;
+
+				if(xml == null && isData(name)){
+					if(size > MAX_SIZE)
+						throw new IOException("The file is too big");
+
+					xml = gunzip(readExactly(in, (int)size));
+					//what is not an XML document leaves no file behind
+					if(!looksLikeXml(xml))
+						throw new IOException("The package has no valid " + PACKAGE_DATA_NAME);
+				}
+				else if(root != null && (type == '0' || type == 0) && !isData(name))
+					extract(in, size, root, name, created);
+				else
+					skipExactly(in, size);
+			}
+
+			//the content is padded to a whole block
+			final long padding = (TAR_BLOCK - size % TAR_BLOCK) % TAR_BLOCK;
+			if(in.readNBytes((int)padding).length < padding)
+				break;
+		}
+		if(xml == null)
 			throw new IOException("The package has no " + PACKAGE_DATA_NAME);
-
-		final byte[] xml = gunzip(data);
-		//what is not an XML document leaves no file behind
-		if(!looksLikeXml(xml))
-			throw new IOException("The package has no valid " + PACKAGE_DATA_NAME);
-
-		if(mediaDirectory != null)
-			extractMedia(content, mediaDirectory);
 		return xml;
+	}
+
+	private static byte[] readExactly(final InputStream in, final int size) throws IOException{
+		final byte[] bytes = in.readNBytes(size);
+		if(bytes.length < size)
+			throw new IOException("The package is truncated");
+		return bytes;
+	}
+
+	private static void skipExactly(final InputStream in, final long size) throws IOException{
+		long remaining = size;
+		final byte[] buffer = new byte[(int)Math.min(COPY_BUFFER_SIZE, Math.max(size, 1))];
+		while(remaining > 0){
+			final int read = in.read(buffer, 0, (int)Math.min(buffer.length, remaining));
+			if(read < 0)
+				throw new IOException("The package is truncated");
+
+			remaining -= read;
+		}
+	}
+
+	/**
+	 * Writes the content of an entry to the directory, through a temporary file: an existing file with the same content is kept, one
+	 * with another content (a stale one) is replaced.
+	 */
+	private static void extract(final InputStream in, final long size, final Path root, final String name, final List<Path> created)
+			throws IOException{
+		final Path target;
+		try{
+			target = root.resolve(name)
+				.normalize();
+		}
+		catch(final InvalidPathException ignored){
+			//a name that this system cannot have
+			skipExactly(in, size);
+			return;
+		}
+		if(!target.startsWith(root) || target.equals(root)){
+			skipExactly(in, size);
+			return;
+		}
+
+		//a link already in the directory must not take the file elsewhere
+		Files.createDirectories(target.getParent());
+		if(Files.isSymbolicLink(target) || !target.getParent().toRealPath().startsWith(root.toRealPath())){
+			skipExactly(in, size);
+			return;
+		}
+
+		final Path temporary = Files.createTempFile(target.getParent(), "import", ".part");
+		try{
+			try(final OutputStream out = Files.newOutputStream(temporary)){
+				final byte[] buffer = new byte[COPY_BUFFER_SIZE];
+				long remaining = size;
+				while(remaining > 0){
+					final int read = in.read(buffer, 0, (int)Math.min(buffer.length, remaining));
+					if(read < 0)
+						throw new IOException("The package is truncated");
+
+					out.write(buffer, 0, read);
+					remaining -= read;
+				}
+			}
+
+			if(Files.isRegularFile(target) && Files.mismatch(temporary, target) == -1L)
+				return;
+
+			final boolean existed = Files.exists(target);
+			Files.move(temporary, target, StandardCopyOption.REPLACE_EXISTING);
+			if(!existed)
+				created.add(target);
+		}
+		finally{
+			Files.deleteIfExists(temporary);
+		}
 	}
 
 	private static boolean looksLikeXml(final byte[] content){
@@ -113,60 +289,9 @@ public final class GrampsPackageReader{
 		return (i < content.length && content[i] == '<');
 	}
 
-	/** An entry of the archive: its name, the type, and where the content is. */
-	private record Entry(String name, byte type, int start, int size){}
-
-	/** Walks the entries of the archive, with the names that the long-name extensions (GNU and pax) and the ustar prefix give. */
-	private static List<Entry> entries(final byte[] archive) throws IOException{
-		final List<Entry> entries = new ArrayList<>();
-		String longName = null;
-		int position = 0;
-		while(position + TAR_BLOCK <= archive.length){
-			final String shortName = cString(archive, position, TAR_NAME_LENGTH);
-			if(shortName.isEmpty())
-				break;
-
-			final long declared = octal(cString(archive, position + TAR_SIZE_OFFSET, TAR_SIZE_LENGTH));
-			final int start = position + TAR_BLOCK;
-			if(declared > archive.length - (long)start)
-				throw new IOException("The package is truncated");
-
-			final int size = (int)declared;
-			final byte type = archive[position + TAR_TYPE_OFFSET];
-			if(type == TYPE_GNU_LONG_NAME)
-				longName = cString(archive, start, size);
-			else if(type == TYPE_PAX_HEADER){
-				final String path = paxPath(archive, start, size);
-				if(path != null)
-					longName = path;
-			}
-			else{
-				String name = shortName;
-				if(longName != null)
-					name = longName;
-				else{
-					final String prefix = cString(archive, position + TAR_PREFIX_OFFSET, TAR_PREFIX_LENGTH);
-					if(!prefix.isEmpty() && TAR_MAGIC.equals(new String(archive, position + TAR_MAGIC_OFFSET, TAR_MAGIC.length(),
-							StandardCharsets.US_ASCII)))
-						name = prefix + "/" + shortName;
-				}
-				entries.add(new Entry(name, type, start, size));
-				longName = null;
-			}
-
-			//the content is padded to a whole block
-			final long next = start + ((size + (long)TAR_BLOCK - 1) / TAR_BLOCK) * TAR_BLOCK;
-			if(next > archive.length)
-				break;
-
-			position = (int)next;
-		}
-		return entries;
-	}
-
 	/** @return	The {@code path} record of a pax header ({@code length key=value\n}), {@code null} if it has none. */
-	private static String paxPath(final byte[] archive, final int start, final int size){
-		final String text = new String(archive, start, size, StandardCharsets.UTF_8);
+	private static String paxPath(final byte[] content){
+		final String text = new String(content, StandardCharsets.UTF_8);
 		for(final String line : StringUtils.split(text, '\n')){
 			final int space = line.indexOf(' ');
 			if(space > 0 && line.startsWith("path=", space + 1))
@@ -177,31 +302,6 @@ public final class GrampsPackageReader{
 
 	private static boolean isData(final String entryName){
 		return (PACKAGE_DATA_NAME.equals(entryName) || entryName.endsWith("/" + PACKAGE_DATA_NAME));
-	}
-
-	/** Extracts every regular file of the archive, but the data, into the directory. */
-	private static void extractMedia(final byte[] archive, final Path directory) throws IOException{
-		final Path root = directory.toAbsolutePath()
-			.normalize();
-		for(final Entry entry : entries(archive)){
-			if((entry.type() != '0' && entry.type() != 0) || isData(entry.name()))
-				continue;
-
-			final Path target;
-			try{
-				target = root.resolve(entry.name())
-					.normalize();
-			}
-			catch(final InvalidPathException ignored){
-				//a name that this system cannot have
-				continue;
-			}
-			if(target.startsWith(root) && !target.equals(root)
-					&& !(Files.isRegularFile(target) && Files.size(target) == entry.size())){
-				Files.createDirectories(target.getParent());
-				Files.write(target, Arrays.copyOfRange(archive, entry.start(), entry.start() + entry.size()));
-			}
-		}
 	}
 
 	/** Decompresses the content while it is compressed (a file can be compressed twice, as the package and its data). */
@@ -222,19 +322,27 @@ public final class GrampsPackageReader{
 			StandardCharsets.US_ASCII));
 	}
 
-	/** @return	The content of the entry of the archive with the name (in any directory), or {@code null} if there is none. */
-	private static byte[] findEntry(final byte[] archive, final String name) throws IOException{
-		for(final Entry entry : entries(archive))
-			if(entry.name().equals(name) || entry.name().endsWith("/" + name))
-				return Arrays.copyOfRange(archive, entry.start(), entry.start() + entry.size());
-		return null;
-	}
-
 	private static String cString(final byte[] content, final int offset, final int length){
 		int end = offset;
 		while(end < offset + length && content[end] != 0)
 			end ++;
-		return new String(content, offset, end - offset, StandardCharsets.UTF_8).trim();
+		//(a name is kept as it is: a file name may begin or end with a space)
+		return new String(content, offset, end - offset, StandardCharsets.UTF_8);
+	}
+
+	/** @return	The size of the entry: octal digits, or (the size is too big for them) a big-endian number after a first byte with the high bit set. */
+	private static long sizeOf(final byte[] header) throws IOException{
+		if((header[TAR_SIZE_OFFSET] & 0x80) == 0)
+			return octal(cString(header, TAR_SIZE_OFFSET, TAR_SIZE_LENGTH).trim());
+
+		long size = header[TAR_SIZE_OFFSET] & 0x7F;
+		for(int i = 1; i < TAR_SIZE_LENGTH; i ++){
+			if(size > (Long.MAX_VALUE >> 8))
+				throw new IOException("The package is not valid");
+
+			size = (size << 8) | (header[TAR_SIZE_OFFSET + i] & 0xFF);
+		}
+		return size;
 	}
 
 	private static long octal(final String text) throws IOException{

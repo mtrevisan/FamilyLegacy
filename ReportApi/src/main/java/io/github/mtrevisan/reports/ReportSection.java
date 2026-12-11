@@ -95,9 +95,9 @@ public sealed interface ReportSection{
 	record Table(List<String> headers, List<List<String>> rows, List<String> alignments) implements ReportSection{
 		public Table{
 			headers = allOrEmpty(headers);
-			rows = rows.stream()
+			rows = (rows == null? List.of(): rows.stream()
 				.map(ReportSection::allOrEmpty)
-				.toList();
+				.toList());
 			alignments = allOrEmpty(alignments);
 		}
 
@@ -209,6 +209,9 @@ public sealed interface ReportSection{
 	}
 
 	private static List<String> allOrEmpty(final List<String> texts){
+		if(texts == null)
+			return List.of();
+
 		return texts.stream()
 			.map(ReportSection::nullToEmpty)
 			.toList();

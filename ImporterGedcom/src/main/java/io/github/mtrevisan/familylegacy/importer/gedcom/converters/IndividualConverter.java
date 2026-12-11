@@ -178,7 +178,7 @@ public class IndividualConverter {
 		final List<FLEFRecord> factNotes = new ArrayList<>();
 		for(GEDCOMNode child : indiNode.getChildren()){
 			final String tag = child.getTag();
-			if("NO".equals(tag)){
+			if(GEDCOMMapper.TAG_NON_EVENT.equals(tag)){
 				GEDCOMRecordBuilder.createNonEventActivity(model, AgentReader.TAG_INDIVIDUAL, id, child, noteRawMap);
 				continue;
 			}
@@ -262,7 +262,7 @@ public class IndividualConverter {
 		}
 
 		// ---- Aliases and associations ----
-		for(GEDCOMNode aliaNode : GEDCOMHelper.findChildren(indiNode, "ALIA"))
+		for(GEDCOMNode aliaNode : GEDCOMHelper.findChildren(indiNode, GEDCOMMapper.TAG_ALIAS))
 			attachAlias(individual, indiNode, aliaNode);
 		for(GEDCOMNode assoNode : GEDCOMHelper.findChildren(indiNode, GEDCOMMapper.TAG_ASSOCIATION))
 			attachAssociation(id, indiNode, assoNode);
@@ -492,7 +492,7 @@ public class IndividualConverter {
 			return;
 		}
 
-		final String relation = ObjectUtils.firstNonNull(GEDCOMHelper.findFirstValue(assoNode, "RELA"),
+		final String relation = ObjectUtils.firstNonNull(GEDCOMHelper.findFirstValue(assoNode, GEDCOMMapper.TAG_RELATIONSHIP),
 			GEDCOMMapper.mapAssociationRoleLabel(GEDCOMHelper.findFirstValue(assoNode, GEDCOMMapper.TAG_ROLE)));
 		final String relationToken = GEDCOMMapper.toTypeToken(relation);
 		final String type = (relationToken != null && ArrayUtils.contains(RelationshipReader.TYPES, relationToken)
@@ -500,14 +500,14 @@ public class IndividualConverter {
 			: RelationshipReader.ENUM_TYPE_ASSOCIATE);
 		//a family relationship ("1 ASSO @I2@ 2 RELA child") that the other side contradicts with another kind of link ("1 ASSO @I1@
 		//2 RELA midwife": I2 is the baby that I1 delivered, not a child of I1) is an error of the file: the other side is kept
-		if(RelationshipReader.isTypeChild(type) && !"FAM".equals(associate.getTag())
+		if(RelationshipReader.isTypeChild(type) && !GEDCOMMapper.TAG_FAMILY.equals(associate.getTag())
 				&& saysAnotherKindOfLink(associate, individualId)){
 			GEDCOMImportContext.discard(ImportReasons.INCONSISTENT_ASSOCIATION, assoNode, StringUtils.EMPTY);
 			return;
 		}
 		//a RELA that is the name of an event ("1 ASSO @I2@ 2 RELA birth") says that the individual took part in that event of the
 		//associate, as a witness: it is settled once all the individuals are converted, as the event may not be there yet
-		if(relationToken != null && ArrayUtils.contains(EventReader.TYPES, relationToken) && !"FAM".equals(associate.getTag())){
+		if(relationToken != null && ArrayUtils.contains(EventReader.TYPES, relationToken) && !GEDCOMMapper.TAG_FAMILY.equals(associate.getTag())){
 			pendingEventAssociations.add(new PendingEventAssociation(individualId, associateId, relationToken, relation, indiNode, assoNode));
 			return;
 		}
@@ -520,7 +520,7 @@ public class IndividualConverter {
 			if(!individualId.equals(GEDCOMHelper.pointer(reverse.getValue())))
 				continue;
 
-			final String token = GEDCOMMapper.toTypeToken(GEDCOMHelper.findFirstValue(reverse, "RELA"));
+			final String token = GEDCOMMapper.toTypeToken(GEDCOMHelper.findFirstValue(reverse, GEDCOMMapper.TAG_RELATIONSHIP));
 			if(token != null && !RelationshipReader.isTypeChild(token) && !RelationshipReader.isTypePartner(token))
 				return true;
 		}
@@ -532,7 +532,7 @@ public class IndividualConverter {
 			final String associateId, final GEDCOMNode associate, final String relation, final String relationToken, final String type){
 		//RELA states the relation of the associate to the individual ("1 ASSO @I2@ 2 RELA Godfather": I2 is the godfather),
 		//and the subject of a relationship is the one whose role is described; a group can only be the target
-		final boolean associateIsGroup = "FAM".equals(associate.getTag());
+		final boolean associateIsGroup = GEDCOMMapper.TAG_FAMILY.equals(associate.getTag());
 		final FLEFRecord relationship = FLEFRecord.createMainRecord(IDGenerator.nextId(RelationshipReader.ID_PREFIX),
 				RelationshipReader.TYPE)
 			.addChild(FLEFRecord.createChildWithTag(RelationshipReader.TAG_SUBJECT)

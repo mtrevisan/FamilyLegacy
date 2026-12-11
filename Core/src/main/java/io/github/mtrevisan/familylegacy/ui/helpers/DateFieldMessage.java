@@ -24,6 +24,7 @@
  */
 package io.github.mtrevisan.familylegacy.ui.helpers;
 
+import io.github.mtrevisan.calendars.assistant.CalendarConversionTool;
 import io.github.mtrevisan.familylegacy.i18n.I18N;
 import io.github.mtrevisan.familylegacy.quickentry.DateShorthandChecker;
 import org.apache.commons.lang3.StringUtils;
@@ -44,7 +45,7 @@ import java.util.function.Supplier;
 
 /**
  * A line to put under a date field: it tells, while the date is typed, that its calendar does not recognize it (in red), or that it
- * can be read in more than one way (in grey).
+ * can be read in more than one way, or that an Islamic year is outside the official table (in grey).
  * <p>
  * The line follows the field, and the calendar if it is given a combo to listen to; it never stops the user.
  * </p>
@@ -165,8 +166,14 @@ public class DateFieldMessage extends JLabel{
 		if(StringUtils.isNotBlank(date) && StringUtils.isNotBlank(calendarCode))
 			problem = DateShorthandChecker.check(date.strip(), calendarCode, Locale.getDefault());
 
-		if(problem == null)
-			show(StringUtils.SPACE, null, false);
+		if(problem == null){
+			final int islamicYear = (StringUtils.isNotBlank(date) && StringUtils.isNotBlank(calendarCode)?
+				CalendarConversionTool.approximateIslamicYear(calendarCode, date.strip()): 0);
+			if(islamicYear != 0)
+				show(I18N.tf("dialog.date.islamic_approximate", islamicYear), UIManager.getColor("Label.disabledForeground"), true);
+			else
+				show(StringUtils.SPACE, null, false);
+		}
 		else if(problem.kind() == DateShorthandChecker.Kind.AMBIGUOUS)
 			show(I18N.tf("dialog.quick_entry.date.ambiguous", problem.date()), UIManager.getColor("Label.disabledForeground"), true);
 		else{

@@ -26,6 +26,7 @@ package io.github.mtrevisan.reports.pdf;
 
 import io.github.mtrevisan.reports.ImageAlignment;
 import io.github.mtrevisan.reports.ReportDocument;
+import io.github.mtrevisan.reports.ReportFiles;
 import io.github.mtrevisan.reports.ReportLayout;
 import io.github.mtrevisan.reports.ReportMarkup;
 import io.github.mtrevisan.reports.ReportRenderer;
@@ -57,8 +58,10 @@ import org.openpdf.text.pdf.draw.LineSeparator;
 import java.awt.Color;
 import java.io.IOException;
 import java.io.OutputStream;
+import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
@@ -232,20 +235,45 @@ public final class PdfReportRenderer implements ReportRenderer{
 		//the notes have the same need: the page of their references is known after a layout, and the notes take room at the foot of it
 		final boolean observing = (contents || !footnotesOf(doc).isEmpty());
 		Map<Integer, Integer> pages = Map.of();
+		//(the images are decoded once for all the passes)
+		final Map<Path, Image> images = new HashMap<>();
 		if(observing)
-			pages = new Layout(doc, fonts, pages, pageLayout).write(OutputStream.nullOutputStream());
+			pages = new Layout(doc, fonts, pages, pageLayout, images).write(OutputStream.nullOutputStream());
 
-		for(int pass = 0; ; pass ++){
-			final Map<Integer, Integer> observed;
-			try(final OutputStream os = Files.newOutputStream(target)){
-				observed = new Layout(doc, fonts, pages, pageLayout).write(os);
-				// Close while `os` is still open: OpenPDF must flush its
-				// buffered bytes before the channel is closed by try-with-resources.
+		//the passes are written aside and the last one is moved in place: a failure of the layout never truncates the previous PDF
+		final Path folder = target.toAbsolutePath()
+			.getParent();
+		if(folder == null)
+			throw new IOException("The target has no folder to write in: " + target);
+
+		final Path temporary = ReportFiles.createTempFile(folder, ".pdf-", ".tmp");
+		try{
+			for(int pass = 0; ; pass ++){
+				final Map<Integer, Integer> observed;
+				try(final OutputStream os = Files.newOutputStream(temporary)){
+					observed = new Layout(doc, fonts, pages, pageLayout, images).write(os);
+					// Close while `os` is still open: OpenPDF must flush its
+					// buffered bytes before the channel is closed by try-with-resources.
+				}
+				if(!observing || observed.equals(pages))
+					break;
+				if(pass >= MAX_PASSES){
+					LOGGER.log(System.Logger.Level.WARNING, "The pages of the contents and of the notes did not settle after {0} passes: "
+						+ "some page numbers may be off by one", MAX_PASSES);
+					break;
+				}
+
+				pages = observed;
 			}
-			if(!observing || observed.equals(pages) || pass >= MAX_PASSES)
-				return;
-
-			pages = observed;
+			try{
+				Files.move(temporary, target, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+			}
+			catch(final AtomicMoveNotSupportedException ignored){
+				Files.move(temporary, target, StandardCopyOption.REPLACE_EXISTING);
+			}
+		}
+		finally{
+			Files.deleteIfExists(temporary);
 		}
 	}
 
@@ -300,6 +328,8 @@ public final class PdfReportRenderer implements ReportRenderer{
 					t.rows().forEach(row -> row.forEach(cell -> sb.append(cell).append(' ')));
 					sb.append('\n');
 				}
+				case ReportSection.NumberedList n -> n.items().forEach(item -> sb.append(item).append('\n'));
+				case ReportSection.Quote q -> sb.append(q.text()).append('\n');
 				case ReportSection.Image i -> sb.append(i.caption().isBlank()? i.formula(): i.caption()).append('\n');
 					case ReportSection.Footnotes f -> {
 						sb.append(f.heading()).append('\n');
@@ -355,12 +385,17 @@ public final class PdfReportRenderer implements ReportRenderer{
 		private float noteWidth;
 		private float notesMaxHeight;
 
+		/** The images that were read, by file ({@code null} for one that cannot be read): shared by the passes of a report. */
+		private final Map<Path, Image> images;
+
 		private Document pdf;
 		private PdfWriter writer;
 
 
-		Layout(final ReportDocument doc, final PdfFonts fonts, final Map<Integer, Integer> pages, final ReportLayout layout){
+		Layout(final ReportDocument doc, final PdfFonts fonts, final Map<Integer, Integer> pages, final ReportLayout layout,
+				final Map<Path, Image> images){
 			this.layout = layout;
+			this.images = images;
 			this.doc = doc;
 			this.fonts = fonts;
 			this.pages = pages;
@@ -392,7 +427,7 @@ public final class PdfReportRenderer implements ReportRenderer{
 				fonts.attach(writer);
 				if(rtl)
 					writer.setRunDirection(PdfWriter.RUN_DIRECTION_RTL);
-				writer.setPageEvent(new PageDecorations(fonts, (layout.pageHeadings()? doc.title(): null), layout.footnote(), rtl, observed,
+				writer.setPageEvent(new PageDecorations(fonts, (layout.pageHeadings()? StringUtils.defaultString(doc.title()): null), layout.footnote(), rtl, observed,
 					marginVertical, (notes.isEmpty()? null: new FootOfPage(){
 						@Override
 						public float reserve(final int page){
@@ -408,7 +443,7 @@ public final class PdfReportRenderer implements ReportRenderer{
 				writer.getExtraCatalog()
 					.put(PdfName.LANG, new PdfString(doc.language()));
 				writer.setViewerPreferences(PdfWriter.DisplayDocTitle | PdfWriter.PageModeUseOutlines);
-				document.addTitle(doc.title());
+				document.addTitle(StringUtils.defaultString(doc.title()));
 				document.addCreator(CREATOR);
 				if(doc.subtitle() != null && !doc.subtitle().isBlank())
 					document.addSubject(doc.subtitle());
@@ -437,7 +472,7 @@ public final class PdfReportRenderer implements ReportRenderer{
 		 * ================================================================== */
 
 		private void writeTitle() throws DocumentException{
-			final Paragraph title = paragraph(inline(doc.title(), TITLE_SIZE, true, false, HEADING_COLOR), TITLE_SIZE * 1.2f);
+			final Paragraph title = paragraph(inline(StringUtils.defaultString(doc.title()), TITLE_SIZE, true, false, HEADING_COLOR), TITLE_SIZE * 1.2f);
 			title.setAlignment(Element.ALIGN_CENTER);
 			title.setSpacingAfter(4);
 			pdf.add(title);
@@ -847,11 +882,8 @@ public final class PdfReportRenderer implements ReportRenderer{
 
 		/** A block quote: its paragraphs are indented and in italics. */
 		private void writeQuote(final ReportSection.Quote q) throws DocumentException{
-			for(final String text : q.text().split("\n\n")){
-				if(text.isBlank())
-					continue;
-
-				final Paragraph para = paragraph(inline(text.strip(), BODY_SIZE, false, true, MUTED_COLOR), BODY_SIZE * LEADING_FACTOR);
+			for(final String text : ReportMarkup.paragraphs(q.text())){
+				final Paragraph para = paragraph(inline(text,BODY_SIZE, false, true, MUTED_COLOR), BODY_SIZE * LEADING_FACTOR);
 				if(rtl)
 					para.setIndentationRight(20);
 				else
@@ -995,15 +1027,23 @@ public final class PdfReportRenderer implements ReportRenderer{
 			}
 		}
 
-		private static Image load(final Path file){
-			try{
-				return Image.getInstance(file.toAbsolutePath().toString());
+		/** @return	A copy of the image (it is scaled and aligned by the caller), {@code null} if the file cannot be read. */
+		private Image load(final Path file){
+			final Path key = file.toAbsolutePath()
+				.normalize();
+			if(!images.containsKey(key)){
+				Image read = null;
+				try{
+					read = Image.getInstance(key.toString());
+				}
+				catch(final IOException | RuntimeException e){
+					//the path is not in the file: it is the path of the user
+					LOGGER.log(System.Logger.Level.WARNING, "Cannot read the image {0}: {1}", file, e.toString());
+				}
+				images.put(key, read);
 			}
-			catch(final IOException | RuntimeException e){
-				//the path is not in the file: it is the path of the user
-				LOGGER.log(System.Logger.Level.WARNING, "Cannot read the image {0}: {1}", file, e.toString());
-				return null;
-			}
+			final Image cached = images.get(key);
+			return (cached != null? Image.getInstance(cached): null);
 		}
 
 

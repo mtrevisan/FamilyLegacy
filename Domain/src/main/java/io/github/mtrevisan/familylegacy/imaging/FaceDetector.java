@@ -38,7 +38,7 @@ import java.util.List;
  * portrait is only drawn by hand.
  * </p>
  */
-public interface FaceDetector{
+public interface FaceDetector extends AutoCloseable{
 
 	/** @return	What identifies the detector. */
 	String id();
@@ -60,5 +60,9 @@ public interface FaceDetector{
 	 * @throws IOException	If the detector cannot work.
 	 */
 	default void warmUp() throws IOException{}
+
+	/** Releases what the detector holds (native memory); the default does nothing. The detector is not used after it. */
+	@Override
+	default void close(){}
 
 }

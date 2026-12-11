@@ -101,8 +101,11 @@ public class SwedishCalendarStrategy extends GregorianStyleCalendarStrategy{
 	 * @param month the month (1 to 12)
 	 * @param day   the day of the month (up to 30 in February 1712)
 	 * @return the Julian Day Number
+	 * @throws IllegalArgumentException if the date does not exist in the Swedish calendar
 	 */
 	public static long toJdn(final int year, final int month, final int day){
+		validate(year, month, day);
+
 		if(GREGORIAN_ADOPTION.isGregorian(year, month, day))
 			return GregorianCalendarStrategy.toJdn(year, month, day);
 

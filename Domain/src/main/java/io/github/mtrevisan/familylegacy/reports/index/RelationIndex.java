@@ -25,6 +25,7 @@
 package io.github.mtrevisan.familylegacy.reports.index;
 
 import io.github.mtrevisan.familylegacy.io.model.FLEFModel;
+import io.github.mtrevisan.familylegacy.io.model.readers.SexType;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecord;
 
 import java.util.ArrayDeque;
@@ -384,6 +385,15 @@ public final class RelationIndex{
 
 	public List<FLEFRecord> childrenOf(final FLEFRecord parent){
 		return pedigreeIndex.childrenOf(parent);
+	}
+
+	/**
+	 * @param person	The person.
+	 * @param sexOf	The preferred sex of a record.
+	 * @return	The father and the mother of the person, by the rule that the whole of the reports share.
+	 */
+	public ParentSlots parentSlotsOf(final FLEFRecord person, final Function<FLEFRecord, SexType> sexOf){
+		return ParentSlots.of(pedigreeIndex.parentEdgesOf(person), sexOf);
 	}
 
 	public List<ParentEdge> parentEdgesOf(final FLEFRecord child){

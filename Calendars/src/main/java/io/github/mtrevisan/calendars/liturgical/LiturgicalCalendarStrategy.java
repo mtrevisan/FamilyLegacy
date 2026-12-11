@@ -58,8 +58,31 @@ public class LiturgicalCalendarStrategy implements CalendarConverterPlugin{
 	private final CalendarReform reform;
 
 
+	/** The jurisdiction path (see {@code CalendarReforms}), or {@code null} if unknown; it matters for the astronomical Easter. */
+	private final String jurisdiction;
+
+
 	private LiturgicalCalendarStrategy(final CalendarReform reform){
+		this(reform, null);
+	}
+
+	private LiturgicalCalendarStrategy(final CalendarReform reform, final String jurisdiction){
 		this.reform = reform;
+		this.jurisdiction = jurisdiction;
+	}
+
+	/**
+	 * The liturgical calendar of a historical jurisdiction: as {@link #forReform(CalendarReform)}, but Easter follows the
+	 * astronomical full Moon where the jurisdiction used it (Protestant Germany, Denmark and the Netherlands in 1724 and 1744).
+	 *
+	 * @param reform       the Gregorian reform in force, or {@code null} for the Julian calendar and computus
+	 * @param jurisdiction the jurisdiction path, or {@code null} if unknown
+	 * @return the strategy
+	 */
+	public static LiturgicalCalendarStrategy forReform(final CalendarReform reform, final String jurisdiction){
+		if(reform == null || jurisdiction == null)
+			return forReform(reform);
+		return new LiturgicalCalendarStrategy(reform, jurisdiction);
 	}
 
 
@@ -113,7 +136,7 @@ public class LiturgicalCalendarStrategy implements CalendarConverterPlugin{
 	 * @return the Julian Day Number of Easter Sunday
 	 */
 	public long easterJdn(final int year){
-		return (reform != null? Computus.easterJdn(year, reform): Computus.julianEasterJdn(year));
+		return (reform != null? Computus.easterJdn(year, reform, jurisdiction):Computus.julianEasterJdn(year));
 	}
 
 	private long adventSundayJdn(final int year){
@@ -122,11 +145,16 @@ public class LiturgicalCalendarStrategy implements CalendarConverterPlugin{
 	}
 
 	private long civilJdn(final int year, final int month, final int day){
-		return (reform != null? reform.toJdn(year, month, day): JulianCalendarStrategy.toJdn(year, month, day));
+		return (julianFeasts()? JulianCalendarStrategy.toJdn(year, month, day): reform.toJdn(year, month, day));
 	}
 
 	private boolean isLeapYear(final int year){
-		return (reform != null? reform.isLeapYear(year): JulianCalendarStrategy.isLeapYear(year));
+		return (julianFeasts()? JulianCalendarStrategy.isLeapYear(year): reform.isLeapYear(year));
+	}
+
+	/** Whether the fixed feasts are on the Julian dates: no reform, or a church that kept the Julian calendar. */
+	private boolean julianFeasts(){
+		return (reform == null || reform.keepsJulianFixedFeasts());
 	}
 
 	private static long apply(final LiturgicalDateParser.Shift shift, final long jdn){

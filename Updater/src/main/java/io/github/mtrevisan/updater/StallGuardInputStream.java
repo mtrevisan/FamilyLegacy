@@ -29,9 +29,8 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.InterruptedIOException;
 import java.time.Duration;
-import java.util.concurrent.Executors;
-import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.ScheduledFuture;
+import java.util.concurrent.ScheduledThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 
 
@@ -41,11 +40,15 @@ import java.util.concurrent.TimeUnit;
  */
 final class StallGuardInputStream extends FilterInputStream{
 
-	private static final ScheduledExecutorService WATCHDOG = Executors.newSingleThreadScheduledExecutor(task -> {
+	private static final ScheduledThreadPoolExecutor WATCHDOG = new ScheduledThreadPoolExecutor(1, task -> {
 		final Thread thread = new Thread(task, "updater-stall-guard");
 		thread.setDaemon(true);
 		return thread;
 	});
+	static{
+		//(a read arms a guard and cancels it as soon as it ends: without this the canceled ones stay queued until their time is up)
+		WATCHDOG.setRemoveOnCancelPolicy(true);
+	}
 
 
 	private final long timeoutMillis;
@@ -60,7 +63,7 @@ final class StallGuardInputStream extends FilterInputStream{
 
 	@Override
 	public int read() throws IOException{
-		final ScheduledFuture<?> guard = arm();
+		final Guard guard = arm();
 		try{
 			return super.read();
 		}
@@ -68,13 +71,13 @@ final class StallGuardInputStream extends FilterInputStream{
 			throw translate(e);
 		}
 		finally{
-			guard.cancel(false);
+			guard.finish();
 		}
 	}
 
 	@Override
 	public int read(final byte[] buffer, final int offset, final int length) throws IOException{
-		final ScheduledFuture<?> guard = arm();
+		final Guard guard = arm();
 		try{
 			return super.read(buffer, offset, length);
 		}
@@ -82,12 +85,29 @@ final class StallGuardInputStream extends FilterInputStream{
 			throw translate(e);
 		}
 		finally{
-			guard.cancel(false);
+			guard.finish();
 		}
 	}
 
-	private ScheduledFuture<?> arm(){
-		return WATCHDOG.schedule(() -> {
+	/** @return	The number of guards waiting (for the tests). */
+	static int pendingGuards(){
+		return WATCHDOG.getQueue().size();
+	}
+
+	/**
+	 * The watch of one read. A guard that fires after its read has ended (between the end of the read and the cancel) must not close the
+	 * stream: the read was not stalled, and the next one would fail, and be reported as a stall.
+	 */
+	private final class Guard{
+
+		private ScheduledFuture<?> future;
+		private boolean finished;
+
+
+		private synchronized void fire(){
+			if(finished)
+				return;
+
 			stalled = true;
 			try{
 				in.close();
@@ -95,7 +115,22 @@ final class StallGuardInputStream extends FilterInputStream{
 			catch(final IOException ignored){
 				//nothing more to do
 			}
-		}, timeoutMillis, TimeUnit.MILLISECONDS);
+		}
+
+		private synchronized void finish(){
+			finished = true;
+			if(future != null)
+				future.cancel(false);
+		}
+
+	}
+
+	private Guard arm(){
+		final Guard guard = new Guard();
+		synchronized(guard){
+			guard.future = WATCHDOG.schedule(guard::fire, timeoutMillis, TimeUnit.MILLISECONDS);
+		}
+		return guard;
 	}
 
 	private IOException translate(final IOException e){

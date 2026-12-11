@@ -195,6 +195,8 @@ public final class AppearanceManager{
 	/**
 	 * Returns the names of every font family installed on the system,
 	 * sorted alphabetically. Useful to populate the font chooser.
+	 * <p>Blocks until the enumeration started by {@link #preloadFontFamilies()} is over: do not call it from the event dispatch thread
+	 * unless that future is already done.</p>
 	 */
 	public static String[] availableFontFamilies(){
 		return preloadFontFamilies().join().clone();

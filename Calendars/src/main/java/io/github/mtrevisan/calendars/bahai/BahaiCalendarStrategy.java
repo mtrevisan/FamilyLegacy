@@ -32,6 +32,7 @@ import io.github.mtrevisan.calendars.cache.BoundedCache;
 import io.github.mtrevisan.calendars.gregorian.GregorianCalendarStrategy;
 import io.github.mtrevisan.calendars.spi.CalendarConverterPlugin;
 import io.github.mtrevisan.calendars.spi.CalendarMetadata;
+import io.github.mtrevisan.calendars.spi.SeasonSolver;
 import io.github.mtrevisan.calendars.text.TextNormalizer;
 import org.apache.commons.lang3.StringUtils;
 
@@ -64,6 +65,7 @@ import java.util.Map;
 public class BahaiCalendarStrategy implements CalendarConverterPlugin{
 
 	private static final String RESOURCE = "bahai-naw-ruz.csv";
+	private static final String CALENDAR_NAME = "Bahá'í";
 
 	/** The difference between the Gregorian year of Naw-Rúz and the Bahá'í year. */
 	private static final int ERA_OFFSET = 1843;
@@ -194,14 +196,12 @@ public class BahaiCalendarStrategy implements CalendarConverterPlugin{
 	 */
 	public static long computeNawRuzJdn(final int year){
 		return COMPUTED_NAW_RUZ.get(year, y -> {
-			final EphemerisEngine engine = EphemerisEngineFactory.getEngine();
-			if(!engine.isAvailable())
-				throw new UnsupportedOperationException("Bahá'í calendar requires the Ephemeris plugin.");
-
 			final double approximateEquinox = GregorianCalendarStrategy.toJdn(y + ERA_OFFSET, 3, 20) - 0.5;
-			final double equinox = engine.findSolarLongitudeEvent(approximateEquinox, 0.);
+			//throws UnsupportedOperationException (naming the calendar) if the Ephemeris plugin is missing
+			final double equinox = SeasonSolver.instantAtLongitude(approximateEquinox, 0., CALENDAR_NAME);
 			// the civil day of Ṭihrán on which the equinox occurs, and its sunset
-			final long equinoxDay = (long)Math.floor(equinox + TEHRAN_UTC_OFFSET / 24. + 0.5);
+			final long equinoxDay = SeasonSolver.jdnAtLongitude(approximateEquinox, 0., CALENDAR_NAME, TEHRAN_UTC_OFFSET);
+			final EphemerisEngine engine = EphemerisEngineFactory.getEngine();
 			final double localMidnightUT = equinoxDay - 0.5 - TEHRAN_UTC_OFFSET / 24.;
 			final SunlightPhase phase = engine.calculateHorizonEvent(EphemerisEngine.CelestialBody.SUN, localMidnightUT,
 				TEHRAN_LATITUDE, TEHRAN_LONGITUDE, Zenith.OFFICIAL);
@@ -217,6 +217,7 @@ public class BahaiCalendarStrategy implements CalendarConverterPlugin{
 	 * @return the year, the month (1 to 19, {@link #AYYAM_I_HA}, or -1 if missing), and the day (0 if missing)
 	 */
 	private static int[] parse(final String rawDate){
+		TextNormalizer.rejectNegativeNumbers(rawDate);
 		final List<String> words = new ArrayList<>(List.of(TextNormalizer.tokenize(rawDate)));
 		// the era marker ("BE", "B.E.", "Badí'")
 		words.removeIf(word -> word.equals("be") || word.equals("badi") || word.equals("b") || word.equals("e"));
@@ -224,12 +225,17 @@ public class BahaiCalendarStrategy implements CalendarConverterPlugin{
 			throw new IllegalArgumentException("Missing year in the Bahá'í date: " + rawDate);
 
 		final int year = Integer.parseInt(words.removeLast());
+		if(year < 1)
+			throw new IllegalArgumentException("The Bahá'í year must be 1 or later: " + rawDate);
 		if(words.isEmpty())
 			return new int[]{year, -1, 0};
 
 		int day = 0;
-		if(StringUtils.isNumeric(words.getFirst()))
+		if(StringUtils.isNumeric(words.getFirst())){
 			day = Integer.parseInt(words.removeFirst());
+			if(day < 1)
+				throw new IllegalArgumentException("The day must be 1 or later: " + rawDate);
+		}
 		final String monthName = String.join(StringUtils.SPACE, words);
 		Integer month = MONTHS.get(monthName);
 		if(month == null)

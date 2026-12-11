@@ -25,6 +25,7 @@
 package io.github.mtrevisan.familylegacy.ui.tools.reports.operations;
 
 import io.github.mtrevisan.familylegacy.i18n.I18N;
+import io.github.mtrevisan.familylegacy.io.model.FLEFModel;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecord;
 import io.github.mtrevisan.familylegacy.reports.OptionState;
 import io.github.mtrevisan.familylegacy.reports.ReportBuilder;
@@ -98,7 +99,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
  *
  * <p>The {@link ReportType} chosen by the caller drives both the resolution
  * of the root record and the {@link ReportConfig} tailoring performed by
- * {@link #buildReportDocument(ReportConfig, ReportProgressListener)}. Section-level filtering is
+ * {@link #buildReportDocument(FLEFModel, ReportConfig, ReportProgressListener)}. Section-level filtering is
  * delegated to {@link ReportGenerator}, which dispatches by root kind.</p>
  */
 public final class ReportDialog extends JDialog{
@@ -396,6 +397,9 @@ public final class ReportDialog extends JDialog{
 
 		final ProgressDialog progressDialog =
 			new ProgressDialog(this, I18N.tf("dialog.report.generating", reportType.getTitle()));
+		//the To Verify report runs the assistants for a long time away from the event dispatch thread: it reads a copy that nobody
+		//changes, taken now (on the event dispatch thread), not the model that the user may go on editing
+		final FLEFModel reading = (reportType == ReportType.TO_VERIFY? context.readOnlyModel(): context.model());
 
 		final SwingWorker<GenerationResult, ProgressUpdate> worker =
 			new SwingWorker<>(){
@@ -476,7 +480,7 @@ public final class ReportDialog extends JDialog{
 					// ----- Phase 1: build the document (0..50%) ---------
 					listener.onProgress(0, I18N.t("text.report.building"));
 					final ReportProgressListener documentListener = scale(listener, 0, 50);
-					final ReportDocument doc = buildReportDocument(config, documentListener);
+					final ReportDocument doc = buildReportDocument(reading, config, documentListener);
 
 					// ----- Phase 2: render the files (50..100%) ---------
 					//the font is asked once, when the document is known: the list has only the fonts that have all its characters
@@ -562,8 +566,9 @@ public final class ReportDialog extends JDialog{
 	 * ====================================================================== */
 
 	/** Assembles the document of the report, from the options the user chose. */
-	private ReportDocument buildReportDocument(final ReportConfig userConfig, final ReportProgressListener listener){
-		return ReportBuilder.build(reportType, context.model(), selectedEntity, userConfig, listener);
+	private ReportDocument buildReportDocument(final FLEFModel model, final ReportConfig userConfig,
+			final ReportProgressListener listener){
+		return ReportBuilder.build(reportType, model, selectedEntity, userConfig, listener);
 	}
 
 

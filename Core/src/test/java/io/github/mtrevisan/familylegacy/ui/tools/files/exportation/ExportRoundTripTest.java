@@ -145,6 +145,31 @@ class ExportRoundTripTest{
 		}
 	}
 
+	/** A Gregorian date before the reform is marked, so that it is not read back as Julian, and the name type of GEDCOM 7.0 is uppercase. */
+	@Test
+	void aGregorianDateBeforeTheReformAndANameTypeAreWrittenAsTheFormatWants() throws IOException{
+		final String gedcom = String.join("\n",
+			"0 HEAD", "1 GEDC", "2 VERS 5.5.1", "2 FORM LINEAGE-LINKED", "1 CHAR UTF-8",
+			"0 @I1@ INDI", "1 NAME Mary /Rossi/", "2 TYPE maiden", "1 SEX F", "1 BIRT", "2 DATE @#DGREGORIAN@ 5 MAR 1500",
+			"0 TRLR", "");
+		final Path file = directory.resolve("early.ged");
+		Files.writeString(file, gedcom, StandardCharsets.UTF_8);
+		final FLEFModel source = importFile("gedcom", file);
+
+		for(final String exporter : new String[]{"gedcom551", "gedcom7"}){
+			final String name = "early-" + exporter + ".ged";
+			export(source, exporter, name, ExportOptions.everything());
+			final String text = Files.readString(directory.resolve(name), StandardCharsets.UTF_8);
+
+			Assertions.assertTrue(text.contains("2 DATE @#DGREGORIAN@ 5 MAR 1500"), exporter + ": " + text);
+			Assertions.assertTrue(text.contains(exporter.equals("gedcom7")? "2 TYPE MAIDEN": "2 TYPE maiden"), exporter + ": " + text);
+			final FLEFModel back = importFile("gedcom", directory.resolve(name));
+			final ExportDate.Value birth = dateOf(back, idOfName(back, "Mary"), EventReader.ENUM_TYPE_BIRTH);
+			Assertions.assertNotNull(birth);
+			Assertions.assertEquals(ExportDate.CALENDAR_GREGORIAN, birth.first().calendar(), exporter);
+		}
+	}
+
 	/** Everything the Gramps importer puts in FLEF comes back from the exporter. */
 	@Test
 	void whatTheGrampsImporterMapsIsWrittenBack() throws IOException{
@@ -160,13 +185,13 @@ class ExportRoundTripTest{
 			"</events>",
 			"<people>",
 			"<person handle=\"_p1\" id=\"I0001\"><gender>M</gender>",
-			"<name type=\"Birth Name\"><first>John</first><surname>Smith</surname><nick>Johnny</nick><familynick>The Smiths</familynick>",
+			"<name type=\"Birth Name\"><first>John</first><surname primary=\"1\">Smith</surname><nick>Johnny</nick><familynick>The Smiths</familynick>",
 			"<datespan start=\"1860-01-01\" stop=\"1861-01-01\"/></name>",
 			"<eventref hlink=\"_e1\" role=\"Primary\"/><eventref hlink=\"_e3\" role=\"Primary\"/><eventref hlink=\"_e4\" role=\"Primary\"/>",
 			"<eventref hlink=\"_e2\" role=\"Witness\"><citationref hlink=\"_c1\"/></eventref>",
 			"<objref hlink=\"_o1\"/><attribute type=\"Number of Children\" value=\"3\"/>",
 			"<personref hlink=\"_p2\" rel=\"Godfather\"><citationref hlink=\"_c1\"/></personref><noteref hlink=\"_n1\"/></person>",
-			"<person handle=\"_p2\" id=\"I0002\"><gender>F</gender><name type=\"Birth Name\"><first>Mary</first><surname>Rossi</surname></name></person>",
+			"<person handle=\"_p2\" id=\"I0002\"><gender>F</gender><name type=\"Birth Name\"><first>Mary</first><surname primary=\"1\">Rossi</surname></name></person>",
 			"</people>",
 			"<families><family handle=\"_f1\" id=\"F0001\"><rel type=\"Civil Union\"/><father hlink=\"_p1\"/><mother hlink=\"_p2\"/>",
 			"<eventref hlink=\"_e2\" role=\"Family\"/><attribute type=\"Number of Children\" value=\"2\"/></family></families>",

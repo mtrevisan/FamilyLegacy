@@ -26,17 +26,15 @@ package io.github.mtrevisan.familylegacy.reports;
 
 import io.github.mtrevisan.familylegacy.io.model.FLEFModel;
 import io.github.mtrevisan.familylegacy.io.model.readers.PreferredSex;
-import io.github.mtrevisan.familylegacy.io.model.readers.SexType;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecord;
+import io.github.mtrevisan.familylegacy.reports.index.ParentSlots;
 import io.github.mtrevisan.familylegacy.reports.index.RelationIndex;
 
 import java.math.BigInteger;
 import java.util.ArrayDeque;
-import java.util.ArrayList;
 import java.util.Deque;
 import java.util.HashMap;
 import java.util.HashSet;
-import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
@@ -107,59 +105,40 @@ final class PersonMarks{
 		final FLEFRecord root = ctx.root;
 		final int generations = ctx.config.generations();
 		final Map<String, String> out = new HashMap<>();
-		final Deque<FLEFRecord> queue = new ArrayDeque<>();
-		final Deque<BigInteger> numbers = new ArrayDeque<>();
-		final Deque<Integer> depths = new ArrayDeque<>();
+		final Deque<Ancestor> queue = new ArrayDeque<>();
 
 		out.put(root.getId(), "1");
-		queue.add(root);
-		numbers.add(BigInteger.ONE);
-		depths.add(0);
+		queue.add(new Ancestor(root, BigInteger.ONE, 0));
 		while(!queue.isEmpty()){
-			final FLEFRecord current = queue.poll();
-			final BigInteger number = numbers.poll();
-			final int depth = depths.poll();
-			if(generations > 0 && depth >= generations)
+			final Ancestor current = queue.poll();
+			if(generations > 0 && current.depth() >= generations)
 				continue;
 
-			final FLEFRecord[] parents = fatherAndMother(ctx.index, ctx.model, current);
+			final FLEFRecord[] parents = fatherAndMother(ctx.index, ctx.model, current.person());
 			for(int slot = 0; slot < parents.length; slot ++){
 				final FLEFRecord parent = parents[slot];
 				if(parent == null || out.containsKey(parent.getId()))
 					continue;
 
-				final BigInteger parentNumber = number.multiply(TWO).add(BigInteger.valueOf(slot));
+				final BigInteger parentNumber = current.number().multiply(TWO).add(BigInteger.valueOf(slot));
 				out.put(parent.getId(), parentNumber.toString());
-				queue.add(parent);
-				numbers.add(parentNumber);
-				depths.add(depth + 1);
+				queue.add(new Ancestor(parent, parentNumber, current.depth() + 1));
 			}
 		}
 		return out;
 	}
 
+	/** A person met going up, with its number in the Ahnentafel and its generation from the subject. */
+	private record Ancestor(FLEFRecord person, BigInteger number, int depth){}
 	/**
-	 * @return	The father (the first male parent) and the mother (the first female one) of the person; a parent of unknown sex, or a second
-	 * 	one of the same sex, takes the place that is left free (the father's first).
+	 * @return	The father and the mother of the person by the one rule of {@link ParentSlots}; a parent that it leaves unplaced (of unknown
+	 * 	sex, or a surplus one of the same sex) takes the place that is left free, the father's first, because a number needs a position for
+	 * 	every known ancestor.
 	 * 	The numbers of the Ahnentafel of the reports and the positions of {@link PedigreeCompleteness} come from here, so they agree.
 	 */
 	static FLEFRecord[] fatherAndMother(final RelationIndex index, final FLEFModel model, final FLEFRecord person){
-		final List<FLEFRecord> males = new ArrayList<>(2);
-		final List<FLEFRecord> females = new ArrayList<>(2);
-		final List<FLEFRecord> others = new ArrayList<>(2);
-		for(final FLEFRecord parent : index.parentsOf(person)){
-			final SexType sex = PreferredSex.of(parent, model);
-			(sex == SexType.MALE? males: (sex == SexType.FEMALE? females: others)).add(parent);
-		}
-
-		final FLEFRecord father = (!males.isEmpty()? males.removeFirst(): null);
-		final FLEFRecord mother = (!females.isEmpty()? females.removeFirst(): null);
-		final List<FLEFRecord> left = new ArrayList<>(males);
-		left.addAll(females);
-		left.addAll(others);
-		return new FLEFRecord[]{
-			(father != null? father: (!left.isEmpty()? left.removeFirst(): null)),
-			(mother != null? mother: (!left.isEmpty()? left.removeFirst(): null))};
+		final ParentSlots slots = index.parentSlotsOf(person, parent -> PreferredSex.of(parent, model));
+		return new FLEFRecord[]{slots.fatherPlace(), slots.motherPlace()};
 	}
 
 

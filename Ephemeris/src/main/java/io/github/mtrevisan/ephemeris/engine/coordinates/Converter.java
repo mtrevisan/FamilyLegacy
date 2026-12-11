@@ -73,8 +73,6 @@ public final class Converter{
 		-0.0000000383
 	};
 
-	private static final double ARCSEC_TO_RADIANS = StrictMath.PI / 648_000.;
-
 
 	private Converter(){}
 
@@ -118,7 +116,7 @@ public final class Converter{
 	 * @return the general precession in longitude [rad]
 	 */
 	public static double generalPrecessionInLongitude(final double jce){
-		return MathHelper.polynomial(jce, GENERAL_PRECESSION_COEFFS) * ARCSEC_TO_RADIANS;
+		return MathHelper.polynomial(jce, GENERAL_PRECESSION_COEFFS) * MathHelper.ARCSEC_TO_RADIANS;
 	}
 
 

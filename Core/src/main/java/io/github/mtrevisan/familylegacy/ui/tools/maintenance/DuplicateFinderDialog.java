@@ -115,6 +115,10 @@ public final class DuplicateFinderDialog extends JDialog{
 	 * was asked, with the same other settings, only chooses among them, and does not need the search to be made again.
 	 */
 	private List<DuplicateFinderService.Candidate> computed = List.of();
+	/** How many of {@link #computed} reach {@link #reachingThreshold} (the count is kept: the threshold changes step by step while the list does not). */
+	private int reachingCount;
+	private double reachingThreshold = Double.NaN;
+	private List<DuplicateFinderService.Candidate> reachingOf;
 	private DuplicateFinderService.Options computedWith;
 	/** The pause, after the last change of a setting that needs a search, before the search is made, in milliseconds. */
 	private static final int SETTINGS_DELAY = 600;
@@ -277,11 +281,16 @@ public final class DuplicateFinderDialog extends JDialog{
 				|| options.skipExistingHypotheses != computedWith.skipExistingHypotheses || options.threshold < computedWith.threshold)
 			return false;
 
-		int reaching = 0;
-		for(final DuplicateFinderService.Candidate candidate : computed)
-			if(candidate.score() >= options.threshold)
-				reaching ++;
-		return (computed.size() < computedWith.maxResults || reaching >= options.maxResults
+		if(reachingOf != computed || Double.compare(reachingThreshold, options.threshold) != 0){
+			int reaching = 0;
+			for(final DuplicateFinderService.Candidate candidate : computed)
+				if(candidate.score() >= options.threshold)
+					reaching ++;
+			reachingCount = reaching;
+			reachingThreshold = options.threshold;
+			reachingOf = computed;
+		}
+		return (computed.size() < computedWith.maxResults || reachingCount >= options.maxResults
 			|| (!computed.isEmpty() && computed.getLast().score() < options.threshold));
 	}
 
@@ -334,7 +343,8 @@ public final class DuplicateFinderDialog extends JDialog{
 		progressBar.setVisible(true);
 		tableModel.setRows(List.of());
 
-		final FLEFModel model = context.model();
+		//the copy is taken here, on the event dispatch thread: the search must not read the model the user may be editing
+		final FLEFModel model = context.readOnlyModel();
 		//a new search replaces the running one: its result must not overwrite the one of the new search
 		if(searchWorker != null)
 			searchWorker.cancel(true);
@@ -514,7 +524,7 @@ public final class DuplicateFinderDialog extends JDialog{
 
 		final int truncated = (ids.size() > MAX_COMPARED? MAX_COMPARED: 0);
 		final List<String> compared = ids.subList(0, Math.min(ids.size(), MAX_COMPARED));
-		final FLEFModel model = context.model();
+		final FLEFModel model = context.readOnlyModel();
 		setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
 		//the indexes of the model are built to read the facts: on a large file it takes a moment, not on the event dispatch thread
 		new SwingWorker<IndividualFacts.Comparison, Void>(){

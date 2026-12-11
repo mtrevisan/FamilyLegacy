@@ -266,6 +266,8 @@ final class ResearchAssistantPalette extends JDialog{
 
 	/** The findings, once computed away from the event dispatch thread (and {@code null} until then). */
 	private volatile List<Diagnostic> diagnostics;
+	/** The computation of the findings failed: an empty list is then not "nothing found". */
+	private volatile boolean failed;
 	/** Whether the palette shows the findings the user ignored, instead of the ones to look at. */
 	private boolean showIgnored;
 	/** The headings the user opened: everything starts collapsed (the headings opened by the user). */
@@ -731,6 +733,7 @@ final class ResearchAssistantPalette extends JDialog{
 			.supplyAsync(() -> FindingLevels.visible(service.diagnose(reading, this::showProgress)))
 			.exceptionally(e -> {
 				LOGGER.warn("Cannot compute the findings: {}", e.toString());
+				failed = true;
 				return List.of();
 			})
 			.thenAccept(found -> SwingUtilities.invokeLater(() -> {
@@ -918,7 +921,7 @@ final class ResearchAssistantPalette extends JDialog{
 		if(loading && rowsModel.isEmpty())
 			detailLabel.setText(null);
 		else if(rowsModel.isEmpty())
-			detailLabel.setText(I18N.t(showIgnored? "assistant.ignored.none": "assistant.no_results"));
+			detailLabel.setText(I18N.t(failed? "assistant.failed": (showIgnored? "assistant.ignored.none": "assistant.no_results")));
 		else
 			move(0);
 	}

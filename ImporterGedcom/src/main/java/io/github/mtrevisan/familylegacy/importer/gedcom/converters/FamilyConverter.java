@@ -168,14 +168,14 @@ public class FamilyConverter{
 		link.wifeId = GEDCOMHelper.pointer(GEDCOMHelper.findFirstValue(famNode, GEDCOMMapper.TAG_WIFE));
 
 		// Children
-		for(GEDCOMNode chilNode : GEDCOMHelper.findChildren(famNode, "CHIL")){
+		for(GEDCOMNode chilNode : GEDCOMHelper.findChildren(famNode, GEDCOMMapper.TAG_CHILD)){
 			final String childId = GEDCOMHelper.pointer(chilNode.getValue());
 			if(childId != null)
 				link.childrenIds.add(childId);
 		}
 
 		// NCHI (number of children) – store as GroupAttributeRecord if it differs from the children listed
-		String nchi = GEDCOMHelper.findFirstValue(famNode, "NCHI");
+		String nchi = GEDCOMHelper.findFirstValue(famNode, GEDCOMMapper.TAG_NUMBER_OF_CHILDREN);
 		if(nchi != null){
 			int reportedCount;
 			try{
@@ -208,7 +208,7 @@ public class FamilyConverter{
 			GEDCOMRecordBuilder.attachNote(group, model, noteNode, noteRawMap);
 		}
 		// Non-events (NO, GEDCOM 7) – negative research activities
-		for(GEDCOMNode noNode : GEDCOMHelper.findChildren(famNode, "NO")){
+		for(GEDCOMNode noNode : GEDCOMHelper.findChildren(famNode, GEDCOMMapper.TAG_NON_EVENT)){
 			GEDCOMRecordBuilder.createNonEventActivity(model, AgentReader.TAG_GROUP, group.getId(), noNode, noteRawMap);
 		}
 
@@ -330,7 +330,7 @@ public class FamilyConverter{
 					deriveCensusResidences(spouses, event, child);
 					GEDCOMRecordBuilder.attachEventAssociates(event.getId(), child, model, noteRawMap, recordsById);
 				}
-				else if("RESI".equals(child.getTag()))
+				else if(GEDCOMMapper.TAG_RESIDENCE.equals(child.getTag()))
 					createGroupAttribute(child, group, GEDCOMMapper.mapAttribute(child.getTag(), child.getTag()));
 				// a family fact (GEDCOM 7), whose type is given by its TYPE
 				else if(GEDCOMMapper.TAG_GENERIC_FACT.equals(child.getTag()))
@@ -382,7 +382,7 @@ public class FamilyConverter{
 			if(!individualMap.containsKey(marriage.husbandId) || !individualMap.containsKey(marriage.wifeId))
 				continue;
 
-			final String marriageYear = yearOf(GEDCOMHelper.findFirstValue(GEDCOMHelper.findFirstChild(marriage.famNode, "MARR"),
+			final String marriageYear = yearOf(GEDCOMHelper.findFirstValue(GEDCOMHelper.findFirstChild(marriage.famNode, GEDCOMMapper.TAG_MARRIAGE),
 				GEDCOMMapper.TAG_DATE));
 			for(final String[] spouses : new String[][]{{marriage.husbandId, marriage.wifeId}, {marriage.wifeId, marriage.husbandId}}){
 				final String parentId = spouses[0];
@@ -396,22 +396,22 @@ public class FamilyConverter{
 							continue;
 
 						final GEDCOMNode childNode = recordsById.get(childId);
-						final String birthYear = yearOf(GEDCOMHelper.findFirstValue(GEDCOMHelper.findFirstChild(childNode, "BIRT"),
+						final String birthYear = yearOf(GEDCOMHelper.findFirstValue(GEDCOMHelper.findFirstChild(childNode, GEDCOMMapper.TAG_BIRTH),
 							GEDCOMMapper.TAG_DATE));
 						//a child without a known birth was born in the family it belongs to: not before the marriage of its parents
-						final String otherMarriageYear = yearOf(GEDCOMHelper.findFirstValue(GEDCOMHelper.findFirstChild(other.famNode, "MARR"),
+						final String otherMarriageYear = yearOf(GEDCOMHelper.findFirstValue(GEDCOMHelper.findFirstChild(other.famNode, GEDCOMMapper.TAG_MARRIAGE),
 							GEDCOMMapper.TAG_DATE));
 						final String bornNotBefore = (birthYear != null? birthYear: otherMarriageYear);
 						if(marriageYear != null && bornNotBefore != null && bornNotBefore.compareTo(marriageYear) > 0)
 							continue;
 						//the child died before the marriage: the stepparent never knew it
-						final String childDeathYear = yearOf(GEDCOMHelper.findFirstValue(GEDCOMHelper.findFirstChild(childNode, "DEAT"),
+						final String childDeathYear = yearOf(GEDCOMHelper.findFirstValue(GEDCOMHelper.findFirstChild(childNode, GEDCOMMapper.TAG_DEATH),
 							GEDCOMMapper.TAG_DATE));
 						if(marriageYear != null && childDeathYear != null && childDeathYear.compareTo(marriageYear) < 0)
 							continue;
 						//the stepparent died before the child was born
 						final String stepParentDeathYear = yearOf(GEDCOMHelper.findFirstValue(GEDCOMHelper.findFirstChild(
-							recordsById.get(stepParentId), "DEAT"), GEDCOMMapper.TAG_DATE));
+							recordsById.get(stepParentId), GEDCOMMapper.TAG_DEATH), GEDCOMMapper.TAG_DATE));
 						if(stepParentDeathYear != null && bornNotBefore != null && stepParentDeathYear.compareTo(bornNotBefore) < 0)
 							continue;
 
@@ -532,7 +532,7 @@ public class FamilyConverter{
 	 * the divorce or the annulment.
 	 */
 	private void createSpouseRelationship(final FamilyLink link){
-		final GEDCOMNode marriageNode = GEDCOMHelper.findFirstChild(link.famNode, "MARR");
+		final GEDCOMNode marriageNode = GEDCOMHelper.findFirstChild(link.famNode, GEDCOMMapper.TAG_MARRIAGE);
 		final String marriageType = GEDCOMHelper.findFirstValue(marriageNode, GEDCOMMapper.TAG_TYPE);
 		//without a MARR.TYPE, what the file says explicitly (a note, the title of the source the spouses both cite) tells the kind
 		final boolean typed = ("civil".equalsIgnoreCase(marriageType) || "religious".equalsIgnoreCase(marriageType));
@@ -542,9 +542,9 @@ public class FamilyConverter{
 		final String kind = (typed? marriageType.toLowerCase(Locale.ROOT)
 			: (fromWriter? written.toLowerCase(Locale.ROOT)
 			: MarriageTypeInference.infer(link.famNode, recordsById.get(link.husbandId), recordsById.get(link.wifeId), recordsById)));
-		GEDCOMNode endNode = GEDCOMHelper.findFirstChild(link.famNode, "DIV");
+		GEDCOMNode endNode = GEDCOMHelper.findFirstChild(link.famNode, GEDCOMMapper.TAG_DIVORCE);
 		if(endNode == null)
-			endNode = GEDCOMHelper.findFirstChild(link.famNode, "ANUL");
+			endNode = GEDCOMHelper.findFirstChild(link.famNode, GEDCOMMapper.TAG_ANNULMENT);
 
 		FLEFRecord relationship = FLEFRecord.createMainRecord(IDGenerator.nextId(RelationshipReader.ID_PREFIX), RelationshipReader.TYPE)
 			.addChild(FLEFRecord.createChildWithTag(RelationshipReader.TAG_SUBJECT)
@@ -595,7 +595,7 @@ public class FamilyConverter{
 	 */
 	private void createParentChild(String childId, String parentId, GEDCOMNode famcNode, GEDCOMNode famNode,
 			Set<String> biologicalParents){
-		final String type = GEDCOMMapper.mapPedigree(GEDCOMHelper.findFirstValue(famcNode, "PEDI"));
+		final String type = GEDCOMMapper.mapPedigree(GEDCOMHelper.findFirstValue(famcNode, GEDCOMMapper.TAG_PEDIGREE));
 		if(!RelationshipReader.ENUM_TYPE_BIOLOGICAL_CHILD.equals(type) && biologicalParents.contains(parentId))
 			return;
 
@@ -606,7 +606,7 @@ public class FamilyConverter{
 			.addChild(FLEFRecord.createChildWithTag(RelationshipReader.TAG_TARGET)
 				.addChild(FLEFRecord.createChildWithTagAndValue(AgentReader.TAG_INDIVIDUAL, parentId)))
 			.addChild(FLEFRecord.createChildWithTagAndValue(RelationshipReader.TAG_TYPE, type));
-		final String status = GEDCOMHelper.findFirstValue(famcNode, "STAT");
+		final String status = GEDCOMHelper.findFirstValue(famcNode, GEDCOMMapper.TAG_STATUS);
 		for(GEDCOMNode noteNode : GEDCOMHelper.findChildren(famcNode, GEDCOMMapper.TAG_NOTE))
 			GEDCOMRecordBuilder.attachNote(relationship, model, noteNode, noteRawMap);
 		if(status != null)

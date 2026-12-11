@@ -188,7 +188,7 @@ public final class IslamicCalendarParser{
 		// A missing day (month and year only, or a seasonal record) is kept as 0
 		final int day = parsed.dayOrZero();
 		if(parsed.day() != null && (day < 1 || day > 30))
-			throw new IllegalArgumentException("Standard Islamic lunar months cannot exceed 30 days.");
+			throw new IllegalArgumentException("The Islamic day must be between 1 and 30: " + rawDate);
 
 		return new YearMonthDay(parsed.year(), parsed.month(), day);
 	}

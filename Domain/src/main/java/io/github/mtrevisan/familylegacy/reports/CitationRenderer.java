@@ -89,9 +89,9 @@ public final class CitationRenderer{
 	/** A link of the text of a note, to a record ({@code [text](flef:I12)}) or the marker of confidential text; the target is the second group. */
 	private static final Pattern TEXT_LINK = Pattern.compile("\\[([^\\]]*)\\]\\(flef:([^)\\s]+)\\)");
 	/** The link of a citation to its entry of the bibliography, in both styles ({@code [[3](@B3@)]}, {@code ([Rossi 1850](@B3@))}): the number is the group. */
-	private static final Pattern CITATION_NUMBER = Pattern.compile("\\(@B(\\d+)@\\)");
+	private static final Pattern CITATION_NUMBER = Pattern.compile("\\(@B(\\d{1,9})@\\)");
 	/** The link of a reference to a footnote ({@code ^[3](@FN3@)^}): the number is the group. */
-	private static final Pattern FOOTNOTE_NUMBER = Pattern.compile("\\(@FN(\\d+)@\\)");
+	private static final Pattern FOOTNOTE_NUMBER = Pattern.compile("\\(@FN(\\d{1,9})@\\)");
 	/** An image: {@code ![description](address)}. */
 	private static final Pattern IMAGE_MARKUP = Pattern.compile("!\\[([^\\]]*)\\]\\([^)\\s]+\\)");
 	/** An image of a media record: {@code ![description](flef:M12)}. */
@@ -107,6 +107,8 @@ public final class CitationRenderer{
 	private boolean deferring;
 	private int deferredNoteCount;
 	private int deferredDetailCount;
+	/** The files of the media of the model, read when the first story needs them. */
+	private Set<Path> mediaFiles;
 	private final List<ReportSection> deferredNotes = new ArrayList<>();
 	private final List<ReportSection> deferredStories = new ArrayList<>();
 	private final List<String> deferredDetails = new ArrayList<>();
@@ -406,7 +408,7 @@ public final class CitationRenderer{
 			block.add(new ReportSection.Heading(level, ReportFormatters.escape(title)));
 
 		final String mime = FLEFRecordHelper.getChildValue(story, NoteReader.TAG_MIME);
-		block.addAll(StoryBlocks.parse(noteBody(story), (mime != null && mime.contains("markdown")), level, title != null));
+		block.addAll(StoryBlocks.parse(noteBody(story), (mime != null && mime.contains("markdown")), level, title != null, this::isMediaFile));
 		for(final String translation : ReportFormatters.noteTranslations(story, ctx.labels))
 			block.add(new ReportSection.Paragraph(translation));
 		if(ctx.config.sources())
@@ -448,19 +450,9 @@ public final class CitationRenderer{
 		return placed;
 	}
 
-	/** @return	The texts of a section where a citation can be. */
+	/** @return	The texts of a section where a citation can be (the notes of the foot of the page are the targets of the references, not places of them). */
 	private static List<String> textsOf(final ReportSection section){
-		return switch(section){
-			case ReportSection.Paragraph paragraph -> List.of(paragraph.text());
-			case ReportSection.BulletList list -> list.items();
-			case ReportSection.NumberedList list -> list.items();
-			case ReportSection.Quote quote -> List.of(quote.text());
-			case ReportSection.Heading heading -> List.of(heading.text());
-			case ReportSection.Table table -> table.rows().stream()
-				.flatMap(List::stream)
-				.toList();
-			default -> List.of();
-		};
+		return (section instanceof ReportSection.Footnotes? List.of(): CitedBibliography.textsOf(section));
 	}
 
 	/**
@@ -484,7 +476,7 @@ public final class CitationRenderer{
 	 * @return	The blocks of the text (empty if it is).
 	 */
 	public List<ReportSection> markdownBlocks(final String text, final int level, final String label){
-		final List<ReportSection> blocks = new ArrayList<>(StoryBlocks.parse(linkedText(text, true), true, level, true));
+		final List<ReportSection> blocks = new ArrayList<>(StoryBlocks.parse(linkedText(text, true), true, level, true, this::isMediaFile));
 		if(label != null && !blocks.isEmpty() && blocks.getFirst() instanceof ReportSection.Paragraph(String text1))
 			blocks.set(0, new ReportSection.Paragraph("**" + label + ":** " + text1));
 		else if(label != null)
@@ -563,14 +555,31 @@ public final class CitationRenderer{
 			if(!ctx.isVisible(media))
 				replacement = OMITTED;
 			else if(uri != null && ctx.config.includePictures() && isLocalFile(uri))
-				replacement = "![" + matcher.group(1) + "](" + StringUtils.replaceEach(uri.replace(String.valueOf((char)92), "/"), new String[]{" ", "(", ")"},
-					new String[]{"%20", "%28", "%29"}) + ")";
+				replacement = "![" + matcher.group(1) + "](" + StringUtils.replaceEach(uri.replace(String.valueOf((char)92), "/"), new String[]{"%", " ", "(", ")"},
+					new String[]{"%25", "%20", "%28", "%29"}) + ")";
 			else
 				replacement = matcher.group(1);
 			matcher.appendReplacement(sb, Matcher.quoteReplacement(replacement));
 		}
 		matcher.appendTail(sb);
 		return sb.toString();
+	}
+
+	/** @return	Whether the file is the one of a {@code Media} record of the model: only those can be embedded by a story. */
+	private boolean isMediaFile(final Path file){
+		if(mediaFiles == null){
+			final Set<Path> files = new LinkedHashSet<>();
+			for(final FLEFRecord media : ctx.model.getRecordsByType(MediaReader.TYPE)){
+				final String uri = MediaReader.extractUri(media);
+				try{
+					if(uri != null && isLocalFile(uri))
+						files.add(Path.of(uri).toAbsolutePath().normalize());
+				}
+				catch(final IllegalArgumentException ignored){}
+			}
+			mediaFiles = files;
+		}
+		return mediaFiles.contains(file.toAbsolutePath().normalize());
 	}
 
 	/** @return	Whether the address is the path of a file of this computer that is there (an address of a site, or one that is not a path, is not). */

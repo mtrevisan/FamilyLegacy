@@ -167,7 +167,7 @@ class NonGregorianParsersTest{
 		Assertions.assertThrows(IllegalArgumentException.class, () -> IndianCalendarParser.parse("5 vasanta 1920"));
 		Assertions.assertThrows(IllegalArgumentException.class, () -> BuddhistCalendarParser.parse("5 hemanta 2500"));
 		Assertions.assertThrows(IllegalArgumentException.class, () -> BuddhistCalendarParser.parse("5 ฤดูหนาว 2500"));
-		Assertions.assertThrows(IllegalArgumentException.class, () -> MayanCalendarParser.parse("5 yax 2026"));
+		Assertions.assertThrows(IllegalArgumentException.class, () -> MayanCalendarParser.parse("5 xaman 2026"));
 		Assertions.assertThrows(IllegalArgumentException.class, () -> CalendarType.CHINESE.parseToJdn("春 2024年 正月 初一"));
 
 		//the season alone is fine

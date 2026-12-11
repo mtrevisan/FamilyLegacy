@@ -66,13 +66,13 @@ class SunPositionTest{
 
 			final double cosLatitude = StrictMath.cos(coord.latitude());
 			final String message = "JD " + controlValue[0];
-			// 1e-10 AU = 15 m
+			// the series is truncated (SunPosition.TERM_THRESHOLD): 2e-10 AU = 30 m = 0.04 mas, reached only at the far edge of the theory
 			Assertions.assertEquals(controlValue[1], coord.distance() * cosLatitude * StrictMath.cos(coord.longitude()),
-				1.e-10, message);
+				2.e-10, message);
 			Assertions.assertEquals(controlValue[2], coord.distance() * cosLatitude * StrictMath.sin(coord.longitude()),
-				1.e-10, message);
+				2.e-10, message);
 			Assertions.assertEquals(controlValue[3], coord.distance() * StrictMath.sin(coord.latitude()),
-				1.e-10, message);
+				2.e-10, message);
 		}
 	}
 
@@ -116,13 +116,13 @@ class SunPositionTest{
 	}
 
 	/**
-	 * The correction is −κ / R, with κ = 20.49552" the constant of aberration (IAU 1976 System of Astronomical Constants;
+	 * The correction is −κ / R, with κ = 20.4898" (the constant of aberration, 20.49552", times 1 - e² of the Earth orbit;
 	 * Meeus, <i>Astronomical Algorithms</i>, 2nd ed., eq. 25.10).
 	 */
 	@Test
 	void aberrationCorrection(){
-		Assertions.assertEquals(-20.49552, SunPosition.aberrationCorrection(1.) * ARCSEC_PER_RADIAN, 1.e-4);
-		Assertions.assertEquals(-20.49552 / 0.983, SunPosition.aberrationCorrection(0.983) * ARCSEC_PER_RADIAN, 1.e-4);
+		Assertions.assertEquals(-20.4898, SunPosition.aberrationCorrection(1.) * ARCSEC_PER_RADIAN, 1.e-4);
+		Assertions.assertEquals(-20.4898 / 0.983, SunPosition.aberrationCorrection(0.983) * ARCSEC_PER_RADIAN, 1.e-4);
 	}
 
 

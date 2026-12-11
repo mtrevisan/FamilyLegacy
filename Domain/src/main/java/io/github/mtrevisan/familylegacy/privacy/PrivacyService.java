@@ -28,6 +28,7 @@ import io.github.mtrevisan.familylegacy.io.model.FLEFModel;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecord;
 import io.github.mtrevisan.familylegacy.preferences.AppPreferences;
 
+import java.lang.ref.SoftReference;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -41,9 +42,8 @@ import java.util.concurrent.CopyOnWriteArrayList;
  * the views and the searches hide; the level of each record is the <em>effective</em> one computed by
  * {@link PrivacyResolver}. Editors are never filtered.
  * <p>
- * The resolver is cached per model. The model does not notify its changes, so the cache is dropped when the model object or
- * its number of records changes, and must be dropped with {@link #invalidate()} after an edit that does not change the
- * number of records (the record dialogs do it when they save).
+& {@link FLEFModel#modificationStamp()} does not change: any edit of the model (a
+ * record added or removed, a field changed, e.g. a privacy block) drops it. {@link #invalidate()} drops it by hand.
  */
 public final class PrivacyService{
 
@@ -56,10 +56,10 @@ public final class PrivacyService{
 	 * same time; with a single slot each thread would drop the resolver of the other at every call, and rebuild it.
 	 */
 	private static final int CACHE_SIZE = 3;
-	private static final List<CachedResolver> CACHE = new ArrayList<>(CACHE_SIZE);
+	private static final List<SoftReference<CachedResolver>> CACHE = new ArrayList<>(CACHE_SIZE);
 
 
-	private record CachedResolver(FLEFModel model, int recordCount, PrivacyResolver resolver){}
+	private record CachedResolver(FLEFModel model, long stamp, PrivacyResolver resolver){}
 
 
 	private PrivacyService(){}
@@ -118,29 +118,51 @@ public final class PrivacyService{
 
 
 	/** The resolver of the model, cached while the model does not change. */
-	public static synchronized PrivacyResolver resolver(final FLEFModel model){
-		final int recordCount = model.getRecordCount();
-		for(int i = 0, size = CACHE.size(); i < size; i ++){
-			final CachedResolver cached = CACHE.get(i);
-			if(cached.model() == model){
-				if(cached.recordCount() == recordCount){
-					if(i > 0){
-						CACHE.remove(i);
-						CACHE.addFirst(cached);
-					}
-					return cached.resolver();
-				}
-				//the model has changed since
-				CACHE.remove(i);
-				break;
-			}
+	public static PrivacyResolver resolver(final FLEFModel model){
+		//(read before the resolver is built: a change made while it is built makes it stale at the next call)
+		final long stamp = model.modificationStamp();
+		synchronized(PrivacyService.class){
+			final PrivacyResolver cached = cachedResolver(model, stamp);
+			if(cached != null)
+				return cached;
 		}
 
+		//built outside the lock: the event dispatch thread must not wait for a build that is going on in a background thread (at worst,
+		//two threads build the same resolver, and the last one stays)
 		final PrivacyResolver resolver = new PrivacyResolver(model);
-		CACHE.addFirst(new CachedResolver(model, recordCount, resolver));
-		while(CACHE.size() > CACHE_SIZE)
-			CACHE.removeLast();
+		synchronized(PrivacyService.class){
+			removeCached(model);
+			CACHE.addFirst(new SoftReference<>(new CachedResolver(model, stamp, resolver)));
+			while(CACHE.size() > CACHE_SIZE)
+				CACHE.removeLast();
+		}
 		return resolver;
+	}
+
+	private static PrivacyResolver cachedResolver(final FLEFModel model, final long stamp){
+		for(int i = 0; i < CACHE.size(); i ++){
+			final CachedResolver cached = CACHE.get(i).get();
+			if(cached == null){
+				//reclaimed by the memory manager
+				CACHE.remove(i --);
+				continue;
+			}
+			if(cached.model() == model && cached.stamp() == stamp){
+				if(i > 0){
+					final SoftReference<CachedResolver> reference = CACHE.remove(i);
+					CACHE.addFirst(reference);
+				}
+				return cached.resolver();
+			}
+		}
+		return null;
+	}
+
+	private static void removeCached(final FLEFModel model){
+		CACHE.removeIf(reference -> {
+			final CachedResolver cached = reference.get();
+			return (cached == null || cached.model() == model);
+		});
 	}
 
 	/** Whether the record is shown under the current policy. A {@code null} record is not visible. */

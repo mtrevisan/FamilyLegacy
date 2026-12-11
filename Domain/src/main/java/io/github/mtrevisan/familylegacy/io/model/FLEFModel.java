@@ -75,6 +75,8 @@ public class FLEFModel implements RecordLookup{
 	private final Map<Object, Object> derivedIndexes = new ConcurrentHashMap<>();
 	/** Counts the calls of {@link #invalidateDerived()}: a value computed before one of them is stale and must not be kept. */
 	private volatile long derivedVersion;
+	/** Makes the check of {@link #derivedVersion} and the {@code put} of a value one step, as against {@link #invalidateDerived()}. */
+	private final Object derivedLock = new Object();
 
 	/** The free tags of the records: of the application, not of the file (see {@link RecordTags}); shared by the read-only views. */
 	private RecordTags tags = new RecordTags();
@@ -100,16 +102,21 @@ public class FLEFModel implements RecordLookup{
 			final long version = derivedVersion;
 			value = builder.get();
 			//(a builder that gives nothing is not kept; a value computed before an invalidation is given, but not kept)
-			if(value != null && version == derivedVersion)
-				derivedIndexes.put(key, value);
+			if(value != null)
+				synchronized(derivedLock){
+					if(version == derivedVersion)
+						derivedIndexes.put(key, value);
+				}
 		}
 		return (T)value;
 	}
 
 	/** Drops the indexes of {@link #derived(Object, Supplier)}: the records changed. */
 	public void invalidateDerived(){
-		derivedVersion ++;
-		derivedIndexes.clear();
+		synchronized(derivedLock){
+			derivedVersion ++;
+			derivedIndexes.clear();
+		}
 	}
 
 
@@ -163,6 +170,15 @@ public class FLEFModel implements RecordLookup{
 	public void markDuplicateId(final String id){
 		if(id != null)
 			duplicateIds.add(id);
+	}
+
+	/**
+	 * @return	A value that is the same as the one given before if and only if nothing was changed in between (a record added, removed or
+	 * 	moved, a field of a record or the header edited): it is {@link Modifications#current()}, that counts the changes of all the models, so
+	 * 	a change elsewhere also changes it (never the other way). It lets who caches something computed from the records know that it is stale.
+	 */
+	public long modificationStamp(){
+		return Modifications.current();
 	}
 
 	/** @return	The value of {@link Modifications#current()} at the last time that a record was added, removed or moved (not modified). */

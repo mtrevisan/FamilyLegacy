@@ -25,6 +25,7 @@
 package io.github.mtrevisan.familylegacy.ui.preferences;
 
 import io.github.mtrevisan.familylegacy.i18n.I18N;
+import io.github.mtrevisan.familylegacy.io.FlefFiles;
 import io.github.mtrevisan.familylegacy.ui.helpers.MessageDialogs;
 
 import javax.swing.JOptionPane;
@@ -33,7 +34,6 @@ import java.io.File;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 import java.util.Optional;
 
 
@@ -115,7 +115,7 @@ public final class ApplicationRestarter{
 	 */
 	static List<String> withFile(final List<String> command, final File file){
 		final List<String> result = new ArrayList<>(command);
-		if(!result.isEmpty() && result.getLast().toLowerCase(Locale.ROOT).endsWith(".flef"))
+		if(!result.isEmpty() && FlefFiles.isFlefName(result.getLast()))
 			result.removeLast();
 		if(file != null)
 			result.add(file.getAbsolutePath());

@@ -26,10 +26,13 @@ package io.github.mtrevisan.calendars.assistant;
 
 import io.github.mtrevisan.calendars.CalendarType;
 import io.github.mtrevisan.calendars.gregorian.CalendarReform;
+import io.github.mtrevisan.calendars.islamic.IslamicCalendarAstronomicalEngine;
+import io.github.mtrevisan.calendars.islamic.IslamicCalendarParser;
 
 import java.time.Month;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 
 
@@ -62,7 +65,29 @@ public final class CalendarConversionTool{
 		final List<Message> assumptions = new ArrayList<>();
 		if(YEAR_START_STYLES.contains(type))
 			assumptions.add(Message.of("date_assistant.assumption.year_start_style", calendar));
+		final int islamicYear = approximateIslamicYear(calendarCode, rawDate);
+		if(islamicYear != 0)
+			assumptions.add(Message.of("date_assistant.assumption.islamic_approximate", islamicYear));
 		return fromJdn(jdn, Message.of("date_assistant.meaning.date", calendar, rawDate), assumptions, steps);
+	}
+
+	/**
+	 * @param calendarCode	the code of the calendar of the date
+	 * @param rawDate	the date, in the notation of the calendar
+	 * @return	the Islamic year of the date if it is outside the official Umm al-Qura table (1300-1600 AH, where the months are
+	 * 	computed and can be a day or two off), 0 if the date is in another calendar, is not readable or is inside the table
+	 */
+	public static int approximateIslamicYear(final String calendarCode, final String rawDate){
+		if(CalendarType.findByCode(calendarCode).orElse(null) != CalendarType.ISLAMIC)
+			return 0;
+
+		try{
+			final int year = IslamicCalendarParser.parse(rawDate).year();
+			return (IslamicCalendarAstronomicalEngine.isApproximate(year)? year: 0);
+		}
+		catch(final RuntimeException ignored){
+			return 0;
+		}
 	}
 
 	/**
@@ -117,7 +142,7 @@ public final class CalendarConversionTool{
 		if(fields[0] < 1 || !beforeLadyDay)
 			return null;
 
-		final String year = (fields[0] - 1) + "/" + String.format("%02d", Math.floorMod(fields[0], 100));
+		final String year = (fields[0] - 1) + "/" + String.format(Locale.ROOT, "%02d",Math.floorMod(fields[0], 100));
 		final Message written = Message.of("date_assistant.title.dual_dating", fields[2], Month.of(fields[1]), year);
 		return new DateSuggestion(written, Message.of("date_assistant.meaning.dual_dating", fields[2], Month.of(fields[1]),
 			fields[0] - 1, fields[0]), List.of(Message.of("date_assistant.assumption.dual_dating")), CivilDates.JULIAN,

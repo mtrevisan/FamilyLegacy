@@ -95,7 +95,7 @@ public class MultimediaConverter{
 		GEDCOMImportContext.setRecord(xref);
 
 		final FLEFRecord media = FLEFRecord.createMainRecord(xref, MediaReader.TYPE);
-		final List<GEDCOMNode> fileNodes = GEDCOMHelper.findChildren(objNode, "FILE");
+		final List<GEDCOMNode> fileNodes = GEDCOMHelper.findChildren(objNode, GEDCOMMapper.TAG_FILE);
 		GEDCOMRecordBuilder.fillMediaRecord(media, model, objNode, (!fileNodes.isEmpty()? fileNodes.getFirst(): null), noteRawMap);
 		for(int i = 1; i < fileNodes.size(); i ++){
 			final FLEFRecord note = NoteBuilder.createNoteStruct(GedcomTexts.t("title.additional_file"), fileNodes.get(i).getValue(), objNode);

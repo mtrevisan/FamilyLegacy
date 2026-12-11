@@ -384,40 +384,12 @@ public final class ComponentsDialog extends JDialog{
 
 		/** @return	The entries, each one preceded by the ones it requires that are not installed yet (without duplicates). */
 		List<ComponentManager.Entry> withRequirements(final List<ComponentManager.Entry> selected){
-			final List<ComponentManager.Entry> result = new ArrayList<>();
-			for(final ComponentManager.Entry entry : selected)
-				addWithRequirements(entry, result, 0);
-			return result;
-		}
-
-		private void addWithRequirements(final ComponentManager.Entry entry, final List<ComponentManager.Entry> result, final int depth){
-			if(result.contains(entry) || depth > entries.size())
-				return;
-
-			for(final String id : entry.component().requires())
-				for(final ComponentManager.Entry other : entries)
-					if(other.component().id().equals(id) && other.component().target().equals(entry.component().target()) && other.canInstall())
-						addWithRequirements(other, result, depth + 1);
-			result.add(entry);
+			return ComponentManager.withRequirements(entries, selected);
 		}
 
 		/** @return	The entries, each one preceded by the installed ones that require it (without duplicates). */
 		List<ComponentManager.Entry> withDependents(final List<ComponentManager.Entry> selected){
-			final List<ComponentManager.Entry> result = new ArrayList<>();
-			for(final ComponentManager.Entry entry : selected)
-				addWithDependents(entry, result, 0);
-			return result;
-		}
-
-		private void addWithDependents(final ComponentManager.Entry entry, final List<ComponentManager.Entry> result, final int depth){
-			if(result.contains(entry) || depth > entries.size())
-				return;
-
-			for(final ComponentManager.Entry other : entries)
-				if(other.component().requires().contains(entry.component().id()) && other.component().target().equals(entry.component().target())
-						&& other.canUninstall())
-					addWithDependents(other, result, depth + 1);
-			result.add(entry);
+			return ComponentManager.withDependents(entries, selected);
 		}
 
 		@Override

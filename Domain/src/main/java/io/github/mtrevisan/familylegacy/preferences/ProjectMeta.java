@@ -25,6 +25,7 @@
 package io.github.mtrevisan.familylegacy.preferences;
 
 import io.github.mtrevisan.familylegacy.util.AtomicFileWriter;
+import org.apache.commons.lang3.StringUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -34,6 +35,9 @@ import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 import java.util.Properties;
 
 
@@ -67,15 +71,42 @@ public final class ProjectMeta{
 
 	/** @return	The content of a file as {@link #write(Path, Properties, String)} writes it (for the archives). */
 	public static byte[] toBytes(final Properties props, final String what){
+		return stableBytes(props, "FamilyLegacy " + what + ", format " + FORMAT_VERSION);
+	}
+
+	/**
+	 * @return	The properties as {@link Properties#store(java.io.OutputStream, String)} writes them, but with the keys in order and without
+	 * 	the line with the time: the same properties are always the same bytes.
+	 */
+	public static byte[] stableBytes(final Properties props, final String comment){
 		final ByteArrayOutputStream bytes = new ByteArrayOutputStream();
 		try{
-			props.store(bytes, "FamilyLegacy " + what + ", format " + FORMAT_VERSION);
+			props.store(bytes, comment);
 		}
 		catch(final IOException e){
 			//writing to memory
 			throw new IllegalStateException(e);
 		}
-		return bytes.toByteArray();
+
+		final String separator = System.lineSeparator();
+		final List<String> entries = new ArrayList<>();
+		final StringBuilder sb = new StringBuilder();
+		boolean commentWritten = false;
+		for(final String line : StringUtils.split(bytes.toString(StandardCharsets.ISO_8859_1), "\r\n")){
+			if(line.charAt(0) == '#'){
+				//the first comment line is the one given, the second is the time
+				if(!commentWritten){
+					sb.append(line).append(separator);
+					commentWritten = true;
+				}
+			}
+			else
+				entries.add(line);
+		}
+		Collections.sort(entries);
+		for(final String entry : entries)
+			sb.append(entry).append(separator);
+		return sb.toString().getBytes(StandardCharsets.ISO_8859_1);
 	}
 
 	/** @return	The content of the file, empty if it is missing or cannot be read. */
@@ -101,7 +132,7 @@ public final class ProjectMeta{
 	public static boolean write(final Path file, final Properties props, final String what){
 		try{
 			Files.createDirectories(file.getParent());
-			AtomicFileWriter.write(file, new String(toBytes(props, what), StandardCharsets.ISO_8859_1), StandardCharsets.ISO_8859_1);
+			AtomicFileWriter.writeIfChanged(file, new String(toBytes(props, what), StandardCharsets.ISO_8859_1), StandardCharsets.ISO_8859_1);
 			return true;
 		}
 		catch(final IOException e){

@@ -212,7 +212,7 @@ public class HistoricalDateAssistantDialog extends JDialog{
 		this.applier = applier;
 
 		initComponents(initialTool, calendarCode, dateText, loadEvents(model), loadPlaces(model),
-			initialReform(model, placeId));
+			initialJurisdiction(model, placeId));
 
 		compactCombos(getContentPane());
 
@@ -226,11 +226,11 @@ public class HistoricalDateAssistantDialog extends JDialog{
 
 
 	private void initComponents(final Tool initialTool, final String calendarCode, final String dateText,
-			final List<EventChoice> events, final List<PlaceChoice> places, final CalendarReform initialReform){
+			final List<EventChoice> events, final List<PlaceChoice> places, final String initialJurisdiction){
 		final JTabbedPane tools = new JTabbedPane();
 		tools.setTabLayoutPolicy(JTabbedPane.SCROLL_TAB_LAYOUT);
 		GUIHelper.addTab(tools, I18N.t("dialog.date_assistant.tool.conversion"), "assistant_conversion", createConversionPanel(calendarCode, dateText));
-		GUIHelper.addTab(tools, I18N.t("dialog.date_assistant.tool.liturgical"), "assistant_liturgical", createLiturgicalPanel(places, initialReform));
+		GUIHelper.addTab(tools, I18N.t("dialog.date_assistant.tool.liturgical"), "assistant_liturgical", createLiturgicalPanel(places, initialJurisdiction));
 		GUIHelper.addTab(tools, I18N.t("dialog.date_assistant.tool.sun"), "assistant_sun", createSunPanel(calendarCode, dateText));
 		GUIHelper.addTab(tools, I18N.t("dialog.date_assistant.tool.relative"), "assistant_relative", createRelativePanel(calendarCode, dateText));
 		GUIHelper.addTab(tools, I18N.t("dialog.date_assistant.tool.event"), "assistant_event", createEventPanel(events));
@@ -362,7 +362,7 @@ public class HistoricalDateAssistantDialog extends JDialog{
 			.setPreferredWidth(180);
 	}
 
-	private JPanel createLiturgicalPanel(final List<PlaceChoice> places, final CalendarReform initialReform){
+	private JPanel createLiturgicalPanel(final List<PlaceChoice> places, final String initialJurisdiction){
 		final JSpinner year = createYearSpinner();
 		final JComboBox<String> reform = createReformCombo();
 		final JComboBox<PlaceChoice> placeCombo = ComboBoxSearch.searchable(new JComboBox<>(places.toArray(new PlaceChoice[0])));
@@ -370,27 +370,30 @@ public class HistoricalDateAssistantDialog extends JDialog{
 		//choosing a place selects the reform of the historical jurisdiction the place belongs to
 		placeCombo.addActionListener(e -> {
 			final PlaceChoice choice = (PlaceChoice)placeCombo.getSelectedItem();
-			if(choice != null && choice.reform() != null)
-				reform.setSelectedIndex(reformIndex(choice.reform()));
+			if(choice != null && choice.jurisdiction() != null)
+				reform.setSelectedIndex(jurisdictionIndex(choice.jurisdiction()));
 		});
 		placeCombo.setSelectedItem(null);
 		//the reform of the place of the event, as a starting point: the combo stays editable, so the user can override it
-		if(initialReform != null)
-			reform.setSelectedIndex(reformIndex(initialReform));
+		if(initialJurisdiction != null)
+			reform.setSelectedIndex(jurisdictionIndex(initialJurisdiction));
 		final JButton feasts = new JButton(I18N.t("dialog.date_assistant.run"));
-		feasts.addActionListener(e -> compute(feasts, () -> LiturgicalTool.feasts((int)year.getValue(), selectedReform(reform))));
+		feasts.addActionListener(e -> compute(feasts, () -> LiturgicalTool.feasts((int)year.getValue(), selectedReform(reform),
+			selectedJurisdiction(reform))));
 
 		final JTextField expression = new JTextField(24);
 		expression.setToolTipText(I18N.t("dialog.date_assistant.liturgical.expression.tooltip"));
 		final JButton resolve = new JButton(I18N.t("dialog.date_assistant.run"));
-		resolve.addActionListener(e -> compute(resolve, () -> List.of(LiturgicalTool.resolveFeast(expression.getText(), selectedReform(reform)))));
+		resolve.addActionListener(e -> compute(resolve, () -> List.of(LiturgicalTool.resolveFeast(expression.getText(), selectedReform(reform),
+			selectedJurisdiction(reform)))));
 
 		final JSpinner days = new JSpinner(new SpinnerNumberModel(3, 0, 400, 1));
 		final JComboBox<String> direction = ComboBoxSearch.searchable(new JComboBox<>(new String[]{I18N.t("dialog.date_assistant.after"),
 			I18N.t("dialog.date_assistant.before")}));
 		final JButton relative = new JButton(I18N.t("dialog.date_assistant.run"));
 		relative.addActionListener(e -> compute(relative, () -> List.of(LiturgicalTool.relativeToEaster((int)year.getValue(),
-			(direction.getSelectedIndex() == 0? 1: -1) * (long)(int)days.getValue(), selectedReform(reform)))));
+			(direction.getSelectedIndex() == 0? 1: -1) * (long)(int)days.getValue(), selectedReform(reform),
+			selectedJurisdiction(reform)))));
 
 		final JPanel panel = createToolPanel();
 		panel.add(GUIHelper.labelFor(I18N.l("dialog.date_assistant.year"), year));
@@ -884,7 +887,7 @@ public class HistoricalDateAssistantDialog extends JDialog{
 	}
 
 	/** A place whose jurisdiction (the place itself or one of its containers) has a known Gregorian reform. */
-	private record PlaceChoice(String label, CalendarReform reform){
+	private record PlaceChoice(String label, String jurisdiction){
 
 		@Override
 		public String toString(){
@@ -901,31 +904,25 @@ public class HistoricalDateAssistantDialog extends JDialog{
 
 		final PlaceNameResolver resolver = new PlaceNameResolver(model);
 		for(final FLEFRecord place : model.getRecordsByType(PlaceReader.TYPE)){
-			final Optional<CalendarReform> reform = resolver.calendarReform(place.getId());
-			reform.ifPresent(calendarReform -> places.add(new PlaceChoice(resolver.fullName(place.getId()), calendarReform)));
+			final Optional<String> jurisdiction = resolver.calendarJurisdiction(place.getId());
+			jurisdiction.ifPresent(name -> places.add(new PlaceChoice(resolver.fullName(place.getId()), name)));
 		}
 		places.sort(Comparator.comparing(PlaceChoice::label, String.CASE_INSENSITIVE_ORDER));
 		return places;
 	}
 
-	/** The reform of the jurisdiction of a place, or {@code null} if there is no place or its jurisdiction is not known. */
-	private static CalendarReform initialReform(final FLEFModel model, final String placeId){
+	/** The jurisdiction of a place, or {@code null} if there is no place or its jurisdiction is not known. */
+	private static String initialJurisdiction(final FLEFModel model, final String placeId){
 		if(model == null || StringUtils.isBlank(placeId))
 			return null;
 
-		return new PlaceNameResolver(model).calendarReform(placeId).orElse(null);
+		return new PlaceNameResolver(model).calendarJurisdiction(placeId).orElse(null);
 	}
 
-	/** The index, in the reform combo, of the entry that has the given reform (the general choices come first). */
-	private static int reformIndex(final CalendarReform reform){
-		for(int i = 0; i < REFORMS.length; i ++)
-			if(reform.equals(REFORMS[i]))
-				return i;
-		final List<String> jurisdictions = CalendarReforms.jurisdictions();
-		for(int i = 0; i < jurisdictions.size(); i ++)
-			if(reform.equals(CalendarReforms.resolve(jurisdictions.get(i)).orElse(null)))
-				return REFORMS.length + i;
-		return 0;
+	/** The index, in the reform combo, of the entry of the given jurisdiction (it follows the general choices). */
+	private static int jurisdictionIndex(final String jurisdiction){
+		final int index = CalendarReforms.jurisdictions().indexOf(jurisdiction);
+		return (index >= 0? REFORMS.length + index: 0);
 	}
 
 	private static String summary(final DateSuggestion suggestion){
@@ -974,6 +971,12 @@ public class HistoricalDateAssistantDialog extends JDialog{
 		for(int i = 0; i < jurisdictions.size(); i ++)
 			labels[REFORM_KEYS.length + i] = jurisdictions.get(i);
 		return ComboBoxSearch.searchable(new JComboBox<>(labels));
+	}
+
+	/** The jurisdiction chosen in the reform combo, or {@code null} for one of the general choices. */
+	private static String selectedJurisdiction(final JComboBox<String> combo){
+		final int index = combo.getSelectedIndex();
+		return (index < REFORMS.length? null: CalendarReforms.jurisdictions().get(index - REFORMS.length));
 	}
 
 	private static CalendarReform selectedReform(final JComboBox<String> combo){

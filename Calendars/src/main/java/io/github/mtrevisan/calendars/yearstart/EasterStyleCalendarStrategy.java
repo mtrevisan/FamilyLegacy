@@ -55,6 +55,10 @@ import java.util.regex.Pattern;
  */
 public class EasterStyleCalendarStrategy extends GregorianStyleCalendarStrategy{
 
+	/**
+	 * The style belongs to France (and the Low Countries before 1582), which follow the Gregorian Easter: the astronomical Easter of
+	 * 1724 and 1744 (Protestant Germany, Denmark, the Netherlands) never applies, so no jurisdiction is needed here.
+	 */
 	private static final CalendarReform REFORM = CalendarReform.FRANCE;
 
 	/** Words that put a date before Easter (French, Latin, English, Italian, German). */

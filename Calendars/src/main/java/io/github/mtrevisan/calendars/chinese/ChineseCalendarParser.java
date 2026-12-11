@@ -57,6 +57,8 @@ public final class ChineseCalendarParser{
 	private static final String YUAN = "元";
 
 	private static final String ZHENG = "正";
+	/** The common name of the 11th month ("winter month"). */
+	private static final String DONG = "冬";
 	private static final String LA1 = "腊";
 	private static final String LA2 = "臘";
 	// eleven
@@ -354,7 +356,7 @@ public final class ChineseCalendarParser{
 		return switch(monthToken){
 			case ZHENG -> 1;
 			case LA1, LA2 -> 12;
-			case SHIYI -> 11;
+			case SHIYI, DONG -> 11;
 			case SHIER -> 12;
 			default -> parseChineseNumber(monthToken);
 		};

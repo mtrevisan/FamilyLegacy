@@ -29,11 +29,14 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.ServiceConfigurationError;
 import java.util.ServiceLoader;
+import java.util.stream.Stream;
 
 
 /**
@@ -62,11 +65,16 @@ public final class FileImporters{
 	/** @return	The available importers, in the order of the menu (the ones of the plugins that are not known come last). */
 	public static List<FileImporter> available(){
 		final Map<String, FileImporter> importers = new LinkedHashMap<>();
-		collect(ServiceLoader.load(FileImporter.class), importers);
+		collect(ServiceLoader.load(FileImporter.class).stream(), importers);
 		for(final FileImporter importer : PluginHolder.IMPORTERS)
 			importers.putIfAbsent(importer.id(), importer);
 
-		final List<FileImporter> result = new ArrayList<>(importers.values());
+		return inMenuOrder(importers.values());
+	}
+
+	/** @return	The importers in the order of the menu: the known formats first (as in {@link #KNOWN_IDS}), then the others by identifier. */
+	static List<FileImporter> inMenuOrder(final Collection<FileImporter> importers){
+		final List<FileImporter> result = new ArrayList<>(importers);
 		result.sort(Comparator.comparingInt((FileImporter importer) -> {
 				final int index = KNOWN_IDS.indexOf(importer.id());
 				return (index >= 0? index: KNOWN_IDS.size());
@@ -80,15 +88,15 @@ public final class FileImporters{
 		return PLUGIN_PREFIX + id + PLUGIN_SUFFIX;
 	}
 
-	private static void collect(final ServiceLoader<FileImporter> loader, final Map<String, FileImporter> importers){
+	static void collect(final Stream<ServiceLoader.Provider<FileImporter>> providers, final Map<String, FileImporter> importers){
 		//a provider that cannot be created (a plugin that lacks a library, a different version of the API) is skipped, not fatal
-		loader.stream()
+		providers
 			.forEach(provider -> {
 				try{
 					final FileImporter importer = provider.get();
 					importers.putIfAbsent(importer.id(), importer);
 				}
-				catch(final Exception | LinkageError e){
+				catch(final Exception | LinkageError | ServiceConfigurationError e){
 					LOGGER.warn("Cannot load the importer {}", provider.type().getName(), e);
 				}
 			});
@@ -111,7 +119,7 @@ public final class FileImporters{
 				return List.of();
 
 			final Map<String, FileImporter> importers = new LinkedHashMap<>();
-			collect(ServiceLoader.load(FileImporter.class, loader), importers);
+			collect(ServiceLoader.load(FileImporter.class, loader).stream(), importers);
 			return List.copyOf(importers.values());
 		}
 

@@ -29,6 +29,7 @@ import io.github.mtrevisan.familylegacy.exporter.ExportDate;
 import io.github.mtrevisan.familylegacy.exporter.ExportOptions;
 import io.github.mtrevisan.familylegacy.exporter.ExportReport;
 import io.github.mtrevisan.familylegacy.exporter.ExportView;
+import io.github.mtrevisan.familylegacy.exporter.FamilyNames;
 import io.github.mtrevisan.familylegacy.exporter.FileExporter;
 import io.github.mtrevisan.familylegacy.exporter.SourceLevel;
 import io.github.mtrevisan.familylegacy.i18n.I18N;
@@ -64,7 +65,9 @@ import org.apache.commons.lang3.Strings;
 import javax.imageio.ImageIO;
 import javax.imageio.ImageReader;
 import javax.imageio.stream.ImageInputStream;
+import java.io.Closeable;
 import java.io.IOException;
+import java.io.Writer;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.LocalDate;
@@ -85,9 +88,16 @@ import java.util.regex.Pattern;
 
 
 /** Builds the Gramps XML of a model (version 1.7.2): the sections are collected apart and joined in the order of the DTD. */
-final class GrampsExport{
+final class GrampsExport implements Closeable{
 
 	private static final String NAMESPACE = "http://gramps-project.org/xml/1.7.2/";
+	/** The values of the confidence of a citation: primary information, secondary one, and any other that was assessed. */
+	private static final String CONFIDENCE_PRIMARY = "3";
+	private static final String CONFIDENCE_SECONDARY = "2";
+	private static final String CONFIDENCE_OTHER = "1";
+	private static final String GENDER_MALE = "M";
+	private static final String GENDER_FEMALE = "F";
+	private static final String GENDER_UNKNOWN = "U";
 	private static final Map<String, String> EVENT_TYPES = Map.ofEntries(
 		Map.entry(EventReader.ENUM_TYPE_BIRTH, "Birth"), Map.entry(EventReader.ENUM_TYPE_DEATH, "Death"),
 		Map.entry(EventReader.ENUM_TYPE_BURIAL, "Burial"), Map.entry(EventReader.ENUM_TYPE_CREMATION, "Cremation"),
@@ -147,7 +157,7 @@ final class GrampsExport{
 	/** The size of an image that cannot be read. */
 	private static final int[] NO_SIZE = new int[0];
 	private static final Pattern RECORD_LINK = Pattern.compile("\\[([^\\]]*)\\]\\(flef:[^)\\s]+\\)");
-	private static final Pattern INVALID_XML = Pattern.compile("[\\x00-\\x08\\x0B\\x0C\\x0E-\\x1F\\uFFFE\\uFFFF]");
+	private static final Pattern INVALID_XML = Pattern.compile("[\\x00-\\x08\\x0B\\x0C\\x0E-\\x1F\\uFFFE\\uFFFF\\uD800-\\uDFFF]");
 
 
 	private final FLEFModel model;
@@ -157,15 +167,16 @@ final class GrampsExport{
 	private final FileExporter.ProgressListener progress;
 	private final boolean withSources;
 
-	private final StringBuilder events = new StringBuilder();
-	private final StringBuilder people = new StringBuilder();
-	private final StringBuilder families = new StringBuilder();
-	private final StringBuilder citations = new StringBuilder();
-	private final StringBuilder sources = new StringBuilder();
-	private final StringBuilder places = new StringBuilder();
-	private final StringBuilder objects = new StringBuilder();
-	private final StringBuilder repositories = new StringBuilder();
-	private final StringBuilder notes = new StringBuilder();
+	//(the sections are kept in temporary files once they are long: at 50k people they are hundreds of MB)
+	private final SectionBuffer events = new SectionBuffer();
+	private final SectionBuffer people = new SectionBuffer();
+	private final SectionBuffer families = new SectionBuffer();
+	private final SectionBuffer citations = new SectionBuffer();
+	private final SectionBuffer sources = new SectionBuffer();
+	private final SectionBuffer places = new SectionBuffer();
+	private final SectionBuffer objects = new SectionBuffer();
+	private final SectionBuffer repositories = new SectionBuffer();
+	private final SectionBuffer notes = new SectionBuffer();
 	private final StringBuilder header = new StringBuilder();
 
 	private final Map<String, String> individualH = new LinkedHashMap<>();
@@ -198,18 +209,46 @@ final class GrampsExport{
 	}
 
 
-	/** @return	The whole document (available after {@link #write()}). */
-	String xml(){
-		return "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
-			+ "<database xmlns=\"" + NAMESPACE + "\">\n"
-			+ header + section("events", events) + section("people", people) + section("families", families)
-			+ section("citations", citations) + section("sources", sources) + section("places", places)
-			+ section("objects", objects) + section("repositories", repositories) + section("notes", notes)
-			+ "</database>\n";
+	/** Writes the whole document (available after {@link #write()}) straight to the writer, with no copy of it in memory. */
+	void writeTo(final Writer out) throws IOException{
+		out.write("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n");
+		out.write("<database xmlns=\"" + NAMESPACE + "\">\n");
+		out.append(header);
+		section(out, "events", events);
+		section(out, "people", people);
+		section(out, "families", families);
+		section(out, "citations", citations);
+		section(out, "sources", sources);
+		section(out, "places", places);
+		section(out, "objects", objects);
+		section(out, "repositories", repositories);
+		section(out, "notes", notes);
+		out.write("</database>\n");
 	}
 
-	private static String section(final String name, final StringBuilder content){
-		return (content.isEmpty()? "": "<" + name + ">\n" + content + "</" + name + ">\n");
+	private static void section(final Writer out, final String name, final SectionBuffer content) throws IOException{
+		if(content.isEmpty())
+			return;
+
+		out.write("<" + name + ">\n");
+		content.copyTo(out);
+		out.write("</" + name + ">\n");
+	}
+
+	/** Deletes the temporary files of the sections. */
+	@Override
+	public void close() throws IOException{
+		IOException failure = null;
+		for(final SectionBuffer section : List.of(events, people, families, citations, sources, places, objects, repositories, notes)){
+			try{
+				section.close();
+			}
+			catch(final IOException e){
+				failure = e;
+			}
+		}
+		if(failure != null)
+			throw failure;
 	}
 
 	ExportReport write() throws IOException{
@@ -385,9 +424,19 @@ final class GrampsExport{
 	 *                          XML helpers
 	 * ====================================================================== */
 
-	private static String esc(final String text){
+	/** @return	The text of an attribute value: the line breaks and tabs are written as character references (or the parser turns them into spaces). */
+	static String esc(final String text){
+		return StringUtils.replaceEach(escText(text), new String[]{"\n", "\t"}, new String[]{"&#10;", "&#9;"});
+	}
+
+	/**
+	 * @return	The text of an element: the characters that XML cannot hold are dropped (control characters, lone surrogates; a valid
+	 * 	surrogate pair is a code point and stays), the carriage returns are written as a character reference (or the parser turns them into
+	 * 	line feeds).
+	 */
+	static String escText(final String text){
 		final String clean = INVALID_XML.matcher(StringUtils.defaultString(text)).replaceAll("");
-		return StringUtils.replaceEach(clean, new String[]{"&", "<", ">", "\""}, new String[]{"&amp;", "&lt;", "&gt;", "&quot;"});
+		return StringUtils.replaceEach(clean, new String[]{"&", "<", ">", "\"", "\r"}, new String[]{"&amp;", "&lt;", "&gt;", "&quot;", "&#13;"});
 	}
 
 	private static String attr(final String name, final String value){
@@ -395,7 +444,7 @@ final class GrampsExport{
 	}
 
 	private static String element(final String name, final String text){
-		return (StringUtils.isNotEmpty(text)? "<" + name + ">" + esc(text) + "</" + name + ">": "");
+		return (StringUtils.isNotEmpty(text)? "<" + name + ">" + escText(text) + "</" + name + ">": "");
 	}
 
 	private static String ref(final String name, final String handle){
@@ -698,9 +747,10 @@ final class GrampsExport{
 			final double y = Double.parseDouble(FLEFRecordHelper.getChildValue(crop, "y"));
 			final double width = Double.parseDouble(FLEFRecordHelper.getChildValue(crop, "width"));
 			final double height = Double.parseDouble(FLEFRecordHelper.getChildValue(crop, "height"));
+			//(Gramps wants whole percentages)
 			if(size != null)
-				return String.format(Locale.ROOT, "<region corner1_x=\"%.4f\" corner1_y=\"%.4f\" corner2_x=\"%.4f\" corner2_y=\"%.4f\"/>",
-					100. * x / size[0], 100. * y / size[1], 100. * (x + width) / size[0], 100. * (y + height) / size[1]);
+				return String.format(Locale.ROOT, "<region corner1_x=\"%d\" corner1_y=\"%d\" corner2_x=\"%d\" corner2_y=\"%d\"/>",
+					percent(x, size[0]), percent(y, size[1]), percent(x + width, size[0]), percent(y + height, size[1]));
 		}
 		catch(final NumberFormatException | NullPointerException ignored){
 			//not a crop
@@ -709,19 +759,30 @@ final class GrampsExport{
 		return "";
 	}
 
+	/** @return	The part of the whole, as a whole percentage between 0 and 100. */
+	private static long percent(final double part, final double whole){
+		return Math.clamp(Math.round(100. * part / whole), 0L, 100L);
+	}
+
 	/** @return	The width and the height of the image of the media, {@code null} if its file cannot be read. */
 	private int[] imageSize(final String mediaId){
 		final int[] size = imageSizes.computeIfAbsent(mediaId, k -> readImageSize(model.getRecordById(mediaId)));
 		return (size.length == 2? size: null);
 	}
 
-	private static int[] readImageSize(final FLEFRecord media){
+	/** @return	The file of a media: a relative name is resolved against the directory of the project, if the options have it. */
+	static Path resolveFile(final String uri, final Path projectDirectory){
+		final Path file = Path.of(uri);
+		return (projectDirectory != null && !file.isAbsolute()? projectDirectory.resolve(file): file);
+	}
+
+	private int[] readImageSize(final FLEFRecord media){
 		final String uri = (media != null? MediaReader.extractUri(media): null);
 		if(uri == null)
 			return NO_SIZE;
 
 		try{
-			final Path file = Path.of(uri);
+			final Path file = resolveFile(uri, options.projectDirectory());
 			if(!Files.isRegularFile(file))
 				return NO_SIZE;
 
@@ -796,8 +857,8 @@ final class GrampsExport{
 
 		final String information = FLEFRecordHelper.getChildValue(citation, "evidence.information_type");
 		if(EvidenceQualifiersReader.INFORMATION_TYPE_PRIMARY.equals(information))
-			return "3";
-		return (EvidenceQualifiersReader.INFORMATION_TYPE_SECONDARY.equals(information)? "2": "1");
+			return CONFIDENCE_PRIMARY;
+		return (EvidenceQualifiersReader.INFORMATION_TYPE_SECONDARY.equals(information)? CONFIDENCE_SECONDARY: CONFIDENCE_OTHER);
 	}
 
 	private String citationRefs(final List<FLEFRecord> list){
@@ -970,7 +1031,7 @@ final class GrampsExport{
 		sb.append(element("description", description));
 		if(cause != null)
 			sb.append("<attribute type=\"Cause\" value=\"").append(esc(cause)).append("\"/>");
-		sb.append(noteRefs(holder)).append(mediaRefs(holder)).append(citationRefs(citationsOf(holder)));
+		sb.append(noteRefs(holder)).append(citationRefs(citationsOf(holder))).append(mediaRefs(holder));
 		sb.append("</event>\n");
 		events.append(sb);
 		return handle;
@@ -1034,7 +1095,7 @@ final class GrampsExport{
 		sb.append("<person handle=\"").append(handle).append("\" id=\"").append(id(handle)).append('"').append(priv(individual))
 			.append(change(individual)).append('>');
 		final SexType sex = PreferredSex.of(individual, model);
-		sb.append("<gender>").append(sex == SexType.MALE? "M": (sex == SexType.FEMALE? "F": "U")).append("</gender>");
+		sb.append("<gender>").append(sex == SexType.MALE? GENDER_MALE: (sex == SexType.FEMALE? GENDER_FEMALE: GENDER_UNKNOWN)).append("</gender>");
 
 		boolean alternate = false;
 		for(final FLEFRecord name : FLEFRecordHelper.findChildren(individual, IndividualReader.TAG_NAME)){
@@ -1116,8 +1177,8 @@ final class GrampsExport{
 				prefix = (prefix != null? prefix + " " + value: value);
 			else if(SURNAME_PARTS.contains(type)){
 				//the prefix is the one that comes just before the surname
-				surnames.append("<surname").append(attr("prefix", prefix)).append(attr("derivation", SURNAME_DERIVATIONS.get(type))).append('>')
-					.append(esc(value)).append("</surname>");
+				surnames.append("<surname").append(attr("prefix", prefix)).append(attr("derivation", SURNAME_DERIVATIONS.get(type)))
+					.append(hasSurname? " primary=\"0\"": " primary=\"1\"").append('>').append(esc(value)).append("</surname>");
 				prefix = null;
 				hasSurname = true;
 			}
@@ -1127,7 +1188,7 @@ final class GrampsExport{
 				lost.merge("names", 1, Integer::sum);
 		}
 		if(prefix != null){
-			surnames.append("<surname").append(attr("prefix", prefix)).append("/>");
+			surnames.append("<surname").append(attr("prefix", prefix)).append(hasSurname? " primary=\"0\"": " primary=\"1\"").append("/>");
 			hasSurname = true;
 		}
 		if(given.size() + suffix.size() + title.size() + nickname.size() + familyNickname.size() == 0 && !hasSurname)
@@ -1287,7 +1348,7 @@ final class GrampsExport{
 			sb.append(noteRefs(group));
 			//(the name that the importer gives to a family is not a note)
 			final String name = StringUtils.trimToNull(GroupReader.displayName(group));
-			if(name != null && !isGeneratedFamilyName(name))
+			if(name != null && !FamilyNames.isGenerated(name))
 				sb.append(newNote(name));
 			sb.append(citationRefs(citationsOf(group)));
 		}
@@ -1295,20 +1356,6 @@ final class GrampsExport{
 			sb.append(noteRefs(union)).append(citationRefs(citationsOf(union)));
 		sb.append("</family>\n");
 		families.append(sb);
-	}
-
-	/** @return	Whether the name is one that the importer makes for a family ("A and B family", "Family F0001"). */
-	private static boolean isGeneratedFamilyName(final String name){
-		final String of = I18N.t("import.gramps.name.family_of");
-		final String before = StringUtils.substringBefore(of, "{0}");
-		final String between = StringUtils.substringBetween(of, "{0}", "{1}");
-		final String after = StringUtils.substringAfter(of, "{1}");
-		if(name.startsWith(before) && name.endsWith(after) && name.length() >= before.length() + between.length() + after.length()
-				&& name.contains(between))
-			return true;
-
-		final String alone = StringUtils.substringBefore(I18N.t("import.gramps.name.family"), "{0}");
-		return (name.startsWith(alone) && !StringUtils.containsWhitespace(name.substring(alone.length())));
 	}
 
 	private List<FLEFRecord> groupAttributesOf(final String groupId){
@@ -1358,7 +1405,7 @@ final class GrampsExport{
 			else if(title == null)
 				title = value;
 			else
-				extra.add("Alternative title: " + value);
+				extra.add(I18N.tf("export.source_note.alternative_title", value));
 		}
 		sb.append(element("stitle", (title != null? title: source.getId())));
 
@@ -1372,18 +1419,18 @@ final class GrampsExport{
 
 		final ExportDate.Value date = ExportDate.read(FLEFRecordHelper.findChild(source, SourceReader.TAG_DATE));
 		if(date != null)
-			extra.add("Date: " + describe(date));
+			extra.add(I18N.tf("export.source_note.date", describe(date)));
 		final FLEFRecord place = FLEFRecordHelper.findChild(source, SourceReader.TAG_PLACE);
 		if(place != null){
 			final String placeId = FLEFRecordHelper.getChildValue(place, "place");
 			final FLEFRecord record = (placeId != null? model.getRecordById(placeId): null);
 			if(record != null)
-				extra.add("Place: " + StringUtils.defaultString(PlaceReader.extractPrimaryName(record)));
+				extra.add(I18N.tf("export.source_note.place", StringUtils.defaultString(PlaceReader.extractPrimaryName(record))));
 		}
 		for(final String derived : SourceReader.extractDerivedFromIds(source)){
 			final FLEFRecord from = model.getRecordById(derived);
 			if(from != null)
-				extra.add("Derived from: " + SourceReader.extractPrimaryTitle(from));
+				extra.add(I18N.tf("export.source_note.derived_from", SourceReader.extractPrimaryTitle(from)));
 		}
 		if(!extra.isEmpty())
 			sb.append(newNote(String.join("\n", extra)));

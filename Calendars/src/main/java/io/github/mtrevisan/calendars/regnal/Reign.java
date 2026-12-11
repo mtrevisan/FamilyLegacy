@@ -91,7 +91,8 @@ public record Reign(String id, List<String> names, int ordinal, CivilDate countS
 			if(regnalYear == 1)
 				return countStart.toJdn(reform);
 
-			// Ascension Day, 39 days after Easter
+			// Ascension Day, 39 days after Easter (the only reign counted from Ascension, John of England, ended in 1216:
+			// long before the astronomical Easter of 1724/1744, so no jurisdiction is needed)
 			return Computus.easterJdn(countStart.year() + regnalYear - 1, reform) + 39;
 		}
 

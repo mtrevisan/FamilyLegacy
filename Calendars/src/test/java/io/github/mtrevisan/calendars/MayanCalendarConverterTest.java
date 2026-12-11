@@ -56,8 +56,8 @@ class MayanCalendarConverterTest{
 
 	@Test
 	void summerSolstice2024(){
-		// Yax station, summer solstice 2024 (20 Jun 2024 20:51 UT)
-		final long jdn = CalendarType.MAYAN.parseToJdn("Yax 2024");
+		// Xaman station, summer solstice 2024 (20 Jun 2024 20:51 UT)
+		final long jdn = CalendarType.MAYAN.parseToJdn("Xaman 2024");
 
 		Assertions.assertEquals(2460482L, jdn);
 	}

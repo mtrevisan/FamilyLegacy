@@ -21,163 +21,97 @@ Every major feature should reinforce those capabilities.
 
 ### HIGH
 
-- **Code review findings (2026-12-10).** Per-module review by reading the code; none applied yet. Reviews were partial (the largest files
-  were not all opened). All modules reviewed. Core items are removed as they are fixed.
-  - **Core, `ui/components/projections`**
-    - Ideas: shared dev loader for the `/tests/TGMZ.flef` demo in `AgoraPanel`/`ChronomapPanel`/`ChronomapWorkspace`; shared
-      "listen for tile loaded, then repaint" helper (`Pseudo3DGlobePanel` ~335, `MapWarperTileOverlayPainter` ~354); one map instead of
-      `LOCAL_TILES` + `LOCAL_TILES_CHECKED_AT`; a `long`/record cell key in `requestArea` instead of string concatenation.
-  - **Core, `ui/components` (without projections)** (all low)
-    6. `searches/service/RecordSelectionDialog:1009,1023`: `computeIfAbsent` on `displayTextCache` runs in the background while the EDT
-       clears entries; safe (`ConcurrentHashMap`) but may show stale text after a model edit.
-    - Ideas: a `CancellableTask` holder in `helpers` (the `if(worker != null) worker.cancel(true)` pattern is in five classes); move the
-      dev-only `main()` of `DateStructurePanel:555` and `RecordSelectionDialog:1482` to the test tree.
-  - **Core, rest of `ui` (dialogs, assistant, helpers, shell, handlers, bindings, preferences)** (low to medium)
-    1. `BaseRecordDialog:774` tests `GUIHelper.EMPTY_TEXT.equals(name)` (the "--" placeholder is now one constant), so a record really named
-       "--" still counts as empty: `nameOf` only sees the display string; telling them apart needs a structural empty check per handler.
-    - Ideas: split `ResearchAssistantPalette` (1568 lines), `FamilyLegacyFrame` (1214), `BaseRecordDialog` (1191).
-  - **Core, `ui/tools`** (paths relative to `ui/tools`; no hard crash, mostly convention breaks)
-    1. *(medium)* `sources/CitationAnalysisDialog:384-394,410-420`: `doInBackground` reads the live model (`handler.getDisplayText`,
-       `AttachedTextExtractor`) off the EDT while edits may run. Same in `ConflictDashboardDialog:209`, `DuplicateFinderDialog:341,520`,
-       `StatisticsTool:70`. Needs a snapshot of the model (no cheap read-only copy exists outside the history's `prepareSave` view): a
-       redesign of the four tools.
-    - Ideas: a shared ProgressDialog + SwingWorker helper (eleven tools repeat it; the private `background()` of `ImportIntoOpenFileTool`
-      is a model) would remove the divergence behind the cancellation bugs; log the `catch(Exception ignored)` in `done()` at debug
-      (`CitationAnalysisDialog:393`, `MergeRecordReviewDialog:1445`); cache the candidate count in `DuplicateFinderDialog.canReuse`; extract
-      `Section`/`FieldRow` from `MergeRecordReviewDialog` (1884 lines) and split `AutocompleteController`; comment or assert that
-      `FanGraph.nodes().getFirst()` is the subject in `computePositions`.
-  - **Domain, `reports`** (paths relative to `reports/`; no infinite recursion found, all walks use seen sets)
-    5. `KinshipResolver:117-170` (`parentsBySex`) vs `PersonMarks:146-163` (`fatherAndMother`): different handling of unknown-sex and same-sex
-       parents (`parentsBySex` never guesses an unknown-sex parent, `fatherAndMother` fills the free slot; they work on different indexes,
-       `PedigreeIndex.ParentEdge` vs `RelationIndex.parentsOf`; `KinshipParentsTest` encodes the current behaviour) and only `parentsBySex`
-       ranks biological before adoptive. One shared routine would change report output: a decision, not a fix.
-    8. `PedigreeTreeSection:176-183`: `appendCollateral` runs a full BFS (`findPath`) plus `ctx.kinship().shortTerm` per collateral. One BFS
-       from the root with a predecessor map could pick a different shortest path on ties and change the printed chains: check first.
-    - New behaviour without a test: DFS numbering of d'Aboville/Henry, 1.1/1.3 after a skipped child, `(37)` Henry digit.
-    - Ideas: one traversal helper for the "first-found" numbering (Ahnentafel, d'Aboville, `levels()`); one id-set helper instead of the
-      many `List.contains`; one `ReportSection` text visitor (`textsOf`/`mapTexts` duplicated in `CitedBibliography`/`CitationRenderer`);
-      in `PersonMarks.ahnentafel` replace the three parallel deques by one queue of a record.
-  - **Domain, rest (without `io` and `reports`)** (partial read; no regex string ops, no `import static`, no infinite recursion found)
-    3. `consanguinity/ConsanguinityLoops:158-164`: `walk` stops at `MAX_LOOPS*4` in DFS order before sorting, so the shortest/heaviest lines
-       may still be missing (the class doc says "shortest first"; `truncated` is now reported correctly). Enumerate by increasing length.
-    6. `privacy/PrivacyService:121-131`: cache key is (model identity, `recordCount`); an edit that keeps the count (privacy block, dates,
-       undo/redo) returns a stale resolver unless the caller invalidates (only `BaseRecordDialog` 1031/1076, `FamilyLegacyFrame` 368/377,
-       `GenealogyRepository` 538 do; importers, quick entry and inline dossier edits do not). Needs a modification counter in `FLEFModel`
-       (hashing the content in `privacy/` would cost O(n) per `resolver()` call).
-    11. `quickentry/AgeToBirth`: the first-year rule (an `eventDate` whose first 4-digit number is not the event year gives a wrong "abt N
-        +/-1") is not documented; no help page covers the quick-entry box.
-    - Not tested: a reference cycle in `PrivacyResolverTest` (the cache now skips results that depend on an in-progress record).
-    - Ideas: an SCC check before `ConsanguinityCalculator.depth`/`kinship` (values computed inside a data cycle are cached;
-      `ConsistencyService.circles` exists); one ancestor-BFS helper on `AncestryGraph` (three near copies: `KinshipCalculator`,
-      `ConsanguinityCalculator`, `ConsanguinityLoops`); split `DuplicateFinderService` (~1500 lines: blocking, scoring, connectivity); a record key instead of
-      `String.join("+", ...)` in `FamilyChartBuilder.key()`.
-  - **ImporterGedcom, ImporterGramps, ExporterGedcom, ExporterGramps** (paths relative to `<module>/src/main/java/io/github/mtrevisan/familylegacy/`;
-    `IndividualConverter`, `FamilyConverter`, `GEDCOMDateConverter`, `GrampsDates` and most of `GrampsXMLToFLEFConverter` not read).
-    XXE is safe (`GrampsXML.parse`), zip-slip is checked (`GrampsPackageReader.extractMedia`).
-    1. `exporter/gedcom/GedcomWriter:99-107` (5.5.1): CONC split on the already `@@`-escaped text at a fixed 230 chars; a cut between the two
-       `@` of a pair comes back as `@@` instead of `@` (importer unescapes per line, `GEDCOMParser:104`), and a cut can land inside a UTF-16
-       surrogate pair. Split the unescaped row, then escape each chunk; never cut after `@` or a high surrogate.
-    2. `GedcomWriter:69` (v7): only the first character of the whole value is escaped; a CONT row starting with `@` is written raw
-       (pointer-looking in 7.0; the importer, `GEDCOMParser:103`, eats one `@` of a row starting with `@@`). Apply `startsWith("@")` per row.
-    3. `exporter/gedcom/GedcomExport:452-459`: an association whose target is a family is written as `ASSO @F<n>@`, but ASSO must point to an
-       INDI (5.5.1 and 7.0). Write a NOTE, count it in `lost`, or point to an individual.
-    4. `GedcomExport:1225-1228`: `written.add(xref + "|" + locator)` silently drops a second citation of the same source and page (extracts,
-       evidence, quality lost, not counted in `lost`). Merge, or `lost.merge("citations", 1, ...)` with a warning.
-    5. `importer/gedcom/GEDCOMHelper:98-103,54`: a file declaring `CHAR ASCII` but holding Latin-1/cp1252 bytes is read as US-ASCII (every high
-       byte becomes U+FFFD, no notice); the override only applies when the detected charset starts with `UTF`. Use the detected charset or
-       fall back to Cp1252.
-    6. `GEDCOMHelper:131-134`: a declared `UTF-8` file with invalid bytes is decoded with silent replacement. `CharsetDecoder` with REPORT,
-       or count U+FFFD and add an `ImportReport` warning.
-    7. `importer/gramps/GrampsPackageReader:88`: `readAllBytes()` + gunzip + `copyOfRange` hold the whole `.gpkg` (media included) in memory
-       several times. Stream the tar entry by entry, buffer only `data.gramps`, write media straight to disk.
-    8. `GrampsPackageReader:199-200`: a media file already on disk with the same size is not rewritten; a stale file with different content
-       is kept and linked. Compare a checksum or extract into a fresh directory.
-    9. `GedcomExport:1122-1123,1137,1143`: importer-made notes (format, media type, published by) are found by their localized title
-       `I18N.t("import.gedcom.title.*")`; if the UI language at export differs from the one at import the match fails (FORM falls back to the
-       extension, notes exported as ordinary notes). Use a language-independent marker or the titles of all locales.
-    10. `GedcomExport:1119`: `FILE` written raw (`C:\x`); v7 requires a URI reference, so use `file:///`.
-    11. `importer/gedcom/GEDCOM7Normalizer:170`: a `@VOID@` pointer on any other tag is dropped (`default -> null`) with no `ImportReport`
-        entry; report it when the node has children (NOTE, SOUR), per the "notes instead of loss" rule.
-    12. *(convention)* literals `"CONC"`, `"CONT"`, `"GEDC"` in `GEDCOMParser:54-57,107,116,140`, many tag literals in
-        `GEDCOMHelper:196,200,351`, `GedcomWriter:42-43` (own `TAG_CONT`/`TAG_CONC`), `GedcomExport`. `GEDCOMMapper.TAG_CONTINUATION`/
-        `TAG_CONCATENATION` exist; `GedcomExport` needs a shared constants holder.
-    13. English text put into user data, not localized: `GEDCOM7Normalizer:158,166` ("Call number in an unrecorded repository: ",
-        "Associate: "), `GedcomExport:331` ("unknown"/"Unknown" submitter). Use `I18N.t(...)`.
-    14. `importer/gramps/GrampsXMLToFLEFConverter:324` is `static synchronized` on the class while `GEDCOMToFLEFConverter` uses
-        `CONVERSION_LOCK`; both mutate the shared `IDGenerator`/`Deduplicator` statics, so concurrent imports race. One shared lock or
-        per-conversion state.
-    15. `exporter/gramps/GrampsExport:389-392`: `esc` does not strip lone surrogates (they become `?`) and `attr` does not escape `\n`, `\t`,
-        `\r` (attribute-value normalization turns them into spaces); use `&#10;`, `&#9;`, `&#13;`.
-    - *Stale dependencies:* `ExporterGedcom/src/main/java/module-info.java:30` and `ExporterGramps/src/main/java/module-info.java:29` have
-      `requires org.slf4j` but do not use it. The poms are clean.
-    - Ideas: `GrampsExport` writes through ~10 `StringBuilder`s, a `String` and a byte array (three copies); write straight to the
-      `GZIPOutputStream` through a `Writer`. `GedcomExport.writeNotes`: `trimToNull` strips leading indentation of Markdown notes, trim only
-      the end. `GEDCOMParser` could report dropped malformed lines (`continue` at 66 and 74) as an `ImportReport` count.
-      `GEDCOMHelper.buildBufferedReaderSkippingJunk` uses `mark(8192)` per char; more than 8192 junk chars before `0 HEAD` makes `reset()`
-      throw. `GEDCOMHelper.extractFullText` and `GEDCOMBlobDecoder.decode(node)` loop over CONC/CONT children that the parser never leaves
-      (dead code).
-  - **Domain, `io`** (paths relative to `io/`; grammar parser, `EntityMatcher`, `TagSuggester`, most mergers not deep-read; conventions fine)
-    3. `merger/RecordIdReplacer`: `replaceAll(model, Map)` (one pass) exists now, but the callers (the merge code) still call the single
-       `replace()` per duplicate: switch them to the batch call.
-    4. `FLEFModel.removeAllRecords(Set<String>)` (one pass) exists now, but nothing calls it yet: switch the callers that remove many records
-       (merge cleanup, bulk delete) to it.
-    9. `model/FLEFModel.derived`: a tiny race window remains (a value computed before `invalidateDerived()` can still be cached between the
-       version check and the `put`); only a lock would close it.
-    12. `FLEFWriter`/`FLEFParser`: text blocks now escape trailing whitespace as `\s`, `\t`, `\f` or backslash-u + 4 hex digits, a small grammar
-        extension (a hand-written backslash-u + 4 hex digits in a text block is now decoded): document it in the format description.
-    14. `EnumValuesMigration.dropUnresearched` still runs at every load; run it only when the protocol version of the header is older.
-    15. `FLEFParser.readContent` holds the byte[] and the String at once for plain files (streaming decode needed).
-    - Ideas: bulk `removeRecords`/`retainRecords` in `FLEFModel` plus one-pass id replacement in the merger; amortised growth or a builder
-      for `FLEFRecord.addChild` (O(n^2) copies); `Modifications` pins up to 8192 records in a static ring (document or weak refs); expose
-      a structured count/limit instead of an unbounded `List<String>` of parse warnings; one model-aware id allocator instead of the
-      three variants (`generateNewId`, `IdAllocator`, `IdSequence`).
-  - **Assistant, Updater, FaceDetector, ReportApi/Pdf/Docx/Epub/Site** (no zip-slip, path traversal or stream leak found; poms clean)
-    - *ReportPdf*
-      1. `PdfReportRenderer:290-309` (`allText`): no `NumberedList`/`Quote` case, so `PdfFonts` never sees CJK/Arabic/Thai text inside them and
-         builds no fallback font chain (missing glyphs); `needsMonospaced` (326) misses backticks there. Add the two cases.
-      2. `PdfReportRenderer:240`: opens `Files.newOutputStream(target)` on the final path at every pass; a layout failure truncates the
-         user's previous good PDF. Write to a temp file and `ATOMIC_MOVE` (the Epub, Docx and Site renderers already avoid this).
-      3. `PdfReportRenderer:236-249`: up to `MAX_PASSES+1` full layouts are written to disk and images are decoded again each pass
-         (`load()`:1000). Run convergence passes into `OutputStream.nullOutputStream()`, write only the last, cache `Image` per path.
-      4. `PdfReportRenderer:850`: `q.text().split("\n\n")` (regex); `StringUtils.splitByWholeSeparator`.
-      5. `PdfFonts:311-314`: `BASES.computeIfAbsent` caches `Optional.empty()` for a family that failed to load, for the JVM lifetime, but the
-         Fonts pack can be downloaded while the app runs. Cache only successes or clear `BASES` in `registerBundledFonts`.
-      6. `PdfFonts:83`: stray Javadoc ("System property that sets the directory...") on `BASES`, left from the move to `FontsDirectory`.
-      7. `PdfFonts:179-185` + `IndicShaper:143-200`: Devanagari/Bengali code points are removed from `required`, so with
-         `NotoSansDevanagari-*.ttf` missing `chunk()` returns null and text is drawn with a font without the glyphs. Keep them in `required`
-         when `IndicShaper.font(script, bold) == null`.
-    - *ReportDocx* (`DocxReportRenderer`): `:793` regex `split("\n\n")`; `:973-977` `readAllBytes` + `ImageIO.read` per image with no dedupe (the same
-      image is embedded twice), whole document built in a `ByteArrayOutputStream` (cache `PictureData` per path; write to a temp file).
-      A POI footnote concern at `:337-341` (`footnote.createParagraph()`/`getRuns().getFirst()`) was not verified.
-    - *ReportApi*: `ReportXhtml:119` regex `split("\n\n")`.
-    - *ReportSite*: `SiteReportRenderer:228-245` (`publish`) deletes the previous files first, then moves the new ones; a failure leaves neither
-      (the comment at :126 holds only up to `publish`). Move the new files first, then delete old manifest entries not in `generated`.
-      `:404` the SVG check only looks for `<script` (`onload=`, `javascript:`, `<foreignObject>` pass); `EpubReportRenderer.Images.register:235`
-      copies SVGs with no check. One shared sanitizer in `ReportApi`, or reject SVG.
-    - *ReportEpub* (`EpubReportRenderer`): `:339` `dc:identifier` is a name-based UUID of title, subtitle and language, so two different books with
-      the same title share it (add a content hash); `:200-262` every image held in memory until the zip is written (stream with
-      `Files.copy(path, zip)`, `DigestInputStream`); `:160` `getParent()` null guard (harmless).
-    - *Updater*
-      1. `ComponentManager:284-285` (`unpack`): "all written or none" does not hold; the final `Files.move` loop is not atomic (locked jar on
-         Windows, duplicate entry name -> the same staged path added twice, second move `NoSuchFileException`) and `remember()` is not
-         reached. Reject duplicate names; on failure undo the files already placed.
-      2. `InstallerDownloader:119` + `ComponentCatalog:200` + `ComponentManager:143`: a component with `url` and no `size` has `size = -1`, so the
-         download has no upper bound. Hard cap (e.g. 512 MB) when `total < 0`.
-      3. `StallGuardInputStream:44,89-98`: each `read()` schedules a 30 s task then `cancel(false)`; cancelled tasks stay queued 30 s (tens of
-         thousands at 64 KB reads). `ScheduledThreadPoolExecutor` with `setRemoveOnCancelPolicy(true)`, or one watchdog per stream.
-      4. `GitHubReleases:259-278,154-156`: the SHA-256 comes from the same release (`digest` or `.sha256` asset): protects against
-         corruption, not a compromised release/account. Optional: check the Authenticode signature before `InstallerLauncher.launch`.
-    - *FaceDetector*: `FaceDetector:48-50` three `import static`; qualify (`opencv_core.CV_8UC3`, `opencv_dnn.DNN_BACKEND_OPENCV`,
-      `opencv_dnn.DNN_TARGET_CPU`).
-    - *Assistant*: `FindingsExport:159-165` (`field`): CSV formula injection; a value starting with `=`, `+`, `-` or `@` (imported person names in
-      titles/explanations) is executed by Excel. Prefix with `'` or a tab before quoting. The module is Swing-free.
-    - *Poms*: `ReportDocx`, `ReportEpub`, `ReportSite` have no `src/test` and no surefire `--add-reads` argLine (the `ReportPdf` setup is needed
-      if tests are added).
-    - Ideas: one `ReportApi` helper for image registration in XHTML/EPUB/site (dedupe, extension whitelist, SVG sanitizing, streaming);
-      `IndicShaper.chunk` makes a `PdfTemplate` and `Image` per word (cache by script, bold, size, text); `FaceDetector.detect` loads the ONNX
-      model on every call (cache the detector per input size); store installed file names with the SHA-256 in the `Updater` registry
-      (uninstall of zip components, precise update detection); `ComponentManager.stateOf` never reports OUTDATED without a registry entry
-      (adopt such files by recording their hash).
+- **Review of Ephemeris and Calendars (2026-12-11).** Done (tests: Ephemeris 95, Calendars 526). Still open:
+  1. **Swedish Easters (Calendars).** The list after 1753 (1802, 1805, 1818) agrees with van Gent; the entries for 1700-1739 (Swedish
+     calendar, one day ahead of the Julian) are not in `Computus.ASTRONOMICAL_EASTERS_SWEDEN`: check them on van Gent's page before adding.
+- **Review of the Calendars parsers, group A (gregorian, dateparsing, text, yearstart, liturgical, regnal, spi; 2026-12-11).** Found by a
+  review agent that ran scratch checks against the compiled classes (only 3 was argued from the code, it needs the Ephemeris plugin); not
+  fixed yet. Gregorian, Julian and Reformed Julian arithmetic, the 70 reforms, the year-start styles, the liturgical offsets and the regnal
+  years were checked and are correct. By value:
+  1. **Negative years read as positive** (`DateTextCleaner.normalize` turns `-` into a space; Bahai, Berber, Vietnamese, Indian and Nepali
+     call `TextNormalizer.rejectNegativeNumbers`, the Gregorian-style ones do not): `gregorian "5 March -44"` and `julian "-0044-03-05"` give
+     AD 44. Call `rejectNegativeNumbers` at the start of `DateTextCleaner.clean` (or accept BC/astronomical years on purpose).
+  2. **French dotted abbreviations rejected** (`MonthNames.resolvePolyglotMonth`/`parseMonthWithLocale`): the CLDR keys keep the dot
+     (`janv.`, `févr.`, `juil.`, `déc.`) while the input is stripped of it, so `"5 janv. 1700"` throws (with `(fr)` too). Register the
+     dot-less form in `MonthNames.putMonth`.
+  3. **`SeasonalDates.onOrAfter`** compares `startJdn` with the approximate 21st of the season month but returns the exact solver date (20th
+     to 23rd): start 21 Mar 2021 returns 20 Mar 2021 (before the start), start 22 Sep 2021 skips to 2022. Armenian and Egyptian use it. Compute
+     the exact event of `year`, and take `year + 1` only if it is before `startJdn`.
+  4. **`Ordinals.parseRoman("xc")` returns 10** (the regex allows `xc`, the switch has no `'c'`): `Indiction` reads `"ind. xc"` as 10. Add
+     `case 'c' -> 100`. Also `Ordinals.parse("nonae"/"nonas")` returns 9 (the stem `non`): check that `RomanDateTool` handles the Nones first.
+  5. **`CalendarReform.toJdn` does not validate the month** (`ROME.toJdn(1500, 13, 5)` equals `toJdn(1501, 1, 5)`; `JurisdictionDates.toJdn`
+     is public): throw `IllegalArgumentException` for `month < 1 || month > 12`. The skipped-day message for year-end cuts (Friesland,
+     Groningen, Protestant Switzerland) reads "from 32/12/1700": roll the month.
+  6. **ReDoS (quadratic) in `DateLanguages.LANGUAGE_MARKER`** (`\s*\(([^()]+)\)\s*$` with `find()`): `"x"` + 20000 spaces + `")"` takes 2.5 s,
+     40000 spaces 12 s. Find the last `(` with `lastIndexOf` instead of a leading `\s*` under `find()`.
+  7. **`EasterStyleCalendarStrategy` throws `NullPointerException` on `null`** (`parseToJdn`, `getMetadata`, `getInterpretations`): the other
+     strategies throw `IllegalArgumentException` or return an empty list.
+  8. **Smaller:** `"2000-01"` parses but `"2000/01"` throws (`DUAL_DATE_PATTERN` takes it as a dual year); `MonthNames.FALLBACK_MONTHS` grows
+     without bound with every unknown word (junk in a big import): bound it with `BoundedCache`; `MonthNames` tables are mutable `HashMap`s
+     with package-visible `putMonth/putSeason/putMeaning` after class initialisation: wrap them in unmodifiable views;
+     `LiturgicalCalendarStrategy.getMetadata` always says "complete" without parsing; `TextNormalizer.normalize` strips all `\p{M}` (vowel
+     signs of Devanagari/Bengali/Malayalam: the era markers `वि`, `सं` collapse to single letters), consistent but lossy; `CalendarType.fromCode`
+     falls back to Gregorian with only a log line (risky for importers); first parse costs ~0.8 s (`MonthNames` table build), 1 s with a
+     language marker (`DateLanguages.LanguageNames`).
+- **Review of the Calendars strategies, group B (islamic, hebrew, persian, bahai, indian, nepali, mayan, egyptian, coptic, ethiopian,
+  armenian, byzantine, seleucid, rumi, berber, parsi; 2026-12-11).** Found by a review agent with scratch programs (with the Ephemeris
+  plugin for the astronomical cases); not fixed yet. No wrong epoch or off-by-one: the epochs, the Hebrew year types and lengths, the Persian
+  year lengths, the Umm al-Qura table (1300-1600 AH, continuous at both ends), the Bahai Naw-Ruz (all 172-221 BE against the official table)
+  and the Hindu solar/Vikram Samvat anchors of 2024-2025 are correct. By value:
+  1. **Islamic astronomical fallback disagrees with Umm al-Qura** (`IslamicCalendarAstronomicalEngine.computeMonthStartJdn`, used outside
+     1300-1600 AH): on 1300-1500 AH 432 of 2412 month starts differ; on 1423-1500 AH, where the same two-phase rule should reproduce the
+     table, 212 of 936 (23%) are off by one day, mostly -1 (1427/6 -1, 1446/6 +1, 1451/4, 1451/7, 1451/11, 1452/1 -1). Before 1300 and after
+     1600 AH the date is uncertain by about a day (`isApproximate` exists). Not known which side is wrong: look at the phase criteria
+     (they look too lenient) against the published Umm al-Qura rule, and test the 1423-1500 range as a regression.
+  2. **Year 0** is accepted by Islamic (`IslamicCalendarParser:185`), Saka (`IndianCalendarParser:175`) and Parsi (`ParsiCalendarParser:215`)
+     and rejected by Persian, Bahai and every `NamedMonthDateParser` calendar; for Saka and Parsi `getMetadata` reads year 0 as a missing
+     year (`year=false`, `isComplete=false`). Make it uniform.
+  3. **`NepaliCalendarStrategy.parse` (145, 166)**: `"Baisakh 2080 Magh"` takes the last month name without error (`IndianMonthNames`
+     rejects two); `"2080/00/15"` accepts month 0 as month 1 (metadata says no month).
+  4. **Vikram Samvat month without paksha or tithi is Krishna** (`VikramSamvatCalendarStrategy:149`): `"Chaitra 2081"` gives 2460750 (about 15 Mar
+     2025) while `"2081"` gives 2460410 (9 Apr 2024), 340 days apart. It follows from the purnimanta rule but is surprising for "the first
+     day of the month": use Shukla 1, or document it.
+  5. **Persian seam at the end of the Borkowski table** (`PersianCalendarStrategy:83`): the 2820-year arithmetic starts at year 3178, the year
+     starts agree at 3177-3178 but the leap years run 3173 then 3179 (a 6-year gap), and within the table range the arithmetic disagrees with
+     the 33-year rule (1403 is 365 by arithmetic, 366 by Borkowski), so it is only safe outside -61..3177.
+  6. **Smaller:** Hebrew accepts `"1 Adar I 5783"` in a non-leap year (it silently means Adar); `IndianCalendarParser:181` error "Day variable
+     breaches standard monthly boundaries." has no calendar name or input; Mayan `getMetadata(null)` returns an empty metadata instead of
+     throwing; `CopticCalendarParser:102` has a Thai-script junk month name ("บะชังส์") in the Coptic table; the "-season" pseudo-tokens
+     of Seleucid, Byzantine and Rumi (`hyperberetaios-season`, `mart-season`) are unnatural. Not covered by the agent: the Hindu
+     lunisolar astronomy beyond the 2024-2025 anchors, and the Umm al-Qura criteria beyond the table comparison.
+- **Review of the Calendars strategies, group C (chinese, eastasian, buddhist, venetan, quaker, frenchrepublican, sovieteternal, swedish,
+  assistant, astronomy, islamic engine; 2026-12-11).** Found by a review agent with scratch runs (with the Ephemeris plugin jar); not fixed
+  yet. No calendar-arithmetic error: the Chinese leap months 1900-2050, Korean 1850-2100, the solar term in the calendar's time zone, the
+  Japanese table and era boundaries, French Republican leap years, Swedish 1700-1712, the Venetan year start and the assistant tools are
+  correct (the Vietnamese scan hit the time cap and was not completed). By value:
+  1. **Parsing bugs.** (a) `VenetanCalendarParser:287`: the optional day group is greedy, so a month without day fails: `"marzo mv 1500"`
+     and `"genèr mv 1500"` throw "Unknown Venetan month or seasonal descriptor: mv" (all ~60 `"xxx mv"` keys only match after a day). La data è sbagliata, in quanto "mv" va dopo l'anno.
+     (b) `VietnameseCalendarStrategy:138`: a day without "ngày" is read only when exactly two bare numbers remain: `"15 tháng 8 năm 2023"`,
+     `"15 tháng 8, 2023"`, `"tháng 8 15 năm 2023"` throw (expected 2023-09-29). (c) `ChineseCalendarParser.parseDay` (365-401): after
+     十, 廿, 卅 everything past the second character is ignored (`"十五abc"` is 15, `"十十"` is 10); `"十五日"` and `"廿五日"` pass but
+     `"二十五日"` and `"初五日"` fail; digit months and days (`"2024年 2月 15日"`, `"八月 15"`) are rejected.
+  2. **Japanese eras not checked against the date** (`JapaneseCalendarStrategy:61-68`): before 1873 `era.toYear(year)` maps to the lunar
+     year without checking the era's start and end (first years are mid-year), so `"元禄元年1月1日"` gives 1688-02-02 (Jōkyō 5; Genroku began
+     30 Sep 1688), `"明治1年1月1日"` gives 1868-01-25 (Keiō 4), `"天保15年12月30日"` gives 1845-02-06 (Kōka): reject a date outside the era.
+  3. **Explicit zero read as "unspecified"** (`EastAsianDateInput.dayOrFirst/monthOrFirst`, `VietnameseCalendarStrategy` `date.day() != 0`):
+     `"ngày 0 tháng 1 năm 2023"`, `korean "2024 1 0"`, `japanese "令和5年0月0日"` give a valid date; reject the 0.
+  4. **Venetan `otu` and `fre` are dead month entries** (`VenetanCalendarParser:129,203` and seasons at 214, 228): the season lookup runs first,
+     so `"5 otu 1500"` and `"5 fre 1500"` fail with "A season cannot have a day" and `"fre 1500"` is the autumn equinox. The season lookup must run after.
+  5. **Missing spellings:** traditional characters of Japanese eras (寬永, 寬文, 寬保, 寬延, 寬政, 元祿, 正德, 明曆, 寶曆, 承應; only 萬治, 萬延,
+     寶永, 寶暦, 慶應 are registered; `JapaneseEra`); `民國前1年` (`EraOffsetCalendarStrategy:55`, only the alias 民前 exists: add 民国前 and
+     民國前); Russian genitive months in `SovietEternalCalendarParser:34-43` (`"5 мая 1930"` fails); a leading 夏/春/秋/冬 is always a season, so
+     `"夏历2025年 正月 初一"` (夏历 = the lunar calendar) fails, and a season after the year (`"2025年 立春"`) gives "Missing structural month
+     designation".
+  6. **Null input** throws `NullPointerException` in `ChineseCalendarParser:203` (`stripLunarPrefix`) and `BuddhistCalendarParser:186`
+     (`TextNormalizer.asciiDigits`), `SunTool:135` (`hourSystem == null` with `hoursFromSunset`): `IllegalArgumentException` like the others.
+  7. **Design question (unverified):** Quaker `"10th day 1st month 1700"` maps to 10 March 1701 (the year turns on 25 March, as the tests encode).
+
+- controlla se ci sono errori o migliorie che si possono applicare nei moduli Ephemeris e Calendars, scrivili nel README sezione HIGH
+- controlla se ci sono errori o migliorie che si possono applicare nel modulo Core, scrivili nel README sezione HIGH
+- controlla se ci sono errori o migliorie che si possono applicare nel modulo Domain, scrivili nel README sezione HIGH
+- controlla se ci sono errori o migliorie che si possono applicare nei moduli Assistant, Updater, FaceDetector, scrivili nel README sezione HIGH
+
+#### Importers and exporters
 
 ### MEDIUM
 
@@ -231,3 +165,9 @@ Every major feature should reinforce those capabilities.
 
 - **Privacy refinements:** "do not state still alive / no longer living"; per-flag exclusion of private, confidential or living-person
   details. `LivingPrivacy.NAME_AND_ROLE` (with `PrivacyPolicy`) already covers the common "report as Living" case.
+
+- `ImporterGramps`: the importer holds the whole DOM (over 1 GB at 50k people); longer term, StAX per section (a rewrite of
+  `GrampsXMLToFLEFConverter`). The DOCTYPE stays allowed on purpose: Gramps files carry it, and the DTD and external entities are off.
+
+- `ExporterGramps/GrampsExport.java`: verify with a real Gramps the place of `objref` (events: after `citationref`) and the
+  whole-percentage `region`, both set from memory of the DTD. `<confidence>` is left out when the citation has no `evidence`, on purpose.

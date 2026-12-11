@@ -73,11 +73,10 @@ interface RecordStore{
 
 			@Override
 			public int absorb(final Map<String, String> merges){
-				for(final Map.Entry<String, String> merge : merges.entrySet()){
-					//the survivor has the tags of the absorbed record too
+				//the survivor has the tags of the absorbed record too
+				for(final Map.Entry<String, String> merge : merges.entrySet())
 					model.tags().merge(merge.getKey(), merge.getValue());
-					model.removeRecord(merge.getKey());
-				}
+				model.removeAllRecords(merges.keySet());
 				return references.rewrite(new ArrayList<>(model.getRecords()), merges);
 			}
 		};

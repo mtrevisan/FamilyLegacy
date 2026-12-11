@@ -179,6 +179,9 @@ public final class ComponentCatalog{
 			sha256 = normalizeSha256(Json.asString(entry.get("sha256")));
 			if(url == null || sha256 == null || !isPlainFileName(fileName(url)))
 				return null;
+			//a plugin is code that runs with the rights of the application: it is only taken from the host of the project
+			if("plugins".equals(target) && !isTrustedHost(url.getHost()))
+				return null;
 		}
 		else
 			return null;
@@ -240,6 +243,13 @@ public final class ComponentCatalog{
 	static boolean isPlainFileName(final String name){
 		return (name != null && !name.isEmpty() && name.length() <= 200 && name.indexOf('/') < 0 && name.indexOf('\\') < 0
 			&& name.indexOf(':') < 0 && !name.startsWith(".") && name.indexOf('\0') < 0);
+	}
+
+	/** @return	Whether the host is the one of GitHub, where the project publishes its files. */
+	static boolean isTrustedHost(final String host){
+		final String lower = host.toLowerCase(Locale.ROOT);
+		return (lower.equals("github.com") || lower.endsWith(".github.com") || lower.equals("githubusercontent.com")
+			|| lower.endsWith(".githubusercontent.com"));
 	}
 
 	private static URI httpsUri(final String text){

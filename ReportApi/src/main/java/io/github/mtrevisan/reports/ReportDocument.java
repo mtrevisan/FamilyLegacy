@@ -55,7 +55,7 @@ public record ReportDocument(String title, String subtitle, List<ReportSection> 
 
 
 	public ReportDocument{
-		sections = List.copyOf(sections);
+		sections = (sections == null? List.of(): List.copyOf(sections));
 		language = (language == null || language.isBlank()? DEFAULT_LANGUAGE: language.strip());
 		contentsTitle = (contentsTitle == null || contentsTitle.isBlank()? DEFAULT_CONTENTS_TITLE: contentsTitle.strip());
 	}

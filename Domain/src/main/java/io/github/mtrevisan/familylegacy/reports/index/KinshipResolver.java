@@ -26,7 +26,6 @@ package io.github.mtrevisan.familylegacy.reports.index;
 
 import io.github.mtrevisan.familylegacy.io.model.readers.PreferredSex;
 import io.github.mtrevisan.familylegacy.io.model.readers.RelationshipReader;
-import io.github.mtrevisan.familylegacy.io.model.readers.SexType;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecord;
 import io.github.mtrevisan.familylegacy.io.model.record.RecordLookup;
 
@@ -108,7 +107,7 @@ public final class KinshipResolver{
 	/** @return	The father of the root and all his ancestors (empty if the father cannot be determined, see {@link #parentsBySex}). */
 	public List<FLEFRecord> paternalAncestors(final FLEFRecord root){
 		final List<FLEFRecord> out = new ArrayList<>();
-		final FLEFRecord father = parentsBySex(root)[0];
+		final FLEFRecord father = parentsBySex(root).father();
 		if(father != null)
 			collectAncestors(father, out, rootOnly(root));
 		return out;
@@ -117,7 +116,7 @@ public final class KinshipResolver{
 	/** @return	The mother of the root and all her ancestors (empty if the mother cannot be determined, see {@link #parentsBySex}). */
 	public List<FLEFRecord> maternalAncestors(final FLEFRecord root){
 		final List<FLEFRecord> out = new ArrayList<>();
-		final FLEFRecord mother = parentsBySex(root)[1];
+		final FLEFRecord mother = parentsBySex(root).mother();
 		if(mother != null)
 			collectAncestors(mother, out, rootOnly(root));
 		return out;
@@ -130,51 +129,9 @@ public final class KinshipResolver{
 		return seen;
 	}
 
-	/**
-	 * Tells the father from the mother by the preferred sex of the parents, never by the order of the relationships in the file.
-	 * <ul>
-	 *   <li>The father is the male parent, the mother the female one; if there are several of the same sex, the one with the
-	 *   closest kind of link wins (see {@link #rankOf(String)}: biological before adoptive, foster, ...), then the first in the
-	 *   order of the model.</li>
-	 *   <li>A parent of unknown sex is never guessed: it is assigned only to the side that the other parent of known sex leaves
-	 *   free, and only if it is the single parent of unknown sex; otherwise (no parent of known sex, or several unknown ones) it is
-	 *   assigned to neither side.</li>
-	 * </ul>
-	 *
-	 * @return	An array of two elements: the father and the mother, each one {@code null} if it cannot be determined.
-	 */
-	private FLEFRecord[] parentsBySex(final FLEFRecord root){
-		FLEFRecord father = null;
-		FLEFRecord mother = null;
-		int fatherRank = Integer.MAX_VALUE;
-		int motherRank = Integer.MAX_VALUE;
-		final List<FLEFRecord> unknown = new ArrayList<>(2);
-		for(final PedigreeIndex.ParentEdge edge : pedigreeIndex.parentEdgesOf(root)){
-			final FLEFRecord parent = edge.parent();
-			final SexType sex = PreferredSex.of(parent, model);
-			final int rank = rankOf(edge.relationshipType());
-			if(sex == SexType.MALE){
-				if(rank < fatherRank){
-					father = parent;
-					fatherRank = rank;
-				}
-			}
-			else if(sex == SexType.FEMALE){
-				if(rank < motherRank){
-					mother = parent;
-					motherRank = rank;
-				}
-			}
-			else
-				unknown.add(parent);
-		}
-		if(unknown.size() == 1){
-			if(father == null && mother != null)
-				father = unknown.getFirst();
-			else if(mother == null && father != null)
-				mother = unknown.getFirst();
-		}
-		return new FLEFRecord[]{father, mother};
+	/** @return	The father and the mother, each one {@code null} if it cannot be determined (see {@link ParentSlots}). */
+	private ParentSlots parentsBySex(final FLEFRecord root){
+		return ParentSlots.of(pedigreeIndex.parentEdgesOf(root), parent -> PreferredSex.of(parent, model));
 	}
 
 	/** Depth first, in the order of the parents; no recursion (no depth limit on a long or cyclic lineage), {@code seen} holds the root. */

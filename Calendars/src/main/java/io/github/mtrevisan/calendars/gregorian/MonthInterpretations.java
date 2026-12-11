@@ -24,6 +24,7 @@
  */
 package io.github.mtrevisan.calendars.gregorian;
 
+import io.github.mtrevisan.calendars.cache.BoundedCache;
 import io.github.mtrevisan.calendars.spi.DateInterpretation;
 import org.apache.commons.lang3.StringUtils;
 
@@ -43,29 +44,16 @@ import java.util.StringJoiner;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-import static io.github.mtrevisan.calendars.gregorian.DateLanguages.removeLanguage;
-import static io.github.mtrevisan.calendars.gregorian.DateTextCleaner.CleanedDate;
-import static io.github.mtrevisan.calendars.gregorian.DateTextCleaner.DATE_PATTERN;
-import static io.github.mtrevisan.calendars.gregorian.DateTextCleaner.clean;
-import static io.github.mtrevisan.calendars.gregorian.MonthNames.HISTORICAL_MONTHS;
-import static io.github.mtrevisan.calendars.gregorian.MonthNames.LATIN;
-import static io.github.mtrevisan.calendars.gregorian.MonthNames.MONTH_MAX_DAYS;
-import static io.github.mtrevisan.calendars.gregorian.MonthNames.MONTH_MEANINGS;
-import static io.github.mtrevisan.calendars.gregorian.MonthNames.SEASONS;
-import static io.github.mtrevisan.calendars.gregorian.MonthNames.SEASON_MEANINGS;
-import static io.github.mtrevisan.calendars.gregorian.MonthNames.WESTERN_LOCALES;
-import static io.github.mtrevisan.calendars.gregorian.MonthNames.WESTERN_MONTH_MEANINGS;
-import static io.github.mtrevisan.calendars.gregorian.MonthNames.languageOf;
-import static io.github.mtrevisan.calendars.gregorian.MonthNames.names;
-import static io.github.mtrevisan.calendars.gregorian.MonthNames.parseMonthWithLocale;
-import static io.github.mtrevisan.calendars.gregorian.MonthNames.resolvePolyglotMonth;
-
-
 /**
  * The meanings of the month word of a date (a month or a season, in one or more languages) and the readings of a date
  * whose word has more than one meaning.
  */
 final class MonthInterpretations{
+
+	/** Maximum number of month-word patterns kept. */
+	private static final int MAX_CACHED_WORD_PATTERNS = 1024;
+	/** The patterns of the month words, compiled once. */
+	private static final BoundedCache<String, Pattern> WORD_PATTERNS = new BoundedCache<>(MAX_CACHED_WORD_PATTERNS);
 
 	/** See {@link GregorianCalendarParser#interpretations(String, String, Locale)}. */
 	static List<DateInterpretation> interpretationsOf(final String rawDate, final String text, final Locale locale){
@@ -78,8 +66,8 @@ final class MonthInterpretations{
 			return List.of();
 
 		// a language declared by the date that does not resolve the word is replaced by the one of each reading
-		final String unmarkedDate = removeLanguage(rawDate);
-		final String unmarkedText = removeLanguage(text);
+		final String unmarkedDate = DateLanguages.removeLanguage(rawDate);
+		final String unmarkedText = DateLanguages.removeLanguage(text);
 		final Pattern wordPattern = wordPattern(dateWord.word());
 		final Matcher wordMatcher = wordPattern.matcher(unmarkedDate);
 		final boolean written = wordMatcher.find();
@@ -163,9 +151,9 @@ final class MonthInterpretations{
 			return null;
 
 		try{
-			final CleanedDate cleaned = clean(text);
+			final DateTextCleaner.CleanedDate cleaned = DateTextCleaner.clean(text);
 			final String normalized = cleaned.normalized();
-			final Matcher matcher = DATE_PATTERN.matcher(normalized);
+			final Matcher matcher = DateTextCleaner.DATE_PATTERN.matcher(normalized);
 			if(StringUtils.isNumeric(normalized) || !matcher.matches())
 				return null;
 
@@ -196,24 +184,24 @@ final class MonthInterpretations{
 
 		final Map<Integer, Set<Locale>> meanings = new LinkedHashMap<>();
 		try{
-			final Integer season = (day == 0? SEASONS.get(word): null);
-			meanings.put((season != null? season: resolvePolyglotMonth(word)), new LinkedHashSet<>());
+			final Integer season = (day == 0? MonthNames.SEASONS.get(word): null);
+			meanings.put((season != null? season: MonthNames.resolvePolyglotMonth(word)), new LinkedHashSet<>());
 		}
 		catch(final IllegalArgumentException ignored){
 			// the word has no meaning chosen by the parser (e.g. a different season in different languages)
 		}
 		if(day == 0)
-			addMeanings(meanings, SEASON_MEANINGS.get(word));
+			addMeanings(meanings, MonthNames.SEASON_MEANINGS.get(word));
 		// a month of the Latin or Western European documents hides the homonymous months of the other languages
-		final Integer historicalMonth = HISTORICAL_MONTHS.get(word);
-		final Map<Integer, Set<Locale>> westernMonths = WESTERN_MONTH_MEANINGS.get(word);
+		final Integer historicalMonth = MonthNames.HISTORICAL_MONTHS.get(word);
+		final Map<Integer, Set<Locale>> westernMonths = MonthNames.WESTERN_MONTH_MEANINGS.get(word);
 		if(historicalMonth != null || westernMonths != null){
 			if(historicalMonth != null)
-				addMeanings(meanings, Map.of(historicalMonth, Set.of(LATIN)));
+				addMeanings(meanings, Map.of(historicalMonth, Set.of(MonthNames.LATIN)));
 			addMeanings(meanings, westernMonths);
 		}
 		else
-			addMeanings(meanings, MONTH_MEANINGS.get(word));
+			addMeanings(meanings, MonthNames.MONTH_MEANINGS.get(word));
 
 		removeShorterMonths(meanings, day);
 		return meanings;
@@ -233,7 +221,7 @@ final class MonthInterpretations{
 		if(StringUtils.isNumeric(word)){
 			// the number of a month is the same in every language
 			try{
-				meanings.put(resolvePolyglotMonth(word), new LinkedHashSet<>());
+				meanings.put(MonthNames.resolvePolyglotMonth(word), new LinkedHashSet<>());
 			}
 			catch(final IllegalArgumentException ignored){
 				// not a month
@@ -242,19 +230,19 @@ final class MonthInterpretations{
 		}
 
 		if(day == 0)
-			addMeanings(meanings, SEASON_MEANINGS.get(word), languages);
-		final Integer historicalMonth = HISTORICAL_MONTHS.get(word);
-		if(historicalMonth != null && languages.contains(LATIN.getLanguage()))
-			addMeanings(meanings, Map.of(historicalMonth, Set.of(LATIN)));
-		addMeanings(meanings, MONTH_MEANINGS.get(word), languages);
+			addMeanings(meanings, MonthNames.SEASON_MEANINGS.get(word), languages);
+		final Integer historicalMonth = MonthNames.HISTORICAL_MONTHS.get(word);
+		if(historicalMonth != null && languages.contains(MonthNames.LATIN.getLanguage()))
+			addMeanings(meanings, Map.of(historicalMonth, Set.of(MonthNames.LATIN)));
+		addMeanings(meanings, MonthNames.MONTH_MEANINGS.get(word), languages);
 		if(meanings.isEmpty())
 			// forms of the month names not in the lookup tables
 			for(final Locale locale : Locale.getAvailableLocales())
 				if(languages.contains(locale.getLanguage())){
-					final int month = parseMonthWithLocale(word, locale);
+					final int month = MonthNames.parseMonthWithLocale(word, locale);
 					if(month != -1)
 						meanings.computeIfAbsent(month, k -> new LinkedHashSet<>())
-							.add(languageOf(locale));
+							.add(MonthNames.languageOf(locale));
 				}
 
 		removeShorterMonths(meanings, day);
@@ -264,7 +252,7 @@ final class MonthInterpretations{
 	/** A month shorter than the day is not a reading. */
 	static void removeShorterMonths(final Map<Integer, Set<Locale>> meanings, final int day){
 		meanings.keySet()
-			.removeIf(meaning -> day > 0 && (meaning < 1 || day > MONTH_MAX_DAYS[meaning - 1]));
+			.removeIf(meaning -> day > 0 && (meaning < 1 || day > MonthNames.MONTH_MAX_DAYS[meaning - 1]));
 	}
 
 	static void addMeanings(final Map<Integer, Set<Locale>> meanings, final Map<Integer, Set<Locale>> others){
@@ -305,13 +293,13 @@ final class MonthInterpretations{
 	static String unambiguousReading(final String target, final String checkedTarget,
 			final WrittenWord writtenWord, final int meaning, final Set<Locale> languages, final Locale locale){
 		for(final Locale language : sortLanguages(languages, locale))
-			for(final String name : names(meaning, language))
+			for(final String name : MonthNames.names(meaning, language))
 				// the reading keeps the script of the word (e.g. the Turkish "yaz" does not become the Uyghur "ياز")
 				if(scripts(name).equals(writtenWord.scripts())
 						&& hasSingleMeaning(replace(checkedTarget, writtenWord, name), meaning))
 					return replace(target, writtenWord, name);
 		for(final Locale language : new Locale[]{Locale.of(locale.getLanguage()), Locale.ENGLISH})
-			for(final String name : names(meaning, language))
+			for(final String name : MonthNames.names(meaning, language))
 				if(hasSingleMeaning(replace(checkedTarget, writtenWord, name), meaning))
 					return replace(target, writtenWord, name);
 
@@ -340,8 +328,8 @@ final class MonthInterpretations{
 	 */
 	static List<Locale> sortLanguages(final Set<Locale> languages, final Locale locale){
 		final Set<String> westernLanguages = new HashSet<>();
-		westernLanguages.add(LATIN.getLanguage());
-		for(final Locale westernLocale : WESTERN_LOCALES)
+		westernLanguages.add(MonthNames.LATIN.getLanguage());
+		for(final Locale westernLocale : MonthNames.WESTERN_LOCALES)
 			westernLanguages.add(westernLocale.getLanguage());
 
 		final List<Locale> sorted = new ArrayList<>(languages);
@@ -363,8 +351,8 @@ final class MonthInterpretations{
 		if(meaning > 0)
 			name = Month.of(meaning).getDisplayName(TextStyle.FULL_STANDALONE, locale);
 		else{
-			final List<String> seasonNames = names(meaning, Locale.of(locale.getLanguage()));
-			final List<String> available = (!seasonNames.isEmpty()? seasonNames: names(meaning, Locale.ENGLISH));
+			final List<String> seasonNames = MonthNames.names(meaning, Locale.of(locale.getLanguage()));
+			final List<String> available = (!seasonNames.isEmpty()? seasonNames: MonthNames.names(meaning, Locale.ENGLISH));
 			name = (!available.isEmpty()? available.getFirst(): String.valueOf(meaning));
 		}
 
@@ -390,12 +378,15 @@ final class MonthInterpretations{
 	 * spaces or by the delimiters that {@link DateTextCleaner#normalize(String)} turns into spaces.
 	 */
 	static Pattern wordPattern(final String word){
+		return WORD_PATTERNS.get(word, MonthInterpretations::compileWordPattern);
+	}
+
+	private static Pattern compileWordPattern(final String word){
 		final StringJoiner joiner = new StringJoiner("[\\s./-]+");
 		for(final String part : StringUtils.split(word))
 			joiner.add(Pattern.quote(part));
 		return Pattern.compile("(?iu)(?<![\\p{L}\\p{M}\\d])" + joiner + "(?![\\p{L}\\p{M}])");
 	}
-
 
 	private MonthInterpretations(){}
 

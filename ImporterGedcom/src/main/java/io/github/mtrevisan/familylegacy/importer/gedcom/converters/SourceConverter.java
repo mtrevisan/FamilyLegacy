@@ -335,7 +335,7 @@ public class SourceConverter {
 
 		// ---- 1. TITL and ABBR (title+) ----
 		final String title = StringUtils.trimToNull(GEDCOMHelper.extractFullText(GEDCOMHelper.findFirstChild(sourNode, GEDCOMMapper.TAG_TITLE)));
-		final String abbreviation = GEDCOMHelper.findFirstValue(sourNode, "ABBR");
+		final String abbreviation = GEDCOMHelper.findFirstValue(sourNode, GEDCOMMapper.TAG_ABBREVIATION);
 		if(title != null)
 			source.addChild(FLEFRecord.createChildWithTag(SourceReader.TAG_TITLE)
 				.addChild(FLEFRecord.createChildWithTagAndValue(NameReader.TAG_VALUE, title)));
@@ -351,19 +351,19 @@ public class SourceConverter {
 				.addChild(FLEFRecord.createChildWithTagAndValue(NameReader.TAG_VALUE, "Source " + xref)));
 
 		// ---- 2. AUTH (author), DATA.AGNC (responsible agency) ----
-		final GEDCOMNode dataNode = GEDCOMHelper.findFirstChild(sourNode, "DATA");
-		final String author = StringUtils.trimToNull(GEDCOMHelper.extractFullText(GEDCOMHelper.findFirstChild(sourNode, "AUTH")));
+		final GEDCOMNode dataNode = GEDCOMHelper.findFirstChild(sourNode, GEDCOMMapper.TAG_DATA);
+		final String author = StringUtils.trimToNull(GEDCOMHelper.extractFullText(GEDCOMHelper.findFirstChild(sourNode, GEDCOMMapper.TAG_AUTHOR)));
 		if(author != null)
 			source.addChild(FLEFRecord.createChildWithTag(SourceReader.TAG_AUTHOR)
 				.addChild(FLEFRecord.createChildWithTagAndValue(AgentReader.TAG_TEXT, author)));
-		final String agency = GEDCOMHelper.findFirstValue(dataNode, "AGNC");
+		final String agency = GEDCOMHelper.findFirstValue(dataNode, GEDCOMMapper.TAG_AGENCY);
 		if(agency != null)
 			source.addChild(FLEFRecord.createChildWithTag(SourceReader.TAG_AUTHOR)
 				.addChild(FLEFRecord.createChildWithTagAndValue(AgentReader.TAG_TEXT, agency)));
 
 		// ---- 3. PUBL (publication facts) ----
 		final String publication = StringUtils.trimToNull(GEDCOMHelper.extractFullText(GEDCOMHelper.findFirstChild(sourNode,
-			"PUBL")));
+			GEDCOMMapper.TAG_PUBLICATION)));
 		if(publication != null)
 			attachPublication(source, publication, sourNode.getLevel() + 1);
 
@@ -435,11 +435,11 @@ public class SourceConverter {
 			// 5a. CALN (call number) with optional MEDI: the call number says where the source is found in the repository, it is not a
 			//position inside the source: it is an identifier of the citation, and the locator stays free for the page, the folio, ...
 			final List<String> callNumbers = new ArrayList<>();
-			for(GEDCOMNode calnNode : GEDCOMHelper.findChildren(repoNode, "CALN")){
+			for(GEDCOMNode calnNode : GEDCOMHelper.findChildren(repoNode, GEDCOMMapper.TAG_CALL_NUMBER)){
 				final String callNumber = StringUtils.trimToNull(calnNode.getValue());
 				if(callNumber != null && !callNumbers.contains(callNumber))
 					callNumbers.add(callNumber);
-				final String media = GEDCOMHelper.findFirstValue(calnNode, "MEDI");
+				final String media = GEDCOMHelper.findFirstValue(calnNode, GEDCOMMapper.TAG_MEDIA_TYPE);
 				if(mediaType == null && media != null)
 					mediaType = GEDCOMMapper.mapMediaType(media);
 			}

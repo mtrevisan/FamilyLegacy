@@ -102,6 +102,8 @@ public final class ResourceReader{
 
 	/** Column boundaries of the 17 argument multipliers in a VSOP2013 term line. */
 	private static final int[] MULTIPLIER_COLUMNS = {5, 9, 12, 15, 18, 22, 25, 28, 31, 34, 39, 43, 47, 51, 58, 62, 65, 68};
+	/** The length of a VSOP2013 term line, up to the last column read (the exponent of the cosine). */
+	private static final int MIN_TERM_LINE_LENGTH = 116;
 
 
 	/**
@@ -128,6 +130,8 @@ public final class ResourceReader{
 					continue;
 
 				final String[] header = StringUtils.split(line);
+				if(header.length < 5)
+					throw new IOException("Malformed VSOP2013 header in " + filename + ": '" + line + "'");
 
 				final VSOP2013Data data = new VSOP2013Data();
 				final VariableIndex variable = VariableIndex.of(Integer.parseInt(header[2]));
@@ -147,6 +151,9 @@ public final class ResourceReader{
 					if(line == null)
 						throw new IOException("Truncated VSOP2013 file " + filename + ": expected " + count
 							+ " terms, found " + i);
+
+					if(line.length() < MIN_TERM_LINE_LENGTH)
+						throw new IOException("Truncated VSOP2013 term " + (i + 1) + " of " + count + " in " + filename + ": '" + line + "'");
 
 					data.argumentStart[i] = arguments;
 					for(int k = 0; k < MULTIPLIER_COLUMNS.length - 1; k ++){

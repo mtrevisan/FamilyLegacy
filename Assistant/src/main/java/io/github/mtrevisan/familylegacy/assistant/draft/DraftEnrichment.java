@@ -26,7 +26,6 @@ package io.github.mtrevisan.familylegacy.assistant.draft;
 
 import io.github.mtrevisan.familylegacy.assistant.Sentences;
 import io.github.mtrevisan.familylegacy.assistant.gap.GapData;
-import io.github.mtrevisan.familylegacy.assistant.gap.GapDataLoader;
 import io.github.mtrevisan.familylegacy.assistant.gap.GapDraft;
 import io.github.mtrevisan.familylegacy.assistant.identity.IdentityDraft;
 import io.github.mtrevisan.familylegacy.i18n.I18N;
@@ -40,6 +39,7 @@ import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecord;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecordHelper;
 import io.github.mtrevisan.familylegacy.util.DateTimes;
 
+import java.lang.ref.WeakReference;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
@@ -79,7 +79,7 @@ public final class DraftEnrichment{
 	 * @return the draft with the places to look at, the due date of a task and the task that would follow a question
 	 */
 	public static GapDraft enrich(final FLEFModel model, final GapDraft draft, final LocalDate today){
-		final GapData data = GapDataLoader.load(model, today);
+		final GapData data = dataOf(model, today);
 		final Set<String> persons = personsOf(draft.records(), data);
 		return enrich(draft, repositoriesOf(persons, data), sourceTitles(model, relativeSources(model, persons)), today);
 	}
@@ -90,12 +90,40 @@ public final class DraftEnrichment{
 	 * @return the draft with where to look for the evidence that would decide it
 	 */
 	public static IdentityDraft enrich(final FLEFModel model, final IdentityDraft draft){
-		final GapData data = GapDataLoader.load(model, LocalDate.now());
+		return enrich(model, draft, LocalDate.now());
+	}
+
+	/**
+	 * @param model the model
+	 * @param draft the plain draft of a hypothesis
+	 * @param today today
+	 * @return the draft with where to look for the evidence that would decide it
+	 */
+	public static IdentityDraft enrich(final FLEFModel model, final IdentityDraft draft, final LocalDate today){
+		final GapData data = dataOf(model, today);
 		final Set<String> persons = new LinkedHashSet<>(List.of(draft.leftId(), draft.rightId()));
 		final List<String> sources = relativeSources(model, persons).stream()
 			.filter(source -> !draft.sharedSourceIds().contains(source))
 			.toList();
 		return enrich(draft, repositoriesOf(persons, data), sourceTitles(model, sources));
+	}
+
+	/** The data of the last model asked for: the drafts of a list are enriched one after the other, and the model is read once. */
+	private record Loaded(WeakReference<FLEFModel> model, long stamp, LocalDate today, GapData data){}
+
+
+	private static Loaded lastLoaded;
+
+
+	private static synchronized GapData dataOf(final FLEFModel model, final LocalDate today){
+		final long stamp = model.modificationStamp();
+		final Loaded last = lastLoaded;
+		if(last != null && last.model().get() == model && last.stamp() == stamp && last.today().equals(today))
+			return last.data();
+
+		final GapData data = dataOf(model, today);
+		lastLoaded = new Loaded(new WeakReference<>(model), stamp, today, data);
+		return data;
 	}
 
 

@@ -37,7 +37,7 @@ Where a person is at the playhead is worked out in this order: an event exactly 
 | **Reset view** | Fits all the live markers (a single marker is shown at a close zoom; none, the whole world), and resets the timeline zoom. Not available in 3D. |
 | **Geolocate places** | Restarts the search of the coordinates of the places that are not yet resolved. |
 | **Retry...** | Searches again: either only the places that were not found (**Retry the places not found**), or every place, discarding all the results remembered so far (**Retry all the places**). Not available while a search is running. |
-| **2D** and **3D** | Flat map, or a pseudo-3D globe (drag to rotate, wheel to zoom). The centre is kept when you switch. |
+| **2D** and **3D** | Flat map, or a pseudo-3D globe (drag to rotate, wheel to zoom, one notch is one zoom level as in the map). The centre and the zoom are kept when you switch (the globe cannot show the closest levels of the map: if you did not zoom the globe, going back to the map leaves its zoom as it was). On the globe too, click a marker to select it, click a bubble to zoom on it, or to list its people when they cannot be told apart. |
 | **Historical Map** | See below. |
 | **Layers** | **Markers**, **Image overlays**, and one entry for each historical map shown. |
 | **Events** | One check box for each event type in the data, to hide the anchors of that type, in the 2D map and in the 3D globe. Unchecking all of them hides every event. Attributes are never filtered. |

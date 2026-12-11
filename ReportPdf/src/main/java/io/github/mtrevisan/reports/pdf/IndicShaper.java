@@ -82,6 +82,12 @@ final class IndicShaper{
 	 * @param script	The script to shape ({@code null} for the text that the fonts write by themselves). */
 	record Run(String text, Script script){}
 
+	/** A word as it is drawn (the same word of the same style is drawn once for each document). */
+	record WordKey(String text, Script script, float size, boolean bold, Color color){}
+
+	/** The drawing of a word: the template of the document with its outline, and where it sits in the line. */
+	record Drawing(PdfTemplate template, float left, float below){}
+
 
 	private static final int ZERO_WIDTH_NON_JOINER = 0x200C;
 	private static final int ZERO_WIDTH_JOINER = 0x200D;
@@ -98,6 +104,11 @@ final class IndicShaper{
 			if(codePoint >= script.from && codePoint <= script.to)
 				return script;
 		return null;
+	}
+
+	/** @return	Whether the fonts of the script, regular and bold, are in the {@code fonts} directory: if not, the words are left to the fonts. */
+	static boolean available(final Script script){
+		return (font(script, false) != null && font(script, true) != null);
 	}
 
 	static boolean containsShaped(final String text){
@@ -138,9 +149,32 @@ final class IndicShaper{
 	 * @param bold	Whether it is bold.
 	 * @param color	The color ({@code null} for black).
 	 * @param writer	The writer of the document.
+	 * @param cache	The words already drawn in this document (the writer owns the drawings: one cache for each writer).
 	 * @return	The word as a chunk with its drawing, {@code null} if the font of the program cannot be read.
 	 */
-	static Chunk chunk(final String run, final Script script, final float size, final boolean bold, final Color color, final PdfWriter writer){
+	static Chunk chunk(final String run, final Script script, final float size, final boolean bold, final Color color, final PdfWriter writer,
+			final Map<WordKey, Drawing> cache){
+		final WordKey key = new WordKey(run, script, size, bold, color);
+		Drawing drawing = cache.get(key);
+		if(drawing == null){
+			drawing = draw(run, script, size, bold, color, writer);
+			if(drawing == null)
+				return null;
+
+			cache.put(key, drawing);
+		}
+
+		try{
+			//(a chunk and an image for each use: the chunk can get its own link, the template is the one of the drawing)
+			return new Chunk(Image.getInstance(drawing.template()), drawing.left(), -drawing.below(), false);
+		}
+		catch(final Exception e){
+			return null;
+		}
+	}
+
+	private static Drawing draw(final String run, final Script script, final float size, final boolean bold, final Color color,
+			final PdfWriter writer){
 		final Font base = font(script, bold);
 		if(base == null || writer == null)
 			return null;
@@ -191,13 +225,7 @@ final class IndicShaper{
 			path.next();
 		}
 		template.fill();
-
-		try{
-			return new Chunk(Image.getInstance(template), left, -below, false);
-		}
-		catch(final Exception e){
-			return null;
-		}
+		return new Drawing(template, left, below);
 	}
 
 	/** Forgets the fonts that were read (a test changes the directory). */

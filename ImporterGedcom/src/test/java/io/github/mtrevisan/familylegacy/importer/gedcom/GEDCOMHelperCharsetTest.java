@@ -24,12 +24,14 @@
  */
 package io.github.mtrevisan.familylegacy.importer.gedcom;
 
+import io.github.mtrevisan.familylegacy.importer.ImportReport;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 
 import java.io.BufferedReader;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
+import java.io.StringReader;
 import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
 
@@ -69,6 +71,26 @@ class GEDCOMHelperCharsetTest{
 		final String text = "0 HEAD\n1 CHAR ASCII\n0 @I1@ INDI\n1 NAME José /García/\n";
 
 		Assertions.assertEquals(text, read(bytes(text, StandardCharsets.UTF_8)));
+	}
+
+	@Test
+	void asciiDeclaredButLatin1IsNotReadWithLostCharacters() throws IOException{
+		final String text = "0 HEAD\n1 CHAR ASCII\n0 @I1@ INDI\n1 NAME José /García/\n";
+
+		Assertions.assertEquals(text, read(bytes(text, StandardCharsets.ISO_8859_1)));
+	}
+
+	@Test
+	void invalidCharactersAndMalformedLinesAreReported() throws IOException{
+		final String text = "0 HEAD\nnot a gedcom line\nX1 NAME a\n0 @I1@ INDI\n1 NAME Jos� /Garc�a/\n0 TRLR\n";
+		final ImportReport report = new ImportReport();
+
+		new GEDCOMParser().parse(new StringReader(text), report);
+
+		//(the replacement characters of a plain reader are not invalid bytes: only the malformed lines are reported; the invalid
+		//sequences are counted by GEDCOMBufferedReader, see the tests below)
+		Assertions.assertEquals(1, report.issues().size());
+		Assertions.assertTrue(report.issues().get(0).item().contains("2"));
 	}
 
 	@Test
@@ -141,6 +163,37 @@ class GEDCOMHelperCharsetTest{
 		final byte[] whole = {'a', (byte)0xC3, (byte)0xA8};
 		Assertions.assertEquals(3, GEDCOMCharsetDetector.trimmedLength(whole, 3, true));
 		Assertions.assertEquals(1, GEDCOMCharsetDetector.trimmedLength(new byte[]{'a'}, 1, true));
+	}
+
+
+	private static ImportReport parseReport(final byte[] data) throws IOException{
+		final ImportReport report = new ImportReport();
+		try(final BufferedReader reader = GEDCOMHelper.getBufferedReader(new ByteArrayInputStream(data))){
+			new GEDCOMParser().parse(reader, report);
+		}
+		return report;
+	}
+
+	@Test
+	void aReplacementCharacterThatIsInTheFileIsNotCountedAsInvalid() throws IOException{
+		final byte[] data = "0 HEAD\n1 CHAR UTF-8\n0 @I1@ INDI\n1 NOTE a\uFFFDb\n0 TRLR\n".getBytes(StandardCharsets.UTF_8);
+
+		Assertions.assertTrue(parseReport(data).isEmpty());
+	}
+
+	@Test
+	void anInvalidByteIsCountedOnce() throws IOException{
+		final byte[] head = "0 HEAD\n1 CHAR UTF-8\n0 @I1@ INDI\n1 NOTE a".getBytes(StandardCharsets.UTF_8);
+		final byte[] tail = "b\n0 TRLR\n".getBytes(StandardCharsets.UTF_8);
+		final byte[] data = new byte[head.length + 1 + tail.length];
+		System.arraycopy(head, 0, data, 0, head.length);
+		data[head.length] = (byte)0xFF;
+		System.arraycopy(tail, 0, data, head.length + 1, tail.length);
+
+		final ImportReport report = parseReport(data);
+		Assertions.assertEquals(1, report.issues().size());
+		Assertions.assertEquals(GedcomTexts.tf("text.invalid_characters", 1), report.issues().get(0).item());
+		Assertions.assertTrue(read(data).contains("a\uFFFDb"));
 	}
 
 }

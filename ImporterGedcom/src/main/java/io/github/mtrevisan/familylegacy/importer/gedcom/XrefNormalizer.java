@@ -153,7 +153,7 @@ public final class XrefNormalizer{
 			case GEDCOMMapper.TAG_SOURCE -> SourceReader.ID_PREFIX;
 			case GEDCOMMapper.TAG_REPOSITORY -> RepositoryReader.ID_PREFIX;
 			case GEDCOMMapper.TAG_MULTIMEDIA -> MediaReader.ID_PREFIX;
-			case GEDCOMMapper.TAG_NOTE, "SNOTE" -> NOTE_PREFIX;
+			case GEDCOMMapper.TAG_NOTE, GEDCOMMapper.TAG_SHARED_NOTE -> NOTE_PREFIX;
 			case GEDCOMMapper.TAG_SUBMITTER -> SUBMITTER_PREFIX;
 			default -> OTHER_PREFIX;
 		};

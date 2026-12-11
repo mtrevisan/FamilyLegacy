@@ -67,6 +67,15 @@ public class FindingsExportTest{
 	}
 
 	@Test
+	void aFieldThatASpreadsheetWouldReadAsAFormulaGetsALeadingQuote(){
+		final String csv = FindingsExport.toCsv(List.of(new FindingsExport.Entry(
+			finding(Diagnostic.Severity.INFORMATION, "=HYPERLINK(\"x\")", "+1", List.of("P1"), "k|P1|"), false)));
+
+		Assertions.assertTrue(csv.contains(";\"'=HYPERLINK(\"\"x\"\")\";'+1;"), csv);
+		Assertions.assertFalse(csv.contains(";=HYPERLINK"), csv);
+	}
+
+	@Test
 	void theFileIsUtf8WithAByteOrderMarkSoThatASpreadsheetReadsTheAccents(@TempDir final Path directory) throws IOException{
 		final Path file = directory.resolve("findings.csv");
 

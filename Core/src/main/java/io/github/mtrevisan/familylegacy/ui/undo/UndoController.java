@@ -24,6 +24,9 @@
  */
 package io.github.mtrevisan.familylegacy.ui.undo;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 import javax.swing.undo.AbstractUndoableEdit;
 import javax.swing.undo.CannotRedoException;
 import javax.swing.undo.CannotUndoException;
@@ -31,9 +34,11 @@ import javax.swing.undo.UndoManager;
 import javax.swing.undo.UndoableEdit;
 import java.awt.Component;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.WeakHashMap;
 
 
 /**
@@ -47,8 +52,36 @@ public class UndoController{
 
 	/** An undo manager that tells the edits it holds. */
 	private static final class Manager extends UndoManager{
+
+		/** The places of the edits that dropped out of the history (too old) while still in effect: they stay changed. */
+		private final Set<Component> trimmedSources = Collections.newSetFromMap(new WeakHashMap<>());
+
+
+		Manager(){
+			setLimit(HISTORY_LIMIT);
+		}
+
 		synchronized List<UndoableEdit> snapshot(){
 			return new ArrayList<>(edits);
+		}
+
+		synchronized Set<Component> trimmedSources(){
+			return new LinkedHashSet<>(trimmedSources);
+		}
+
+		@Override
+		protected void trimEdits(final int from, final int to){
+			for(int i = from; i <= to && i < edits.size(); i ++)
+				if(edits.get(i) instanceof SourcedEdit sourced && sourced.source != null && sourced.canUndo())
+					trimmedSources.add(sourced.source);
+			super.trimEdits(from, to);
+		}
+
+		@Override
+		public synchronized void discardAllEdits(){
+			super.discardAllEdits();
+
+			trimmedSources.clear();
 		}
 	}
 
@@ -68,14 +101,25 @@ public class UndoController{
 		public void undo() throws CannotUndoException{
 			super.undo();
 
-			delegate.undo();
+			try{
+				delegate.undo();
+			}
+			catch(final CannotUndoException cue){
+				//the edit refers to a state that no longer exists (document changed programmatically): only this edit is lost
+				LOGGER.warn("Cannot undo an edit, skipped: {}", cue.toString());
+			}
 		}
 
 		@Override
 		public void redo() throws CannotRedoException{
 			super.redo();
 
-			delegate.redo();
+			try{
+				delegate.redo();
+			}
+			catch(final CannotRedoException cre){
+				LOGGER.warn("Cannot redo an edit, skipped: {}", cre.toString());
+			}
 		}
 
 		@Override
@@ -117,6 +161,11 @@ public class UndoController{
 	}
 
 
+	private static final Logger LOGGER = LoggerFactory.getLogger(UndoController.class);
+
+	private static final int HISTORY_LIMIT = 1000;
+
+
 	private final Manager undoManager = new Manager();
 	private boolean isExecuting = false;
 	private Runnable changeListener;
@@ -154,14 +203,17 @@ public class UndoController{
 
 				undoManager.undo();
 			}
-			catch(final CannotUndoException ignored){
-				//the edit refers to a state that no longer exists (document changed programmatically): drop it, don't leave the stack stuck
+			catch(final CannotUndoException cue){
+				//the history is not usable: the stack must not stay stuck
+				LOGGER.warn("Cannot undo, the history is discarded: {}", cue.toString());
 				undoManager.discardAllEdits();
 			}
 			finally{
 				isExecuting = false;
+
+				//also if an edit failed unexpectedly: the history may have changed anyway
+				fireChanged();
 			}
-			fireChanged();
 		}
 	}
 
@@ -172,13 +224,15 @@ public class UndoController{
 
 				undoManager.redo();
 			}
-			catch(final CannotRedoException ignored){
+			catch(final CannotRedoException cre){
+				LOGGER.warn("Cannot redo, the history is discarded: {}", cre.toString());
 				undoManager.discardAllEdits();
 			}
 			finally{
 				isExecuting = false;
+
+				fireChanged();
 			}
-			fireChanged();
 		}
 	}
 
@@ -199,7 +253,7 @@ public class UndoController{
 	 * @return	The components that produced the edits that are in effect now (the undone ones do not count).
 	 */
 	public Set<Component> changedSources(){
-		final Set<Component> sources = new LinkedHashSet<>();
+		final Set<Component> sources = new LinkedHashSet<>(undoManager.trimmedSources());
 		for(final UndoableEdit edit : undoManager.snapshot())
 			if(edit instanceof SourcedEdit sourced && sourced.source != null && sourced.canUndo())
 				sources.add(sourced.source);

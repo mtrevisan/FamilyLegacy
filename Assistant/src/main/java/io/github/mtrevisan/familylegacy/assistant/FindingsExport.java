@@ -53,7 +53,7 @@ public final class FindingsExport{
 
 	private static final char SEPARATOR = ';';
 	/** The byte order mark, so that a spreadsheet reads the accents as UTF-8. */
-	private static final String BYTE_ORDER_MARK = "﻿";
+	private static final String BYTE_ORDER_MARK = "\uFEFF";
 
 
 	private FindingsExport(){}
@@ -155,13 +155,25 @@ public final class FindingsExport{
 		return line.append("\r\n").toString();
 	}
 
-	/** A field is quoted if it has a separator, a quote or a line break; the quotes in it are doubled. */
-	private static String field(final String value){
-		if(value == null)
+	/**
+	 * A field is quoted if it has a separator, a quote or a line break; the quotes in it are doubled. A value that a spreadsheet would read as a
+	 * formula (it starts with {@code =}, {@code +}, {@code -}, {@code @}, a tab or a carriage return) gets a leading single quote.
+	 */
+	private static String field(final String rawValue){
+		if(rawValue == null)
 			return "";
 
+		final String value = (isFormulaStart(rawValue)? "'" + rawValue: rawValue);
 		final boolean quote = (value.indexOf(SEPARATOR) >= 0 || value.indexOf('"') >= 0 || value.indexOf('\n') >= 0 || value.indexOf('\r') >= 0);
 		return (quote? "\"" + value.replace("\"", "\"\"") + "\"": value);
+	}
+
+	private static boolean isFormulaStart(final String value){
+		if(value.isEmpty())
+			return false;
+
+		final char first = value.charAt(0);
+		return (first == '=' || first == '+' || first == '-' || first == '@' || first == '\t' || first == '\r');
 	}
 
 }

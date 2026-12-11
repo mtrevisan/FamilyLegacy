@@ -29,11 +29,14 @@ import io.github.mtrevisan.familylegacy.imaging.PortraitCrops;
 import io.github.mtrevisan.familylegacy.util.math.AffineTransform;
 import io.github.mtrevisan.familylegacy.util.math.Quaternion;
 import io.github.mtrevisan.familylegacy.util.math.ZeroException;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import javax.swing.Icon;
 import javax.swing.ImageIcon;
 import javax.swing.JLabel;
 import javax.swing.SwingUtilities;
+import javax.swing.Timer;
 import javax.swing.ToolTipManager;
 import java.awt.BasicStroke;
 import java.awt.Color;
@@ -57,9 +60,6 @@ import java.util.List;
 import java.util.function.BiConsumer;
 import java.util.function.Function;
 
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-
 
 public class ScaledImage extends JLabel{
 
@@ -78,6 +78,24 @@ public class ScaledImage extends JLabel{
 	private static final double MIN_FOV = 10.;
 	private static final double ACCURACY_FACTOR = 2048;
 	private static final int REQUIRED_SIZE = (int)(2. * ACCURACY_FACTOR);
+	private static final int RAY_VECTORS_DEBOUNCE_MS = 120;
+
+	/** The lookup tables, shared by all the curved viewers and built the first time one is needed. */
+	private static final class Tables{
+		static final float[] ASIN = new float[REQUIRED_SIZE];
+		static final float[] ATAN2 = new float[REQUIRED_SIZE * REQUIRED_SIZE];
+
+		static{
+			for(int i = 0; i < REQUIRED_SIZE; i ++){
+				final double y = (i - ACCURACY_FACTOR) / ACCURACY_FACTOR;
+				ASIN[i] = (float)StrictMath.asin(y);
+				for(int j = 0; j < REQUIRED_SIZE; j ++){
+					final double x = (j - ACCURACY_FACTOR) / ACCURACY_FACTOR;
+					ATAN2[i + j * REQUIRED_SIZE] = (float)StrictMath.atan2(y, x);
+				}
+			}
+		}
+	}
 	private static final double INV_PI = 1. / Math.PI;
 	private static final double INV_2PI = 1. / (2. * Math.PI);
 
@@ -98,9 +116,16 @@ public class ScaledImage extends JLabel{
 	private int[] curvedImageBuffer;
 	private BufferedImage viewportImage;
 	private int[] viewportImageBuffer;
-	private double[] asinTable;
-	private double[] atan2Table;
-	private double[][][] rayVectors;
+	/** The unit rays of the viewport, flat: x, y, z of the pixel `(row * viewportWidth + column)` at `3 *` that index. */
+	private float[] rayVectors;
+	/** Rebuilds the rays once the zoom wheel has stopped: they are 25+ MB at 1080p. */
+	private final Timer rayVectorsTimer = new Timer(RAY_VECTORS_DEBOUNCE_MS, evt -> {
+		if(isCurved()){
+			rayVectors = createRayVectors();
+
+			repaint();
+		}
+	});
 
 	// cylindrical (equirectangular horizontal/vertical mapped) image data:
 	private boolean cylindrical;
@@ -174,37 +199,43 @@ public class ScaledImage extends JLabel{
 	 */
 	@Override
 	public final void setIcon(final Icon icon){
-		if(icon != null){
-			Image img = ((ImageIcon)icon).getImage();
-			if(!(img instanceof BufferedImage)){
-				final BufferedImage bufferedImage = new BufferedImage(img.getWidth(null), img.getHeight(null),
-					BufferedImage.TYPE_INT_RGB);
-				final Graphics g = bufferedImage.getGraphics();
-				try{
-					g.drawImage(img, 0, 0, null);
-				}
-				finally{
-					g.dispose();
-				}
-				img = bufferedImage;
-			}
-			setRectangularImage((BufferedImage)img);
+		if(icon == null){
+			setRectangularImage(null);
+			return;
 		}
+
+		Image img = ((ImageIcon)icon).getImage();
+		if(!(img instanceof BufferedImage)){
+			final BufferedImage bufferedImage = new BufferedImage(img.getWidth(null), img.getHeight(null),
+				BufferedImage.TYPE_INT_RGB);
+			final Graphics g = bufferedImage.getGraphics();
+			try{
+				g.drawImage(img, 0, 0, null);
+			}
+			finally{
+				g.dispose();
+			}
+			img = bufferedImage;
+		}
+		setRectangularImage((BufferedImage)img);
 	}
 
 	public final void setRectangularImage(final BufferedImage image){
 		this.image = image;
+		curvedImageBuffer = null;
+		rayVectors = null;
+		//(called by the constructor of the label too, before the fields are there)
+		if(rayVectorsTimer != null)
+			rayVectorsTimer.stop();
 		if(image != null){
 			imageWidth = image.getWidth();
 			imageHeight = image.getHeight();
 
-			curvedImageBuffer = null;
 			cylindrical = false;
 			cylindricalHorizontal = false;
 			initialized = false;
-
-			repaint();
 		}
+		repaint();
 	}
 
 	public final void setSphericalImage(final BufferedImage image){
@@ -270,7 +301,6 @@ public class ScaledImage extends JLabel{
 					viewportImageBuffer = ((DataBufferInt)viewportImage.getRaster().getDataBuffer()).getData();
 
 					rayVectors = createRayVectors();
-					precalculateAsinAndAtan2Tables();
 				}
 
 				initialized = true;
@@ -321,10 +351,21 @@ public class ScaledImage extends JLabel{
 			? transformation.getTranslateX() * ROTATION_FACTOR
 			: 0.);
 		final Quaternion rotation = Quaternion.fromAngles(-xAngle, yAngle, 0.).getInverse();
+		final double[] rayVector = new double[3];
 		final double[] rotatedVector = new double[3];
+		final float[] asinTable = Tables.ASIN;
+		final float[] atan2Table = Tables.ATAN2;
+		final float[] rays = rayVectors;
+		if(rays == null || rays.length != 3 * viewportWidth * viewportHeight)
+			//rays not (yet) rebuilt for the current viewport
+			return;
 		for(int y = 0; y < viewportHeight; y ++)
 			for(int x = 0; x < viewportWidth; x ++){
-				rotation.applyRotation(rayVectors[x][y], rotatedVector);
+				final int index = 3 * (y * viewportWidth + x);
+				rayVector[0] = rays[index];
+				rayVector[1] = rays[index + 1];
+				rayVector[2] = rays[index + 2];
+				rotation.applyRotation(rayVector, rotatedVector);
 				final int iX = Math.clamp((int)((rotatedVector[0] + 1.) * ACCURACY_FACTOR), 0, REQUIRED_SIZE - 1);
 				final int iY = Math.clamp((int)((rotatedVector[1] + 1.) * ACCURACY_FACTOR), 0, REQUIRED_SIZE - 1);
 				final int iZ = Math.clamp((int)((rotatedVector[2] + 1.) * ACCURACY_FACTOR), 0, REQUIRED_SIZE - 1);
@@ -441,13 +482,13 @@ public class ScaledImage extends JLabel{
 		return 0;
 	}
 
-	private double[][][] createRayVectors(){
+	private float[] createRayVectors(){
 		final double halfViewportWidth = viewportWidth / 2.;
 		final double halfViewportHeight = viewportHeight / 2.;
 		final double fov = Math.toRadians(Math.clamp(transformation.getScale() * 140., MIN_FOV, MAX_FOV));
 		final double cameraPlaneDistance = halfViewportWidth / StrictMath.tan(fov * 0.5);
 
-		final double[][][] rayVectors = new double[viewportWidth][viewportHeight][3];
+		final float[] rayVectors = new float[3 * viewportWidth * viewportHeight];
 		for(int y = 0; y < viewportHeight; y ++)
 			for(int x = 0; x < viewportWidth; x ++){
 				final double vectorX = x - halfViewportWidth;
@@ -455,26 +496,12 @@ public class ScaledImage extends JLabel{
 				final double vectorZ = cameraPlaneDistance;
 				final double inverseNorm = 1. / Math.sqrt(vectorX * vectorX + vectorY * vectorY + vectorZ * vectorZ);
 
-				rayVectors[x][y][0] = vectorX * inverseNorm;
-				rayVectors[x][y][1] = vectorY * inverseNorm;
-				rayVectors[x][y][2] = vectorZ * inverseNorm;
+				final int index = 3 * (y * viewportWidth + x);
+				rayVectors[index] = (float)(vectorX * inverseNorm);
+				rayVectors[index + 1] = (float)(vectorY * inverseNorm);
+				rayVectors[index + 2] = (float)(vectorZ * inverseNorm);
 			}
 		return rayVectors;
-	}
-
-	private void precalculateAsinAndAtan2Tables(){
-		if(asinTable == null){
-			asinTable = new double[REQUIRED_SIZE];
-			atan2Table = new double[REQUIRED_SIZE * REQUIRED_SIZE];
-		}
-		for(int i = 0; i < 2 * ACCURACY_FACTOR; i ++){
-			asinTable[i] = StrictMath.asin((i - ACCURACY_FACTOR) / ACCURACY_FACTOR);
-			for(int j = 0; j < 2 * ACCURACY_FACTOR; j ++){
-				final double y = (i - ACCURACY_FACTOR) / ACCURACY_FACTOR;
-				final double x = (j - ACCURACY_FACTOR) / ACCURACY_FACTOR;
-				atan2Table[i + j * REQUIRED_SIZE] = StrictMath.atan2(y, x);
-			}
-		}
 	}
 
 	private void drawCropRectangle(final Graphics2D g){
@@ -901,7 +928,7 @@ public class ScaledImage extends JLabel{
 				final double zoomFactor = StrictMath.pow(ZOOM_MULTIPLICATION_FACTOR, evt.getPreciseWheelRotation());
 				if(transformation.addZoom(zoomFactor, minZoom, maxZoom, evt.getX(), evt.getY())){
 					if(isCurved())
-						rayVectors = createRayVectors();
+						rayVectorsTimer.restart();
 
 					repaint();
 				}

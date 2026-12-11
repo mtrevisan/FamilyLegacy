@@ -102,6 +102,7 @@ public class BerberCalendarStrategy implements CalendarConverterPlugin{
 	 * @return the year, the month (0 if missing), and the day (0 if missing)
 	 */
 	private static int[] parse(final String rawDate){
+		TextNormalizer.rejectNegativeNumbers(rawDate);
 		final String[] words = StringUtils.split(normalize(rawDate));
 		if(words == null || words.length == 0 || words.length > 3)
 			throw new IllegalArgumentException("Invalid Amazigh date: " + rawDate);

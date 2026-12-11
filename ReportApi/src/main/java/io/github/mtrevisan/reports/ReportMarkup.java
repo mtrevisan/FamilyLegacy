@@ -45,7 +45,9 @@ import java.util.regex.Pattern;
 public final class ReportMarkup{
 
 	/** The character that is a break of the line in the text of a paragraph (the line of a paragraph is a break only when the text says it). */
-	public static final char LINE_BREAK = ' ';
+	public static final char LINE_BREAK = '\u2028';
+
+	private static final String PARAGRAPH_SEPARATOR = "\n\n";
 
 	private static final Pattern INLINE_CODE = Pattern.compile("`([^`]+?)`");
 	/**
@@ -104,6 +106,29 @@ public final class ReportMarkup{
 	private ReportMarkup(){}
 
 
+	/** @return	Whether XML can carry the code point (the control characters, the lone surrogates and U+FFFE/U+FFFF cannot). */
+	private static boolean isXmlChar(final int cp){
+		return (cp == 0x9 || cp == 0xA || cp == 0xD || cp >= 0x20 && cp <= 0xD7FF || cp >= 0xE000 && cp <= 0xFFFD
+			|| cp >= 0x10000 && cp <= 0x10FFFF);
+	}
+
+	/**
+	 * Drops the characters that XML cannot carry, without escaping anything (for the text that a library escapes by itself).
+	 *
+	 * @param text	The text (can be {@code null}).
+	 * @return	The text, empty for {@code null}.
+	 */
+	public static String withoutInvalidXmlChars(final String text){
+		if(text == null)
+			return "";
+
+		final StringBuilder sb = new StringBuilder(text.length());
+		text.codePoints()
+			.filter(ReportMarkup::isXmlChar)
+			.forEach(sb::appendCodePoint);
+		return sb.toString();
+	}
+
 	/**
 	 * Escapes the text for XML and HTML, dropping the characters that XML cannot carry.
 	 *
@@ -116,8 +141,7 @@ public final class ReportMarkup{
 
 		final StringBuilder sb = new StringBuilder(text.length() + 16);
 		text.codePoints()
-			.filter(cp -> cp == 0x9 || cp == 0xA || cp == 0xD || cp >= 0x20 && cp <= 0xD7FF || cp >= 0xE000 && cp <= 0xFFFD
-				|| cp >= 0x10000 && cp <= 0x10FFFF)
+			.filter(ReportMarkup::isXmlChar)
 			.forEach(cp -> {
 				switch(cp){
 					case '&' -> sb.append("&amp;");
@@ -317,6 +341,29 @@ public final class ReportMarkup{
 			sb.append(span.lineBreak()? " ": span.text());
 		return sb.toString()
 			.strip();
+	}
+
+	/**
+	 * @param text	The text of a quote (can be {@code null}).
+	 * @return	The paragraphs of the text (separated by an empty line), stripped, without the blank ones.
+	 */
+	public static List<String> paragraphs(final String text){
+		final List<String> paragraphs = new ArrayList<>();
+		if(text == null)
+			return paragraphs;
+
+		int from = 0;
+		while(from <= text.length()){
+			int end = text.indexOf(PARAGRAPH_SEPARATOR, from);
+			if(end < 0)
+				end = text.length();
+			final String paragraph = text.substring(from, end)
+				.strip();
+			if(!paragraph.isEmpty())
+				paragraphs.add(paragraph);
+			from = end + PARAGRAPH_SEPARATOR.length();
+		}
+		return paragraphs;
 	}
 
 	/**

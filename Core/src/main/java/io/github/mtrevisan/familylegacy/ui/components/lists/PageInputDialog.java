@@ -25,6 +25,7 @@
 package io.github.mtrevisan.familylegacy.ui.components.lists;
 
 import io.github.mtrevisan.familylegacy.i18n.I18N;
+import io.github.mtrevisan.familylegacy.ui.helpers.CancellableTask;
 import io.github.mtrevisan.familylegacy.ui.helpers.DialogChangeGuard;
 import io.github.mtrevisan.familylegacy.ui.helpers.GUIHelper;
 import io.github.mtrevisan.familylegacy.ui.helpers.PagedDocuments;
@@ -85,7 +86,7 @@ public class PageInputDialog extends JDialog{
 
 	private String documentUri;
 	/** The render in progress (cancelled when a new page is requested and when the dialog closes). */
-	private SwingWorker<BufferedImage, Void> renderWorker;
+	private final CancellableTask renderTask = new CancellableTask();
 	private boolean isSaved;
 
 	// --- Caching & Optimization Fields ---
@@ -328,8 +329,7 @@ public class PageInputDialog extends JDialog{
 			return;
 		}
 
-		if(renderWorker != null)
-			renderWorker.cancel(true);
+		renderTask.cancel();
 
 		final SwingWorker<BufferedImage, Void> currentRenderWorker = new SwingWorker<>(){
 			@Override
@@ -367,8 +367,7 @@ public class PageInputDialog extends JDialog{
 				}
 			}
 		};
-		renderWorker = currentRenderWorker;
-		currentRenderWorker.execute();
+		renderTask.start(currentRenderWorker);
 	}
 
 	/**
@@ -434,10 +433,7 @@ public class PageInputDialog extends JDialog{
 		return rendered.image();
 	}
 	private void closeCurrentDocument(){
-		if(renderWorker != null){
-			renderWorker.cancel(true);
-			renderWorker = null;
-		}
+		renderTask.cancel();
 		pageCache.clear();
 		cropRectInOriginalSpace = null;
 		currentOriginalImage = null;

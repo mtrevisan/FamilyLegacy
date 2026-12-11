@@ -74,6 +74,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.ExecutionException;
 import java.util.function.Consumer;
+import java.util.function.Supplier;
 
 
 /**
@@ -102,6 +103,8 @@ public final class ConflictDashboardDialog extends JDialog{
 	}
 
 	private final FLEFModel model;
+	/** Gives the copy of the model that is read in the background (called on the event dispatch thread). */
+	private final Supplier<FLEFModel> reading;
 
 	private final JComboBox<ConflictFilter> statusFilter = enumCombo(ConflictFilter.values(), "enum.conflict_filter.");
 	private final JComboBox<ConflictConfidence> confidenceFilter = enumCombo(ConflictConfidence.values(), "enum.conflict_confidence.");
@@ -120,15 +123,17 @@ public final class ConflictDashboardDialog extends JDialog{
 
 	/** Reads the model and shows the dashboard (see {@link #open} to do it with a progress bar). */
 	public ConflictDashboardDialog(final Window owner, final FLEFModel model){
-		this(owner, model, ConflictDashboard.analyze(model, ConflictFinder.provided()));
+		this(owner, model, () -> model, ConflictDashboard.analyze(model, ConflictFinder.provided()));
 	}
 
-	private ConflictDashboardDialog(final Window owner, final FLEFModel model, final ConflictDashboard dashboard){
+	private ConflictDashboardDialog(final Window owner, final FLEFModel model, final Supplier<FLEFModel> reading,
+			final ConflictDashboard dashboard){
 		super(owner, I18N.t("dialog.conflict_dashboard.title"), ModalityType.APPLICATION_MODAL);
 
 		ToolDialogs.installEscapeToClose(this);
 
 		this.model = model;
+		this.reading = reading;
 		this.dashboard = dashboard;
 
 		for(final JTable table : List.of(entryTable, assertionTable)){
@@ -198,7 +203,15 @@ public final class ConflictDashboardDialog extends JDialog{
 	 * and the dashboard is shown when it is ready.
 	 */
 	public static void open(final Window owner, final FLEFModel model){
-		analyze(owner, model, dashboard -> new ConflictDashboardDialog(owner, model, dashboard)
+		open(owner, model, () -> model);
+	}
+
+	/**
+	 * Same as {@link #open(Window, FLEFModel)}, but the background reads the copy of the model that {@code reading} gives (it is called on
+	 * the event dispatch thread, each time the dashboard is computed), not the model that the user may be editing.
+	 */
+	public static void open(final Window owner, final FLEFModel model, final Supplier<FLEFModel> reading){
+		analyze(owner, reading.get(), dashboard -> new ConflictDashboardDialog(owner, model, reading, dashboard)
 			.setVisible(true));
 	}
 
@@ -252,7 +265,7 @@ public final class ConflictDashboardDialog extends JDialog{
 		final ReportConflict.Assertion selectedAssertion = selectedAssertion();
 		final String selectedAssertionId = (selectedAssertion != null? selectedAssertion.recordId(): null);
 
-		analyze(this, model, refreshed -> {
+		analyze(this, reading.get(), refreshed -> {
 			dashboard = refreshed;
 			showEntries();
 			for(int row = 0; row < listed.size(); row ++){

@@ -29,6 +29,8 @@ import org.apache.commons.lang3.Strings;
 
 import java.io.IOException;
 import java.io.Writer;
+import java.util.ArrayList;
+import java.util.List;
 
 
 /**
@@ -39,8 +41,6 @@ final class GedcomWriter{
 
 	/** The longest value that a line of GEDCOM 5.5.1 carries (the limit is 255 characters for the whole line). */
 	private static final int MAX_VALUE = 230;
-	private static final String TAG_CONT = "CONT";
-	private static final String TAG_CONC = "CONC";
 
 
 	private final Writer out;
@@ -58,26 +58,47 @@ final class GedcomWriter{
 		raw(level, null, tag, null);
 	}
 
-	/** Writes a line with a text value (the text of a line that starts with an at sign is escaped). */
+	/** Writes a line with a text value (an at sign is escaped as GEDCOM wants, row by row, after the text is split). */
 	void line(final int level, final String tag, final String value) throws IOException{
 		if(value == null){
 			raw(level, null, tag, null);
 			return;
 		}
 
-		//an at sign is written twice: anywhere in GEDCOM 5.5.1, at the start of the value in GEDCOM 7.0
-		final String text = (version7? (value.startsWith("@")? "@" + value: value): Strings.CS.replace(value, "@", "@@"));
-		final String[] rows = StringUtils.splitPreserveAllTokens(Strings.CS.replace(Strings.CS.replace(text, "\r\n", "\n"), "\r", "\n"), '\n');
+		final String[] rows = StringUtils.splitPreserveAllTokens(Strings.CS.replace(Strings.CS.replace(value, "\r\n", "\n"), "\r", "\n"), '\n');
 		for(int i = 0; i < rows.length; i ++){
-			final String row = rows[i];
-			if(i > 0){
-				raw(level + 1, null, TAG_CONT, row.isEmpty()? null: firstChunk(row));
-				continueLong(level, row);
-				continue;
-			}
-			raw(level, null, tag, row.isEmpty()? null: firstChunk(row));
-			continueLong(level, row);
+			final List<String> chunks = chunksOf(rows[i]);
+			final String first = chunks.getFirst();
+			raw((i > 0? level + 1: level), null, (i > 0? GedcomTags.CONT: tag), (first.isEmpty()? null: first));
+			for(int k = 1; k < chunks.size(); k ++)
+				raw(level + 1, null, GedcomTags.CONC, chunks.get(k));
 		}
+	}
+
+	/**
+	 * Splits a row (the unescaped text) into the values of the lines that carry it, each already escaped: an at sign is written twice
+	 * anywhere in GEDCOM 5.5.1, at the start of the row in GEDCOM 7.0. A chunk is never cut between the two at signs nor inside a
+	 * surrogate pair.
+	 */
+	private List<String> chunksOf(final String row){
+		if(version7)
+			return List.of(row.startsWith("@")? "@" + row: row);
+
+		final List<String> chunks = new ArrayList<>(1);
+		final StringBuilder chunk = new StringBuilder();
+		int index = 0;
+		while(index < row.length()){
+			final int codePoint = row.codePointAt(index);
+			final String unit = (codePoint == '@'? "@@": new String(Character.toChars(codePoint)));
+			if(chunk.length() > 0 && chunk.length() + unit.length() > MAX_VALUE){
+				chunks.add(chunk.toString());
+				chunk.setLength(0);
+			}
+			chunk.append(unit);
+			index += Character.charCount(codePoint);
+		}
+		chunks.add(chunk.toString());
+		return chunks;
 	}
 
 	/** Writes a line whose value is a pointer to a record. */
@@ -93,18 +114,6 @@ final class GedcomWriter{
 	/** Writes a line with a tag and a value that has to be written as it is (a pointer, a keyword, a date). */
 	void verbatim(final int level, final String tag, final String value) throws IOException{
 		raw(level, null, tag, value);
-	}
-
-	private String firstChunk(final String row){
-		return (version7 || row.length() <= MAX_VALUE? row: row.substring(0, MAX_VALUE));
-	}
-
-	private void continueLong(final int level, final String row) throws IOException{
-		if(version7)
-			return;
-
-		for(int start = MAX_VALUE; start < row.length(); start += MAX_VALUE)
-			raw(level + 1, null, TAG_CONC, row.substring(start, Math.min(row.length(), start + MAX_VALUE)));
 	}
 
 	private void raw(final int level, final String xref, final String tag, final String value) throws IOException{

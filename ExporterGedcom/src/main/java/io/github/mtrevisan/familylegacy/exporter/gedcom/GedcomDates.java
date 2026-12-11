@@ -49,6 +49,9 @@ final class GedcomDates{
 	record Text(String text, String phrase, String note){}
 
 
+	/** The year from which a date with no calendar escape is read as Gregorian. */
+	private static final int GREGORIAN_REFORM_YEAR = 1582;
+
 	private static final DateTimeFormatter DAY = DateTimeFormatter.ofPattern("d MMM uuuu", Locale.ENGLISH);
 	private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("HH:mm:ss", Locale.ROOT);
 
@@ -114,14 +117,10 @@ final class GedcomDates{
 		};
 	}
 
-	private static String approximate(final String text, final ExportDate.Single single, final boolean version7){
-		return (text != null && single.basis() != null && !version7? text + "?": text);
-	}
-
 	private static String bounded(final ExportDate.Single notBefore, final ExportDate.Single notAfter, final boolean version7){
-		//a bound that is approximate is marked by a question mark (GEDCOM has no qualifier for the bounds of an interval)
-		final String after = (notBefore != null? approximate(single(notBefore, version7), notBefore, version7): null);
-		final String before = (notAfter != null? approximate(single(notAfter, version7), notAfter, version7): null);
+		//GEDCOM has no qualifier for the bounds of an interval: an approximate bound is written as it is
+		final String after = (notBefore != null? single(notBefore, version7): null);
+		final String before = (notAfter != null? single(notAfter, version7): null);
 		if((notBefore != null && after == null) || (notAfter != null && before == null))
 			return null;
 
@@ -148,7 +147,8 @@ final class GedcomDates{
 		final List<String> months;
 		final boolean eraAllowed;
 		if(ExportDate.CALENDAR_GREGORIAN.equals(calendar)){
-			escape = "";
+			//a reader takes a date with no escape before the reform as Julian: mark it
+			escape = (single.year() < GREGORIAN_REFORM_YEAR || single.bce()? "@#DGREGORIAN@ ": "");
 			months = ExportDate.MONTHS;
 			eraAllowed = true;
 		}

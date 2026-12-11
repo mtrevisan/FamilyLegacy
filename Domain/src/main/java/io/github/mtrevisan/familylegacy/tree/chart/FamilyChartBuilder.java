@@ -330,12 +330,12 @@ public final class FamilyChartBuilder{
 	}
 
 	private List<FamilyChart.Union> unions(){
-		final Map<String, List<String>> partnersOf = new LinkedHashMap<>();
-		final Map<String, List<String>> childrenOf = new LinkedHashMap<>();
+		final Map<List<String>, List<String>> partnersOf = new LinkedHashMap<>();
+		final Map<List<String>, List<String>> childrenOf = new LinkedHashMap<>();
 		for(final String id : generation.keySet()){
 			final List<String> in = parentsIn.get(id);
 			if(!in.isEmpty()){
-				final String key = key(in);
+				final List<String> key = key(in);
 				partnersOf.putIfAbsent(key, in);
 				childrenOf.computeIfAbsent(key, k -> new ArrayList<>())
 					.add(id);
@@ -349,13 +349,16 @@ public final class FamilyChartBuilder{
 				}
 
 		final List<FamilyChart.Union> unions = new ArrayList<>();
-		for(final Map.Entry<String, List<String>> entry : partnersOf.entrySet())
+		for(final Map.Entry<List<String>, List<String>> entry : partnersOf.entrySet())
 			unions.add(new FamilyChart.Union(List.copyOf(entry.getValue()), List.copyOf(childrenOf.getOrDefault(entry.getKey(), List.of()))));
 		return unions;
 	}
 
-	private static String key(final List<String> ids){
-		return String.join("+", ids.stream().sorted().toList());
+	/** @return	The identifiers in order: the key of a union (a list, so that no separator can be confused with a character of an identifier). */
+	private static List<String> key(final List<String> ids){
+		return ids.stream()
+			.sorted()
+			.toList();
 	}
 
 

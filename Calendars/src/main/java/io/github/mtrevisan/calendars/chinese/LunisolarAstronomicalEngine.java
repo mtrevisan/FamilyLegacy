@@ -103,7 +103,7 @@ public final class LunisolarAstronomicalEngine{
 	 */
 	public double toJulianDateUT(final int lunarYear, final int month, final boolean isLeapMonth, final int day){
 		final double localMidnightJd = toLocalMidnightJd(lunarYear, month, isLeapMonth, day);
-		return localMidnightJd - utcOffsetHours.applyAsDouble(localMidnightJd) / 24.;
+		return localToUt(localMidnightJd);
 	}
 
 	/**
@@ -223,14 +223,22 @@ public final class LunisolarAstronomicalEngine{
 	}
 
 	/**
+	 * Meeus' polynomial approximation of the Winter Solstice (Astronomical Algorithms, table 27.B), used only to seed the search.
+	 *
+	 * @param y the millennia from 2000
+	 */
+	private static double approximateWinterSolstice(final double y){
+		return 2451900.05952 + (365242.74049 + (-0.06223 + (-0.00823 + 0.00032 * y) * y) * y) * y;
+	}
+
+	/**
 	 * Computes the new moons, the months 11, and the leap month of the cycle that goes from the Winter Solstice preceding
 	 * a lunar year to the following one.
 	 */
 	private LunarYear computeCycle(final EphemerisEngine engine, final int lunarYear){
 		// 1. Estimate the Winter Solstice preceding the year (Meeus' polynomial approximation)
 		final double y = (lunarYear - 1 - 2000.) / 1000.;
-		final double approxWinterSolsticeJd = 2451900.05952
-			+ (365242.74049 + (0.06223 + (-0.00823 - 0.00032 * y) * y) * y) * y;
+		final double approxWinterSolsticeJd = approximateWinterSolstice(y);
 		final double winterSolsticeUT = engine.findSolarLongitudeEvent(approxWinterSolsticeJd - 10.,
 			WINTER_SOLSTICE_LONGITUDE);
 
@@ -239,8 +247,7 @@ public final class LunisolarAstronomicalEngine{
 
 		// 3. The next Winter Solstice
 		final double yNext = y + 0.001;
-		final double approxNextWinterSolsticeJd = 2451900.05952
-			+ (365242.74049 + (0.06223 + (-0.00823 - 0.00032 * yNext) * yNext) * yNext) * yNext;
+		final double approxNextWinterSolsticeJd = approximateWinterSolstice(yNext);
 		final double nextWinterSolsticeUT = engine.findSolarLongitudeEvent(approxNextWinterSolsticeJd - 10.,
 			WINTER_SOLSTICE_LONGITUDE);
 		final double nextSolsticeMidnightLocalJd = localMidnight(nextWinterSolsticeUT);
@@ -279,9 +286,8 @@ public final class LunisolarAstronomicalEngine{
 			// the first month without a Major Solar Term (Zhongqi, a multiple of 30°)
 			double nextLongitudeStart = Double.NaN;
 			for(int i = month11Index + 1; i < nextMonth11Index; i ++){
-				final double monthStartUT = newMoonsLocalMidnight[i] - utcOffsetHours.applyAsDouble(newMoonsLocalMidnight[i]) / 24.;
-				final double nextMonthStartUT = newMoonsLocalMidnight[i + 1]
-					- utcOffsetHours.applyAsDouble(newMoonsLocalMidnight[i + 1]) / 24.;
+				final double monthStartUT = localToUt(newMoonsLocalMidnight[i]);
+				final double nextMonthStartUT = localToUt(newMoonsLocalMidnight[i + 1]);
 
 				final double longitudeStart = (Double.isNaN(nextLongitudeStart)
 					? engine.calculateApparentSunLongitude(monthStartUT)
@@ -306,6 +312,17 @@ public final class LunisolarAstronomicalEngine{
 	 */
 	public long civilDayOf(final double jdUT){
 		return (long)StrictMath.floor(localMidnight(jdUT) + 0.5);
+	}
+
+	/**
+	 * Converts a local Julian Date into Universal Time. The offset is a function of UT, so it is evaluated at the
+	 * (iteratively refined) UT instant, not at the local one: near a zone change the two differ.
+	 */
+	private double localToUt(final double localJd){
+		double ut = localJd - utcOffsetHours.applyAsDouble(localJd) / 24.;
+		for(int i = 0; i < 2; i ++)
+			ut = localJd - utcOffsetHours.applyAsDouble(ut) / 24.;
+		return ut;
 	}
 
 	/**

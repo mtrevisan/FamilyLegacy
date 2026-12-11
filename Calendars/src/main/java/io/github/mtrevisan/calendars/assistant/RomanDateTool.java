@@ -156,6 +156,11 @@ public final class RomanDateTool{
 			result.addAll(CalendarConversionTool.fromJdn(arithmetic, Message.of("date_assistant.meaning.roman_leap_end", written, year),
 				arithmeticAssumptions, arithmeticSteps));
 		}
+		//the classical reading is shifted one day back: it must still be after the previous reference day (a.d. XVII Kal. Mart.
+		//is the Ides of February in it, that cannot be named so)
+		if(count > 1 && classical <= previousReferenceJdn(kind, month, referenceYear))
+			return result;
+
 		final List<Message> classicalAssumptions = new ArrayList<>(assumptions);
 		classicalAssumptions.add(Message.of("date_assistant.assumption.roman_leap_classical"));
 		classicalSteps.add(Message.of("date_assistant.step.roman_subtracted_doubled", count - 1, classical));
@@ -171,18 +176,20 @@ public final class RomanDateTool{
 			throw new AssistantInputException("date_assistant.error.roman.bad_count", expression);
 
 		//the day must be after the previous reference day
-		final long previous;
+		if(count > 1 && jdn <= previousReferenceJdn(kind, month, referenceYear))
+			throw new AssistantInputException("date_assistant.error.roman.counts_back", expression.trim());
+	}
+
+	/** @return the day of the reference day (Kalends, Nones, Ides) that precedes the one of the given kind */
+	private static long previousReferenceJdn(final Kind kind, final int month, final int referenceYear){
 		if(kind == Kind.KALENDS){
 			final int previousMonth = (month == JANUARY? DECEMBER: month - 1);
 			final int previousYear = (month == JANUARY? referenceYear - 1: referenceYear);
-			previous = CivilDates.toJdn(previousYear, previousMonth, referenceDay(Kind.IDES, previousMonth), CivilDates.JULIAN);
+			return CivilDates.toJdn(previousYear, previousMonth, referenceDay(Kind.IDES, previousMonth), CivilDates.JULIAN);
 		}
-		else if(kind == Kind.IDES)
-			previous = CivilDates.toJdn(referenceYear, month, referenceDay(Kind.NONES, month), CivilDates.JULIAN);
-		else
-			previous = CivilDates.toJdn(referenceYear, month, 1, CivilDates.JULIAN);
-		if(count > 1 && jdn <= previous)
-			throw new AssistantInputException("date_assistant.error.roman.counts_back", expression.trim());
+		if(kind == Kind.IDES)
+			return CivilDates.toJdn(referenceYear, month, referenceDay(Kind.NONES, month), CivilDates.JULIAN);
+		return CivilDates.toJdn(referenceYear, month, 1, CivilDates.JULIAN);
 	}
 
 	private static int referenceDay(final Kind kind, final int month){

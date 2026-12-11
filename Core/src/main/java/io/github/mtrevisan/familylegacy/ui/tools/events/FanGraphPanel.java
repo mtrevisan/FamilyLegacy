@@ -247,6 +247,7 @@ final class FanGraphPanel extends JPanel{
 		final double centerX = getWidth() / 2.;
 		final double centerY = getHeight() / 2.;
 		final List<FanGraph.Node> nodes = graph.nodes();
+		//(FanGraph guarantees that the subject is the first node, and the others come strongest first)
 		positions.put(nodes.getFirst().personId(), new Point2D.Double(centerX, centerY));
 
 		final int around = nodes.size() - 1;

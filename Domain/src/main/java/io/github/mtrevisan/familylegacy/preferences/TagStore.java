@@ -24,6 +24,7 @@
  */
 package io.github.mtrevisan.familylegacy.preferences;
 
+import io.github.mtrevisan.familylegacy.io.FlefFiles;
 import io.github.mtrevisan.familylegacy.io.model.RecordTags;
 import org.apache.commons.lang3.StringUtils;
 import org.slf4j.Logger;
@@ -93,12 +94,18 @@ public final class TagStore{
 
 	/**
 	 * @param documentPath	The path of the FLEF file, {@code null} for a document that has none.
-	 * @return	The folder that keeps the application data of that file (next to it, named after it, so that it travels with it).
+	 * @return	The folder that keeps the application data of that file (next to it, named after it, so that it travels with it). A
+	 * {@code .flefz} file shares the folder of the {@code .flef} with the same name.
 	 */
 	public static Path metaDirectory(final String documentPath){
 		final Path document = Path.of(documentPath)
 			.toAbsolutePath();
-		return document.resolveSibling(document.getFileName() + META_SUFFIX);
+		//the folder is the same whatever the form of the file (x.flef and x.flefz share x.flef.meta), so that saving a file in the other form
+		//does not leave its data behind
+		String name = document.getFileName().toString();
+		if(FlefFiles.isCompressedName(name))
+			name = name.substring(0, name.length() - FlefFiles.COMPRESSED_EXTENSION.length()) + FlefFiles.EXTENSION;
+		return document.resolveSibling(name + META_SUFFIX);
 	}
 
 	/**

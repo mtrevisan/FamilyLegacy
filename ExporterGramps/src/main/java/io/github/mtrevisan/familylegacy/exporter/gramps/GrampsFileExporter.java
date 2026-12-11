@@ -31,7 +31,8 @@ import io.github.mtrevisan.familylegacy.i18n.I18N;
 import io.github.mtrevisan.familylegacy.io.model.FLEFModel;
 
 import java.io.IOException;
-import java.io.OutputStream;
+import java.io.OutputStreamWriter;
+import java.io.Writer;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -75,20 +76,23 @@ public final class GrampsFileExporter implements FileExporter{
 	@Override
 	public ExportReport export(final FLEFModel model, final Path target, final ExportOptions options, final ProgressListener progress)
 			throws IOException{
-		final GrampsExport export = new GrampsExport(model, options, progress);
-		final ExportReport report = export.write();
+		try(final GrampsExport export = new GrampsExport(model, options, progress)){
+			final ExportReport report = export.write();
 
-		//written aside and moved over the target at the end: a failure does not damage an existing file
-		final Path temporary = target.resolveSibling(target.getFileName() + ".tmp");
-		try(final OutputStream out = new GZIPOutputStream(Files.newOutputStream(temporary))){
-			out.write(export.xml().getBytes(StandardCharsets.UTF_8));
+			//written aside and moved over the target at the end: a failure does not damage an existing file
+			final Path temporary = target.resolveSibling(target.getFileName() + ".tmp");
+			try{
+				try(final Writer out = new OutputStreamWriter(new GZIPOutputStream(Files.newOutputStream(temporary)), StandardCharsets.UTF_8)){
+					export.writeTo(out);
+				}
+				Files.move(temporary, target, StandardCopyOption.REPLACE_EXISTING);
+			}
+			catch(final IOException | RuntimeException e){
+				Files.deleteIfExists(temporary);
+				throw e;
+			}
+			return report;
 		}
-		catch(final IOException | RuntimeException e){
-			Files.deleteIfExists(temporary);
-			throw e;
-		}
-		Files.move(temporary, target, StandardCopyOption.REPLACE_EXISTING);
-		return report;
 	}
 
 }

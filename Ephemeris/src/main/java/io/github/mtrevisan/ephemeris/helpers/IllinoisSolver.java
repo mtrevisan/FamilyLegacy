@@ -48,6 +48,7 @@ public final class IllinoisSolver{
 	 * @param maxIter   maximum allowed iterations to guard against infinite loops
 	 * @param f         the objective function mapping a coordinate to its angular delta
 	 * @return the optimized root value (Julian Date)
+	 * @throws IllegalStateException if the root is not found within {@code maxIter} iterations
 	 */
 	public static double solve(double x0, double x1, final double tolerance, final int maxIter,
 			final DoubleUnaryOperator f){
@@ -60,21 +61,25 @@ public final class IllinoisSolver{
 		if(y1 == 0.)
 			return x1;
 
-		if(y0 * y1 > 0.)
+		//the signs are compared, not the product (it underflows to zero for tiny values)
+		if((y0 > 0.) == (y1 > 0.))
 			throw new IllegalArgumentException("The root is not strictly bracketed between the provided boundaries.");
 
 		double x2 = x0;
+		double previous = Double.NaN;
 		// Tracks side stagnation: -1 for left side, +1 for right side
 		int side = 0;
 		for(int i = 0; i < maxIter; i ++){
 			// Linear interpolation to find the next guess
-			x2 = (x0 * y1 - x1 * y0) / (y1 - y0);
+			x2 = x1 - y1 * (x1 - x0) / (y1 - y0);
 			final double y2 = f.applyAsDouble(x2);
 
-			if(StrictMath.abs(x1 - x0) < tolerance || y2 == 0.)
+			//the bracket can stay wide when one end is retained: two consecutive estimates closer than the tolerance are enough
+			if(StrictMath.abs(x1 - x0) < tolerance || y2 == 0. || StrictMath.abs(x2 - previous) < tolerance)
 				return x2;
+			previous = x2;
 
-			if(y2 * y1 < 0.){
+			if((y2 > 0.) != (y1 > 0.)){
 				// Root is between x2 and x1
 				x0 = x1;
 				y0 = y1;
@@ -93,7 +98,7 @@ public final class IllinoisSolver{
 				side = -1;
 			}
 		}
-		return x2;
+		throw new IllegalStateException("The root solver did not converge in " + maxIter + " iterations (last estimate " + x2 + ")");
 	}
 
 }

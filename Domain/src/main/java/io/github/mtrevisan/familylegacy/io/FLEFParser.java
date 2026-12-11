@@ -51,9 +51,11 @@ import java.util.zip.GZIPInputStream;
 
 public class FLEFParser{
 
+	/** The biggest uncompressed size taken from the trailer of a compressed file, in bytes. */
+	private static final long MAX_TRUSTED_SIZE = 256L << 20;
 	private static final char TAG_OPEN_CURLY_BRACE = '{';
 	private static final char TAG_CLOSE_CURLY_BRACE = '}';
-	private static final char BYTE_ORDER_MARK = '﻿';
+	private static final char BYTE_ORDER_MARK = '\uFEFF';
 
 	private static final String TAG_VALUE_MULTILINE = "\"\"\"";
 
@@ -129,8 +131,9 @@ public class FLEFParser{
 			? (data[data.length - 4] & 0xFF) | (data[data.length - 3] & 0xFF) << 8 | (data[data.length - 2] & 0xFF) << 16
 				| (data[data.length - 1] & 0xFF) << 24
 			: -1);
-		//a size that cannot be (deflate does not compress more than about 1000 times) is not trusted
-		final int declaredSize = (trailer > 0 && trailer <= data.length * 1100L? trailer: -1);
+		//a size that cannot be (deflate does not compress more than about 1000 times) or that is too big is not trusted: a damaged
+		//file must not ask for a huge array (the content is then read as a stream)
+		final int declaredSize = (trailer > 0 && trailer <= Math.min(data.length * 1100L, MAX_TRUSTED_SIZE)? trailer: -1);
 		try(final ByteArrayInputStream bais = new ByteArrayInputStream(data);
 			 final GZIPInputStream gis = new GZIPInputStream(bais)){
 			if(declaredSize > 0){
@@ -273,7 +276,7 @@ public class FLEFParser{
 				//(it might be a field of the record that was closed), so the file is refused with the line
 				if(followsClosingBrace(recordPosition))
 					throw new IllegalArgumentException(I18N.tf("parser.error.text_after_brace", lineOf(recordPosition)));
-				throw new RuntimeException("Unexpected tag: " + tag + " at position " + recordPosition);
+				throw new IllegalArgumentException("Unexpected tag: " + tag + " at position " + recordPosition);
 			}
 
 			blockCount ++;
@@ -366,6 +369,14 @@ public class FLEFParser{
 	/**
 	 * The problems found by the last parse that do not stop it (a record without an id skipped, an id found twice), in order.
 	 */
+	/**
+	 * @return	How many warnings of the last parse were not kept in {@link #getWarnings()} (only the first {@value #MAX_WARNINGS} are, and
+	 * 	one more line tells how many were left out).
+	 */
+	public int getSuppressedWarningCount(){
+		return suppressedWarnings;
+	}
+
 	public List<String> getWarnings(){
 		return List.copyOf(warnings);
 	}

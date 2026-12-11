@@ -24,6 +24,7 @@
  */
 package io.github.mtrevisan.familylegacy.ui.tools.files;
 
+import io.github.mtrevisan.familylegacy.io.FlefFiles;
 import org.apache.commons.io.FilenameUtils;
 import org.apache.commons.lang3.Strings;
 
@@ -40,8 +41,6 @@ import java.nio.file.Path;
  * folder chosen by the user is already shared with other family trees.
  */
 final class ProjectFolder{
-
-	private static final String EXTENSION = "flef";
 
 
 	private ProjectFolder(){}
@@ -73,7 +72,7 @@ final class ProjectFolder{
 			for(final Path path : files){
 				final String name = path.getFileName()
 					.toString();
-				if(Strings.CI.endsWith(name, "." + EXTENSION) && !Strings.CI.equals(name, target.getName()) && Files.isRegularFile(path))
+				if(FlefFiles.isFlefName(name) && !Strings.CI.equals(name, target.getName()) && Files.isRegularFile(path))
 					return true;
 			}
 		}

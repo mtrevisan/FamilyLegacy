@@ -28,12 +28,19 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.URI;
+import java.nio.channels.FileChannel;
+import java.nio.channels.FileLock;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.nio.file.StandardOpenOption;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.HashSet;
+import java.util.HexFormat;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -52,8 +59,10 @@ import java.util.zip.ZipInputStream;
  * SHA-256 and put in the folder of its target (a {@code .zip} is unpacked, only plain files of the kinds the target accepts; nothing is
  * written outside the folder).
  * <p>
- * What the application installs is remembered (with the SHA-256 of the file) in {@code components.properties}, beside the folders of the
- * targets, so that a new file in the release is told as an update.
+ * What the application installs is remembered (with the SHA-256 of the file and the names of the files it put in the folder, as
+ * {@code sha256;name;name...}; a value that is only the SHA-256 is still read) in {@code components.properties}, beside the folders of the
+ * targets, so that a new file in the release is told as an update. A single file that is already in the folder, and that the registry does not
+ * know, is adopted: its SHA-256 is computed and remembered.
  * </p>
  */
 public final class ComponentManager{
@@ -67,6 +76,11 @@ public final class ComponentManager{
 		"plugins", Set.of("jar", "txt"));
 	private static final int MAX_FILES = 200;
 	private static final long MAX_UNPACKED_BYTES = 512L * 1024 * 1024;
+	private static final char FILES_SEPARATOR = ';';
+	/** Escapes, in a recorded name, the separator and itself (a plain file name never has a backslash: the registries of older versions are unaffected). */
+	private static final char FILES_ESCAPE = '\\';
+	/** The folder, in the staging one, that keeps the files that are replaced (a name that no entry can have: names do not start with a dot). */
+	private static final String BACKUP = ".backup";
 
 
 	/** What can be done with a component. */
@@ -184,17 +198,177 @@ public final class ComponentManager{
 			return State.UNAVAILABLE;
 
 		final Properties registry = registries.computeIfAbsent(registryFile(directory), ComponentManager::readRegistry);
-		final String installedSha = registry.getProperty(key(component));
-		boolean filesPresent = !component.files().isEmpty();
-		for(final String file : component.files())
+		final String value = registry.getProperty(key(component));
+		String installedSha = shaOf(value);
+		final List<String> recorded = filesOf(value);
+		//(what the application recorded as installed, or else what the catalog says)
+		final List<String> expected = (!recorded.isEmpty()? recorded: component.files());
+		boolean filesPresent = !expected.isEmpty();
+		for(final String file : expected)
 			filesPresent &= Files.isRegularFile(directory.resolve(file));
 
-		final boolean installed = (installedSha != null? (component.files().isEmpty() || filesPresent): filesPresent);
+		if(installedSha == null && (filesPresent || expected.isEmpty()))
+			installedSha = adopt(component, directory, registry);
+
+		final boolean installed = (installedSha != null? (expected.isEmpty() || filesPresent): filesPresent);
 		if(!installed)
 			return (asset != null && asset.isDownloadable()? State.AVAILABLE: State.UNAVAILABLE);
 		if(installedSha != null && asset != null && asset.sha256() != null && !installedSha.equalsIgnoreCase(asset.sha256()))
 			return State.OUTDATED;
 		return State.INSTALLED;
+	}
+
+	/**
+	 * A single file of the component that is in the folder but not in the registry (installed by hand, or by an older version of the
+	 * application): its SHA-256 is computed and remembered, so that it can be told as an update when the release has another.
+	 *
+	 * @return	The SHA-256 that was remembered; {@code null} if the component is a zip (nothing can tell which version it is), the file cannot
+	 * 	be read or the registry cannot be written.
+	 */
+	private static String adopt(final Component component, final Path directory, final Properties registry){
+		final List<String> single = removableFiles(component);
+		if(single.isEmpty())
+			return null;
+
+		final String name = single.getFirst();
+		final Path file = directory.resolve(name);
+		if(!Files.isRegularFile(file))
+			return null;
+
+		final String sha256;
+		try(final InputStream in = Files.newInputStream(file)){
+			final MessageDigest digest = newDigest();
+			final byte[] buffer = new byte[64 * 1024];
+			int read;
+			while((read = in.read(buffer)) >= 0)
+				digest.update(buffer, 0, read);
+			sha256 = HexFormat.of().formatHex(digest.digest());
+		}
+		catch(final IOException ignored){
+			return null;
+		}
+
+		final String value = entryValue(sha256, single);
+		try{
+			remember(directory, key(component), sha256, single);
+		}
+		catch(final IOException ignored){
+			//it will be adopted again next time
+			return null;
+		}
+		registry.setProperty(key(component), value);
+		return sha256;
+	}
+
+	private static MessageDigest newDigest(){
+		try{
+			return MessageDigest.getInstance("SHA-256");
+		}
+		catch(final NoSuchAlgorithmException e){
+			//(every Java platform has it)
+			throw new IllegalStateException(e);
+		}
+	}
+
+	/** @return	The SHA-256 of a registry value ({@code sha256} or {@code sha256;name;name}); {@code null} if there is none. */
+	private static String shaOf(final String value){
+		if(value == null)
+			return null;
+
+		final int separator = value.indexOf(FILES_SEPARATOR);
+		final String sha256 = (separator >= 0? value.substring(0, separator): value).strip();
+		return (!sha256.isEmpty()? sha256: null);
+	}
+
+	/** @return	The file names of a registry value; empty for the values written by older versions. */
+	static List<String> filesOf(final String value){
+		final List<String> names = new ArrayList<>();
+		if(value == null)
+			return names;
+
+		//(the first field is the SHA-256, that has no separator or escape in it)
+		int start = value.indexOf(FILES_SEPARATOR);
+		while(start >= 0){
+			final StringBuilder name = new StringBuilder();
+			int end = start + 1;
+			while(end < value.length() && value.charAt(end) != FILES_SEPARATOR){
+				char c = value.charAt(end);
+				if(c == FILES_ESCAPE && end + 1 < value.length()){
+					end ++;
+					c = value.charAt(end);
+				}
+				name.append(c);
+				end ++;
+			}
+			final String text = name.toString()
+				.strip();
+			if(ComponentCatalog.isPlainFileName(text))
+				names.add(text);
+			start = (end < value.length()? end: -1);
+		}
+		return names;
+	}
+
+	/** @return	The registry value: the SHA-256 and the names of the files, each with the separator and the escape character escaped. */
+	static String entryValue(final String sha256, final List<String> names){
+		final StringBuilder value = new StringBuilder(sha256);
+		for(final String name : names){
+			value.append(FILES_SEPARATOR);
+			for(int i = 0; i < name.length(); i ++){
+				final char c = name.charAt(i);
+				if(c == FILES_SEPARATOR || c == FILES_ESCAPE)
+					value.append(FILES_ESCAPE);
+				value.append(c);
+			}
+		}
+		return value.toString();
+	}
+
+
+	/**
+	 * @param all	The components of the catalog, as {@link #list(String)} gives them.
+	 * @param selected	The components to install.
+	 * @return	The selected ones, each preceded by the ones it requires that are not installed yet (without duplicates): the order to install them in.
+	 */
+	public static List<Entry> withRequirements(final List<Entry> all, final List<Entry> selected){
+		final List<Entry> result = new ArrayList<>();
+		for(final Entry entry : selected)
+			addWithRequirements(all, entry, result, 0);
+		return result;
+	}
+
+	private static void addWithRequirements(final List<Entry> all, final Entry entry, final List<Entry> result, final int depth){
+		if(result.contains(entry) || depth > all.size())
+			return;
+
+		for(final String id : entry.component().requires())
+			for(final Entry other : all)
+				if(other.component().id().equals(id) && other.component().target().equals(entry.component().target()) && other.canInstall())
+					addWithRequirements(all, other, result, depth + 1);
+		result.add(entry);
+	}
+
+	/**
+	 * @param all	The components of the catalog, as {@link #list(String)} gives them.
+	 * @param selected	The components to uninstall.
+	 * @return	The selected ones, each preceded by the installed ones that require it (without duplicates): the order to uninstall them in.
+	 */
+	public static List<Entry> withDependents(final List<Entry> all, final List<Entry> selected){
+		final List<Entry> result = new ArrayList<>();
+		for(final Entry entry : selected)
+			addWithDependents(all, entry, result, 0);
+		return result;
+	}
+
+	private static void addWithDependents(final List<Entry> all, final Entry entry, final List<Entry> result, final int depth){
+		if(result.contains(entry) || depth > all.size())
+			return;
+
+		for(final Entry other : all)
+			if(other.component().requires().contains(entry.component().id()) && other.component().target().equals(entry.component().target())
+					&& other.canUninstall())
+				addWithDependents(all, other, result, depth + 1);
+		result.add(entry);
 	}
 
 	/**
@@ -218,11 +392,12 @@ public final class ComponentManager{
 		final Path temporary = Files.createTempDirectory("familylegacy-component");
 		try{
 			final Path file = new InstallerDownloader(transport).download(asset, temporary, progress, cancelled);
+			final List<String> names;
 			if(asset.name().toLowerCase(Locale.ROOT).endsWith(".zip"))
-				unpack(file, directory, accepted, asset.name());
+				names = unpack(file, directory, accepted, asset.name());
 			else
-				copy(file, directory, accepted);
-			remember(directory, key(component), asset.sha256());
+				names = copy(file, directory, accepted);
+			remember(directory, key(component), asset.sha256(), names);
 		}
 		finally{
 			deleteTree(temporary);
@@ -260,7 +435,7 @@ public final class ComponentManager{
 		return List.of(name);
 	}
 
-	private static void copy(final Path file, final Path directory, final Set<String> accepted) throws IOException{
+	private static List<String> copy(final Path file, final Path directory, final Set<String> accepted) throws IOException{
 		final String name = file.getFileName().toString();
 		if(!isAccepted(name, accepted))
 			throw new IOException("Unexpected file: " + name);
@@ -270,18 +445,25 @@ public final class ComponentManager{
 		try{
 			Files.copy(file, staging, StandardCopyOption.REPLACE_EXISTING);
 			Files.move(staging, directory.resolve(name), StandardCopyOption.REPLACE_EXISTING);
+			return List.of(name);
 		}
 		finally{
 			Files.deleteIfExists(staging);
 		}
 	}
 
-	/** Unpacks the file: only plain files of the accepted kinds, nothing outside the folder; all of them are written, or none. */
-	static void unpack(final Path zip, final Path directory, final Set<String> accepted, final String label) throws IOException{
+	/**
+	 * Unpacks the file: only plain files of the accepted kinds, nothing outside the folder, no name twice; all of them are written, or none
+	 * (if a file cannot be put in place the ones already there are removed and the ones they replaced are restored).
+	 *
+	 * @return	The names of the files that were written.
+	 */
+	static List<String> unpack(final Path zip, final Path directory, final Set<String> accepted, final String label) throws IOException{
 		Files.createDirectories(directory);
 		final Path staging = Files.createTempDirectory(directory, ".staging-");
 		try{
 			final List<Path> files = new ArrayList<>();
+			final Set<String> seen = new HashSet<>();
 			long total = 0;
 			try(final InputStream in = Files.newInputStream(zip);
 					final ZipInputStream zis = new ZipInputStream(in)){
@@ -294,6 +476,9 @@ public final class ComponentManager{
 					//(the names come from the network: they must not lead outside the folder)
 					if(!isAccepted(name, accepted) || files.size() >= MAX_FILES)
 						throw new IOException("Unexpected file in " + label + ": " + name);
+					//(the same name twice would silently replace the first file, whatever the case sensitivity of the file system)
+					if(!seen.add(name.toLowerCase(Locale.ROOT)))
+						throw new IOException("Duplicate file in " + label + ": " + name);
 
 					final Path file = staging.resolve(name);
 					try(final OutputStream out = Files.newOutputStream(file)){
@@ -305,12 +490,52 @@ public final class ComponentManager{
 			if(files.isEmpty())
 				throw new IOException(label + " is empty");
 
-			for(final Path file : files)
-				Files.move(file, directory.resolve(file.getFileName()), StandardCopyOption.REPLACE_EXISTING);
+			return place(files, directory, staging.resolve(BACKUP));
 		}
 		finally{
 			deleteTree(staging);
 		}
+	}
+
+	/** Moves the files into the folder, all or none: on a failure the files already placed are removed and the replaced ones restored. */
+	private static List<String> place(final List<Path> files, final Path directory, final Path backup) throws IOException{
+		Files.createDirectories(backup);
+		final List<Path> placed = new ArrayList<>();
+		final Map<Path, Path> replaced = new HashMap<>();
+		try{
+			for(final Path file : files){
+				final Path target = directory.resolve(file.getFileName());
+				if(Files.exists(target)){
+					final Path saved = backup.resolve(file.getFileName());
+					Files.move(target, saved, StandardCopyOption.REPLACE_EXISTING);
+					replaced.put(target, saved);
+				}
+				Files.move(file, target, StandardCopyOption.REPLACE_EXISTING);
+				placed.add(target);
+			}
+		}
+		catch(final IOException | RuntimeException e){
+			for(final Path target : placed)
+				try{
+					Files.deleteIfExists(target);
+				}
+				catch(final IOException ignored){
+					//nothing more can be done for this one
+				}
+			for(final Map.Entry<Path, Path> entry : replaced.entrySet())
+				try{
+					Files.move(entry.getValue(), entry.getKey(), StandardCopyOption.REPLACE_EXISTING);
+				}
+				catch(final IOException ignored){
+					//the same
+				}
+			throw e;
+		}
+
+		final List<String> names = new ArrayList<>(files.size());
+		for(final Path file : files)
+			names.add(file.getFileName().toString());
+		return names;
 	}
 
 	private static boolean isAccepted(final String name, final Set<String> accepted){
@@ -357,8 +582,9 @@ public final class ComponentManager{
 		return registry;
 	}
 
-	private static void remember(final Path directory, final String key, final String sha256) throws IOException{
-		update(directory, registry -> registry.setProperty(key, sha256));
+	private static void remember(final Path directory, final String key, final String sha256, final List<String> names) throws IOException{
+		final String value = entryValue(sha256, names);
+		update(directory, registry -> registry.setProperty(key, value));
 	}
 
 	private static void forget(final Path directory, final String key) throws IOException{
@@ -367,19 +593,25 @@ public final class ComponentManager{
 
 	private static synchronized void update(final Path directory, final Consumer<Properties> change) throws IOException{
 		final Path file = registryFile(directory);
-		final Properties registry = readRegistry(file);
-		change.accept(registry);
-
 		Files.createDirectories(file.getParent());
-		final Path staging = Files.createTempFile(file.getParent(), ".registry-", ".part");
-		try{
-			try(final OutputStream out = Files.newOutputStream(staging)){
-				registry.store(out, "The optional components installed by the application (target.id = SHA-256)");
+		//the lock of the file, beside the monitor of the JVM: another instance of the application must not read the registry between the
+		//read and the write of this one, or the entry of one of them is lost
+		try(final FileChannel channel = FileChannel.open(file.resolveSibling(REGISTRY + ".lock"), StandardOpenOption.CREATE,
+				StandardOpenOption.WRITE);
+				final FileLock ignored = channel.lock()){
+			final Properties registry = readRegistry(file);
+			change.accept(registry);
+
+			final Path staging = Files.createTempFile(file.getParent(), ".registry-", ".part");
+			try{
+				try(final OutputStream out = Files.newOutputStream(staging)){
+					registry.store(out, "The optional components installed by the application (target.id = SHA-256;file;file...)");
+				}
+				Files.move(staging, file, StandardCopyOption.REPLACE_EXISTING);
 			}
-			Files.move(staging, file, StandardCopyOption.REPLACE_EXISTING);
-		}
-		finally{
-			Files.deleteIfExists(staging);
+			finally{
+				Files.deleteIfExists(staging);
+			}
 		}
 	}
 

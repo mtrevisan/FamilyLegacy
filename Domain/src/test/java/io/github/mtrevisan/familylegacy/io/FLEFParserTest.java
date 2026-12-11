@@ -103,7 +103,7 @@ class FLEFParserTest{
 
 	@Test
 	void aByteOrderMarkIsIgnored(){
-		final FLEFModel model = new FLEFParser().parse('﻿' + HEADER + INDIVIDUAL);
+		final FLEFModel model = new FLEFParser().parse('\uFEFF' + HEADER + INDIVIDUAL);
 
 		Assertions.assertNotNull(model.getRecordById("I1"));
 	}

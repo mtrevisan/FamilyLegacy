@@ -57,6 +57,7 @@ import java.awt.Dialog;
 import java.awt.KeyboardFocusManager;
 import java.awt.Window;
 import java.awt.event.KeyEvent;
+import java.lang.ref.WeakReference;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -117,6 +118,8 @@ public final class ResearchAssistantService{
 	private volatile Consumer<String> recordViewer;
 	/** The last computation made on a copy of the model (see {@link #diagnose(AssistantContext, DoubleConsumer)}); guarded by this. */
 	private Computation computation;
+	/** The palette opened last, if it is still there (event dispatch thread only). */
+	private WeakReference<ResearchAssistantPalette> openPalette;
 
 	/** The base of the score of a text that matches by words: far above the ones of the abbreviations, that come after. */
 	private static final int WORD_MATCH = 100_000;
@@ -336,7 +339,7 @@ public final class ResearchAssistantService{
 		final Computation mine;
 		final boolean owner;
 		synchronized(this){
-			owner = (computation == null || computation.model != context.model() || !computation.providers.equals(providers));
+			owner = (computation == null || computation.model.get() != context.model() || !computation.providers.equals(providers));
 			if(owner)
 				computation = new Computation(context.model(), providers);
 			mine = computation;
@@ -375,7 +378,8 @@ public final class ResearchAssistantService{
 	/** The findings being computed (or just computed) on a copy of the model, for whoever asks for the same copy. */
 	private static final class Computation{
 
-		private final FLEFModel model;
+		/** Weak: a finished computation must not keep a copy of the model alive (nobody asks for a copy that is gone). */
+		private final WeakReference<FLEFModel> model;
 		/** The sources of findings it asked: another set is another computation. */
 		private final List<Registered> providers;
 		private final CompletableFuture<List<Diagnostic>> future = new CompletableFuture<>();
@@ -384,7 +388,7 @@ public final class ResearchAssistantService{
 
 
 		private Computation(final FLEFModel model, final List<Registered> providers){
-			this.model = model;
+			this.model = new WeakReference<>(model);
 			this.providers = providers;
 		}
 
@@ -651,7 +655,17 @@ public final class ResearchAssistantService{
 	}
 
 	public void open(final AssistantContext context){
-		new ResearchAssistantPalette(this, context).setVisible(true);
+		//a palette already open is brought to the front instead of stacking another one, each with its own timer and computation
+		final ResearchAssistantPalette open = (openPalette != null? openPalette.get(): null);
+		if(open != null && open.isDisplayable() && open.isVisible()){
+			open.toFront();
+			open.requestFocus();
+			return;
+		}
+
+		final ResearchAssistantPalette palette = new ResearchAssistantPalette(this, context);
+		openPalette = new WeakReference<>(palette);
+		palette.setVisible(true);
 	}
 
 
@@ -725,7 +739,11 @@ public final class ResearchAssistantService{
 					return;
 
 				if(recalculation.isChanged())
-					SwingUtilities.invokeLater(() -> new ResearchAssistantPalette(this, context, recalculation, state).setVisible(true));
+					SwingUtilities.invokeLater(() -> {
+						final ResearchAssistantPalette palette = new ResearchAssistantPalette(this, context, recalculation, state);
+						openPalette = new WeakReference<>(palette);
+						palette.setVisible(true);
+					});
 			});
 	}
 

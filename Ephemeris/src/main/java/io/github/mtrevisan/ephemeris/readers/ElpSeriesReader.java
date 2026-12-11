@@ -31,8 +31,6 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -91,19 +89,24 @@ public final class ElpSeriesReader{
 			final int count = readCount(reader);
 			for(int i = 0; i < count; i ++){
 				final String line = reader.readLine();
-				if(line == null || line.isBlank())
-					break;
+				if(line == null)
+					throw new IOException("Truncated ELP series: expected " + count + " terms, found " + i);
 
 				final String[] tokens = StringUtils.split(line);
 				if(tokens.length < 11)
-					continue;
+					throw new IOException("Malformed ELP main term " + (i + 1) + " of " + count + ": '" + line + "'");
 
-				final int i1 = Integer.parseInt(tokens[0]);
-				final int i2 = Integer.parseInt(tokens[1]);
-				final int i3 = Integer.parseInt(tokens[2]);
-				final int i4 = Integer.parseInt(tokens[3]);
-				final double amplitude = calculateAmplitude(params, tokens);
-				out.add(new ElpCoefficients.MainTerm(i1, i2, i3, i4, amplitude));
+				try{
+					final int i1 = Integer.parseInt(tokens[0]);
+					final int i2 = Integer.parseInt(tokens[1]);
+					final int i3 = Integer.parseInt(tokens[2]);
+					final int i4 = Integer.parseInt(tokens[3]);
+					final double amplitude = calculateAmplitude(params, tokens);
+					out.add(new ElpCoefficients.MainTerm(i1, i2, i3, i4, amplitude));
+				}
+				catch(final NumberFormatException nfe){
+					throw new IOException("Malformed ELP main term " + (i + 1) + " of " + count + ": '" + line + "'", nfe);
+				}
 			}
 		}
 		return out;
@@ -135,42 +138,27 @@ public final class ElpSeriesReader{
 			final int count = readCount(reader);
 			for(int i = 0; i < count; i ++){
 				final String line = reader.readLine();
-				if(line == null || line.isBlank())
-					break;
+				if(line == null)
+					throw new IOException("Truncated ELP series: expected " + count + " terms, found " + i);
 
 				final String[] tokens = StringUtils.split(line);
 				if(tokens.length < PERT_ARG_COUNT + 2)
-					continue;
+					throw new IOException("Malformed ELP perturbation term " + (i + 1) + " of " + count + ": '" + line + "'");
 
-				final int[] multipliers = new int[PERT_ARG_COUNT];
-				for(int j = 0; j < PERT_ARG_COUNT; j ++)
-					multipliers[j] = Integer.parseInt(tokens[j]);
-				final double amplitude = Double.parseDouble(tokens[PERT_ARG_COUNT]);
-				final double phase = Double.parseDouble(tokens[PERT_ARG_COUNT + 1]);
-				out.add(new ElpCoefficients.PertTerm(multipliers, amplitude, phase));
+				try{
+					final int[] multipliers = new int[PERT_ARG_COUNT];
+					for(int j = 0; j < PERT_ARG_COUNT; j ++)
+						multipliers[j] = Integer.parseInt(tokens[j]);
+					final double amplitude = Double.parseDouble(tokens[PERT_ARG_COUNT]);
+					final double phase = Double.parseDouble(tokens[PERT_ARG_COUNT + 1]);
+					out.add(new ElpCoefficients.PertTerm(multipliers, amplitude, phase));
+				}
+				catch(final NumberFormatException nfe){
+					throw new IOException("Malformed ELP perturbation term " + (i + 1) + " of " + count + ": '" + line + "'", nfe);
+				}
 			}
 		}
 		return out;
-	}
-
-
-	/**
-	 * Convenience overload that opens a file from the filesystem.
-	 */
-	public static List<ElpCoefficients.MainTerm> readMain(final Path path, final ElpParameters params)
-			throws IOException{
-		try(final InputStream in = Files.newInputStream(path)){
-			return readMain(in, params);
-		}
-	}
-
-	/**
-	 * Convenience overload that opens a file from the filesystem.
-	 */
-	public static List<ElpCoefficients.PertTerm> readPert(final Path path) throws IOException{
-		try(final InputStream in = Files.newInputStream(path)){
-			return readPert(in);
-		}
 	}
 
 
@@ -182,10 +170,21 @@ public final class ElpSeriesReader{
 		String line;
 		while((line = reader.readLine()) != null){
 			final String trimmed = line.trim();
-			if(!trimmed.isEmpty())
-				return Integer.parseInt(trimmed);
+			if(trimmed.isEmpty())
+				continue;
+
+			final int count;
+			try{
+				count = Integer.parseInt(trimmed);
+			}
+			catch(final NumberFormatException nfe){
+				throw new IOException("Malformed ELP term count '" + trimmed + "'", nfe);
+			}
+			if(count <= 0)
+				throw new IOException("Invalid ELP term count " + count);
+			return count;
 		}
-		return 0;
+		throw new IOException("Empty ELP series: the term count is missing");
 	}
 
 }

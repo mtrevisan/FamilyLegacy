@@ -71,8 +71,10 @@ final class HistoricalMapCatalog{
 	private static final List<String> TITLE_PREFIXES = List.of("14", "15", "16", "17", "18", "19");
 
 	private static final long LOCAL_TILES_VALIDITY_MS = Duration.ofSeconds(30).toMillis();
-	private static final Map<Integer, Boolean> LOCAL_TILES = new ConcurrentHashMap<>();
-	private static final Map<Integer, Long> LOCAL_TILES_CHECKED_AT = new ConcurrentHashMap<>();
+	private static final Map<Integer, LocalTilesCheck> LOCAL_TILES = new ConcurrentHashMap<>();
+
+	/** The result of looking for local tiles of a map, and when. */
+	private record LocalTilesCheck(boolean present, long checkedAt){}
 
 	private static final String KEY_MAP = "map.";
 	private static final String KEY_CELL = "cell.";
@@ -122,13 +124,12 @@ final class HistoricalMapCatalog{
 	static boolean hasLocalTiles(final int mapId){
 		//asked for every map at every movement of the view, and it reads the disk: the answer is kept for a while
 		final long now = System.currentTimeMillis();
-		final Long checkedAt = LOCAL_TILES_CHECKED_AT.get(mapId);
-		if(checkedAt != null && now - checkedAt < LOCAL_TILES_VALIDITY_MS)
-			return LOCAL_TILES.getOrDefault(mapId, false);
+		final LocalTilesCheck check = LOCAL_TILES.get(mapId);
+		if(check != null && now - check.checkedAt() < LOCAL_TILES_VALIDITY_MS)
+			return check.present();
 
 		final boolean present = readLocalTiles(mapId);
-		LOCAL_TILES.put(mapId, present);
-		LOCAL_TILES_CHECKED_AT.put(mapId, now);
+		LOCAL_TILES.put(mapId, new LocalTilesCheck(present, now));
 		return present;
 	}
 

@@ -31,21 +31,27 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.io.IOException;
+import java.nio.channels.FileChannel;
+import java.nio.channels.FileLock;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardOpenOption;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.EnumMap;
+import java.util.HashMap;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.TreeMap;
+import java.util.WeakHashMap;
 import java.util.function.BooleanSupplier;
 import java.util.function.Supplier;
+import java.util.function.UnaryOperator;
 
 
 /**
@@ -98,6 +104,14 @@ public final class AssistantStatistics{
 
 		void write(String text) throws IOException;
 
+		/**
+		 * Reads the text, changes it and writes the result as one step: nobody else (another process that keeps its counts in the same
+		 * place) writes between the read and the write, if the store can tell. The default is not atomic.
+		 */
+		default void modify(final UnaryOperator<String> change) throws IOException{
+			write(change.apply(read()));
+		}
+
 	}
 
 	/** The counts of the findings of a kind, with the numbers the assistants had. */
@@ -107,6 +121,22 @@ public final class AssistantStatistics{
 		/** The sum of the positions in the list of the findings acted on, and how many were (to tell how high in the list they are). */
 		private long positionSum;
 		private long positionCount;
+
+		private Counts copy(){
+			final Counts copy = new Counts();
+			System.arraycopy(counts, 0, copy.counts, 0, counts.length);
+			copy.positionSum = positionSum;
+			copy.positionCount = positionCount;
+			return copy;
+		}
+
+		/** Adds what {@code now} counted since {@code before} (a copy of it taken earlier, or {@code null} for nothing). */
+		private void addChange(final Counts now, final Counts before){
+			for(int i = 0; i < counts.length; i ++)
+				counts[i] += Math.max(0L, now.counts[i] - (before != null? before.counts[i]: 0L));
+			positionSum += Math.max(0L, now.positionSum - (before != null? before.positionSum: 0L));
+			positionCount += Math.max(0L, now.positionCount - (before != null? before.positionCount: 0L));
+		}
 
 	}
 
@@ -126,10 +156,17 @@ public final class AssistantStatistics{
 	private final Map<String, Map<String, Counts>> counts = new TreeMap<>();
 	/** The numbers (the ones that are not the defaults) of each digest. */
 	private final Map<String, String> tunings = new TreeMap<>();
+	/** What the counts were when the store was last read or written: what is added to them since is what this instance owes to the store. */
+	private Map<String, Map<String, Counts>> base = new TreeMap<>();
 	private boolean loaded;
 	private boolean dirty;
 	private boolean scheduled;
 	private final boolean timed;
+
+	/** The instances that write by themselves (weakly held), flushed by the one hook of the application. */
+	private static final Map<AssistantStatistics, Boolean> TIMED = new WeakHashMap<>();
+	private static final Map<Path, AssistantStatistics> BY_FILE = new HashMap<>();
+	private static boolean hookRegistered;
 
 
 	/**
@@ -145,12 +182,36 @@ public final class AssistantStatistics{
 		this.tuning = tuning;
 		this.timed = timed;
 		if(timed)
-			Runtime.getRuntime().addShutdownHook(new Thread(this::flush, "assistant-statistics"));
+			registerForShutdown(this);
 	}
 
-	/** @return the statistics kept in a file next to the preferences of the user */
+	/**
+	 * One hook for all the instances (not one for each, kept forever), that holds them weakly: an instance that nobody uses any more can go.
+	 */
+	private static void registerForShutdown(final AssistantStatistics statistics){
+		synchronized(TIMED){
+			if(TIMED.isEmpty() && !hookRegistered){
+				Runtime.getRuntime().addShutdownHook(new Thread(() -> {
+					final List<AssistantStatistics> all;
+					synchronized(TIMED){
+						all = new ArrayList<>(TIMED.keySet());
+					}
+					for(final AssistantStatistics instance : all)
+						instance.flush();
+				}, "assistant-statistics"));
+				hookRegistered = true;
+			}
+			TIMED.put(statistics, Boolean.TRUE);
+		}
+	}
+
+	/** @return the statistics kept in a file next to the preferences of the user (always the same instance for a file: two of them would overwrite each other) */
 	public static AssistantStatistics usingFile(final AssistantSettings settings){
-		return new AssistantStatistics(new FileStore(file()), settings::isStatisticsEnabled, settings::tuning, true);
+		final Path file = file().toAbsolutePath().normalize();
+		synchronized(BY_FILE){
+			return BY_FILE.computeIfAbsent(file, path -> new AssistantStatistics(new FileStore(path), settings::isStatisticsEnabled,
+				settings::tuning, true));
+		}
 	}
 
 	/** @return the statistics that keep nothing outside of memory (the tests must not write the files of the user) */
@@ -277,33 +338,84 @@ public final class AssistantStatistics{
 	}
 
 
-	/** Writes the counts, if they changed since they were written. It is called by itself a while after the last count and when the application ends. */
+	/**
+	 * Writes the counts, if they changed since they were written. It is called by itself a while after the last count and when the application ends.
+	 * <p>
+	 * What the store holds is read again and what this instance counted since it last read or wrote it is added to it: another process
+	 * that counts in the same file does not lose its counts (the store tells it apart, see {@link Store#modify(UnaryOperator)}).
+	 * </p>
+	 */
 	public synchronized void flush(){
 		if(!dirty)
 			return;
 
+		final Merged[] merged = new Merged[1];
 		try{
-			store.write(toText());
+			store.modify(text -> {
+				merged[0] = merge(text);
+				return merged[0].text();
+			});
+			counts.clear();
+			counts.putAll(merged[0].counts());
+			tunings.clear();
+			tunings.putAll(merged[0].tunings());
+			base = copyOf(counts);
 			dirty = false;
 		}
-		catch(final IOException ioe){
-			LOGGER.warn("Cannot write the statistics of the assistant: {}", ioe.toString());
+		catch(final IOException | RuntimeException e){
+			LOGGER.warn("Cannot write the statistics of the assistant: {}", e.toString());
 		}
+	}
+
+	/** What the store holds with what this instance counted since added to it, and its text. */
+	private record Merged(Map<String, Map<String, Counts>> counts, Map<String, String> tunings, String text){}
+
+	private Merged merge(final String text){
+		final Map<String, Map<String, Counts>> merged = new TreeMap<>();
+		final Map<String, String> mergedTunings = new TreeMap<>();
+		if(text != null)
+			parse(text, merged, mergedTunings);
+		for(final Map.Entry<String, Map<String, Counts>> byTuning : counts.entrySet()){
+			final Map<String, Counts> baseKinds = base.get(byTuning.getKey());
+			final Map<String, Counts> target = merged.computeIfAbsent(byTuning.getKey(), key -> new TreeMap<>());
+			for(final Map.Entry<String, Counts> byKind : byTuning.getValue().entrySet())
+				target.computeIfAbsent(byKind.getKey(), key -> new Counts())
+					.addChange(byKind.getValue(), (baseKinds != null? baseKinds.get(byKind.getKey()): null));
+		}
+		tunings.forEach(mergedTunings::putIfAbsent);
+		return new Merged(merged, mergedTunings, toText(merged, mergedTunings));
+	}
+
+	private static Map<String, Map<String, Counts>> copyOf(final Map<String, Map<String, Counts>> source){
+		final Map<String, Map<String, Counts>> copy = new TreeMap<>();
+		for(final Map.Entry<String, Map<String, Counts>> byTuning : source.entrySet()){
+			final Map<String, Counts> kinds = new TreeMap<>();
+			byTuning.getValue().forEach((kind, found) -> kinds.put(kind, found.copy()));
+			copy.put(byTuning.getKey(), kinds);
+		}
+		return copy;
 	}
 
 	/** @return the counts as text, the same that is in the file: to copy it and give it to somebody */
 	public synchronized String export(){
 		load();
-		return toText();
+		return toText(counts, tunings);
 	}
 
-	/** Forgets every count, in memory and in the file. */
+	/** Forgets every count, in memory and in the file (written as it is, not merged with what the file holds). */
 	public synchronized void reset(){
 		counts.clear();
 		tunings.clear();
+		base = new TreeMap<>();
 		loaded = true;
-		dirty = true;
-		flush();
+		try{
+			store.write(toText(counts, tunings));
+			dirty = false;
+		}
+		catch(final IOException ioe){
+			dirty = true;
+			LOGGER.warn("Cannot write the statistics of the assistant: {}", ioe.toString());
+		}
 	}
 
 
@@ -337,7 +449,8 @@ public final class AssistantStatistics{
 		try{
 			final String text = store.read();
 			if(text != null)
-				parse(text);
+				parse(text, counts, tunings);
+			base = copyOf(counts);
 		}
 		catch(final IOException | RuntimeException e){
 			//a file that cannot be read is started again, never an obstacle
@@ -345,7 +458,7 @@ public final class AssistantStatistics{
 		}
 	}
 
-	private void parse(final String text){
+	private static void parse(final String text, final Map<String, Map<String, Counts>> counts, final Map<String, String> tunings){
 		final String[] lines = StringUtils.split(text, "\r\n");
 		if(lines == null || lines.length == 0 || !HEADER.equals(lines[0].trim()))
 			return;
@@ -390,7 +503,7 @@ public final class AssistantStatistics{
 		}
 	}
 
-	private String toText(){
+	private static String toText(final Map<String, Map<String, Counts>> counts, final Map<String, String> tunings){
 		final List<String> lines = new ArrayList<>();
 		lines.add(HEADER);
 		for(final Map.Entry<String, Map<String, Counts>> byTuning : counts.entrySet()){
@@ -435,6 +548,8 @@ public final class AssistantStatistics{
 	/** The text in a file, written all at once (a file that is half written is never left). */
 	private record FileStore(Path file) implements Store{
 
+		private static final Object LOCK = new Object();
+
 		@Override
 		public String read() throws IOException{
 			return (Files.exists(file)? Files.readString(file, StandardCharsets.UTF_8): null);
@@ -444,6 +559,19 @@ public final class AssistantStatistics{
 		public void write(final String text) throws IOException{
 			Files.createDirectories(file.getParent());
 			AtomicFileWriter.write(file, text, StandardCharsets.UTF_8);
+		}
+
+		/** Under the lock of a file beside the statistics (another process may be writing them), and of the monitor (the lock is for processes). */
+		@Override
+		public void modify(final UnaryOperator<String> change) throws IOException{
+			Files.createDirectories(file.getParent());
+			synchronized(LOCK){
+				try(final FileChannel channel = FileChannel.open(file.resolveSibling(file.getFileName() + ".lock"), StandardOpenOption.CREATE,
+						StandardOpenOption.WRITE);
+						final FileLock ignored = channel.lock()){
+					write(change.apply(read()));
+				}
+			}
 		}
 
 	}

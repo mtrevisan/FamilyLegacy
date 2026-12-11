@@ -26,6 +26,7 @@ package io.github.mtrevisan.ephemeris.engine;
 
 import io.github.mtrevisan.ephemeris.engine.coordinates.EclipticCoordinates;
 import io.github.mtrevisan.ephemeris.helpers.IllinoisSolver;
+import io.github.mtrevisan.ephemeris.helpers.JulianDate;
 import io.github.mtrevisan.ephemeris.helpers.MathHelper;
 import io.github.mtrevisan.ephemeris.helpers.SiderealTime;
 
@@ -57,6 +58,8 @@ public final class MoonHorizonEvents{
 	// Precision of the moonset [day] (~0.01 s)
 	private static final double ACCURACY = 1.e-7;
 	private static final int MAX_ITERATIONS = 50;
+	// The samples of the scan of a day (both midnights included)
+	private static final int SAMPLES = (int)Math.round(1. / SCAN_STEP) + 1;
 
 
 	private MoonHorizonEvents(){}
@@ -104,6 +107,11 @@ public final class MoonHorizonEvents{
 		MoonState previous = moonState(previousTime, track);
 		final MoonState noon = moonState(midnightUtJd + 0.5, track);
 		double transitHeight = noon.height;
+		final double[] times = new double[SAMPLES];
+		final double[] heights = new double[SAMPLES];
+		times[0] = previousTime;
+		heights[0] = previous.height;
+		int sample = 1;
 		for(double time = midnightUtJd + SCAN_STEP; time < midnightUtJd + 1. + SCAN_STEP / 2.; time += SCAN_STEP){
 			final MoonState current = moonState(time, track);
 
@@ -122,8 +130,23 @@ public final class MoonHorizonEvents{
 				transitHeight = moonState(transit, track).height;
 			}
 
+			if(sample < SAMPLES){
+				times[sample] = time;
+				heights[sample] = current.height;
+				sample ++;
+			}
 			previousTime = time;
 			previous = current;
+		}
+
+		// 3. At high latitudes a rise and a set can both fall between two samples (same sign of the height at both)
+		if(Double.isNaN(rise) || Double.isNaN(set)){
+			final double[] hidden = HorizonScan.hiddenCrossings(times, heights, jd -> moonState(jd, track).height, ACCURACY,
+				MAX_ITERATIONS);
+			if(Double.isNaN(rise))
+				rise = hidden[0];
+			if(Double.isNaN(set))
+				set = hidden[1];
 		}
 		return new LunarDay(rise, transit, set, transitHeight);
 	}
@@ -137,7 +160,7 @@ public final class MoonHorizonEvents{
 	 */
 	private static MoonState moonState(final double utJd, final MoonTrack track){
 		final Observer observer = track.observer;
-		final double ttJc = track.ttCenturyFunction.applyAsDouble(utJd);
+		final double ttJc = track.ttCenturyOf(utJd);
 
 		// 1. Apparent geocentric equatorial coordinates, interpolated from the hourly positions
 		final double rightAscension = track.interpolate(track.rightAscension, utJd);
@@ -195,6 +218,8 @@ public final class MoonHorizonEvents{
 		private final double midnightUtJd;
 		private final Observer observer;
 		private final DoubleUnaryOperator ttCenturyFunction;
+		// the Terrestrial century at noon of the day
+		private final double noonTtJc;
 		// right ascension (unwrapped), declination [rad], and distance [km] at the nodes
 		private final double[] rightAscension = new double[NODES];
 		private final double[] declination = new double[NODES];
@@ -209,11 +234,10 @@ public final class MoonHorizonEvents{
 			this.observer = observer;
 			this.ttCenturyFunction = ttCenturyFunction;
 
-			final NutationCorrections noonNutation = NutationCorrections.calculate(
-				ttCenturyFunction.applyAsDouble(midnightUtJd + 0.5));
+			noonTtJc = ttCenturyFunction.applyAsDouble(midnightUtJd + 0.5);
+			final NutationCorrections noonNutation = NutationCorrections.calculate(noonTtJc);
 			deltaPsi = noonNutation.getDeltaPsi();
-			trueObliquity = NutationCorrections.meanObliquity(ttCenturyFunction.applyAsDouble(midnightUtJd + 0.5))
-				+ noonNutation.getDeltaEpsilon();
+			trueObliquity = NutationCorrections.meanObliquity(noonTtJc) + noonNutation.getDeltaEpsilon();
 
 			for(int i = 0; i < NODES; i ++){
 				final double ttJc = ttCenturyFunction.applyAsDouble(midnightUtJd + (i - 1) * SCAN_STEP);
@@ -241,6 +265,14 @@ public final class MoonHorizonEvents{
 				declination[i] = StrictMath.asin(sinBeta * cosEpsilon + cosBeta * sinEpsilon * sinLambda);
 				distance[i] = moon.distance();
 			}
+		}
+
+		/**
+		 * The Terrestrial century of an instant of the day: ΔT changes by milliseconds during a day, so the one at noon is
+		 * used instead of looking it up at every iteration of the solvers.
+		 */
+		private double ttCenturyOf(final double utJd){
+			return noonTtJc + (utJd - midnightUtJd - 0.5) / JulianDate.CIVIL_SAECULUM;
 		}
 
 		private double interpolate(final double[] values, final double utJd){

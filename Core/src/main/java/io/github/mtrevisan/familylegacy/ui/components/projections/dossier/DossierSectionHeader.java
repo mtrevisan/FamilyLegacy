@@ -48,6 +48,8 @@ final class DossierSectionHeader extends JPanel{
 
 	private final JLabel title;
 	private final ArrowIndicator arrowIndicator = new ArrowIndicator();
+	private final Runnable onClickAction;
+	private MouseAdapter forwarder;
 
 
 	/**
@@ -56,6 +58,8 @@ final class DossierSectionHeader extends JPanel{
 	 */
 	DossierSectionHeader(final String text, final Runnable onClick){
 		super(new MigLayout("ins 6 10 6 10,fillx", "[]4[grow]", "[]"));
+
+		this.onClickAction = onClick;
 
 		setBackground(DossierStyle.HEADER_BACKGROUND);
 		setBorder(BorderFactory.createMatteBorder(1, 0, 1, 0, DossierStyle.HEADER_BORDER));
@@ -93,6 +97,16 @@ final class DossierSectionHeader extends JPanel{
 
 	void setTitleToolTip(final String text){
 		title.setToolTipText(text);
+		//a label with a tooltip has its own mouse listener (the tooltip manager), so the events no longer reach the header: forward them
+		if(forwarder == null){
+			forwarder = new MouseAdapter(){
+				@Override
+				public void mouseClicked(final MouseEvent e){
+					onClickAction.run();
+				}
+			};
+			title.addMouseListener(forwarder);
+		}
 	}
 
 

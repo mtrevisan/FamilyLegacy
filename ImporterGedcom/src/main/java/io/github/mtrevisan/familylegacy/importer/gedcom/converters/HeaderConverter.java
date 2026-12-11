@@ -98,11 +98,11 @@ public class HeaderConverter{
 		header.addChild(FLEFRecord.createChildWithTagAndValue(HeaderReader.TAG_DATE, iso));
 
 		// ---- Copyright ----
-		GEDCOMNode coprNode = GEDCOMHelper.findFirstChild(headNode, "COPR");
+		GEDCOMNode coprNode = GEDCOMHelper.findFirstChild(headNode, GEDCOMMapper.TAG_COPYRIGHT);
 		GEDCOMRecordBuilder.transferValue(header, HeaderReader.TAG_COPYRIGHT, coprNode);
 
 		// ---- Submitter ----
-		final String submitterId = GEDCOMHelper.pointer(GEDCOMHelper.findFirstValue(headNode, "SUBM"));
+		final String submitterId = GEDCOMHelper.pointer(GEDCOMHelper.findFirstValue(headNode, GEDCOMMapper.TAG_SUBMITTER));
 		final FLEFRecord submitter = (submitterId != null? submitterMap.get(submitterId): null);
 		if(submitter != null)
 			header.addChild(submitter);

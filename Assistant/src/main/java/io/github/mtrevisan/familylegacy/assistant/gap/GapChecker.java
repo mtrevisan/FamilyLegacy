@@ -42,6 +42,7 @@ import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 
 
@@ -160,6 +161,7 @@ public final class GapChecker{
 		final int certainlyDeadYears = tuning.get(AssistantTuning.Parameter.GAP_CERTAINLY_DEAD_YEARS);
 		final int probablyDeadYears = tuning.get(AssistantTuning.Parameter.GAP_PROBABLY_DEAD_YEARS);
 		final int generationYears = tuning.get(AssistantTuning.Parameter.GAP_GENERATION_YEARS);
+		final Map<String, Optional<Integer>> latestBirthYears = new HashMap<>();
 		for(final GapData.Person person : data.persons().values()){
 			if(person.hasDeath())
 				continue;
@@ -169,7 +171,7 @@ public final class GapChecker{
 			Integer year = person.birthYear();
 			Integer parentYear = null;
 			if(year == null){
-				year = latestBirthYear(person.id(), data, childrenOf, parentsOf, new HashSet<>());
+				year = latestBirthYear(person.id(), data, childrenOf, parentsOf, new HashSet<>(), latestBirthYears);
 				key = "no_death_%s_relatives";
 				if(year == null || thisYear - year < probablyDeadYears){
 					parentYear = latestParentBirthYear(person.id(), data, parentsOf);
@@ -205,7 +207,13 @@ public final class GapChecker{
 	 * relatives say nothing; {@code visiting} guards against loops
 	 */
 	private static Integer latestBirthYear(final String id, final GapData data, final Map<String, List<String>> childrenOf,
-			final Map<String, List<String>> parentsOf, final Set<String> visiting){
+			final Map<String, List<String>> parentsOf, final Set<String> visiting, final Map<String, Optional<Integer>> memo){
+		//a descendant shared by several paths (pedigree collapse) is worked out once: not once for each path, that is exponential
+		final Optional<Integer> known = memo.get(id);
+		if(known != null)
+			return known.orElse(null);
+		if(Thread.currentThread().isInterrupted())
+			return null;
 		if(!visiting.add(id))
 			return null;
 
@@ -217,7 +225,7 @@ public final class GapChecker{
 
 			latest = min(latest, child.birthYear());
 			latest = min(latest, child.deathYear());
-			latest = min(latest, latestBirthYear(childId, data, childrenOf, parentsOf, visiting));
+			latest = min(latest, latestBirthYear(childId, data, childrenOf, parentsOf, visiting, memo));
 		}
 		for(final String parentId : parentsOf.getOrDefault(id, List.of())){
 			final GapData.Person parent = data.persons().get(parentId);
@@ -225,6 +233,7 @@ public final class GapChecker{
 				latest = min(latest, parent.deathYear() + 1);
 		}
 		visiting.remove(id);
+		memo.put(id, Optional.ofNullable(latest));
 		return latest;
 	}
 

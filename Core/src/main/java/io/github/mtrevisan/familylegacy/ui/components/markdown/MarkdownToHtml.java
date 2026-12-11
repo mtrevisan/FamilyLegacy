@@ -68,7 +68,7 @@ public final class MarkdownToHtml{
 
 	private static final int MAX_HEADING_LEVEL = 6;
 	/** What stands for a break of the line inside the text of a paragraph (two spaces, or a backslash, at the end of the line). */
-	private static final char HARD_BREAK = ' ';
+	private static final char HARD_BREAK = '\u2028';
 	/** Whether the text of a link is being written: an address inside it is not a second link. */
 	private static final ThreadLocal<Boolean> NO_LINKS = new ThreadLocal<>();
 	/** The HTML tags that a text can have, written as they are. */

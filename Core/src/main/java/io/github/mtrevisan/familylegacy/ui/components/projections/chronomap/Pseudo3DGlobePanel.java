@@ -55,6 +55,8 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Set;
 import java.util.WeakHashMap;
+import java.util.function.BiConsumer;
+import java.util.function.Consumer;
 
 
 /**
@@ -120,16 +122,16 @@ public final class Pseudo3DGlobePanel extends JPanel{
 	 * degrees. The label (short, drawn next to the marker) may be {@code null} or empty; the tooltip is the full text, with the
 	 * identifier.
 	 */
-	public record GlobeMarker(double latitude, double longitude, Color color, String label, String tooltip){}
+	public record GlobeMarker(String id, double latitude, double longitude, Color color, String label, String tooltip){}
 
 	/** The route of a person who is travelling, from where they left to where they are going, in decimal degrees. */
 	public record GlobeRoute(double fromLatitude, double fromLongitude, double toLatitude, double toLongitude, Color color){}
 
 	/** A bubble drawn by the last paint: where it is on the screen, where it stands on the globe, and how many people it holds. */
-	private record GlobeBubble(int x, int y, int radius, double latitude, double longitude, int count){}
+	private record GlobeBubble(int x, int y, int radius, double latitude, double longitude, List<String> ids, boolean sameSpot){}
 
 	/** A single marker drawn by the last paint, for the tooltip. */
-	private record DrawnMarker(int x, int y, String tooltip){}
+	private record DrawnMarker(int x, int y, String id, String tooltip){}
 
 
 	private final DefaultTileFactory tileFactory;
@@ -147,6 +149,11 @@ public final class Pseudo3DGlobePanel extends JPanel{
 
 	private List<GlobeMarker> markers = List.of();
 	private List<GlobeRoute> routes = List.of();
+	private String selectedId;
+	/** Called with the id of the individual whose marker has been clicked. */
+	private Consumer<String> markerListener = id -> {};
+	/** Called with the ids of a bubble that cannot be told apart by zooming, and the point where the list should appear. */
+	private BiConsumer<List<String>, Point> bubbleListener = (ids, point) -> {};
 	private List<GlobeBubble> lastBubbles = List.of();
 	private List<DrawnMarker> lastMarkers = List.of();
 
@@ -195,6 +202,36 @@ public final class Pseudo3DGlobePanel extends JPanel{
 		this.routes = (routes != null? List.copyOf(routes): List.of());
 
 		repaint();
+	}
+
+	/** Sets the individual whose marker is highlighted. */
+	public void setSelectedId(final String id){
+		this.selectedId = id;
+
+		repaint();
+	}
+
+	public void setMarkerListener(final Consumer<String> listener){
+		this.markerListener = (listener != null? listener: id -> {});
+	}
+
+	public void setBubbleListener(final BiConsumer<List<String>, Point> listener){
+		this.bubbleListener = (listener != null? listener: (ids, point) -> {});
+	}
+
+	/**
+	 * Radius that shows, at the given latitude, the same scale of the 2D map at the given OSM zoom level (the world is
+	 * {@code 256 * 2^zoom} pixels wide there, and the Mercator scale grows as {@code 1 / cos(latitude)}).
+	 */
+	public static double radiusForOsmZoom(final double osmZoom, final double latitudeDeg){
+		final double cos = Math.max(Math.cos(Math.toRadians(latitudeDeg)), 0.05);
+		return Math.clamp(TILE_SIZE * Math.pow(2., osmZoom) / (2. * Math.PI * cos), 40., 5000.);
+	}
+
+	/** Inverse of {@link #radiusForOsmZoom(double, double)}: the (fractional) OSM zoom level the globe is showing. */
+	public double osmZoomForCurrentRadius(){
+		final double cos = Math.max(Math.cos(Math.toRadians(centerLatDeg)), 0.05);
+		return Math.log(2. * Math.PI * cos * radiusPx / TILE_SIZE) / Math.log(2.);
 	}
 
 	public double getCenterLat(){
@@ -338,13 +375,7 @@ public final class Pseudo3DGlobePanel extends JPanel{
 		if(tile.isLoaded())
 			img = tile.getImage();
 		else{
-			if(listenedTiles.add(tile))
-				tile.addPropertyChangeListener("loaded", evt -> {
-					listenedTiles.remove(tile);
-
-					if(Boolean.TRUE.equals(evt.getNewValue()))
-						SwingUtilities.invokeLater(this::repaint);
-				});
+			TileRepaint.repaintWhenLoaded(listenedTiles, tile, this);
 
 			//while the tile is on its way, the blurred part of a tile of a lower zoom already loaded stands in its place, so the
 			//globe is never seen with holes that fill one at a time
@@ -533,12 +564,21 @@ public final class Pseudo3DGlobePanel extends JPanel{
 		//only the near hemisphere
 		final List<GlobeMarker> shown = new ArrayList<>(markers.size());
 		final List<double[]> positions = new ArrayList<>(markers.size());
+		GlobeMarker selected = null;
+		double[] selectedScreen = null;
 		for(final GlobeMarker m : markers){
 			final double[] screen = projectToScreen(m.latitude(), m.longitude(), cosL, sinL, cosP, sinP, cx, cy, radiusPx);
-			if(screen != null){
-				shown.add(m);
-				positions.add(screen);
+			if(screen == null)
+				continue;
+
+			//the selected marker is always drawn on its own, as in the 2D map
+			if(selectedId != null && selectedId.equals(m.id())){
+				selected = m;
+				selectedScreen = screen;
+				continue;
 			}
+			shown.add(m);
+			positions.add(screen);
 		}
 
 		//the cells are laid on the sphere (in degrees, so many degrees as a cell is wide at the centre of the view), not on the window:
@@ -571,25 +611,44 @@ public final class Pseudo3DGlobePanel extends JPanel{
 				g2.setColor(MARKER_BORDER);
 				g2.draw(markerShape);
 
-				singles.add(new DrawnMarker((int)x, (int)y, m.tooltip()));
+				singles.add(new DrawnMarker((int)x, (int)y, m.id(), m.tooltip()));
 				labels.add(new ChronomapOverlayPainter.LabelRequest((int)x, (int)y, MARKER_RADIUS, m.label(), false));
 				continue;
 			}
 
 			double sumX = 0., sumY = 0., sumLat = 0., sumLon = 0.;
 			final List<String> ids = new ArrayList<>(group.size());
+			final GlobeMarker first = shown.get(group.getFirst());
+			boolean sameSpot = true;
 			for(final int i : group){
+				sameSpot &= (Math.abs(shown.get(i).latitude() - first.latitude()) < 1.e-6
+					&& Math.abs(shown.get(i).longitude() - first.longitude()) < 1.e-6);
 				sumX += positions.get(i)[0];
 				sumY += positions.get(i)[1];
 				sumLat += shown.get(i).latitude();
 				sumLon += shown.get(i).longitude();
-				ids.add(shown.get(i).tooltip());
+				ids.add(shown.get(i).id());
 			}
 			final int size = group.size();
 			final ChronomapOverlayPainter.ClusterHit hit = new ChronomapOverlayPainter.ClusterHit((int)(sumX / size),
 				(int)(sumY / size), ChronomapOverlayPainter.bubbleRadius(size), ids);
-			bubbles.add(new GlobeBubble(hit.x(), hit.y(), hit.radius(), sumLat / size, sumLon / size, size));
+			bubbles.add(new GlobeBubble(hit.x(), hit.y(), hit.radius(), sumLat / size, sumLon / size, ids, sameSpot));
 			ChronomapOverlayPainter.drawBubble(g2, hit);
+		}
+		if(selected != null){
+			final double x = selectedScreen[0];
+			final double y = selectedScreen[1];
+			g2.setColor(Color.WHITE);
+			g2.fill(new Ellipse2D.Double(x - MARKER_RADIUS - 4., y - MARKER_RADIUS - 4., 2. * (MARKER_RADIUS + 4.),
+				2. * (MARKER_RADIUS + 4.)));
+			g2.setColor(selected.color());
+			final Shape markerShape = ChronomapOverlayPainter.markerShape(x, y, MARKER_RADIUS + 1);
+			g2.fill(markerShape);
+			g2.setColor(MARKER_BORDER);
+			g2.draw(markerShape);
+
+			singles.add(new DrawnMarker((int)x, (int)y, selected.id(), selected.tooltip()));
+			labels.add(new ChronomapOverlayPainter.LabelRequest((int)x, (int)y, MARKER_RADIUS, selected.label(), false));
 		}
 		lastBubbles = bubbles;
 		lastMarkers = singles;
@@ -643,7 +702,7 @@ public final class Pseudo3DGlobePanel extends JPanel{
 	private String tooltipAt(final int x, final int y){
 		for(final GlobeBubble b : lastBubbles)
 			if(Math.hypot(b.x - x, b.y - y) <= b.radius)
-				return I18N.t("text.chronomap.bubble.tooltip").replace("{0}", Integer.toString(b.count));
+				return I18N.t("text.chronomap.bubble.tooltip").replace("{0}", Integer.toString(b.ids.size()));
 
 		DrawnMarker best = null;
 		double bestDistance = MARKER_RADIUS + 3;
@@ -657,16 +716,36 @@ public final class Pseudo3DGlobePanel extends JPanel{
 		return (best != null? best.tooltip: null);
 	}
 
-	/** Brings a bubble to the centre and closer, so that its people are told apart. */
-	private void openBubbleAt(final int x, final int y){
+	/**
+	 * A click on a bubble brings it to the centre and one zoom level closer, as in the 2D map; when the people in it cannot be
+	 * told apart (same place, or already at the closest level) their list is offered. A click on a marker selects it.
+	 */
+	private void clickAt(final int x, final int y){
 		for(final GlobeBubble b : lastBubbles)
 			if(Math.hypot(b.x - x, b.y - y) <= b.radius){
-				centerLatDeg = clamp(b.latitude, -89.99, 89.99);
-				centerLonDeg = normalizeLon(b.longitude);
-				radiusPx = clamp(radiusPx * 2., minRadiusPx, maxRadiusPx);
-				repaint();
+				final boolean closest = (radiusPx >= maxRadiusPx);
+				if(!b.sameSpot && !closest){
+					centerLatDeg = clamp(b.latitude, -89.99, 89.99);
+					centerLonDeg = normalizeLon(b.longitude);
+					radiusPx = clamp(radiusPx * 2., minRadiusPx, maxRadiusPx);
+					repaint();
+				}
+				if(b.sameSpot || closest)
+					bubbleListener.accept(b.ids, new Point(x, y));
 				return;
 			}
+
+		DrawnMarker best = null;
+		double bestDistance = MARKER_RADIUS + 3;
+		for(final DrawnMarker m : lastMarkers){
+			final double d = Math.hypot(m.x - x, m.y - y);
+			if(d < bestDistance){
+				bestDistance = d;
+				best = m;
+			}
+		}
+		if(best != null)
+			markerListener.accept(best.id);
 	}
 
 
@@ -890,7 +969,7 @@ public final class Pseudo3DGlobePanel extends JPanel{
 			@Override
 			public void mouseClicked(final MouseEvent e){
 				if(SwingUtilities.isLeftMouseButton(e) && e.getClickCount() == 1)
-					openBubbleAt(e.getX(), e.getY());
+					clickAt(e.getX(), e.getY());
 			}
 
 			@Override
@@ -924,7 +1003,8 @@ public final class Pseudo3DGlobePanel extends JPanel{
 
 			@Override
 			public void mouseWheelMoved(final MouseWheelEvent e){
-				final double factor = Math.pow(1.15, -e.getWheelRotation());
+				//one notch is one zoom level, as in the 2D map
+				final double factor = Math.pow(2., -e.getPreciseWheelRotation());
 				radiusPx = clamp(radiusPx * factor, minRadiusPx, maxRadiusPx);
 
 				repaint();

@@ -49,7 +49,7 @@ public final class ConflictDashboardTool implements ToolOperation{
 
 	@Override
 	public void run(final ToolContext context){
-		ConflictDashboardDialog.open(context.owner(), context.model());
+		ConflictDashboardDialog.open(context.owner(), context.model(), context::readOnlyModel);
 	}
 
 	@Override

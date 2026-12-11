@@ -68,6 +68,8 @@
 		<maven-gpg-plugin.version>3.2.8</maven-gpg-plugin.version>
 		<!-- https://mvnrepository.com/artifact/org.sonatype.central/central-publishing-maven-plugin -->
 		<sonatype.central-publishing-maven-plugin.version>0.12.0</sonatype.central-publishing-maven-plugin.version>
+		<!-- https://mvnrepository.com/artifact/org.apache.maven.plugins/maven-surefire-plugin -->
+		<maven-surefire-plugin.version>3.6.0</maven-surefire-plugin.version>
 		<!-- https://mvnrepository.com/artifact/org.apache.maven.plugins/maven-source-plugin -->
 		<maven-source-plugin.version>3.4.0</maven-source-plugin.version>
 		<!-- https://mvnrepository.com/artifact/org.apache.maven.plugins/maven-javadoc-plugin -->
@@ -84,8 +86,6 @@
 		<!-- Apache -->
 		<!-- https://mvnrepository.com/artifact/org.apache.commons/commons-lang3 -->
 		<apache.commons-lang3.version>3.22.0</apache.commons-lang3.version>
-		<!-- https://mvnrepository.com/artifact/commons-validator/commons-validator -->
-		<apache.commons-validator.version>1.11.0</apache.commons-validator.version>
 		<!-- https://mvnrepository.com/artifact/org.apache.commons/commons-text -->
 		<apache.commons-text.version>1.15.0</apache.commons-text.version>
 		<!-- https://mvnrepository.com/artifact/commons-io/commons-io -->
@@ -120,14 +120,6 @@
 		<!-- Light and dark look and feel -->
 		<!-- https://mvnrepository.com/artifact/com.formdev/flatlaf -->
 		<flatlaf.version>3.8</flatlaf.version>
-		<!-- SwingX -->
-		<!-- https://mvnrepository.com/artifact/org.swinglabs.swingx/swingx-core -->
-		<swinglabs.swingx.version>1.6.5-1</swinglabs.swingx.version>
-
-		<!-- Markdown -->
-		<!-- https://mvnrepository.com/artifact/com.vladsch.flexmark/flexmark-all -->
-		<vladsch.flexmark.version>0.64.8</vladsch.flexmark.version>
-
 		<!-- JSON -->
 		<!-- https://mvnrepository.com/artifact/tools.jackson.core/jackson-databind -->
 <!--		<fasterxml.jackson-databind.version>3.3.0</fasterxml.jackson-databind.version>-->
@@ -153,7 +145,6 @@
 		<!-- https://mvnrepository.com/artifact/org.apache.pdfbox/pdfbox -->
 		<apache.pdfbox.version>3.0.8</apache.pdfbox.version>
 		<!-- https://mvnrepository.com/artifact/org.apache.xmlgraphics/batik-transcoder -->
-		<!-- https://mvnrepository.com/artifact/org.apache.xmlgraphics/batik-svggen -->
 		<!-- https://mvnrepository.com/artifact/org.apache.xmlgraphics/batik-codec -->
 		<apache.xmlgraphics.batik.version>1.20</apache.xmlgraphics.batik.version>
 
@@ -327,7 +318,7 @@
 			<plugin>
 				<groupId>org.apache.maven.plugins</groupId>
 				<artifactId>maven-surefire-plugin</artifactId>
-				<version>3.6.0</version>
+				<version>${maven-surefire-plugin.version}</version>
 			</plugin>
 		</plugins>
 	</build>
@@ -339,11 +330,6 @@
 				<groupId>org.apache.commons</groupId>
 				<artifactId>commons-lang3</artifactId>
 				<version>${apache.commons-lang3.version}</version>
-			</dependency>
-			<dependency>
-				<groupId>commons-validator</groupId>
-				<artifactId>commons-validator</artifactId>
-				<version>${apache.commons-validator.version}</version>
 			</dependency>
 			<dependency>
 				<groupId>org.apache.commons</groupId>
@@ -382,11 +368,6 @@
 				<artifactId>flatlaf</artifactId>
 				<version>${flatlaf.version}</version>
 			</dependency>
-			<dependency>
-				<groupId>org.swinglabs.swingx</groupId>
-				<artifactId>swingx-core</artifactId>
-				<version>${swinglabs.swingx.version}</version>
-			</dependency>
 
 			<!-- Image processing -->
 			<dependency>
@@ -402,11 +383,6 @@
 			<dependency>
 				<groupId>org.apache.xmlgraphics</groupId>
 				<artifactId>batik-transcoder</artifactId>
-				<version>${apache.xmlgraphics.batik.version}</version>
-			</dependency>
-			<dependency>
-				<groupId>org.apache.xmlgraphics</groupId>
-				<artifactId>batik-svggen</artifactId>
 				<version>${apache.xmlgraphics.batik.version}</version>
 			</dependency>
 			<dependency>
@@ -527,11 +503,6 @@
 				<groupId>com.github.librepdf</groupId>
 				<artifactId>openpdf</artifactId>
 				<version>${librepdf.openpdf.version}</version>
-			</dependency>
-			<dependency>
-				<groupId>com.vladsch.flexmark</groupId>
-				<artifactId>flexmark-all</artifactId>
-				<version>${vladsch.flexmark.version}</version>
 			</dependency>
 			<!-- DOCX support -->
 			<dependency>
