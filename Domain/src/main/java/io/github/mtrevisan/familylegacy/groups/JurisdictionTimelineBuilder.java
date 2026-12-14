@@ -73,7 +73,10 @@ import java.util.Map;
 public final class JurisdictionTimelineBuilder{
 
 	/** The text added to the label of a relationship that points to the place, and does not go away from it. */
-	public static final String INCOMING = I18N.t("text.timeline.incoming");
+	/** The label of the incoming jurisdictions, in the language of the moment (not the one at the first use of the class). */
+	public static String incoming(){
+		return I18N.t("text.timeline.incoming");
+	}
 
 
 	private JurisdictionTimelineBuilder(){}
@@ -144,7 +147,7 @@ public final class JurisdictionTimelineBuilder{
 	 */
 	public static TemporalEntry jurisdictionEntry(final FLEFRecord relationship, final String type, final boolean incoming){
 		final TemporalEntry entry = GroupTimelineBuilder.ongoing(GroupTimelineBuilder.entryOf(relationship, type));
-		return new TemporalEntry(entry.span(), (incoming? entry.label() + " (" + INCOMING + ")": entry.label()), type, type, relationship,
+		return new TemporalEntry(entry.span(), (incoming? entry.label() + " (" + incoming() + ")": entry.label()), type, type, relationship,
 			null);
 	}
 

@@ -43,6 +43,11 @@ import java.util.function.DoubleUnaryOperator;
  * </ol>
  * The Chinese, Korean, and Vietnamese calendars differ only for the local time used to decide the civil day of the
  * astronomical events.
+ * <p>
+ * An engine can be given the {@link MeanTerms mean principal terms} of a historical calendar for a range of years: for those
+ * years the winter solstice and the principal terms that decide the leap month are the mean ones (a fixed epoch and a fixed
+ * length of the year), not the true ones, while the new moons stay the true ones.
+ * </p>
  */
 public final class LunisolarAstronomicalEngine{
 
@@ -55,6 +60,20 @@ public final class LunisolarAstronomicalEngine{
 	private static final int MAX_NEW_MOONS = 20;
 	/** Number of New Moons kept after the next Month 11 (the leap 11th or 12th month, the 12th month, and its end). */
 	private static final int MONTHS_AFTER_NEXT_MONTH11 = 4;
+
+	/**
+	 * The mean principal terms (Zhongqi) of a historical calendar, in which the sun moves uniformly: the Datong calendar of the Ming
+	 * dynasty places the leap month with them.
+	 *
+	 * @param epochLocalJd the Julian Date, in the local time of the calendar, of the winter solstice that precedes the lunar year 0
+	 *                     (the one of the lunar year {@code y} is {@code epochLocalJd + y * yearLength})
+	 * @param yearLength   the length of the tropical year [days]
+	 * @param firstYear    the first lunar year (included) that uses the mean terms
+	 * @param lastYear     the last lunar year (included) that uses the mean terms
+	 * @param nextNewMoonLocalJd the local Julian Date of the first new moon after a local Julian Date, as the calendar computed it, or
+	 *                     {@code null} to use the true new moon of the ephemeris
+	 */
+	public record MeanTerms(double epochLocalJd, double yearLength, int firstYear, int lastYear, DoubleUnaryOperator nextNewMoonLocalJd){}
 
 	/**
 	 * Astronomical layout of a lunar year.
@@ -82,6 +101,8 @@ public final class LunisolarAstronomicalEngine{
 
 	/** The local time offset from UT [hours] as a function of the Julian Date (UT). */
 	private final DoubleUnaryOperator utcOffsetHours;
+	/** The mean principal terms of a historical calendar, or {@code null} if all the years use the true ones. */
+	private final MeanTerms meanTerms;
 	/** Maximum number of years kept in each cache. */
 	private static final int MAX_CACHED_YEARS = 512;
 	/** Astronomical layout of each lunar year computed so far (the most recently used ones). */
@@ -94,7 +115,35 @@ public final class LunisolarAstronomicalEngine{
 	 * @param utcOffsetHours the local time offset from UT [hours] of the calendar, as a function of the Julian Date (UT)
 	 */
 	public LunisolarAstronomicalEngine(final DoubleUnaryOperator utcOffsetHours){
+		this(utcOffsetHours, null);
+	}
+
+	/**
+	 * @param utcOffsetHours the local time offset from UT [hours] of the calendar, as a function of the Julian Date (UT)
+	 * @param meanTerms      the mean principal terms used in some years, or {@code null}
+	 */
+	public LunisolarAstronomicalEngine(final DoubleUnaryOperator utcOffsetHours, final MeanTerms meanTerms){
 		this.utcOffsetHours = utcOffsetHours;
+		this.meanTerms = meanTerms;
+	}
+
+	private boolean usesMeanTerms(final int lunarYear){
+		return (meanTerms != null && lunarYear >= meanTerms.firstYear() && lunarYear <= meanTerms.lastYear());
+	}
+
+	/** The cache key of a cycle: the same year can be computed with the true terms or with the mean ones. */
+	private static int cycleKey(final int lunarYear, final boolean mean){
+		return lunarYear * 2 + (mean? 1: 0);
+	}
+
+	/** The apparent (true) or mean longitude of the Sun [rad, 0 to 2π]. */
+	private double sunLongitude(final EphemerisEngine engine, final double jdUT, final boolean mean){
+		if(!mean)
+			return engine.calculateApparentSunLongitude(jdUT);
+
+		final double localJd = jdUT + utcOffsetHours.applyAsDouble(jdUT) / 24.;
+		final double longitude = WINTER_SOLSTICE_LONGITUDE + 2. * StrictMath.PI * (localJd - meanTerms.epochLocalJd()) / meanTerms.yearLength();
+		return longitude - 2. * StrictMath.PI * StrictMath.floor(longitude / (2. * StrictMath.PI));
 	}
 
 
@@ -197,10 +246,12 @@ public final class LunisolarAstronomicalEngine{
 	 * so it is cached.
 	 */
 	private LunarYear computeLunarYear(final EphemerisEngine engine, final int lunarYear){
-		final LunarYear cycle = cycles.get(lunarYear, year -> computeCycle(engine, year));
+		//the following cycle is computed with the same terms, so that the two agree on the leap month between them
+		final boolean mean = usesMeanTerms(lunarYear);
+		final LunarYear cycle = cycles.get(cycleKey(lunarYear, mean), key -> computeCycle(engine, lunarYear, mean));
 
 		//the leap month of the following cycle can be the 11th or the 12th month of this lunar year
-		final LunarYear following = cycles.get(lunarYear + 1, year -> computeCycle(engine, year));
+		final LunarYear following = cycles.get(cycleKey(lunarYear + 1, mean), key -> computeCycle(engine, lunarYear + 1, mean));
 		int followingLeapOffset = getFollowingLeapOffset(following, cycle, lunarYear);
 		return new LunarYear(cycle.newMoonsLocalMidnight(), cycle.month11Index(), cycle.nextMonth11Index(),
 			cycle.leapMonthIndex(), followingLeapOffset);
@@ -235,12 +286,13 @@ public final class LunisolarAstronomicalEngine{
 	 * Computes the new moons, the months 11, and the leap month of the cycle that goes from the Winter Solstice preceding
 	 * a lunar year to the following one.
 	 */
-	private LunarYear computeCycle(final EphemerisEngine engine, final int lunarYear){
+	private LunarYear computeCycle(final EphemerisEngine engine, final int lunarYear, final boolean mean){
 		// 1. Estimate the Winter Solstice preceding the year (Meeus' polynomial approximation)
 		final double y = (lunarYear - 1 - 2000.) / 1000.;
 		final double approxWinterSolsticeJd = approximateWinterSolstice(y);
-		final double winterSolsticeUT = engine.findSolarLongitudeEvent(approxWinterSolsticeJd - 10.,
-			WINTER_SOLSTICE_LONGITUDE);
+		final double winterSolsticeUT = (mean
+			? localToUt(meanTerms.epochLocalJd() + lunarYear * meanTerms.yearLength())
+			: engine.findSolarLongitudeEvent(approxWinterSolsticeJd - 10., WINTER_SOLSTICE_LONGITUDE));
 
 		// 2. The local day of this Winter Solstice, always inside month 11 of the preceding year
 		final double solsticeMidnightLocalJd = localMidnight(winterSolsticeUT);
@@ -248,8 +300,9 @@ public final class LunisolarAstronomicalEngine{
 		// 3. The next Winter Solstice
 		final double yNext = y + 0.001;
 		final double approxNextWinterSolsticeJd = approximateWinterSolstice(yNext);
-		final double nextWinterSolsticeUT = engine.findSolarLongitudeEvent(approxNextWinterSolsticeJd - 10.,
-			WINTER_SOLSTICE_LONGITUDE);
+		final double nextWinterSolsticeUT = (mean
+			? localToUt(meanTerms.epochLocalJd() + (lunarYear + 1) * meanTerms.yearLength())
+			: engine.findSolarLongitudeEvent(approxNextWinterSolsticeJd - 10., WINTER_SOLSTICE_LONGITUDE));
 		final double nextSolsticeMidnightLocalJd = localMidnight(nextWinterSolsticeUT);
 
 		// 4. The sequential New Moons, from 35 days before the Winter Solstice, up to the month following the Month 11 of
@@ -257,11 +310,20 @@ public final class LunisolarAstronomicalEngine{
 		final double[] newMoonsLocalMidnight = new double[MAX_NEW_MOONS];
 		int month11Index = -1;
 		int nextMonth11Index = -1;
+		final DoubleUnaryOperator calendarNewMoon = (mean? meanTerms.nextNewMoonLocalJd(): null);
 		double searchStartJd = winterSolsticeUT - 35.;
 		for(int i = 0; i < MAX_NEW_MOONS && (nextMonth11Index < 0 || i < nextMonth11Index + MONTHS_AFTER_NEXT_MONTH11); i ++){
-			final double newMoonUT = engine.findNextNewMoon(searchStartJd);
-			newMoonsLocalMidnight[i] = localMidnight(newMoonUT);
-			searchStartJd = newMoonUT + MEAN_SYNODIC_MONTH - 5.;
+			if(calendarNewMoon != null){
+				//the new moon of the calendar is already in local time: its day starts at the midnight before it
+				final double newMoonLocalJd = calendarNewMoon.applyAsDouble(searchStartJd + utcOffsetHours.applyAsDouble(searchStartJd) / 24.);
+				newMoonsLocalMidnight[i] = StrictMath.floor(newMoonLocalJd + 0.5) - 0.5;
+				searchStartJd = localToUt(newMoonLocalJd) + MEAN_SYNODIC_MONTH - 5.;
+			}
+			else{
+				final double newMoonUT = engine.findNextNewMoon(searchStartJd);
+				newMoonsLocalMidnight[i] = localMidnight(newMoonUT);
+				searchStartJd = newMoonUT + MEAN_SYNODIC_MONTH - 5.;
+			}
 
 			if(i == 0)
 				continue;
@@ -290,9 +352,9 @@ public final class LunisolarAstronomicalEngine{
 				final double nextMonthStartUT = localToUt(newMoonsLocalMidnight[i + 1]);
 
 				final double longitudeStart = (Double.isNaN(nextLongitudeStart)
-					? engine.calculateApparentSunLongitude(monthStartUT)
+					? sunLongitude(engine, monthStartUT, mean)
 					: nextLongitudeStart);
-				double longitudeEnd = engine.calculateApparentSunLongitude(nextMonthStartUT);
+				double longitudeEnd = sunLongitude(engine, nextMonthStartUT, mean);
 				nextLongitudeStart = longitudeEnd;
 				if(longitudeEnd < longitudeStart)
 					longitudeEnd += 2. * StrictMath.PI;

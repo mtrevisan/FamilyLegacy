@@ -109,8 +109,8 @@ public final class IndividualReader{
 	 * apply to this pair.
 	 */
 	public static boolean areOppositeSex(final String sexA, final String sexB){
-		return (ENUM_SEX_MALE.equals(sexA) && !ENUM_SEX_MALE.equals(sexB)
-			|| ENUM_SEX_FEMALE.equals(sexA) && !ENUM_SEX_FEMALE.equals(sexB));
+		//(a male and a female: not a male and an unknown, and the case does not matter)
+		return (isSexMale(sexA) && isSexFemale(sexB) || isSexFemale(sexA) && isSexMale(sexB));
 	}
 
 	public static String getOppositeSex(final String sex){

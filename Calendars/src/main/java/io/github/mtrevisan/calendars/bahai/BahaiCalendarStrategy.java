@@ -26,6 +26,7 @@ package io.github.mtrevisan.calendars.bahai;
 
 import io.github.mtrevisan.calendars.astronomy.EphemerisEngine;
 import io.github.mtrevisan.calendars.astronomy.EphemerisEngineFactory;
+import io.github.mtrevisan.calendars.astronomy.JulianDates;
 import io.github.mtrevisan.calendars.astronomy.SunlightPhase;
 import io.github.mtrevisan.calendars.astronomy.Zenith;
 import io.github.mtrevisan.calendars.cache.BoundedCache;
@@ -85,9 +86,7 @@ public class BahaiCalendarStrategy implements CalendarConverterPlugin{
 	private static final double TEHRAN_LATITUDE = 35. + 41. / 60.;
 	private static final double TEHRAN_LONGITUDE = 51. + 25. / 60.;
 	/** Iran Standard Time, the civil day of Ṭihrán [hours]. */
-	private static final double TEHRAN_UTC_OFFSET = 3.5;
-	private static final double UNIX_EPOCH_JD = 2_440_587.5;
-	private static final double MILLISECONDS_PER_DAY = 86_400_000.;
+	private static final double TEHRAN_UTC_OFFSET = JulianDates.TEHRAN_UTC_OFFSET_HOURS;
 
 	private static final Map<String, Integer> MONTHS = new HashMap<>();
 	static{
@@ -208,7 +207,7 @@ public class BahaiCalendarStrategy implements CalendarConverterPlugin{
 			if(!(phase instanceof SunlightPhase.RegularDay(var sunrise, var transit, var sunset)) || sunset == null)
 				throw new IllegalStateException("No sunset in Ṭihrán on the day of the vernal equinox of " + y + " BE");
 
-			final double sunsetJd = sunset.toInstant().toEpochMilli() / MILLISECONDS_PER_DAY + UNIX_EPOCH_JD;
+			final double sunsetJd = JulianDates.of(sunset);
 			return (equinox < sunsetJd? equinoxDay: equinoxDay + 1);
 		});
 	}

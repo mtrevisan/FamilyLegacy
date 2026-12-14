@@ -25,7 +25,7 @@
 package io.github.mtrevisan.calendars.astronomy;
 
 
-public class CalendarSeason{
+public final class CalendarSeason{
 
 	public static final int SEASON_AUTUMN = -1;
 	public static final int SEASON_WINTER = -2;
@@ -42,7 +42,7 @@ public class CalendarSeason{
 			case CalendarSeason.SEASON_SUMMER -> 6;	// June
 			case CalendarSeason.SEASON_AUTUMN -> 9;	// September
 			case CalendarSeason.SEASON_WINTER -> 12;	// December
-			default -> 6;
+			default -> throw new IllegalArgumentException("Not a season: " + season);
 		};
 	}
 

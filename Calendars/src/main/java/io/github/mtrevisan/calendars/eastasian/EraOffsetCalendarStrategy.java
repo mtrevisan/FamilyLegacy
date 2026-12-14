@@ -52,7 +52,8 @@ public class EraOffsetCalendarStrategy implements CalendarConverterPlugin{
 	 */
 	public static final EraOffsetCalendarStrategy MINGUO = new EraOffsetCalendarStrategy(
 		Map.of("中華民國", ERA_MINGUO, "中华民国", ERA_MINGUO, "民國", ERA_MINGUO, "民国", ERA_MINGUO, "minguo", ERA_MINGUO,
-			"roc", ERA_MINGUO, "民前", ERA_BEFORE_MINGUO),
+			"roc", ERA_MINGUO, "民前", ERA_BEFORE_MINGUO, "民国前", ERA_BEFORE_MINGUO,
+			"民國前", ERA_BEFORE_MINGUO),
 		ERA_MINGUO,
 		Map.of(ERA_MINGUO, year -> year + 1911, ERA_BEFORE_MINGUO, year -> 1912 - year));
 

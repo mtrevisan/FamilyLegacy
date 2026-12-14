@@ -41,7 +41,8 @@ import java.util.List;
  * e.g. "ngày 1 tháng Giêng năm 2024", "mùng 5 tháng 4 nhuận năm 2020", "rằm tháng Chạp năm 1984", "15/8/2023".
  * <p>
  * The rules are those of the Chinese calendar (see {@link LunisolarAstronomicalEngine}), applied to the time of Vietnam:
- * UTC+8 (the time of China) up to 1967, UTC+7 from 1968, when North Vietnam adopted its own time for the calendar (so
+ * UTC+8 (the time of China) up to 1967, UTC+7 from 1 January 1968 (Decision 121/CP of 8 August 1967 of the North Vietnam
+ * government, Vietnamese Wikipedia "Giờ ở Việt Nam"), when North Vietnam adopted its own time for the calendar (so
  * the new year of 1968 was on 29 January in the North and on 30 January in the South, and the one of 1985 a month
  * before the Chinese one). Month names: Giêng (1st), Một (11th), Chạp (12th); the leap month is "nhuận".
  */
@@ -94,6 +95,7 @@ public class VietnameseCalendarStrategy implements CalendarConverterPlugin{
 				day = 15;
 			else if(VietnameseTokens.DAY_PREFIXES.contains(word) && StringUtils.isNumeric(next)){
 				day = Integer.parseInt(next);
+				rejectZero(day, rawDate);
 				i ++;
 			}
 			else if(word.equals(VietnameseTokens.MONTH) && next != null){
@@ -110,14 +112,18 @@ public class VietnameseCalendarStrategy implements CalendarConverterPlugin{
 					month = Integer.parseInt(monthWord);
 				else
 					throw new IllegalArgumentException("Unknown Vietnamese month '" + monthWord + "': " + rawDate);
+				rejectZero(month, rawDate);
 				i ++;
 			}
 			else if(word.equals(VietnameseTokens.YEAR) && StringUtils.isNumeric(next)){
 				year = Integer.parseInt(next);
 				i ++;
 			}
-			else if(StringUtils.isNumeric(word))
-				bareNumbers.add(Integer.parseInt(word));
+			else if(StringUtils.isNumeric(word)){
+				final int number = Integer.parseInt(word);
+				rejectZero(number, rawDate);
+				bareNumbers.add(number);
+			}
 			else if(!VietnameseTokens.FILLERS.contains(word) && !word.equals(VietnameseTokens.DAY))
 				throw new IllegalArgumentException("Unknown word '" + word + "' in the Vietnamese date: " + rawDate);
 		}
@@ -135,7 +141,7 @@ public class VietnameseCalendarStrategy implements CalendarConverterPlugin{
 			else{
 				if(bareNumbers.getLast() >= VietnameseTokens.MIN_YEAR && year == 0)
 					year = bareNumbers.removeLast();
-				if(!bareNumbers.isEmpty() && day == 0 && bareNumbers.size() == 2)
+				if(!bareNumbers.isEmpty() && day == 0 && (bareNumbers.size() == 2 || month != 0))
 					day = bareNumbers.removeFirst();
 				if(!bareNumbers.isEmpty() && month == 0)
 					month = bareNumbers.removeFirst();
@@ -150,6 +156,11 @@ public class VietnameseCalendarStrategy implements CalendarConverterPlugin{
 		if(leap && month == 0)
 			throw new IllegalArgumentException("Leap marker without a month: " + rawDate);
 		return new LunarDate(year, month, leap, day);
+	}
+
+	private static void rejectZero(final int value, final String rawDate){
+		if(value == 0)
+			throw new IllegalArgumentException("A day, month or year cannot be zero: " + rawDate);
 	}
 
 	@Override

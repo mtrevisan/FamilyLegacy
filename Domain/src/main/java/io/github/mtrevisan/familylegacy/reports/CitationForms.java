@@ -34,6 +34,8 @@ import io.github.mtrevisan.familylegacy.preferences.AppPreferences;
 import io.github.mtrevisan.familylegacy.reports.index.ReportFormatters;
 import io.github.mtrevisan.familylegacy.sources.SourceHelper;
 import org.apache.commons.lang3.StringUtils;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -71,6 +73,8 @@ import java.util.Properties;
  * A source of a kind that has no template (and is not of a family that has one) is written as the reports always did.
  */
 public final class CitationForms{
+
+	private static final Logger LOGGER = LoggerFactory.getLogger(CitationForms.class);
 
 	/** The name of the file of the user, in the folder of the preferences. */
 	public static final String FILE_NAME = "citation-forms.properties";
@@ -317,7 +321,8 @@ public final class CitationForms{
 		try{
 			return (model != null? io.github.mtrevisan.familylegacy.io.model.readers.PlaceCitationReader.extractPlace(source, model): null);
 		}
-		catch(final RuntimeException ignored){
+		catch(final RuntimeException e){
+			LOGGER.debug("The place of the citation of {} cannot be read: {}", source.getId(), e.toString());
 			return null;
 		}
 	}

@@ -34,12 +34,10 @@ import javax.swing.filechooser.FileSystemView;
 import java.awt.Desktop;
 import java.io.File;
 import java.io.IOException;
-import java.net.HttpURLConnection;
-import java.net.URI;
-import java.net.URISyntaxException;
 import java.net.URL;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.util.concurrent.TimeUnit;
 
 
 public final class FileHelper{
@@ -47,7 +45,8 @@ public final class FileHelper{
 	private static final Logger LOGGER = LoggerFactory.getLogger(FileHelper.class);
 
 
-	private static final String URL_CONNECTIVITY_TEST = "https://www.google.com/";
+	/** How long a program that opens a folder is waited for: a viewer that is still running after that has been launched. */
+	private static final int LAUNCH_WAIT_SECONDS = 3;
 
 
 	private FileHelper(){}
@@ -85,7 +84,7 @@ public final class FileHelper{
 			file = file.getParentFile();
 
 		//try using Desktop first
-		if(executeDesktopCommand(Desktop.Action.OPEN, file))
+		if(openWithDesktop(file))
 			return true;
 
 		//backup to system-specific
@@ -108,92 +107,35 @@ public final class FileHelper{
 		return (builder != null && runOSCommand(builder));
 	}
 
-	public static boolean browseURL(final String url){
-		return executeDesktopCommand(Desktop.Action.BROWSE, url);
-	}
-
-	//https://stackoverflow.com/questions/526037/how-to-open-user-system-preferred-editor-for-given-file
-	@SuppressWarnings("UseOfProcessBuilder")
-	public static boolean openFileWithChosenEditor(final File file) throws IOException, InterruptedException{
-		//system-specific
-		ProcessBuilder builder = null;
-		if(SystemUtils.IS_OS_WINDOWS)
-			builder = new ProcessBuilder("rundll32.exe", "shell32.dll,OpenAs_RunDLL", file.getAbsolutePath());
-		else if(SystemUtils.IS_OS_LINUX)
-			builder = new ProcessBuilder("edit", file.getAbsolutePath());
-		else if(SystemUtils.IS_OS_MAC)
-			builder = new ProcessBuilder("open", file.getAbsolutePath());
-		else
-			LOGGER.warn("Cannot issue command to open file {}, OS not recognized ({})", file.getName(), SystemUtils.OS_NAME);
-
-		return (builder != null && runOSCommand(builder));
-	}
-
-	private static boolean executeDesktopCommand(final Desktop.Action action, final Object parameter){
-		boolean done = false;
-		final Desktop desktop = getDesktopFor(action);
-		if(desktop == null)
+	/** @return	Whether the desktop of the system opened the folder (no desktop, or a refusal: {@code false}). */
+	private static boolean openWithDesktop(final File file){
+		if(!Desktop.isDesktopSupported() || !Desktop.getDesktop().isSupported(Desktop.Action.OPEN))
 			return false;
+
 		try{
-			switch(action){
-				case OPEN:
-					desktop.open((File)parameter);
-					done = true;
-
-					break;
-
-				case BROWSE:
-					if(hasInternetConnectivity()){
-						desktop.browse(new URI((String)parameter));
-						done = true;
-					}
-
-					break;
-
-				case MAIL:
-					if(hasInternetConnectivity()){
-						desktop.mail(new URI((String)parameter));
-						done = true;
-					}
-			}
+			Desktop.getDesktop().open(file);
+			return true;
 		}
-		catch(final IOException | URISyntaxException | IllegalArgumentException e){
-			LOGGER.error("Cannot execute {} command", action, e);
-		}
-		return done;
-	}
-
-	private static Desktop getDesktopFor(final Desktop.Action action){
-		return (Desktop.isDesktopSupported() && Desktop.getDesktop().isSupported(action)? Desktop.getDesktop(): null);
-	}
-
-	private static boolean hasInternetConnectivity(){
-		try{
-			final URL url = new URI(URL_CONNECTIVITY_TEST).toURL();
-			final HttpURLConnection httpConnection = (HttpURLConnection)url.openConnection();
-			httpConnection.setConnectTimeout(3_000);
-			httpConnection.setReadTimeout(3_000);
-			try{
-				final int responseCode = httpConnection.getResponseCode();
-				return (responseCode == HttpURLConnection.HTTP_OK);
-			}
-			finally{
-				httpConnection.disconnect();
-			}
-		}
-		catch(final Exception ignored){
+		catch(final IOException | IllegalArgumentException e){
+			LOGGER.error("Cannot open {}", file, e);
 			return false;
 		}
 	}
 
 	@SuppressWarnings("UseOfProcessBuilder")
 	private static boolean runOSCommand(final ProcessBuilder builder) throws IOException, InterruptedException{
-		boolean accomplished = false;
-		if(builder != null){
-			final Process process = builder.start();
-			accomplished = (process.waitFor() == 0);
-		}
-		return accomplished;
+		if(builder == null)
+			return false;
+
+		final Process process = builder.start();
+		//a program that is still running after a moment has been launched (a viewer that stays open ends when the user closes it: waiting
+		//for it would block the caller for as long)
+		if(!process.waitFor(LAUNCH_WAIT_SECONDS, TimeUnit.SECONDS))
+			return true;
+
+		//(explorer returns 1 even when it opened the folder)
+		final int exitCode = process.exitValue();
+		return (exitCode == 0 || (exitCode == 1 && "explorer".equalsIgnoreCase(builder.command().getFirst())));
 	}
 
 

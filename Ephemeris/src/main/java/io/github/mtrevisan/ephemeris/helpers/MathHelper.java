@@ -50,8 +50,16 @@ public final class MathHelper{
 		return mod2pi(angle + StrictMath.PI) - StrictMath.PI;
 	}
 
+	/**
+	 * @param degree	The degrees: if negative, the whole angle is negative (-5° 30' is -5.5°); a negative angle smaller than one degree
+	 * 	cannot be given.
+	 * @param minute	The minutes of arc, not negative.
+	 * @param second	The seconds of arc, not negative.
+	 * @return	The angle in decimal degrees.
+	 */
 	public static double toDegrees(final int degree, final int minute, final double second){
-		return degree + (minute + second / JulianDate.MINUTES_PER_HOUR) / JulianDate.MINUTES_PER_HOUR;
+		final double fraction = (minute + second / JulianDate.MINUTES_PER_HOUR) / JulianDate.MINUTES_PER_HOUR;
+		return (degree < 0? degree - fraction: degree + fraction);
 	}
 
 	/**

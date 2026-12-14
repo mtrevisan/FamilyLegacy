@@ -36,6 +36,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.util.Arrays;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 
 /**
@@ -59,6 +60,12 @@ import java.util.List;
  * approximated by Terrestrial Time, which in turn is obtained from UT by
  * adding ΔT.</p>
  *
+ * <p><b>Reproducibility.</b> The sums of the series use {@code Math.sin/cos} (a JIT intrinsic, several times faster than
+ * {@code StrictMath}), whose last bit can differ from one JVM or CPU to another: a result can change by about 1e-15 relative. The
+ * tables of the Sun ({@link SunPosition}) use {@code StrictMath} and are the same everywhere, but the position of the Moon is not,
+ * so an event that falls within a few microseconds of a boundary (a new moon at the very edge of a civil day) can in principle fall
+ * on the other side on another machine. The tests compare the results with a tolerance, never bit by bit.</p>
+ *
  * <p><b>Accuracy.</b> With the full series loaded (no truncation), the
  * agreement with DE405/DE406 is better than 0.03″ in longitude and
  * latitude and 30 m in distance over the interval −3000 to +3000.</p>
@@ -68,6 +75,11 @@ import java.util.List;
  * A&amp;A 404, 735–742.</p>
  */
 public final class MoonPosition{
+
+	private static final System.Logger LOGGER = System.getLogger(MoonPosition.class.getName());
+	/** The span of the validity of the series [centuries from J2000.0] (3000 years). */
+	private static final double VALIDITY_CENTURIES = 30.;
+	private static final AtomicBoolean OUT_OF_RANGE_WARNED = new AtomicBoolean();
 
 	/** The speed of light [km/s]. */
 	private static final double SPEED_OF_LIGHT = 299_792.458;
@@ -356,6 +368,10 @@ public final class MoonPosition{
 	 * @return the position
 	 */
 	public EclipticCoordinates eclipticOfDate(final double t){
+		if(StrictMath.abs(t) > VALIDITY_CENTURIES && OUT_OF_RANGE_WARNED.compareAndSet(false, true))
+			LOGGER.log(System.Logger.Level.WARNING, "The ELP series are fitted for +/-{0} centuries from J2000.0, the position of the Moon at {1} centuries is less accurate",
+				VALIDITY_CENTURIES, t);
+
 		// One argument array is built and shared by the three coordinate
 		// computations. This is the only allocation in the hot path.
 		final double[] args = arguments(t);
@@ -395,17 +411,6 @@ public final class MoonPosition{
 		final double rSinU = sph.distance() * StrictMath.sin(sph.latitude());
 		return Converter.toRectangularFromDateToJ2000(jce, rCosVcosU, rSinVcosU, rSinU);
 	}
-
-	/**
-	 * Geocentric ecliptic longitude of the Moon referred to the mean ecliptic of date, counted from the departure point.
-	 *
-	 * @param t Julian centuries of TDB from J2000
-	 * @return longitude [rad], in the interval [0, 2π)
-	 */
-	private double longitudeFromDeparturePoint(final double t){
-		return longitudeFromDeparturePoint(t, arguments(t));
-	}
-
 
 	/* ======================================================================
 	 *                          Fundamental arguments

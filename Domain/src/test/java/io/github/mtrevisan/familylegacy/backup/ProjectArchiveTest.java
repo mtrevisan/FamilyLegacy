@@ -146,6 +146,22 @@ class ProjectArchiveTest{
 	}
 
 	@Test
+	void anArchiveOfANewerFormatIsRefusedAndTheFolderIsLeftAsItWas() throws IOException{
+		final Path zip = directory.resolve("future.zip");
+		try(final ZipOutputStream out = new ZipOutputStream(Files.newOutputStream(zip))){
+			out.putNextEntry(new ZipEntry("manifest.properties"));
+			out.write("format=2\nflef=a.flef\n".getBytes(StandardCharsets.UTF_8));
+			out.closeEntry();
+			out.putNextEntry(new ZipEntry("a.flef"));
+			out.closeEntry();
+		}
+
+		final Path folder = directory.resolve("restored");
+		Assertions.assertThrows(IOException.class, () -> ProjectArchive.extract(zip, folder));
+		Assertions.assertFalse(Files.exists(folder));
+	}
+
+	@Test
 	void anEntryThatWouldLeaveTheFolderIsRefused() throws IOException{
 		final Path zip = directory.resolve("evil.zip");
 		try(final ZipOutputStream out = new ZipOutputStream(Files.newOutputStream(zip))){

@@ -25,6 +25,7 @@
 package io.github.mtrevisan.familylegacy.ui.tools.reports;
 
 import io.github.mtrevisan.familylegacy.ui.helpers.GUIHelper;
+import io.github.mtrevisan.familylegacy.ui.helpers.ProgressDialog;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
@@ -137,7 +138,7 @@ class ReportProgressDialogLayoutTest{
 					escape.actionPerformed(key);
 					close.run();
 				}
-				Assertions.assertTrue(dialog.isCancelled());
+				Assertions.assertTrue(dialog.isCancelRequested());
 				dialog.dispose();
 			}
 		});

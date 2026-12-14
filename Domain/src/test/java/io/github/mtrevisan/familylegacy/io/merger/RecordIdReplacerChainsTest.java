@@ -22,28 +22,39 @@
  * FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
  * OTHER DEALINGS IN THE SOFTWARE.
  */
-package io.github.mtrevisan.familylegacy.io.grammar.contraints;
+package io.github.mtrevisan.familylegacy.io.merger;
 
-import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecord;
-import io.github.mtrevisan.familylegacy.io.model.record.RecordLookup;
+import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.Test;
 
-import java.util.List;
+import java.util.LinkedHashMap;
+import java.util.Map;
 
 
-/**
- * A structural validation rule attached to a struct/record body, introduced by the {@code require} keyword.
- */
-public abstract class Constraint{
+class RecordIdReplacerChainsTest{
 
-	/**
-	 * Validates the given record against this constraint.
-	 *
-	 * @param contextPath	the current hierarchical path for error reporting
-	 * @param record	the record containing the fields to evaluate
-	 * @param model	the FLEF model (needed for resolving cross-references)
-	 * @param errors	the list to collect validation error messages
-	 */
-	public abstract void validate(final String contextPath, final FLEFRecord record, final RecordLookup model,
-		final List<String> errors);
+	@Test
+	void aChainEndsOnItsLastId(){
+		final Map<String, String> replacements = new LinkedHashMap<>();
+		replacements.put("A", "B");
+		replacements.put("B", "C");
+
+		final Map<String, String> resolved = RecordIdReplacer.resolveChains(replacements);
+
+		Assertions.assertEquals("C", resolved.get("A"));
+		Assertions.assertEquals("C", resolved.get("B"));
+	}
+
+	@Test
+	void aCycleReplacesNothing(){
+		final Map<String, String> replacements = new LinkedHashMap<>();
+		replacements.put("A", "B");
+		replacements.put("B", "A");
+
+		final Map<String, String> resolved = RecordIdReplacer.resolveChains(replacements);
+
+		Assertions.assertEquals("A", resolved.get("A"));
+		Assertions.assertEquals("B", resolved.get("B"));
+	}
 
 }

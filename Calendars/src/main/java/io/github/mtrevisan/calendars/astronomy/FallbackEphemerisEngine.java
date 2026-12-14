@@ -27,38 +27,84 @@ package io.github.mtrevisan.calendars.astronomy;
 
 public final class FallbackEphemerisEngine implements EphemerisEngine{
 
+	private static final String NOT_INSTALLED = "Ephemeris engine plugin not installed.";
+
+	private final String message;
+	private final boolean loadFailure;
+
+
+	public FallbackEphemerisEngine(){
+		this(null);
+	}
+
+	/**
+	 * @param failure why the engine is not available (for instance the plugin was found but could not be loaded), or
+	 *                {@code null} if it is simply not installed
+	 */
+	public FallbackEphemerisEngine(final String failure){
+		loadFailure = (failure != null);
+		message = (loadFailure? "Ephemeris engine plugin not available: " + failure: NOT_INSTALLED);
+	}
+
+
 	@Override
 	public boolean isAvailable(){
 		return false;
 	}
 
+	/** @return why the engine is not available */
+	public String reason(){
+		return message;
+	}
+
+	/** @return whether the plugin was found but could not be loaded (otherwise it is simply not installed) */
+	public boolean isLoadFailure(){
+		return loadFailure;
+	}
+
 
 	@Override
 	public double findNextNewMoon(final double approximateJdUT){
-		throw new UnsupportedOperationException("Ephemeris engine plugin not installed.");
+		throw new UnsupportedOperationException(message);
 	}
 
 	@Override
 	public double calculateApparentMoonLongitude(double jdUT){
-		throw new UnsupportedOperationException("Ephemeris engine plugin not installed.");
+		throw new UnsupportedOperationException(message);
 	}
 
 
 	@Override
 	public double findSolarLongitudeEvent(final double approximateJdUT, final double targetLongitude){
-		throw new UnsupportedOperationException("Ephemeris engine plugin not installed.");
+		throw new UnsupportedOperationException(message);
 	}
 
 	@Override
 	public double calculateApparentSunLongitude(final double jdUT){
-		throw new UnsupportedOperationException("Ephemeris engine plugin not installed.");
+		throw new UnsupportedOperationException(message);
+	}
+
+
+	@Override
+	public double calculateNutationInLongitude(final double jdUT){
+		throw new UnsupportedOperationException(message);
+	}
+
+	@Override
+	public double deltaTSeconds(final double jdUT){
+		throw new UnsupportedOperationException(message);
+	}
+
+	@Override
+	public double deltaTUncertaintySeconds(final double jdUT){
+		throw new UnsupportedOperationException(message);
 	}
 
 
 	@Override
 	public SunlightPhase calculateHorizonEvent(final CelestialBody body, final double midnightUtJd,
 			final double latitude, final double longitude, final ZenithInterface zenith){
-		throw new UnsupportedOperationException("Ephemeris engine plugin not installed.");
+		throw new UnsupportedOperationException(message);
 	}
 
 }

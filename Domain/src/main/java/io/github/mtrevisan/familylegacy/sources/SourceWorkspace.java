@@ -141,7 +141,7 @@ public record SourceWorkspace(FLEFRecord source, List<Citation> citations, List<
 					final String stance = FLEFRecordHelper.getChildValue(citation, SourceCitationReader.TAG_STANCE);
 					citations.add(new Citation(owner, StringUtils.defaultString(FLEFRecordHelper.getChildValue(citation,
 						SourceCitationReader.TAG_LOCATOR)), (stance != null? stance: SourceCitationReader.STANCE_SUPPORTS),
-						ExtractReader.extractsOf(citation, model), people));
+						PrivacyService.visible(model, ExtractReader.extractsOf(citation, model)), people));
 					for(final FLEFRecord person : people)
 						individuals.putIfAbsent(person.getId(), person);
 					collectFamilyAndEvent(model, owner, families, events);
@@ -189,7 +189,7 @@ public record SourceWorkspace(FLEFRecord source, List<Citation> citations, List<
 		if(IndividualReader.isOfType(owner))
 			ids.add(owner.getId());
 		else if(IndividualAttributeReader.isOfType(owner))
-			ids.add(FLEFRecordHelper.getChildValue(owner, IndividualAttributeReader.TAG_INDIVIDUAL));
+			ids.add(IndividualAttributeReader.extractIndividualId(owner));
 		else if(EventReader.isOfType(owner))
 			ids.addAll(participantsOfEvent.getOrDefault(owner.getId(), List.of()));
 		else if(EventParticipationReader.isOfType(owner))

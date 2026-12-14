@@ -24,6 +24,7 @@
  */
 package io.github.mtrevisan.calendars.assistant;
 
+import io.github.mtrevisan.calendars.dateparsing.MonthLengths;
 import io.github.mtrevisan.calendars.text.Ordinals;
 import io.github.mtrevisan.calendars.text.TextNormalizer;
 import org.apache.commons.lang3.StringUtils;
@@ -201,7 +202,7 @@ public final class RomanDateTool{
 	}
 
 	private static boolean isLeap(final int year){
-		return (year % 4 == 0);
+		return MonthLengths.isJulianLeap(year);
 	}
 
 	private static boolean isReference(final String word){

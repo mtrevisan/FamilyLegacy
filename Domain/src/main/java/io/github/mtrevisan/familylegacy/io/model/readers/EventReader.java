@@ -222,11 +222,11 @@ public final class EventReader{
 	}
 
 	public static boolean isTypeBirth(final String type){
-		return ENUM_TYPE_BIRTH.equals(type);
+		return ENUM_TYPE_BIRTH.equalsIgnoreCase(type);
 	}
 
 	public static boolean isTypeDeath(final String type){
-		return ENUM_TYPE_DEATH.equals(type);
+		return ENUM_TYPE_DEATH.equalsIgnoreCase(type);
 	}
 
 

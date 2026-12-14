@@ -65,6 +65,8 @@ public final class SearchMatcher{
 
 	/** How many different pieces of text are remembered as the evidence of a term, at most. */
 	private static final int MAX_EVIDENCE_PER_TERM = 3;
+	/** A word shorter than this is matched exactly in the fuzzy mode: an edit is a third of the word, and a third of two letters is everything. */
+	private static final int MIN_LENGTH_FOR_FUZZY = 3;
 	/** How many characters of context are kept on each side of a match in a snippet. */
 	private static final int SNIPPET_CONTEXT = 40;
 	/** A text this short is shown as it is: no snippet. */
@@ -527,12 +529,20 @@ public final class SearchMatcher{
 		if(maxLen == 0)
 			return 0.;
 
+		//one inside the other: the distance is the difference of the lengths (it cannot be less, and deleting the rest is enough), so the
+		//table of the edit distance is not filled for a token that merely contains the word
+		final String longer = (queryToken.length() >= targetToken.length()? queryToken: targetToken);
+		final String shorter = (longer == queryToken? targetToken: queryToken);
+		if(longer.contains(shorter))
+			return (double)shorter.length() / maxLen;
+
 		final int distance = levenshtein(queryToken, targetToken, maxLen);
 		return Math.max(0., 1. - (double)distance / maxLen);
 	}
 
 	private static boolean isWithinBudget(final String queryToken, final String targetToken){
-		final int budget = Math.max(1, queryToken.length() / 3);
+		//a word of one or two letters is not fuzzy: with an edit allowed it would match almost every short token ("a", "de", "di")
+		final int budget = (queryToken.length() < MIN_LENGTH_FOR_FUZZY? 0: Math.max(1, queryToken.length() / 3));
 		if(Math.abs(queryToken.length() - targetToken.length()) > budget)
 			return false;
 

@@ -92,8 +92,9 @@ public final class SeasonalDates{
 	 */
 	public static long onOrAfter(final String calendar, final long startJdn, final int season){
 		final int year = LocalDate.ofEpochDay(startJdn - UNIX_EPOCH_JDN).getYear();
-		final long first = approximateJdn(year, season);
-		return nearest(calendar, (first >= startJdn? first: approximateJdn(year + 1, season)), season);
+		// the exact event of the year (it falls 20th to 23rd of the month, so the approximate day cannot decide)
+		final long first = ofGregorianYear(calendar, year, season);
+		return (first >= startJdn? first: ofGregorianYear(calendar, year + 1, season));
 	}
 
 	/**

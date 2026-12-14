@@ -240,4 +240,12 @@ class IdentifierReaderTest{
 		Assertions.assertEquals(IdentifierReader.TAG_VALUE, identifier.getChildren().get(1).getTag());
 	}
 
+	@Test
+	void theHostOfAnAddressIsNotCaseSensitiveButItsPathIs(){
+		Assertions.assertEquals(IdentifierReader.normalizedKey("url", "https://Example.org/Archive/A"),
+			IdentifierReader.normalizedKey("url", "HTTPS://EXAMPLE.ORG/Archive/A/"));
+		Assertions.assertNotEquals(IdentifierReader.normalizedKey("url", "https://example.org/A"),
+			IdentifierReader.normalizedKey("url", "https://example.org/a"));
+	}
+
 }

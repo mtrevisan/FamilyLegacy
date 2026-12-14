@@ -95,12 +95,20 @@ public final class TrackedList<E> extends ArrayList<E>{
 		if(removed.isEmpty())
 			return;
 
-		final Set<Object> remaining = Collections.newSetFromMap(new IdentityHashMap<>());
-		for(int i = 0, size = size(); i < size; i ++)
-			remaining.add(get(i));
+		//(only the removed that were children of this list matter: the set is as big as they are, not as the list)
+		final Set<FLEFRecord> toDetach = Collections.newSetFromMap(new IdentityHashMap<>());
 		for(final E element : removed)
-			if(element instanceof final FLEFRecord record && record.parent == FLEFRecord.TOP_LEVEL && !remaining.contains(element))
-				record.parent = null;
+			if(element instanceof final FLEFRecord record && record.parent == FLEFRecord.TOP_LEVEL)
+				toDetach.add(record);
+		if(toDetach.isEmpty())
+			return;
+
+		//the ones that are still in the list (the same record twice) stay attached
+		for(int i = 0, size = size(); i < size && !toDetach.isEmpty(); i ++)
+			if(get(i) instanceof final FLEFRecord record)
+				toDetach.remove(record);
+		for(final FLEFRecord record : toDetach)
+			record.parent = null;
 	}
 
 	@Override

@@ -199,11 +199,26 @@ class MergeRecordReviewDialogTest{
 					throw new RuntimeException(e);
 				}
 			});
+			waitForTheEndOfTheMerge(dialog);
 		}
 		finally{
 			closer.stop();
 		}
 		Assertions.assertTrue(boxes.isEmpty(), "the dialog showed " + boxes);
+	}
+
+	/** The merge validates the file away from the event dispatch thread: the end of it is waited for (the error boxes are still watched). */
+	private static void waitForTheEndOfTheMerge(final MergeRecordReviewDialog dialog) throws Exception{
+		final long deadline = System.currentTimeMillis() + 30_000L;
+		while(System.currentTimeMillis() < deadline){
+			final boolean[] merging = new boolean[1];
+			SwingUtilities.invokeAndWait(() -> merging[0] = dialog.isMerging());
+			if(!merging[0])
+				return;
+
+			Thread.sleep(20L);
+		}
+		Assertions.fail("the merge did not end");
 	}
 
 	private static void press(final MergeRecordReviewDialog dialog) throws Exception{
@@ -583,6 +598,7 @@ class MergeRecordReviewDialogTest{
 					throw new RuntimeException(e);
 				}
 			});
+			waitForTheEndOfTheMerge(holder[0]);
 		}
 		finally{
 			closer.stop();

@@ -184,6 +184,7 @@ public final class Ordinals{
 				case 'v' -> 5;
 				case 'x' -> 10;
 				case 'l' -> 50;
+				case 'c' -> 100;
 				default -> 0;
 			};
 			total += (value < previous? -value: value);

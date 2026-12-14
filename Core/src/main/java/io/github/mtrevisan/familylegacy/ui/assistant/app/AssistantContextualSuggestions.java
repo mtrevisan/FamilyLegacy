@@ -39,6 +39,9 @@ import io.github.mtrevisan.familylegacy.ui.features.FeatureVisibilityService;
 import io.github.mtrevisan.familylegacy.ui.features.Suggestion;
 import io.github.mtrevisan.familylegacy.ui.features.SuggestionKind;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 import javax.swing.SwingUtilities;
 import java.awt.Window;
 import java.util.ArrayList;
@@ -58,6 +61,8 @@ import java.util.function.Consumer;
  * one suggestion for each concept is shown, and a basic user is shown one at a time.
  */
 public final class AssistantContextualSuggestions implements ContextualSuggestions{
+
+	private static final Logger LOGGER = LoggerFactory.getLogger(AssistantContextualSuggestions.class);
 
 	/** The key of the action that compares two records side by side (see {@code DiagnosticAction#keySlot()}). */
 	private static final int COMPARE_SLOT = 1;
@@ -96,16 +101,25 @@ public final class AssistantContextualSuggestions implements ContextualSuggestio
 		final AssistantContext reading = context.forReading();
 		final UxLevel level = FeatureVisibilityService.shared().level();
 		EXECUTOR.execute(() -> {
+			//the editor was closed while the task waited its turn: the diagnosis is not run (opening several editors in a row would queue
+			//one full diagnosis for each of them)
+			if(owner != null && !owner.isDisplayable())
+				return;
+
 			try{
 				final List<Diagnostic> findings = service.ignoredFindings()
 					.split(context.scope(), service.diagnose(reading))
 					.active();
 				final List<Suggestion> suggestions = suggestions(findings, recordId, context, level);
 				if(!suggestions.isEmpty())
-					SwingUtilities.invokeLater(() -> callback.accept(suggestions));
+					SwingUtilities.invokeLater(() -> {
+						if(owner == null || owner.isDisplayable())
+							callback.accept(suggestions);
+					});
 			}
-			catch(final RuntimeException ignored){
+			catch(final RuntimeException e){
 				//a hint that cannot be computed is a hint that is not shown: the editor is not affected
+				LOGGER.debug("Cannot compute the suggestions of {}", recordId, e);
 			}
 		});
 	}

@@ -376,6 +376,16 @@ public final class IdentifierReader{
 	}
 
 
+	/** @return	the address with the scheme and the host in lower case (they are not case sensitive), the path as it is, without the last slash. */
+	private static String urlKey(final String text){
+		final int schemeEnd = text.indexOf("://");
+		final int pathStart = (schemeEnd >= 0? text.indexOf('/', schemeEnd + 3): -1);
+		final String key = (pathStart >= 0
+			? text.substring(0, pathStart).toLowerCase(Locale.ROOT) + text.substring(pathStart)
+			: text.toLowerCase(Locale.ROOT));
+		return Strings.CS.removeEnd(key, "/");
+	}
+
 	/**
 	 * A key that is the same for two writings of the same identifier ("ISBN 0-306-40615-2" and "0306406152"; "doi:10.1000/182" and
 	 * "https://doi.org/10.1000/182"): the merge and the duplicate checks compare the identifiers with it.
@@ -394,7 +404,7 @@ public final class IdentifierReader{
 			case ENUM_SCHEME_ISBN -> isbnKey(text);
 			case ENUM_SCHEME_ISSN -> (NOT_COMPACTABLE.equals(compact(text))? text.toLowerCase(Locale.ROOT): compact(text));
 			case ENUM_SCHEME_DOI -> withoutDoiPrefix(text).toLowerCase(Locale.ROOT);
-			case ENUM_SCHEME_URL -> Strings.CS.removeEnd(text.toLowerCase(Locale.ROOT), "/");
+			case ENUM_SCHEME_URL -> urlKey(text);
 			default -> StringUtils.normalizeSpace(text).toLowerCase(Locale.ROOT);
 		};
 		return key + "|" + normalized;

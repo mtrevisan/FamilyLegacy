@@ -57,6 +57,15 @@ final class ReportImages{
 
 	private static final long MEGAPIXEL = 1_000_000L;
 
+
+	/**
+	 * Tells that an image was left out of a report (not a local file, an unreadable one): the report goes on with a text in its place, but a
+	 * bug in the handling of the images must not be hidden behind that.
+	 */
+	static void skipped(final String uri, final RuntimeException e){
+		LOGGER.debug("The image {} is not in the report: {}", uri, e.toString());
+	}
+
 	/** What was already written, by the image and the way it was changed (the same portrait is asked in the chapter and in the media). */
 	private static final Map<String, Path> CACHE = new ConcurrentHashMap<>();
 	private static volatile Path directory;

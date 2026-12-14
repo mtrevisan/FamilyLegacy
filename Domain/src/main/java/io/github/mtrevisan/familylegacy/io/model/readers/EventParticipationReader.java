@@ -190,4 +190,13 @@ public final class EventParticipationReader{
 		return ROLES;
 	}
 
+	/**
+	 * @param role	The role of a participant in an event.
+	 * @return	Whether the participant is the subject of the event: no role (the protocol says principal is the default) or {@code principal}.
+	 * 	A mother at the birth of her child is not born there, and a witness at a death is not dead.
+	 */
+	public static boolean isPrincipalRole(final String role){
+		return (role == null || role.isBlank() || ENUM_ROLE_PRINCIPAL.equalsIgnoreCase(role.strip()));
+	}
+
 }

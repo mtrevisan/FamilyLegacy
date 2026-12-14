@@ -22,7 +22,7 @@
  * FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
  * OTHER DEALINGS IN THE SOFTWARE.
  */
-package io.github.mtrevisan.familylegacy.io.grammar.contraints;
+package io.github.mtrevisan.familylegacy.io.grammar.constraints;
 
 import io.github.mtrevisan.familylegacy.i18n.I18N;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecord;
@@ -48,10 +48,18 @@ public final class NotBlankConstraint extends Constraint{
 	}
 
 
+	public String getField(){
+		return field;
+	}
+
 	@Override
 	public void validate(final String contextPath, final FLEFRecord record, final RecordLookup model, final List<String> errors){
-		if(FLEFRecordHelper.findChild(record, field) != null && StringUtils.isBlank(FLEFRecordHelper.getChildValue(record, field)))
-			errors.add(I18N.tf("text.validate.message.not_blank", contextPath, field));
+		//(every occurrence: the field can be repeated, and asking for the one of a repeated field is an error of its own)
+		for(final FLEFRecord occurrence : FLEFRecordHelper.findChildren(record, field))
+			if(StringUtils.isBlank(occurrence.getValue())){
+				errors.add(I18N.tf("text.validate.message.not_blank", contextPath, field));
+				return;
+			}
 	}
 
 	@Override

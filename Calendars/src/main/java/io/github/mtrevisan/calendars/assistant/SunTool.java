@@ -66,6 +66,8 @@ public final class SunTool{
 	private static final double SECONDS_PER_HOUR = 3600.;
 	private static final double DEGREES_PER_HOUR = 15.;
 	private static final int TEMPORAL_HOURS = 12;
+	/** The uncertainty of ΔT [seconds] from which it is worth telling it: below it the times are good to the minute shown. */
+	private static final double MIN_NOTABLE_DELTA_T_UNCERTAINTY = 30.;
 
 
 	private SunTool(){}
@@ -102,6 +104,9 @@ public final class SunTool{
 		final List<Message> assumptions = new ArrayList<>();
 		assumptions.add(Message.of("date_assistant.assumption.local_mean_time"));
 		assumptions.add(Message.of("date_assistant.assumption.official_sun"));
+		final double deltaTUncertainty = engine.deltaTUncertaintySeconds(jdn);
+		if(deltaTUncertainty >= MIN_NOTABLE_DELTA_T_UNCERTAINTY)
+			assumptions.add(Message.of("date_assistant.assumption.delta_t", Math.round(deltaTUncertainty)));
 
 		final List<Message> steps = new ArrayList<>();
 		steps.add(Message.of("date_assistant.step.read", rawDate, Message.calendar(type.getCode()), jdn));
@@ -124,6 +129,8 @@ public final class SunTool{
 		result.add(new DateSuggestion(Message.of("date_assistant.title.sun"), meaning, assumptions, null, steps, null));
 		if(hoursFromSunset == null)
 			return result;
+		if(hourSystem == null)
+			throw new IllegalArgumentException("The hour system is needed to place an event at a number of hours from the sunset.");
 
 		if(sunrise == null || sunset == null)
 			throw new AssistantStateException("date_assistant.error.sun_no_events", rawDate, place);

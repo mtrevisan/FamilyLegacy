@@ -30,6 +30,7 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.EnumMap;
 import java.util.Enumeration;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -69,6 +70,9 @@ public final class I18N{
 	private static final ResourceBundle BUNDLE = ResourceBundle.getBundle(BUNDLE_BASE, Locale.getDefault());
 
 
+	/** Between the language and the text of a pattern, in the key of the formats already parsed. */
+	private static final char PATTERN_SEPARATOR = '\u0000';
+	private static final ThreadLocal<Map<String, MessageFormat>> FORMATS = ThreadLocal.withInitial(HashMap::new);
 	/** The bundles of the other languages (the ones of the reports), by locale. */
 	private static final ConcurrentMap<Locale, ResourceBundle> BUNDLES = new ConcurrentHashMap<>(4);
 
@@ -120,8 +124,7 @@ public final class I18N{
 	/** Returns the localized string for {@code key} with {@link String#format} substitution. */
 	public static String tf(final String key, final Object... args){
 		try{
-			return new MessageFormat(BUNDLE.getString(key), Locale.getDefault())
-				.format(args);
+			return formatIcu(BUNDLE.getString(key), args);
 		}
 		catch(final MissingResourceException ignored){
 			return key;
@@ -210,17 +213,26 @@ public final class I18N{
 	 * argument {@code 0}; any additional arguments follow.
 	 */
 	public static String plural(final String key, final int count, final Object... extra){
-		final String pattern = BUNDLE.getString(key);
+		final String pattern;
+		try{
+			pattern = BUNDLE.getString(key);
+		}
+		catch(final MissingResourceException ignored){
+			//as tf: a missing text shows its key, it does not break the screen that asks for it
+			return key;
+		}
 		final Object[] args = new Object[extra.length + 1];
 		args[0] = count;
 		System.arraycopy(extra, 0, args, 1, extra.length);
-		return new MessageFormat(pattern, Locale.getDefault())
-			.format(args);
+		return formatIcu(pattern, args);
 	}
 
 	/** Same as {@link #plural(String, int, Object...)} but takes an explicit pattern. */
 	public static String formatIcu(final String pattern, final Object... args){
-		return new MessageFormat(pattern, Locale.getDefault())
+		final Locale locale = Locale.getDefault();
+		//a pattern is parsed once for each thread (a format is not thread safe): the labels of a big list or form use a few of them over and over
+		return FORMATS.get()
+			.computeIfAbsent(locale.toLanguageTag() + PATTERN_SEPARATOR + pattern, k -> new MessageFormat(pattern, locale))
 			.format(args);
 	}
 

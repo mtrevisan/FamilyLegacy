@@ -67,4 +67,17 @@ class HtmlInlineMarksTest{
 		Assertions.assertFalse(html.contains("<i>case</i>"), html);
 	}
 
+	@Test
+	void markupCharactersOfANoteAreEscaped(@TempDir final Path directory) throws IOException{
+		final String html = render("1 < 2 & 3 > 2, \"quoted\"", directory);
+		Assertions.assertTrue(html.contains("1 &lt; 2 &amp; 3 &gt; 2, &quot;quoted&quot;"), html);
+	}
+
+	@Test
+	void anAsteriskInTheMiddleOfAWordMakesItalicWithoutBreakingTheText(@TempDir final Path directory) throws IOException{
+		final String html = render("a*b*c and 5 * 3 = 15", directory);
+		Assertions.assertTrue(html.contains("5 * 3 = 15"), html);
+		Assertions.assertFalse(html.contains("<b>"), html);
+	}
+
 }

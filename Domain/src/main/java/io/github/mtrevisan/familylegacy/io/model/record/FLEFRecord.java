@@ -142,16 +142,24 @@ public class FLEFRecord{
 	/**
 	 * Releases a previously reserved ID for a given prefix.
 	 * This should be called when a record creation is canceled or discarded.
+	 * <p>
+	 * Only the last ID that was handed out can be taken back: an earlier one may still be held by another open dialog (it is not in the
+	 * model yet, so nothing else tells it is in use), and giving the counter back would hand the same ID out twice, the second record
+	 * replacing the first one when saved. The gap is harmless.
+	 * </p>
 	 *
 	 * @param prefix the ID prefix of the record type
+	 * @param id the ID that is given back
 	 */
-	public static void releaseReservedId(final String prefix){
-		if(prefix != null){
+	public static void releaseReservedId(final String prefix, final String id){
+		if(prefix != null && id != null){
 			try{
-				RESERVED_IDS.compute(prefix,
-					(k, current) -> (current == null || current <= 0? 0: current - 1));
+				RESERVED_IDS.computeIfPresent(prefix,
+					(k, current) -> (id.equals(prefix + current) && current > 0? current - 1: current));
 			}
-			catch(final UnsupportedOperationException ignored){}
+			catch(final UnsupportedOperationException ignored){
+				//(not expected from a ConcurrentHashMap) nothing to release
+			}
 		}
 	}
 

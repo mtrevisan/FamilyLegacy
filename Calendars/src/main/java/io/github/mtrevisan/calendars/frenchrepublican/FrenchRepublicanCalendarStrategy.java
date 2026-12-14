@@ -24,6 +24,7 @@
  */
 package io.github.mtrevisan.calendars.frenchrepublican;
 
+import io.github.mtrevisan.calendars.dateparsing.ArithmeticYears;
 import io.github.mtrevisan.calendars.dateparsing.YearMonthDay;
 import io.github.mtrevisan.calendars.gregorian.SeasonalDates;
 import io.github.mtrevisan.calendars.spi.CalendarConverterPlugin;
@@ -40,10 +41,6 @@ public class FrenchRepublicanCalendarStrategy implements CalendarConverterPlugin
 
 	/** Julian Day Number of 1 Vendemiaire of the year I (22 September 1792 Gregorian). */
 	private static final long EPOCH_JDN = 2375840L;
-	private static final long DAYS_IN_YEAR = 365L;
-	private static final long DAYS_IN_MONTH = 30L;
-	private static final int LEAP_CYCLE = 4;
-	private static final int LEAP_REMAINDER = 3;
 	/** The year I started in the Gregorian year 1792: the Gregorian year of the start is this number plus the year. */
 	private static final int GREGORIAN_OFFSET = 1791;
 
@@ -58,10 +55,7 @@ public class FrenchRepublicanCalendarStrategy implements CalendarConverterPlugin
 			// year, the spring and the summer in the next one
 			return SeasonalDates.ofAutumnYear("French Republican", year + GREGORIAN_OFFSET, input.month());
 
-		return EPOCH_JDN + (year - 1L) * DAYS_IN_YEAR
-			+ Math.floorDiv(year, LEAP_CYCLE)
-			+ (input.monthOrDefault() - 1L) * DAYS_IN_MONTH
-			+ (input.dayOrDefault() - 1L);
+		return ArithmeticYears.toJdn(EPOCH_JDN, year, input.monthOrDefault(), input.dayOrDefault());
 	}
 
 	/**
@@ -69,7 +63,7 @@ public class FrenchRepublicanCalendarStrategy implements CalendarConverterPlugin
 	 * @return whether the year is sextile, with six complementary days
 	 */
 	public static boolean isLeapYear(final int year){
-		return (Math.floorMod(year, LEAP_CYCLE) == LEAP_REMAINDER);
+		return ArithmeticYears.isLeapYear(year);
 	}
 
 	@Override

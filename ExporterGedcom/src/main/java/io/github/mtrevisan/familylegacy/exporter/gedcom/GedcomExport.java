@@ -149,6 +149,7 @@ final class GedcomExport{
 	private final Map<String, Integer> lost = new LinkedHashMap<>();
 	private final boolean withSources;
 	private Set<String> citedExtracts;
+	private Map<String, List<FLEFRecord>> extractsBySource;
 	private final Set<String> citedSources = new HashSet<>();
 	private Map<String, List<FLEFRecord>> groupAttributes;
 	private Map<String, List<String>> aliases;
@@ -1106,7 +1107,7 @@ final class GedcomExport{
 			w.line(1, GedcomTags.NOTE, String.join("\n", extra));
 		if(options.sources() == SourceLevel.FULL){
 			//the texts that no citation references are the text of the source itself
-			for(final FLEFRecord extract : ExtractReader.extractsOfSource(source.getId(), model)){
+			for(final FLEFRecord extract : extractsBySource().getOrDefault(source.getId(), List.of())){
 				final String text = StringUtils.trimToNull(ExtractReader.extractText(extract));
 				if(text != null && !citedExtracts().contains(extract.getId()))
 					w.line(1, GedcomTags.TEXT, text);
@@ -1117,6 +1118,13 @@ final class GedcomExport{
 			if(options.includeMedia() && mediaX.containsKey(media.getValue()))
 				w.pointer(1, GedcomTags.OBJE, mediaX.get(media.getValue()));
 		writeChange(1, source);
+	}
+
+	/** @return	The extracts by the id of their source (built once: the sources are written one after the other). */
+	private Map<String, List<FLEFRecord>> extractsBySource(){
+		if(extractsBySource == null)
+			extractsBySource = ExtractReader.extractsBySource(model);
+		return extractsBySource;
 	}
 
 	/** @return	The ids of the extracts that a citation references. */

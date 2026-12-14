@@ -346,30 +346,23 @@ public final class PrivacyResolver{
 	 * @return	The last day of validity (the day as written, a partial date counts as its last day), or {@code null} if not understood.
 	 */
 	static LocalDate lastDayOf(final String text){
+		if(text == null)
+			return null;
+
+		//the shape of the text tells the reading to try (no exception for each of the wrong ones)
 		try{
-			return OffsetDateTime.parse(text)
-				.toLocalDate();
-		}
-		catch(final RuntimeException ignored){
-			//try a date alone
-		}
-		try{
-			return LocalDate.parse(text);
-		}
-		catch(final RuntimeException ignored){
-			//try a less precise date
-		}
-		try{
-			return YearMonth.parse(text)
-				.atEndOfMonth();
-		}
-		catch(final RuntimeException ignored){
-			//try a year
-		}
-		try{
-			return Year.parse(text)
-				.atMonth(12)
-				.atEndOfMonth();
+			if(text.indexOf('T') >= 0)
+				return OffsetDateTime.parse(text)
+					.toLocalDate();
+			return switch(text.length()){
+				case 10 -> LocalDate.parse(text);
+				case 7 -> YearMonth.parse(text)
+					.atEndOfMonth();
+				//(a year: four digits, or with a sign and more)
+				default -> Year.parse(text)
+					.atMonth(12)
+					.atEndOfMonth();
+			};
 		}
 		catch(final RuntimeException ignored){
 			return null;

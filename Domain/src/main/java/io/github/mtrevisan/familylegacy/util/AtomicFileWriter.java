@@ -36,7 +36,9 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.nio.file.StandardOpenOption;
+import java.nio.file.attribute.PosixFilePermission;
 import java.util.Arrays;
+import java.util.Set;
 import java.util.zip.GZIPOutputStream;
 
 
@@ -110,16 +112,35 @@ public final class AtomicFileWriter{
 		final Path directory = absolute.getParent();
 		final Path temporary = Files.createTempFile(directory, absolute.getFileName().toString() + ".", TEMPORARY_SUFFIX);
 		try{
-			final OutputStream stream = Files.newOutputStream(temporary);
-			try(final Writer writer = new BufferedWriter(new OutputStreamWriter((gzip? new GZIPOutputStream(stream, 1 << 16): stream),
+			//(the stream is a resource of its own: if the GZIP header cannot be written, it is closed and the temporary file can be removed)
+			try(final OutputStream stream = Files.newOutputStream(temporary);
+					final Writer writer = new BufferedWriter(new OutputStreamWriter((gzip? new GZIPOutputStream(stream, 1 << 16): stream),
 					charset), 1 << 16)){
 				content.writeTo(writer);
 			}
+			keepPermissions(absolute, temporary);
 			replace(temporary, absolute);
 		}
 		catch(final IOException | RuntimeException e){
 			Files.deleteIfExists(temporary);
 			throw e;
+		}
+	}
+
+	/**
+	 * The temporary file is created readable by its owner only: the file that replaces the target must keep the permissions of the
+	 * target (a file of mode 644 does not become 600 at the first save). Where the file system has no POSIX permissions nothing is done.
+	 */
+	private static void keepPermissions(final Path target, final Path temporary){
+		if(!Files.exists(target))
+			return;
+
+		try{
+			final Set<PosixFilePermission> permissions = Files.getPosixFilePermissions(target);
+			Files.setPosixFilePermissions(temporary, permissions);
+		}
+		catch(final UnsupportedOperationException | IOException ignored){
+			//(Windows: the permissions are the ones of the folder)
 		}
 	}
 

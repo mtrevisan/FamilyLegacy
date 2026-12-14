@@ -189,7 +189,7 @@ public final class CoParentSex{
 			final String parentId = relationship.extractReferencedId(RelationshipReader.TAG_TARGET, IndividualReader.TYPE);
 			if(childId != null && parentId != null)
 				links.computeIfAbsent(childId, k -> new ArrayList<>(2))
-					.add(new Link(parentId, RelationshipReader.isTypeBiologicalChild(type)));
+					.add(new Link(parentId, isBiological(type)));
 		}
 		return links;
 	}

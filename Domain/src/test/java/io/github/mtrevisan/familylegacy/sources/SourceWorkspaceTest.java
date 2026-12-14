@@ -43,6 +43,7 @@ import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.Locale;
 
 
 /** What hangs from a source (citations, individuals, families, events, extracts, media) and how the sources are grouped. */
@@ -139,7 +140,7 @@ class SourceWorkspaceTest{
 			.addChild(FLEFRecord.createChildWithTagAndValue(ExtractReader.TAG_SOURCE, "S2")));
 
 		model.addRecord(source("S1", "Parish register")
-			.addChild(FLEFRecord.createChildWithTagAndValue(MediaReader.TYPE.toLowerCase(), "M1")));
+			.addChild(FLEFRecord.createChildWithTagAndValue(MediaReader.TYPE.toLowerCase(Locale.ROOT), "M1")));
 		model.addRecord(source("S2", "Census"));
 		model.addRecord(FLEFRecord.createMainRecord("M1", MediaReader.TYPE));
 		model.addRecord(FLEFRecord.createMainRecord("M2", MediaReader.TYPE));

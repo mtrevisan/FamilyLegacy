@@ -24,21 +24,17 @@
  */
 package io.github.mtrevisan.familylegacy.io.merger.manual;
 
+import io.github.mtrevisan.familylegacy.io.grammar.XrefPathIndex;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecordHelper;
 import org.apache.commons.lang3.StringUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import java.io.IOException;
-import java.io.InputStream;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.nio.file.Paths;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Deque;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -55,10 +51,7 @@ import java.util.regex.Pattern;
  * <p>
  * The class parses the grammar directly, so it does not depend on the
  * internal {@code FLEFGrammar} model classes. The grammar is loaded
- * from the classpath first ({@code /gedg/flef_0.2.0.gedg}), then from
- * the filesystem ({@code src/main/resources/gedg/flef_0.2.0.gedg}),
- * so the class works both when run from an IDE and from a packaged
- * JAR.
+ * from the classpath, as {@link MergeGrammar} reads it.
  * <p>
  * The suggester knows three things about the position it is serving:
  * <ul>
@@ -103,9 +96,6 @@ public final class TagSuggester{
 	private static final Logger LOGGER = LoggerFactory.getLogger(TagSuggester.class);
 
 
-	private static final String GRAMMAR_CLASSPATH = "/gedg/flef_0.2.0.gedg";
-	private static final String GRAMMAR_FILE = "src/main/resources/gedg/flef_0.2.0.gedg";
-
 	/**
 	 * Matches the start of a type declaration: {@code struct X {}},
 	 * {@code record X {}}, or the {@code X = oneof {}} form. The
@@ -115,6 +105,24 @@ public final class TagSuggester{
 	private static final Pattern TYPE_DECL = Pattern.compile(
 		"^(?:struct|record)\\s+(\\w+)\\s*\\{|^(\\w+)\\s*=\\s*oneof\\s*\\{",
 		Pattern.MULTILINE);
+	/** A top-level enum: {@code enum Name {a, b, c}}. */
+	private static final Pattern ENUM_DECL = Pattern.compile("^enum\\s+(\\w+)\\s*\\{", Pattern.MULTILINE);
+	/** The grammar words that tell what follows a field name. */
+	private static final String WORD_ENUM = "enum";
+	private static final String WORD_STRUCT = "struct";
+	private static final String WORD_ONEOF = "oneof";
+	private static final String WORD_XREF = "Xref<";
+	/** The scalar types of the grammar that the editor knows how to complete. */
+	private static final String TYPE_INT = "Int";
+	private static final String TYPE_BOOL = "Bool";
+	private static final String TYPE_DATE = "Date";
+	private static final String TYPE_HISTORICAL_DATE = "HistoricalDate";
+	private static final String TYPE_URI = "Uri";
+	private static final String TYPE_SEMVER = "SemVer";
+	private static final String TYPE_LOCALE = "LocaleCode";
+	private static final String TYPE_DURATION = "Duration";
+	private static final String TYPE_COORD = "Coord";
+	private static final Pattern BLOCK_COMMENT = Pattern.compile("/\\*.*?\\*/", Pattern.DOTALL);
 	private static final Pattern FIELD_DECL = Pattern.compile(
 		"^(\\w+)([?*+]?)\\s*:\\s*(.*)$");
 	private static final Pattern ONEOF_MAPPING = Pattern.compile(
@@ -339,29 +347,10 @@ public final class TagSuggester{
 	 * ====================================================================== */
 
 	private static String loadGrammar(){
-		try(final InputStream is = TagSuggester.class.getResourceAsStream(GRAMMAR_CLASSPATH)){
-			if(is != null){
-				LOGGER.info("Grammar loaded from classpath {}", GRAMMAR_CLASSPATH);
-				return new String(is.readAllBytes(), StandardCharsets.UTF_8);
-			}
-		}
-		catch(final IOException ex){
-			LOGGER.warn("Classpath grammar read failed: {}", ex.getMessage());
-		}
-
-		final Path path = Paths.get(GRAMMAR_FILE);
-		if(Files.exists(path)){
-			try{
-				LOGGER.info("Grammar loaded from file {}", path.toAbsolutePath());
-				return Files.readString(path);
-			}
-			catch(final IOException ex){
-				LOGGER.error("Unable to read grammar file {}", path, ex);
-			}
-		}
-
-		LOGGER.error("Grammar not found: autocomplete will return no suggestions");
-		return null;
+		final String text = MergeGrammar.text();
+		if(text == null)
+			LOGGER.error("Grammar not found: autocomplete will return no suggestions");
+		return text;
 	}
 
 
@@ -711,7 +700,7 @@ public final class TagSuggester{
 	private String resolveTypeFromPath(final List<String> path){
 		if(path.isEmpty())
 			return recordType;
-		if(!fieldTag.equals(path.getFirst()))
+		if(fieldTag == null || !fieldTag.equals(path.getFirst()))
 			return recordType;
 
 		String currentType = fieldType;
@@ -812,15 +801,15 @@ public final class TagSuggester{
 		if(typeName == null)
 			return ValueKind.ANY;
 		return switch(typeName){
-			case "Int" -> ValueKind.INT;
-			case "Bool" -> ValueKind.BOOL;
-			case "Date" -> ValueKind.DATE;
-			case "HistoricalDate" -> ValueKind.HISTORICAL_DATE;
-			case "Uri" -> ValueKind.URI;
-			case "SemVer" -> ValueKind.SEMVER;
-			case "LocaleCode" -> ValueKind.LOCALE;
-			case "Duration" -> ValueKind.DURATION;
-			case "Coord" -> ValueKind.COORD;
+			case TYPE_INT -> ValueKind.INT;
+			case TYPE_BOOL -> ValueKind.BOOL;
+			case TYPE_DATE -> ValueKind.DATE;
+			case TYPE_HISTORICAL_DATE -> ValueKind.HISTORICAL_DATE;
+			case TYPE_URI -> ValueKind.URI;
+			case TYPE_SEMVER -> ValueKind.SEMVER;
+			case TYPE_LOCALE -> ValueKind.LOCALE;
+			case TYPE_DURATION -> ValueKind.DURATION;
+			case TYPE_COORD -> ValueKind.COORD;
 			default -> ValueKind.ANY;
 		};
 	}
@@ -847,7 +836,13 @@ public final class TagSuggester{
 		// never match inside commented-out declarations or inside the
 		// trailing part of a field declaration.
 		final StringBuilder sb = new StringBuilder(rawContent.length());
-		for(final String raw : StringUtils.splitPreserveAllTokens(rawContent, '\n'))
+		//(a block comment keeps its lines, so that the others do not move)
+		final Matcher blocks = BLOCK_COMMENT.matcher(rawContent);
+		final StringBuilder uncommented = new StringBuilder(rawContent.length());
+		while(blocks.find())
+			blocks.appendReplacement(uncommented, Matcher.quoteReplacement(StringUtils.repeat('\n', StringUtils.countMatches(blocks.group(), '\n'))));
+		blocks.appendTail(uncommented);
+		for(final String raw : StringUtils.splitPreserveAllTokens(uncommented.toString(), '\n'))
 			sb.append(stripLineComment(raw))
 				.append(StringUtils.LF);
 		final String content = sb.toString();
@@ -862,6 +857,15 @@ public final class TagSuggester{
 				typeNames.add(name);
 		}
 		LOGGER.debug("Declared type names ({}): {}", typeNames.size(), typeNames);
+
+		// Pass 1b: the top-level enums, that the fields of that type take the values from.
+		final Map<String, EnumValues> enums = new HashMap<>();
+		final Matcher em = ENUM_DECL.matcher(content);
+		while(em.find()){
+			final int bodyEnd = findMatchingBrace(content, em.end() - 1);
+			if(bodyEnd > 0)
+				enums.put(em.group(1), extractEnum(content.substring(em.end() - 1, bodyEnd + 1)));
+		}
 
 		// Pass 2: parse each declared type. Inline structs are parsed
 		// recursively and registered under a synthetic name, so a path
@@ -878,23 +882,28 @@ public final class TagSuggester{
 				continue;
 			}
 			final String body = content.substring(m.end(), bodyEnd);
-			types.put(typeName, parseBody(body, typeNames, typeName));
+			types.put(typeName, parseBody(body, typeNames, enums, typeName));
 		}
 		LOGGER.debug("Parsed types ({}): {}", types.size(), types.keySet());
 
 		// Pass 3: Record = oneof { tag: Type, ... }.
-		final int oneofIdx = content.indexOf("Record = oneof");
-		if(oneofIdx >= 0){
-			final int bodyStart = content.indexOf('{', oneofIdx);
+		//(whatever the spacing of the declaration is)
+		final Matcher oneofs = TYPE_DECL.matcher(content);
+		while(oneofs.find()){
+			if(!XrefPathIndex.RECORD_UNION_NAME.equals(oneofs.group(2)))
+				continue;
+
+			final int bodyStart = oneofs.end() - 1;
 			final int bodyEnd = findMatchingBrace(content, bodyStart);
-			if(bodyStart >= 0 && bodyEnd > bodyStart){
+			if(bodyEnd > bodyStart){
 				final String body = content.substring(bodyStart + 1, bodyEnd);
-				for(final String line : StringUtils.splitPreserveAllTokens(body, '\n')){
+				for(final String line : StringUtils.splitPreserveAllTokens(explode(body), '\n')){
 					final Matcher om = ONEOF_MAPPING.matcher(line.trim());
 					if(om.matches())
 						recordTagToType.put(om.group(1), om.group(2));
 				}
 			}
+			break;
 		}
 		LOGGER.debug("Record tag mapping ({}): {}",
 			recordTagToType.size(), recordTagToType);
@@ -926,10 +935,10 @@ public final class TagSuggester{
 	 *                       build the synthetic name of inline structs
 	 * @return the list of top-level fields
 	 */
-	private List<FieldInfo> parseBody(final String body, final Set<String> knownTypes,
+	private List<FieldInfo> parseBody(final String body, final Set<String> knownTypes, final Map<String, EnumValues> enums,
 		final String parentTypeName){
 		final List<FieldInfo> fields = new ArrayList<>();
-		final String[] lines = StringUtils.splitPreserveAllTokens(body, '\n');
+		final String[] lines = StringUtils.splitPreserveAllTokens(explode(body), '\n');
 		int depth = 0;
 		int i = 0;
 		while(i < lines.length){
@@ -944,7 +953,7 @@ public final class TagSuggester{
 					final Cardinality cardinality = Cardinality.fromModifier(modifier);
 
 					// Enum: extract the values, no type registration needed.
-					if(typeText.startsWith("enum")){
+					if(typeText.startsWith(WORD_ENUM)){
 						final StringBuilder acc = new StringBuilder(line);
 						int enumDepth = countChar(line, '{') - countChar(line, '}');
 						int j = i + 1;
@@ -955,7 +964,7 @@ public final class TagSuggester{
 							j ++;
 						}
 						final EnumValues en = extractEnum(acc.toString());
-						fields.add(new FieldInfo(name, null, "enum",
+						fields.add(new FieldInfo(name, null, WORD_ENUM,
 							false, cardinality, en, null));
 						i = j;
 						continue;
@@ -967,10 +976,10 @@ public final class TagSuggester{
 					// field always takes the name of the record it
 					// points to (source: Xref<SourceRecord>,
 					// media: Xref<MediaRecord>, ...).
-					final String referenceTag = (typeText.startsWith("Xref<")? name: null);
+					final String referenceTag = (typeText.startsWith(WORD_XREF)? name: null);
 
-					final boolean inlineStruct = typeText.startsWith("struct");
-					final boolean inlineOneof = typeText.startsWith("oneof");
+					final boolean inlineStruct = typeText.startsWith(WORD_STRUCT);
+					final boolean inlineOneof = typeText.startsWith(WORD_ONEOF);
 					final String baseType = extractBaseType(typeText);
 					final boolean namedBlock = (baseType != null && knownTypes.contains(baseType));
 					final boolean block = inlineStruct || inlineOneof || namedBlock;
@@ -1007,7 +1016,7 @@ public final class TagSuggester{
 
 						// Recursive parse and register.
 						types.put(syntheticName,
-							parseBody(inlineBody, knownTypes, syntheticName));
+							parseBody(inlineBody, knownTypes, enums, syntheticName));
 
 						fields.add(new FieldInfo(name, syntheticName, baseType,
 							true, cardinality, new EnumValues(List.of(), false), referenceTag));
@@ -1018,8 +1027,11 @@ public final class TagSuggester{
 
 					// Named block or leaf field.
 					final String typeName = (namedBlock? baseType: null);
-					fields.add(new FieldInfo(name, typeName, baseType,
-						block, cardinality, new EnumValues(List.of(), false), referenceTag));
+					//(a field of a named enum takes its values, open if the type is followed by another: {@code CalendarType | Text})
+					final EnumValues named = (baseType != null? enums.get(baseType): null);
+					fields.add(new FieldInfo(name, typeName, baseType, block, cardinality,
+						(named != null? new EnumValues(named.values(), StringUtils.contains(typeText, '|')): new EnumValues(List.of(), false)),
+						referenceTag));
 				}
 			}
 
@@ -1039,15 +1051,41 @@ public final class TagSuggester{
 
 		final String inner = accumulated.substring(open + 1, close);
 		final List<String> values = new ArrayList<>();
-		for(final String token : StringUtils.split(inner, ", \t\n\013\f\r")){
-			final String t = token.trim();
-			if(!t.isEmpty() && Character.isLetterOrDigit(t.charAt(0)))
-				values.add(t);
+		//(a value is the first word of each item between commas: what follows it is a hint, not another value)
+		for(final String item : StringUtils.splitPreserveAllTokens(inner, ',')){
+			final String t = StringUtils.substringBefore(StringUtils.strip(item), ' ');
+			final String word = StringUtils.substringBefore(StringUtils.substringBefore(t, '\t'), '\n');
+			if(!word.isEmpty() && Character.isLetterOrDigit(word.charAt(0)))
+				values.add(word);
 		}
 
 		final String after = accumulated.substring(close + 1).trim();
 		final boolean isOpen = after.startsWith("|");
 		return new EnumValues(values, isOpen);
+	}
+
+	/**
+	 * A body written on a single line ({@code a: X, b: Y}) is the same as one field per line: it is split at the commas that are not inside
+	 * braces (a body on many lines is left as it is).
+	 */
+	private static String explode(final String body){
+		if(StringUtils.contains(StringUtils.strip(body), '\n'))
+			return body;
+
+		final StringBuilder lines = new StringBuilder(body.length() + 8);
+		int depth = 0;
+		for(int i = 0; i < body.length(); i ++){
+			final char c = body.charAt(i);
+			if(c == '{')
+				depth ++;
+			else if(c == '}')
+				depth --;
+			if(c == ',' && depth == 0)
+				lines.append('\n');
+			else
+				lines.append(c);
+		}
+		return lines.toString();
 	}
 
 	private static String stripLineComment(final String line){

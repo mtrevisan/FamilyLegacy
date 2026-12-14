@@ -53,13 +53,9 @@ public final class VenetanCalendarParser{
 	static{
 		// Venetan Month Names (Year starting in March)
 		MONTHS.put("marŧo", 1);
-		MONTHS.put("marŧo mv", 1);
 		MONTHS.put("marso", 1);
-		MONTHS.put("marso mv", 1);
 		MONTHS.put("marzo", 1);
-		MONTHS.put("marzo mv", 1);
 		MONTHS.put("mar", 1);
-		MONTHS.put("mar mv", 1);
 		MONTHS.put("april", 2);
 		MONTHS.put("aprile", 2);
 		MONTHS.put("abril", 2);
@@ -147,61 +143,33 @@ public final class VenetanCalendarParser{
 		MONTHS.put("deŧ", 10);
 		MONTHS.put("des", 10);
 		MONTHS.put("genèr", 11);
-		MONTHS.put("genèr mv", 11);
 		MONTHS.put("zenèr", 11);
-		MONTHS.put("zenèr mv", 11);
 		MONTHS.put("genaio", 11);
-		MONTHS.put("genaio mv", 11);
 		MONTHS.put("đanèr", 11);
-		MONTHS.put("đanèr mv", 11);
 		MONTHS.put("xanèr", 11);
-		MONTHS.put("xanèr mv", 11);
 		MONTHS.put("đenèr", 11);
-		MONTHS.put("đenèr mv", 11);
 		MONTHS.put("xenèr", 11);
-		MONTHS.put("xenèr mv", 11);
 		MONTHS.put("đeñèr", 11);
-		MONTHS.put("đeñèr mv", 11);
 		MONTHS.put("xeñèr", 11);
-		MONTHS.put("xeñèr mv", 11);
 		MONTHS.put("jeñèr", 11);
-		MONTHS.put("jeñèr mv", 11);
 		MONTHS.put("zen", 11);
-		MONTHS.put("zen mv", 11);
 		MONTHS.put("gen", 11);
-		MONTHS.put("gen mv", 11);
 		MONTHS.put("đan", 11);
-		MONTHS.put("đan mv", 11);
 		MONTHS.put("xan", 11);
-		MONTHS.put("xan mv", 11);
 		MONTHS.put("đen", 11);
-		MONTHS.put("đen mv", 11);
 		MONTHS.put("xen", 11);
-		MONTHS.put("xen mv", 11);
 		MONTHS.put("đeñ", 11);
-		MONTHS.put("đeñ mv", 11);
 		MONTHS.put("xeñ", 11);
-		MONTHS.put("xeñ mv", 11);
 		MONTHS.put("jeñ", 11);
-		MONTHS.put("jeñ mv", 11);
 		MONTHS.put("febrèr", 12);
-		MONTHS.put("febrèr mv", 12);
 		MONTHS.put("fevrèr", 12);
-		MONTHS.put("fevrèr mv", 12);
 		MONTHS.put("feverèr", 12);
-		MONTHS.put("feverèr mv", 12);
 		MONTHS.put("fevèr", 12);
-		MONTHS.put("fevèr mv", 12);
 		MONTHS.put("frevèr", 12);
-		MONTHS.put("frevèr mv", 12);
 		MONTHS.put("febraio", 12);
-		MONTHS.put("febraio mv", 12);
 		MONTHS.put("feb", 12);
-		MONTHS.put("feb mv", 12);
 		MONTHS.put("fev", 12);
-		MONTHS.put("fev mv", 12);
 		MONTHS.put("fre", 12);
-		MONTHS.put("fre mv", 12);
 
 		// the seasons are kept apart from the months, so that a word that is both is explicit (see lookup)
 		// Autun (Autumn) -> Maps to Autumnal Equinox flag
@@ -317,7 +285,7 @@ public final class VenetanCalendarParser{
 		final Indiction.Extraction extraction = Indiction.extract(GregorianCalendarParser.removeLanguage(rawDate));
 		// a formula word that is also a month (e.g. "des" for December) is not removed
 		final DateFormulas.Era era = DateFormulas.extractEra(DateFormulas.removeFormulas(extraction.text(),
-			word -> findMonth(word) != null));
+			word -> findMonth(word, false) != null));
 		final int indiction = extraction.indiction();
 		final boolean beforeChrist = era.beforeChrist();
 		final String normalized = StringUtils.normalizeSpace(era.text())
@@ -335,7 +303,7 @@ public final class VenetanCalendarParser{
 		final String monthName = matcher.group(2).trim();
 		final int year = toAstronomicalYear(matcher.group(3), beforeChrist);
 
-		final int month = resolveMonth(monthName);
+		final int month = resolveMonth(monthName, dayGroup != null);
 
 		// A missing day (month and year only, or a seasonal record) is kept as 0
 		int day = 0;
@@ -361,8 +329,8 @@ public final class VenetanCalendarParser{
 	 * not the February "fèr"), then with the typographical variants of the spelling standardized, then with the suffix of
 	 * the old forms of the months (e.g. "febraro") turned into the Venetan one.
 	 */
-	private static int resolveMonth(final String monthName){
-		final Integer month = findMonth(monthName);
+	private static int resolveMonth(final String monthName, final boolean withDay){
+		final Integer month = findMonth(monthName, withDay);
 		if(month == null)
 			throw new IllegalArgumentException("Unknown Venetan month or seasonal descriptor: " + monthName);
 		return month;
@@ -370,26 +338,28 @@ public final class VenetanCalendarParser{
 
 	/**
 	 * Looks a name up in the seasons and in the months. The words that are both (the abbreviations {@code otu}, October or
-	 * autumn, and {@code fre}, February or autumn) are read as seasons, as the abbreviations of the seasons are the ones used.
+	 * autumn, and {@code fre}, February or autumn) are read as months if there is a day (a season takes no day), as seasons
+	 * otherwise.
 	 */
-	private static Integer lookup(final String name){
+	private static Integer lookup(final String name, final boolean withDay){
 		final Integer season = SEASONS.get(name);
-		return (season != null? season: MONTHS.get(name));
+		final Integer month = MONTHS.get(name);
+		return (withDay? (month != null? month: season): (season != null? season: month));
 	}
 
-	/** @return	The month (or the season) that a name says, {@code null} if it is not one (see {@link #resolveMonth(String)}). */
-	private static Integer findMonth(final String monthName){
-		Integer month = lookup(monthName);
+	/** @return	The month (or the season) that a name says, {@code null} if it is not one (see {@link #resolveMonth(String, boolean)}). */
+	private static Integer findMonth(final String monthName, final boolean withDay){
+		Integer month = lookup(monthName, withDay);
 		if(month != null)
 			return month;
 
 		String standard = monthName;
 		for(final String[] variant : TYPOGRAPHIC_VARIANTS)
 			standard = Strings.CS.replace(standard, variant[0], variant[1]);
-		month = lookup(standard);
+		month = lookup(standard, withDay);
 		if(month == null)
 			month = lookup(ARO_SUFFIX.matcher(standard)
-				.replaceAll("èr"));
+				.replaceAll("èr"), withDay);
 		if(month == null)
 			month = UNACCENTED.get(StringUtils.replaceChars(standard, ACCENTED_VOWELS, PLAIN_VOWELS));
 		return month;

@@ -86,7 +86,7 @@ public class ResearchQuestionHandler extends AbstractRecordTypeHandler<RecordDia
 				display += " [" + status + "]";
 			return display;
 		}
-		return record.getId() != null? record.getId(): "(unnamed)";
+		return record.getId() != null? record.getId(): I18N.t("handler.unnamed");
 	}
 
 	@Override

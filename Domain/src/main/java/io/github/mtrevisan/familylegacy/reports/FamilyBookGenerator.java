@@ -115,10 +115,10 @@ public final class FamilyBookGenerator{
 			.thenComparing(FLEFRecord::getId);
 		final List<FLEFRecord> out = new ArrayList<>(persons);
 		if(config.personOrder() == PersonOrder.BIRTH_DATE){
-			final Map<FLEFRecord, Integer> years = new IdentityHashMap<>(persons.size() * 2);
+			final Map<FLEFRecord, Long> years = new IdentityHashMap<>(persons.size() * 2);
 			for(final FLEFRecord person : persons)
-				years.put(person, birthYear(person, index, model));
-			out.sort(Comparator.comparingInt((final FLEFRecord person) -> years.get(person)).thenComparing(byName));
+				years.put(person, birthDay(person, index, model));
+			out.sort(Comparator.comparingLong((final FLEFRecord person) -> years.get(person)).thenComparing(byName));
 		}
 		else
 			out.sort(byName);
@@ -146,11 +146,10 @@ public final class FamilyBookGenerator{
 		return (name.isEmpty()? NO_NAME: name);
 	}
 
-	/** @return	The year of birth, or the largest year if there is none (the person comes last). */
-	private static int birthYear(final FLEFRecord person, final RelationIndex index, final FLEFModel model){
+	/** @return	The first day of the birth (the same day in every calendar), or the last of all if there is none (the person comes last). */
+	private static long birthDay(final FLEFRecord person, final RelationIndex index, final FLEFModel model){
 		final FLEFRecord event = EventHelper.preferredOfType(index.eventsOf(person), EventReader.ENUM_TYPE_BIRTH, model);
-		final Integer year = (event != null? GenealogicalDateHelper.yearOrNull(event): null);
-		return (year != null? year: Integer.MAX_VALUE);
+		return GenealogicalDateHelper.jdnOrMax(event);
 	}
 
 }

@@ -575,7 +575,12 @@ public class IndividualTreeGraphPanel extends JPanel implements TreeChangeListen
 			ViewportCentering.centerWhenReady(treeScroll, () -> treeCanvas, treeLayout == TreeLayout.VERTICAL, treeLayout == TreeLayout.HORIZONTAL);
 		}
 
+		final TreeNode builtRoot = rootNode;
 		SwingUtilities.invokeLater(() -> {
+			//another refresh came in the meantime: its own path is computed, this one would describe a tree that is gone
+			if(builtRoot != rootNode)
+				return;
+
 			cachedTreePath = layoutEngine.buildTreePath(treeLayout, rootNode, nodeToPanelMap, childrenPanel, treeCanvas);
 
 			treeCanvas.repaint();

@@ -75,7 +75,7 @@ public final class SourceCitationReader{
 
 	public static boolean isContradicting(final FLEFRecord citation){
 		final String stance = FLEFRecordHelper.getChildValue(citation, SourceCitationReader.TAG_STANCE);
-		return STANCE_CONTRADICTS.equals(stance);
+		return STANCE_CONTRADICTS.equalsIgnoreCase(stance);
 	}
 
 	/**

@@ -85,13 +85,11 @@ public class IdentityHypothesisHandler extends AbstractRecordTypeHandler<RecordD
 		final List<FLEFRecord> identities = FLEFRecordHelper.extractRecordsFromOneOfReference(record, IdentityHypothesisReader.TAG_IDENTITY, model);
 		final FLEFRecord identity1 = (!identities.isEmpty()? identities.get(0): null);
 		if(identity1 != null)
-			identity1Text = HandlerRegistry.getHandler(identity1.getTag())
-				.getDisplayText(identity1, model);
+			identity1Text = HandlerRegistry.displayText(identity1, model);
 
 		final FLEFRecord identity2 = (identities.size() > 1? identities.get(1): null);
 		if(identity2 != null)
-			identity2Text = HandlerRegistry.getHandler(identity2.getTag())
-				.getDisplayText(identity2, model);
+			identity2Text = HandlerRegistry.displayText(identity2, model);
 
 		if(identity1Text != null && identity2Text != null)
 			return identity1Text + " ↔ " + identity2Text;

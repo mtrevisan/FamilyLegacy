@@ -77,16 +77,14 @@ public class PlaceRelationshipHandler extends AbstractRecordTypeHandler<RecordDi
 		final FLEFRecord subject = (subjects.isEmpty()? null: subjects.getFirst());
 		String subjectDisplayText = GUIHelper.EMPTY_TEXT;
 		if(subject != null){
-			final RecordTypeHandler<?> subjectHandler = HandlerRegistry.getHandler(subject.getTag());
-			subjectDisplayText = subjectHandler.getDisplayText(subject, model);
+			subjectDisplayText = HandlerRegistry.displayText(subject, model);
 		}
 
 		final List<FLEFRecord> targets = FLEFRecordHelper.extractRecordsFromOneOfReference(record, PlaceRelationshipReader.TAG_TARGET, model);
 		final FLEFRecord target = (targets.isEmpty()? null: targets.getFirst());
 		String objectDisplayText = GUIHelper.EMPTY_TEXT;
 		if(target != null){
-			final RecordTypeHandler<?> objectHandler = HandlerRegistry.getHandler(target.getTag());
-			objectDisplayText = objectHandler.getDisplayText(target, model);
+			objectDisplayText = HandlerRegistry.displayText(target, model);
 		}
 
 		final String type = PlaceRelationshipReader.extractType(record);

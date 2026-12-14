@@ -53,7 +53,6 @@ import org.apache.commons.lang3.StringUtils;
 
 import java.text.Normalizer;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Collection;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -65,7 +64,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.PriorityQueue;
 import java.util.Set;
-import java.util.TreeSet;
+import java.util.concurrent.CancellationException;
 import java.util.function.DoubleConsumer;
 import java.util.function.Supplier;
 import java.util.regex.Matcher;
@@ -119,8 +118,6 @@ public final class DuplicateFinderService{
 	private static final double PROFILES_SHARE = 0.3;
 	/** The comparisons between two reports of the progress. */
 	private static final int PROGRESS_PAIRS = 2_000;
-	/** The size over which a block of profiles is split by the decade of birth. */
-	private static final int MAX_BLOCK_SIZE = 2_000;
 	/** The order of the candidates: the highest score first, then by the identifiers. */
 	private static final Comparator<Scored> BEST_FIRST = Comparator
 		.comparingInt(Scored::score).reversed()
@@ -215,7 +212,20 @@ public final class DuplicateFinderService{
 		// The text of the attributes other than the occupations (residence, religion, ...), by type (normalized).
 		Map<String, Set<String>> attributeTexts,
 		// The titles of the cited sources (normalized).
-		Set<String> sourceTitles){}
+		Set<String> sourceTitles){
+
+		/** The identifier is what makes a profile: comparing the 20 collections of two profiles would cost more than the whole search. */
+		@Override
+		public boolean equals(final Object obj){
+			return (this == obj || (obj instanceof Profile other && id.equals(other.id)));
+		}
+
+		@Override
+		public int hashCode(){
+			return id.hashCode();
+		}
+
+	}
 
 	/** One matched feature, with its contribution to the total score. */
 	public record FeatureMatch(String feature, int score, String detail){}
@@ -272,8 +282,8 @@ public final class DuplicateFinderService{
 	 * The progress is the share of the work done, from 0 to 1, and it never goes back: the first third is the description of each
 	 * individual (the cost is the number of individuals), the rest is the comparison of the pairs that share a block (the cost is the
 	 * number of those pairs, known before the first one is compared). It is called from the thread that runs the search, so a listener
-	 * that touches Swing has to hand over to the event dispatch thread. If that thread is interrupted the search stops and gives
-	 * nothing: a newer search replaces it.
+	 * that touches Swing has to hand over to the event dispatch thread. If that thread is interrupted the search stops and
+	 * throws a {@link CancellationException} (an empty list would look like "no duplicates"): a newer search replaces it.
 	 * </p>
 	 *
 	 * @param model    the model; must not be {@code null}
@@ -283,21 +293,24 @@ public final class DuplicateFinderService{
 	 */
 	public static List<Candidate> find(final FLEFModel model, final Options options, final DoubleConsumer progress){
 		final Map<String, Profile> profiles = buildProfiles(model, fraction -> progress.accept(fraction * PROFILES_SHARE));
+		throwIfInterrupted();
 		if(profiles.size() < 2){
 			progress.accept(1.);
 			return List.of();
 		}
 
+		//(the individuals that are in a hypothesis: a pair is looked up by key only if one of them is)
+		final Set<String> inHypotheses = new HashSet<>();
 		final Set<String> existingHypotheses = (options.skipExistingHypotheses
-			? existingHypothesisPairs(model)
+			? existingHypothesisPairs(model, inHypotheses)
 			: Set.of());
 
 		final Frequencies frequencies = Frequencies.of(profiles.values());
 		final Connectivity connectivity = Connectivity.of(profiles);
-		final Map<String, Set<Profile>> blocks = buildBlocks(profiles.values(), options.requireSameSex);
+		final Map<String, Set<Profile>> blocks = DuplicateBlocking.build(profiles.values(), options.requireSameSex);
 		//the blocks of each individual, in order: a pair that shares several is compared in the first of them only (no set of the pairs
 		//already compared, that is millions of strings on a big file)
-		final Map<String, int[]> blocksOf = blocksOfEachProfile(blocks);
+		final Map<String, int[]> blocksOf = DuplicateBlocking.blocksOfEachProfile(blocks);
 		//only the best maxResults are kept (a heap with the worst on top), not every pair that passes the threshold
 		final int limit = Math.max(1, options.maxResults);
 		final PriorityQueue<Scored> candidates = new PriorityQueue<>(Math.min(limit, 1_024) + 1, BEST_FIRST.reversed());
@@ -312,8 +325,7 @@ public final class DuplicateFinderService{
 		int blockIndex = -1;
 		for(final Set<Profile> blockSet : blocks.values()){
 			blockIndex ++;
-			if(Thread.currentThread().isInterrupted())
-				return List.of();
+			throwIfInterrupted();
 
 			// Materialize the block as a list for indexed iteration. The set
 			// has already removed duplicate entries of the same profile, but
@@ -338,9 +350,10 @@ public final class DuplicateFinderService{
 						continue;
 
 					//the pair was compared in the first block they share
-					if(firstCommon(blockIds[i], blockIds[j]) != blockIndex)
+					if(DuplicateBlocking.firstCommonBlock(blockIds[i], blockIds[j]) != blockIndex)
 						continue;
-					if(!existingHypotheses.isEmpty() && existingHypotheses.contains(pairKey(a.id(), b.id())))
+					if(!existingHypotheses.isEmpty() && (inHypotheses.contains(a.id()) && inHypotheses.contains(b.id()))
+							&& existingHypotheses.contains(pairKey(a.id(), b.id())))
 						continue;
 					final Scored c = compare(a, b, options, frequencies, profiles, connectivity);
 					if(c != null){
@@ -356,8 +369,8 @@ public final class DuplicateFinderService{
 					reportedPairs = donePairs;
 					progress.accept(PROFILES_SHARE + (1. - PROFILES_SHARE) * donePairs / Math.max(1L, totalPairs));
 				}
-				if((i & 63) == 0 && Thread.currentThread().isInterrupted())
-					return List.of();
+				if((i & 63) == 0)
+					throwIfInterrupted();
 			}
 		}
 
@@ -761,15 +774,11 @@ public final class DuplicateFinderService{
 			return null;
 
 		//the date structure of the protocol (point, bounded, spanning; calendar; precision): the normalizer reads all of them
-		try{
-			final TemporalSpan span = DateNormalizer.normalize(date);
-			final NormalizedDate representative = (span != null? span.representativeDate(): null);
-			if(representative != null)
-				return CalendarType.jdnToProlepticGregorianLocalDate(representative.jdn()).getYear();
-		}
-		catch(final RuntimeException ignored){
-			//a date that cannot be normalized is read as text, as before
-		}
+		//(a date that cannot be normalized is read as text, as before)
+		final TemporalSpan span = DateNormalizer.tryNormalize(date);
+		final NormalizedDate representative = (span != null? span.representativeDate(): null);
+		if(representative != null)
+			return CalendarType.jdnToProlepticGregorianLocalDate(representative.jdn()).getYear();
 
 		final String raw = findFirstValue(date);
 		return extractYear(raw);
@@ -790,6 +799,7 @@ public final class DuplicateFinderService{
 	private static Integer extractYear(final String raw){
 		if(StringUtils.isEmpty(raw))
 			return null;
+
 		final String s = raw.trim();
 		// Accept "1894", "1894-03", "1894-03-01", or "17 JUN 1894".
 		final Matcher m = YEAR.matcher(s);
@@ -830,150 +840,8 @@ public final class DuplicateFinderService{
 
 
 	/* ======================================================================
-	 *                          Blocking
+	 *                          Blocking (see DuplicateBlocking)
 	 * ====================================================================== */
-
-	/**
-	 * Builds the blocking index. Each profile is placed under one block
-	 * for its given-name prefix and one for its family-name prefix,
-	 * together with its sex (only if {@code separateBySex}; a profile of unknown sex is put in the blocks of every known sex). Profiles that share neither a given-name
-	 * prefix nor a family-name prefix are never compared.
-	 * <p>
-	 * Blocks are sets, not lists, because a profile can legitimately
-	 * produce the same prefix through more than one of its name variants:
-	 * for example, {@code Giovanni} and {@code Gianni} both reduce to the
-	 * prefix {@code gi}, and the profile would otherwise be added twice to
-	 * the same block. The set deduplicates by profile identity, so the
-	 * comparison loop never sees the same individual twice in the same
-	 * block.
-	 */
-	private static Map<String, Set<Profile>> buildBlocks(
-		final Collection<Profile> profiles, final boolean separateBySex){
-		final Map<String, Set<Profile>> blocks = new LinkedHashMap<>();
-		//the sexes known in the file: a profile of unknown sex goes in the block of each of them, so it is compared with all of the
-		//known ones (the filter in compare() decides) and with the other unknown ones, while the known sexes stay apart
-		final Set<String> knownSexes = new LinkedHashSet<>();
-		if(separateBySex)
-			for(final Profile p : profiles)
-				if(p.sex() != null)
-					knownSexes.add(p.sex().toLowerCase(Locale.ROOT));
-		for(final Profile p : profiles){
-			//the sex is part of the key only when the pairs of different sex are not wanted: otherwise they would never be compared
-			final List<String> sexes = (!separateBySex? List.of(""): (p.sex() != null? List.of(p.sex().toLowerCase(Locale.ROOT))
-				: (knownSexes.isEmpty()? List.of("?"): List.copyOf(knownSexes))));
-			for(final String sex : sexes)
-				addToBlocks(blocks, p, sex);
-		}
-		return splitLargeBlocks(blocks);
-	}
-
-	/**
-	 * A block that holds too many profiles (a common name prefix on a big file) is split by the decade of birth, so that the pairs to
-	 * compare do not grow with the square of the file. A profile is in the decade of its birth and, if it is born in the first two or the
-	 * last two years of it, in the neighbour too (a birth in 1899 and one in 1901 must still meet); a profile with no birth year is in
-	 * all of the decades of the block (it can be of any of them).
-	 */
-	private static Map<String, Set<Profile>> splitLargeBlocks(final Map<String, Set<Profile>> blocks){
-		final Map<String, Set<Profile>> result = new LinkedHashMap<>(blocks.size() * 2);
-		for(final Map.Entry<String, Set<Profile>> entry : blocks.entrySet()){
-			final Set<Profile> block = entry.getValue();
-			if(block.size() <= MAX_BLOCK_SIZE){
-				result.put(entry.getKey(), block);
-				continue;
-			}
-
-			final Set<Integer> decades = new TreeSet<>();
-			for(final Profile profile : block)
-				if(profile.birthYear() != null)
-					decades.add(Math.floorDiv(profile.birthYear(), 10));
-			if(decades.size() < 2){
-				//there is nothing to split by
-				result.put(entry.getKey(), block);
-				continue;
-			}
-
-			for(final int decade : decades)
-				result.put(entry.getKey() + "#" + decade, new LinkedHashSet<>());
-			for(final Profile profile : block){
-				if(profile.birthYear() == null){
-					for(final int decade : decades)
-						result.get(entry.getKey() + "#" + decade).add(profile);
-					continue;
-				}
-
-				final int decade = Math.floorDiv(profile.birthYear(), 10);
-				final int digit = Math.floorMod(profile.birthYear(), 10);
-				result.get(entry.getKey() + "#" + decade).add(profile);
-				if(digit <= 1 && decades.contains(decade - 1))
-					result.get(entry.getKey() + "#" + (decade - 1)).add(profile);
-				if(digit >= 8 && decades.contains(decade + 1))
-					result.get(entry.getKey() + "#" + (decade + 1)).add(profile);
-			}
-		}
-		return result;
-	}
-
-	/** @return	For each individual, the positions (in the order of the blocks, ascending) of the blocks it is in. */
-	private static Map<String, int[]> blocksOfEachProfile(final Map<String, Set<Profile>> blocks){
-		final Map<String, int[]> blocksOf = new HashMap<>();
-		int index = 0;
-		for(final Set<Profile> block : blocks.values()){
-			for(final Profile profile : block){
-				final int[] current = blocksOf.get(profile.id());
-				if(current == null)
-					blocksOf.put(profile.id(), new int[]{index});
-				else{
-					final int[] grown = Arrays.copyOf(current, current.length + 1);
-					grown[current.length] = index;
-					blocksOf.put(profile.id(), grown);
-				}
-			}
-			index ++;
-		}
-		return blocksOf;
-	}
-
-	/** @return	The first block that two ascending lists of blocks have in common ({@code -1} if none). */
-	private static int firstCommon(final int[] first, final int[] second){
-		int i = 0;
-		int j = 0;
-		while(i < first.length && j < second.length){
-			if(first[i] == second[j])
-				return first[i];
-			if(first[i] < second[j])
-				i ++;
-			else
-				j ++;
-		}
-		return -1;
-	}
-
-	private static void addToBlocks(final Map<String, Set<Profile>> blocks, final Profile p, final String sex){
-		for(final String given : p.givenTokens()){
-			final String prefix = (given.length() >= 2? given.substring(0, 2): given);
-			blocks.computeIfAbsent("g:" + sex + ":" + prefix, k -> new LinkedHashSet<>())
-				.add(p);
-		}
-		for(final String family : p.familyTokens()){
-			final String prefix = (family.length() >= 2? family.substring(0, 2): family);
-			blocks.computeIfAbsent("f:" + sex + ":" + prefix, k -> new LinkedHashSet<>())
-				.add(p);
-		}
-		//the spellings that differ in the first letter or in the vowels (Catarina, Katarina) meet by the consonants
-		for(final String name : p.givenTokens())
-			addSkeletonBlock(blocks, "sg:" + sex + ":", name, p);
-		for(final String name : p.familyTokens())
-			addSkeletonBlock(blocks, "sf:" + sex + ":", name, p);
-	}
-
-	private static void addSkeletonBlock(final Map<String, Set<Profile>> blocks, final String prefix, final String name,
-			final Profile profile){
-		final String skeleton = NameSimilarity.skeleton(name);
-		//a skeleton of one or two letters puts together too many names
-		if(skeleton.length() >= 3)
-			blocks.computeIfAbsent(prefix + skeleton.substring(0, 3), k -> new LinkedHashSet<>())
-				.add(profile);
-	}
 
 	private static String pairKey(final String a, final String b){
 		return (a.compareTo(b) <= 0? a + "|" + b: b + "|" + a);
@@ -983,7 +851,13 @@ public final class DuplicateFinderService{
 	 * Returns the set of pairs already covered by an identity hypothesis
 	 * in the model, so the finder can skip them.
 	 */
-	private static Set<String> existingHypothesisPairs(final FLEFModel model){
+	/** The search was abandoned: the interrupted state of the thread stays, for whoever runs it. */
+	private static void throwIfInterrupted(){
+		if(Thread.currentThread().isInterrupted())
+			throw new CancellationException("The search for duplicates was interrupted");
+	}
+
+	private static Set<String> existingHypothesisPairs(final FLEFModel model, final Set<String> individuals){
 		final Set<String> pairs = new HashSet<>();
 		final List<FLEFRecord> identityHypotheses = PrivacyService.visible(model, model.getRecordsByType(IdentityHypothesisReader.TYPE));
 		for(final FLEFRecord identityHypothesis : identityHypotheses){
@@ -999,8 +873,11 @@ public final class DuplicateFinderService{
 				if(id != null)
 					candidates.add(id);
 			}
-			if(candidates.size() >= 2)
-				pairs.add(pairKey(candidates.get(0), candidates.get(1)));
+			//every pair of the candidates, not only the first two: with A, B and C the pairs A-C and B-C are covered too
+			individuals.addAll(candidates);
+			for(int i = 0, size = candidates.size(); i < size; i ++)
+				for(int j = i + 1; j < size; j ++)
+					pairs.add(pairKey(candidates.get(i), candidates.get(j)));
 		}
 		return pairs;
 	}
@@ -1427,12 +1304,17 @@ public final class DuplicateFinderService{
 				if(kind == NameKind.TITLE && agreement == TextSimilarity.Agreement.SUBSET)
 					continue;
 				if(found == null && agreement == TextSimilarity.Agreement.SUBSET && kind == NameKind.PERSON
-						&& Math.min(StringUtils.split(a).length, StringUtils.split(b).length) < 2)
+						&& (isSingleWord(a) || isSingleWord(b)))
 					continue;
 				if(found == null)
 					found = new String[]{a, b};
 			}
 		return found;
+	}
+
+	/** @return	Whether the (normalized) name is a single word: counted without splitting it, as it is asked for many pairs. */
+	private static boolean isSingleWord(final String name){
+		return !StringUtils.containsWhitespace(StringUtils.strip(name));
 	}
 
 	private static int intersectionSize(final Set<String> a, final Set<String> b){

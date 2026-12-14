@@ -22,7 +22,7 @@
  * FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
  * OTHER DEALINGS IN THE SOFTWARE.
  */
-package io.github.mtrevisan.familylegacy.io.grammar.contraints;
+package io.github.mtrevisan.familylegacy.io.grammar.constraints;
 
 import io.github.mtrevisan.familylegacy.i18n.I18N;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecord;
@@ -33,39 +33,53 @@ import java.util.List;
 
 
 /**
- * {@code require count(fieldA) == 2}.
+ * {@code require if conditionField == conditionValue: requiredField, ...}.
  */
-public final class CountConstraint extends Constraint{
+public final class ConditionalRequireConstraint extends Constraint{
 
-	private final String field;
-	private final int count;
+	private final String conditionField;
+	private final String conditionValue;
+	private final List<String> requiredFields;
 
 
-	public CountConstraint(final String field, final int count){
-		this.field = field;
-		this.count = count;
+	public ConditionalRequireConstraint(final String conditionField, final String conditionValue,
+		final List<String> requiredFields){
+		this.conditionField = conditionField;
+		this.conditionValue = conditionValue;
+		this.requiredFields = List.copyOf(requiredFields);
 	}
 
 
-	public String getField(){
-		return field;
+	public String getConditionField(){
+		return conditionField;
 	}
 
-	public int getCount(){
-		return count;
+	public String getConditionValue(){
+		return conditionValue;
+	}
+
+	public List<String> getRequiredFields(){
+		return requiredFields;
 	}
 
 	@Override
 	public void validate(final String contextPath, final FLEFRecord record, final RecordLookup model,
 			final List<String> errors){
-		//the occurrences are counted, not collected in a list
-		if(FLEFRecordHelper.countChildren(record, field) != count)
-			errors.add(I18N.tf("text.validate.message.count", contextPath, field, String.valueOf(count), record));
+		final FLEFRecord condChild = FLEFRecordHelper.findChild(record, conditionField);
+
+		// Skip validation if condition field is missing or value does not match
+		if(condChild == null || !conditionValue.equalsIgnoreCase(condChild.getValue()))
+			return;
+
+		// Validate mandatory presence of required fields when condition evaluates to true
+		for(final String reqField : requiredFields)
+			if(FLEFRecordHelper.countChildren(record, reqField) == 0)
+				errors.add(I18N.tf("text.validate.message.conditional_require", contextPath, reqField, conditionField, conditionValue));
 	}
 
 	@Override
 	public String toString(){
-		return "require count(" + field + ") == " + count;
+		return "require if " + conditionField + " == " + conditionValue + ": " + String.join(", ", requiredFields);
 	}
 
 }

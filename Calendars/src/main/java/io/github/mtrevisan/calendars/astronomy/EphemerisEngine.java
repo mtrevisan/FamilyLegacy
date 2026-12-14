@@ -83,6 +83,40 @@ public interface EphemerisEngine{
 	 */
 	double calculateApparentSunLongitude(double jdUT);
 
+	/**
+	 * Computes the nutation in longitude (IAU 2000A), the difference between the true and the mean equinox of date.
+	 *
+	 * @param jdUT the Julian Date in Universal Time (UT/UTC) scale
+	 * @return the nutation in longitude [rad]
+	 * @throws UnsupportedOperationException if the engine does not provide it
+	 */
+	default double calculateNutationInLongitude(final double jdUT){
+		throw new UnsupportedOperationException("The engine does not provide the nutation.");
+	}
+
+	/**
+	 * Computes ΔT = TT − UT, the difference between the uniform time of the ephemerides and the time of the rotation of the Earth.
+	 *
+	 * @param jdUT the Julian Date in Universal Time (UT/UTC) scale
+	 * @return ΔT [seconds]
+	 * @throws UnsupportedOperationException if the engine does not provide it
+	 */
+	default double deltaTSeconds(final double jdUT){
+		throw new UnsupportedOperationException("The engine does not provide ΔT.");
+	}
+
+	/**
+	 * An order of magnitude of the uncertainty of {@link #deltaTSeconds(double)}: how far an event computed in UT can be from the
+	 * true one (the longer ago, or the farther in the future, the larger).
+	 *
+	 * @param jdUT the Julian Date in Universal Time (UT/UTC) scale
+	 * @return the uncertainty (one standard deviation) [seconds]
+	 * @throws UnsupportedOperationException if the engine does not provide it
+	 */
+	default double deltaTUncertaintySeconds(final double jdUT){
+		throw new UnsupportedOperationException("The engine does not provide the uncertainty of ΔT.");
+	}
+
 
 	/**
 	 * Computes the exact Julian Date (UT) of a horizon crossing event for a specific body, day and location.

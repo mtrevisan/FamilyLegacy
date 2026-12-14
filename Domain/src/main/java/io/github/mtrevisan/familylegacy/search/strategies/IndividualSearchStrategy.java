@@ -105,6 +105,8 @@ public class IndividualSearchStrategy implements SearchStrategy{
 	private final Map<String, Integer> deathYears = new HashMap<>();
 	private boolean lifeBoundsReady;
 	private final Map<String, List<FLEFRecord>> eventsByIndividual = new HashMap<>();
+	/** The events the individual is the subject of (the birth and the death are looked for among these). */
+	private final Map<String, List<FLEFRecord>> principalEventsByIndividual = new HashMap<>();
 
 
 	@Override
@@ -125,15 +127,20 @@ public class IndividualSearchStrategy implements SearchStrategy{
 		lifeBoundsReady = false;
 		//the strategy is reused by every search: the events of a previous one (or of another model) must not stay
 		eventsByIndividual.clear();
+		principalEventsByIndividual.clear();
 		final List<FLEFRecord> participations = model.getRecordsByType(EventParticipationReader.TYPE);
 		for(final FLEFRecord participation : participations){
 			final String participantRef = participation.extractReferencedId(EventParticipationReader.TAG_PARTICIPANT, IndividualReader.TYPE);
 			final String eventRef = FLEFRecordHelper.getChildValue(participation, EventParticipationReader.TAG_EVENT);
 			if(participantRef != null && eventRef != null){
 				final FLEFRecord event = model.getRecordById(eventRef);
-				if(event != null)
+				if(event != null){
 					eventsByIndividual.computeIfAbsent(participantRef, k -> new ArrayList<>())
 						.add(event);
+					if(EventParticipationReader.isPrincipalRole(FLEFRecordHelper.getChildValue(participation, EventParticipationReader.TAG_ROLE)))
+						principalEventsByIndividual.computeIfAbsent(participantRef, k -> new ArrayList<>())
+							.add(event);
+				}
 			}
 		}
 
@@ -235,7 +242,7 @@ public class IndividualSearchStrategy implements SearchStrategy{
 		String deathDate = null;
 		String deathPlace = null;
 
-		final List<FLEFRecord> events = eventsByIndividual.getOrDefault(record.getId(), List.of());
+		final List<FLEFRecord> events = principalEventsByIndividual.getOrDefault(record.getId(), List.of());
 		//"the" birth and "the" death are the preferred ones (the protocol rules)
 		final FLEFRecord birth = EventHelper.preferredOfType(events, EventReader.ENUM_TYPE_BIRTH, model);
 		if(birth != null){

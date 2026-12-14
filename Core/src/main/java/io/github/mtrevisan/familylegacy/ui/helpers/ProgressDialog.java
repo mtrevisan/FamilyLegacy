@@ -47,8 +47,8 @@ import java.util.concurrent.CancellationException;
  * thread: it marshals to the EDT internally.
  * <p>
  * If the operation can be abandoned (it only reads, or computes, and its result is thrown away), it tells so with
- * {@link #onCancel(Runnable)}: ESC and the window X are then the same as cancelling. An operation that writes a file cannot be
- * abandoned half way: it gives no action and the dialog ignores ESC and the window X until it is closed.
+ * {@link #onCancel(Runnable)}: ESC and the window X are then the same as cancelling. ESC always gets out of the dialog: an operation
+ * that cannot be stopped (it gives no action) goes on without it, and whoever shows the dialog must be ready for that.
  * </p>
  */
 public final class ProgressDialog extends JDialog{
@@ -76,6 +76,11 @@ public final class ProgressDialog extends JDialog{
 	private volatile Runnable cancelAction;
 	private volatile boolean cancelRequested;
 
+
+	/** A dialog that tells nothing but the percentage, until the first message comes. */
+	public ProgressDialog(final Window owner, final String title){
+		this(owner, title, StringUtils.SPACE);
+	}
 
 	public ProgressDialog(final Window owner, final String title, final String initialMessage){
 		super(owner, title, ModalityType.APPLICATION_MODAL);
@@ -134,10 +139,17 @@ public final class ProgressDialog extends JDialog{
 			throw new CancellationException();
 	}
 
-	/** The user asks to cancel: if the operation can be, it is told once. Otherwise nothing happens. */
+	/**
+	 * The user asks to cancel: if the operation can be, it is told once. A dialog whose operation cannot be stopped is closed all the same
+	 * (ESC always gets out of a dialog): the operation goes on without it, and whoever shows the dialog must be ready for that.
+	 */
 	private void requestCancel(){
 		final Runnable action = cancelAction;
-		if(action == null || cancelRequested)
+		if(action == null){
+			close();
+			return;
+		}
+		if(cancelRequested)
 			return;
 
 		cancelRequested = true;

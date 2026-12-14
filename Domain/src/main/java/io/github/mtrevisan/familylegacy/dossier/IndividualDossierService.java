@@ -349,7 +349,7 @@ public final class IndividualDossierService{
 	private String otherParticipants(final FLEFRecord event, final FLEFRecord own, final Map<String, List<EventHelper.Participation>> byEvent){
 		final List<String> names = new ArrayList<>();
 		for(final EventHelper.Participation other : byEvent.getOrDefault(event.getId(), List.of())){
-			if(Strings.CS.equals(other.participationId(), own.getId()))
+			if(own.getId() != null && Strings.CS.equals(other.participationId(), own.getId()))
 				continue;
 
 			final FLEFRecord participant = (other.participantId() != null? model.getRecordById(other.participantId()): null);

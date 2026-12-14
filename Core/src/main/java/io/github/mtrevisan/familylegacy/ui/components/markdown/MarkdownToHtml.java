@@ -28,6 +28,7 @@ import io.github.mtrevisan.reports.ReportEmoji;
 import org.apache.commons.lang3.StringUtils;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -134,12 +135,14 @@ public final class MarkdownToHtml{
 		final Footnotes footnotes = new Footnotes();
 		final List<String> lines = footnotes.extract(withoutComments(markdown).lines().toList());
 		FOOTNOTES.set(footnotes);
+		SLUGS.set(new HashMap<>());
 		try{
 			blocks(lines, html);
 			footnotes.write(html);
 		}
 		finally{
 			FOOTNOTES.remove();
+			SLUGS.remove();
 		}
 		return html.toString();
 	}
@@ -216,8 +219,17 @@ public final class MarkdownToHtml{
 				return false;
 
 			final int space = rest.indexOf(' ');
+			//(a line that starts with a label but whose rest is not an address, like "[1]: Parish register of Santa Maria", is text)
+			if(!looksLikeAddress(space > 0? rest.substring(0, space): rest))
+				return false;
 			references.putIfAbsent(line.substring(1, end).strip().toLowerCase(Locale.ROOT), (space > 0? rest.substring(0, space): rest));
 			return true;
+		}
+
+		private static boolean looksLikeAddress(final String token){
+			return (token.contains("://") || StringUtils.startsWithAny(token, "mailto:", "#", "/", "./", "../", "www.", "flef:", "<")
+				|| token.indexOf('/') > 0 || token.indexOf('.') > 0 && token.indexOf('.') < token.length() - 1 && !token.endsWith(",")
+				&& !token.endsWith(";"));
 		}
 
 		/** @return	the address of the link that has the label, {@code null} if there is none. */
@@ -277,12 +289,25 @@ public final class MarkdownToHtml{
 
 	/** @return	the text of the first level 1 heading, or {@code null} if there is none. */
 	public static String title(final String markdown){
-		for(final String line : (Iterable<String>)markdown.lines()::iterator){
+		for(final String line : outsideCode(markdown)){
 			final int level = headingLevel(line);
 			if(level == 1)
 				return line.substring(2).trim();
 		}
 		return null;
+	}
+
+	/** @return	the lines of the page that are not inside a fenced block of code (the fences themselves are left out too). */
+	private static List<String> outsideCode(final String markdown){
+		final List<String> lines = new ArrayList<>();
+		boolean fenced = false;
+		for(final String line : (Iterable<String>)markdown.lines()::iterator){
+			if(isFence(line.strip()))
+				fenced = !fenced;
+			else if(!fenced)
+				lines.add(line);
+		}
+		return lines;
 	}
 
 	/** A heading of a page: its level (1 to 4) and its text without the markup. */
@@ -291,7 +316,7 @@ public final class MarkdownToHtml{
 	/** @return	every heading of the page, in order. */
 	public static List<Heading> headings(final String markdown){
 		final List<Heading> headings = new ArrayList<>();
-		for(final String line : (Iterable<String>)markdown.lines()::iterator){
+		for(final String line : outsideCode(markdown)){
 			final int level = headingLevel(line);
 			if(level > 0)
 				headings.add(new Heading(level, plainText(line.substring(level + 1).trim())));
@@ -302,10 +327,11 @@ public final class MarkdownToHtml{
 	/** @return	the slugs of every heading of the page, in order. */
 	public static List<String> anchors(final String markdown){
 		final List<String> anchors = new ArrayList<>();
-		for(final String line : (Iterable<String>)markdown.lines()::iterator){
+		final Map<String, Integer> seen = new HashMap<>();
+		for(final String line : outsideCode(markdown)){
 			final int level = headingLevel(line);
 			if(level > 0)
-				anchors.add(slug(line.substring(level + 1).trim()));
+				anchors.add(uniqueSlug(slug(line.substring(level + 1).trim()), seen));
 		}
 		return anchors;
 	}
@@ -418,8 +444,19 @@ public final class MarkdownToHtml{
 		}
 	}
 
+	/** The headings of the page being converted, by slug: two headings with the same text do not get the same anchor. */
+	private static final ThreadLocal<Map<String, Integer>> SLUGS = new ThreadLocal<>();
+
+	/** @return	the slug, followed by {@code -2}, {@code -3}... if the page already has a heading with it. */
+	private static String uniqueSlug(final String slug, final Map<String, Integer> seen){
+		final int count = seen.merge(slug, 1, Integer::sum);
+		return (count == 1? slug: slug + "-" + count);
+	}
+
 	private static void heading(final int level, final String text, final StringBuilder html){
-		html.append("<h").append(level).append("><a name=\"").append(slug(text)).append("\"></a>")
+		final Map<String, Integer> seen = SLUGS.get();
+		final String slug = (seen != null? uniqueSlug(slug(text), seen): slug(text));
+		html.append("<h").append(level).append("><a name=\"").append(slug).append("\"></a>")
 			.append(inline(text)).append("</h").append(level).append(">\n");
 	}
 
@@ -769,6 +806,36 @@ public final class MarkdownToHtml{
 	 * ====================================================================== */
 
 	/** @return	the text of a link as markup: an address inside it is only text. */
+	/** @return	the index of the {@code ]} that closes the {@code [} at {@code open} (nested pairs and escaped brackets taken into account), -1 if none. */
+	private static int matchingBracket(final String text, final int open){
+		int depth = 0;
+		for(int i = open; i < text.length(); i ++){
+			final char c = text.charAt(i);
+			if(c == '\\')
+				i ++;
+			else if(c == '[')
+				depth ++;
+			else if(c == ']' && -- depth == 0)
+				return i;
+		}
+		return -1;
+	}
+
+	/** @return	the index of the {@code )} that closes the {@code (} at {@code open} (balanced pairs allowed in the address), -1 if none. */
+	private static int matchingParenthesis(final String text, final int open){
+		int depth = 0;
+		for(int i = open; i < text.length(); i ++){
+			final char c = text.charAt(i);
+			if(c == '\\')
+				i ++;
+			else if(c == '(')
+				depth ++;
+			else if(c == ')' && -- depth == 0)
+				return i;
+		}
+		return -1;
+	}
+
 	private static String inLink(final String text){
 		NO_LINKS.set(Boolean.TRUE);
 		try{
@@ -922,8 +989,8 @@ public final class MarkdownToHtml{
 					i = reference;
 					continue;
 				}
-				final int close = text.indexOf("](", i + 1);
-				final int end = (close > 0? text.indexOf(')', close + 2): -1);
+				final int close = matchingBracket(text, i);
+				final int end = (close > 0 && close + 1 < length && text.charAt(close + 1) == '('? matchingParenthesis(text, close + 1): -1);
 				if(end > 0){
 					out.append("<a href=\"").append(escape(text.substring(close + 2, end).trim()).replace("\"", "&quot;")).append("\">")
 						.append(inLink(text.substring(i + 1, close))).append("</a>");
@@ -1007,19 +1074,56 @@ public final class MarkdownToHtml{
 
 	/** @return	the text without the comments: what is between {@code <!--} and {@code -->} (also on several lines) and between two {@code %%}. */
 	private static String withoutComments(final String markdown){
-		String text = markdown;
-		if(text.contains("<!--"))
-			text = withoutBetween(text, "<!--", "-->");
-		if(text.contains("%%"))
-			text = withoutBetween(text, "%%", "%%");
-		return text;
+		if(!markdown.contains("<!--") && !markdown.contains("%%"))
+			return markdown;
+
+		//(what is in a fenced block of code is not a comment, and neither is what is between backticks)
+		final StringBuilder result = new StringBuilder(markdown.length());
+		final StringBuilder prose = new StringBuilder();
+		boolean fenced = false;
+		for(final String line : (Iterable<String>)markdown.lines()::iterator){
+			if(isFence(line.strip())){
+				if(!fenced){
+					result.append(stripComments(prose.toString()));
+					prose.setLength(0);
+				}
+				fenced = !fenced;
+				result.append(line).append('\n');
+			}
+			else if(fenced)
+				result.append(line).append('\n');
+			else
+				prose.append(line).append('\n');
+		}
+		return result.append(stripComments(prose.toString())).toString();
+	}
+
+	private static String stripComments(final String text){
+		String result = text;
+		if(result.contains("<!--"))
+			result = withoutBetween(result, "<!--", "-->");
+		if(result.contains("%%"))
+			result = withoutBetween(result, "%%", "%%");
+		return result;
+	}
+
+	private static boolean inInlineCode(final String text, final int index){
+		final int lineStart = text.lastIndexOf('\n', index - 1) + 1;
+		int backticks = 0;
+		for(int i = lineStart; i < index; i ++)
+			if(text.charAt(i) == '`')
+				backticks ++;
+		return (backticks % 2 == 1);
 	}
 
 	private static String withoutBetween(final String text, final String opening, final String closing){
 		final StringBuilder sb = new StringBuilder(text.length());
 		int start = 0;
 		while(true){
-			final int open = text.indexOf(opening, start);
+			int open = text.indexOf(opening, start);
+			//(an opening between backticks, on its line, is code)
+			while(open >= 0 && inInlineCode(text, open))
+				open = text.indexOf(opening, open + opening.length());
 			final int close = (open >= 0? text.indexOf(closing, open + opening.length()): -1);
 			if(open < 0 || close < 0)
 				break;

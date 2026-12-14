@@ -165,7 +165,7 @@ Notes on the table:
 - **Chinese, Korean and Vietnamese** lunisolar dates are computed astronomically, each at the time of its own country, so the new year can fall on different days (Korean 1997: 8 February, Chinese: 7 February). The leap month is marked `閏`/`闰`, `윤` or `nhuận`. For the Korean and Vietnamese ones the year is the Gregorian year in which it mostly falls.
 - **Nepali** works only for the years 1970 to 2100. **Vikram Samvat** counts the days of a fortnight from 1 to 15 (`Shukla` the bright half, `Krishna` the dark one), and a leap month is marked `Adhika` before the month name, only in a year that has one (`Adhika Shravana` in 2080, `Adhika Jyeshtha` in 2083; elsewhere the date is rejected).
 - **Parsi**: after the year you can name the reckoning (*Kadmi*, *Fasli*, *Bastani*); without it the Shahenshahi one is used.
-- **Mayan**: the Long Count has five numbers separated by dots. A station is the equinox or solstice of a Gregorian year: *Likin* (also `Lik'in`, `Lakin`) the March equinox, *Xaman* (also `Shaman`) the June solstice, *Chikin* (also `Chik'in`) the September equinox, *Nohol* (also `Noohol`) the December solstice. Like the seasons of the Gregorian calendar, the stations need the **Ephemeris plugin**. The station of a year is the one that falls in that Gregorian year, so `Nohol 2024` is the December solstice of 2024, as the *winter 2024* of the Gregorian calendar.
+- **Mayan**: the Long Count has five numbers separated by dots, and can be followed by its Calendar Round (`13.0.0.0.0 4 Ahau 3 Kankin`, checked against the Long Count). The correlation with our calendar is the Goodman-Martinez-Thompson one (`584283`); write another one in parentheses after the date: `(GMT+2)` (`584285`), `(Spinden)` (`489384`) or its number, e.g. `9.12.2.0.16 (Spinden)`. A station is the equinox or solstice of a Gregorian year: *Likin* (also `Lik'in`, `Lakin`) the March equinox, *Xaman* (also `Shaman`) the June solstice, *Chikin* (also `Chik'in`) the September equinox, *Nohol* (also `Noohol`) the December solstice. Like the seasons of the Gregorian calendar, the stations need the **Ephemeris plugin**. The station of a year is the one that falls in that Gregorian year, so `Nohol 2024` is the December solstice of 2024, as the *winter 2024* of the Gregorian calendar.
 - **Bangladesh** has its own fixed Bengali calendar (the year starts on 14 April, and the year number is the Gregorian one minus 593); the Bengali digits and month names (`১ বৈশাখ ১৪৩১`) are read.
 - **Soviet eternal calendar** was in force from 1929 to 1940, with the days and leap years of the Gregorian calendar, so the date is the Gregorian one written with Russian month names. The month is written in the nominative (`январь`, not `января`: the second is rejected), a season (`лето 1930`) needs the Ephemeris plugin, and a year outside 1929-1940 is not rejected.
 - **Buddhist** accepts the Thai month names, not the English ones.
@@ -194,6 +194,14 @@ After saving, the field shows the date as: the text you typed followed by the ca
 The text you typed is stored **as you typed it**, together with the calendar. Nothing is reformatted.
 
 When the application needs to compare or sort dates (the timelines, the chronomap, the [Research Assistant](assistant.md)), it converts each date into a day number that is the same for every calendar, with the precision that the text allows: day, month, year, decade or century. A partial date points to the start of its period: `1953` is 1 January 1953, and a century is the first day of its first year. A date that cannot be read in its calendar is left out of those views.
+
+### Years and ages in other calendars
+
+A year is shown **in the calendar of the date**: a date written in the Julian calendar on 25 December 1599 is the year `1599 (julian)`, not the Gregorian year of the same day (1600), and a Persian date of the year 1378 stays `1378 (persian)`. A year in the Gregorian calendar is shown without the calendar name. A range of years is shown as one only if both limits are in the same calendar.
+
+An **age** is counted by the anniversaries of the birth **in the calendar of the birth date**, not by subtracting the years or by dividing the days by a mean year. It is shown as one number; a `~` before it means that the dates do not tell it exactly (a birth or a death with only the year, an approximate date, a date between two limits). Periods are the real days of their calendar: a year is the days of that year, a decade or a century ends the day before the next one starts.
+
+The axes of the timelines and of the chronomap are in the proleptic Gregorian calendar, so that dates of different calendars can be compared on a single line.
 
 ## Tips
 

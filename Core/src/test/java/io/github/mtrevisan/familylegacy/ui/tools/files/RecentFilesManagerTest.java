@@ -36,6 +36,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Locale;
 import java.util.UUID;
 import java.util.prefs.BackingStoreException;
 import java.util.prefs.Preferences;
@@ -85,7 +86,7 @@ class RecentFilesManagerTest{
 
 	@Test
 	void capitalsOfThePathAreNotAnotherFileWhereTheSystemIgnoresThem(@TempDir final Path directory) throws IOException{
-		Assumptions.assumeTrue(System.getProperty("os.name").toLowerCase().contains("win"), "Windows ignores the capitals of a path");
+		Assumptions.assumeTrue(System.getProperty("os.name").toLowerCase(Locale.ROOT).contains("win"), "Windows ignores the capitals of a path");
 		final RecentFilesManager recent = new RecentFilesManager(preferences);
 		final File tree = file(directory, "Tree.flef");
 

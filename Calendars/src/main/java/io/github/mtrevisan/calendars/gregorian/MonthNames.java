@@ -25,6 +25,7 @@
 package io.github.mtrevisan.calendars.gregorian;
 
 import io.github.mtrevisan.calendars.astronomy.CalendarSeason;
+import io.github.mtrevisan.calendars.cache.BoundedCache;
 import org.apache.commons.lang3.StringUtils;
 
 import java.io.BufferedReader;
@@ -42,6 +43,7 @@ import java.time.temporal.ChronoField;
 import java.time.temporal.TemporalAccessor;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -74,22 +76,33 @@ final class MonthNames{
 	static final Set<String> NON_SOLAR_LANGUAGES = new HashSet<>(Arrays.asList("th", "lo", "my", "dz", "bo",
 		"am"));
 
-	static final Map<String, Integer> MONTHS = new HashMap<>();
-	static final Map<String, Integer> SEASONS = new HashMap<>();
+	// The tables are filled by the static initializers only (the *_DATA ones), and read through unmodifiable views
+	private static final Map<String, Integer> MONTHS_DATA = new HashMap<>();
+	private static final Map<String, Integer> SEASONS_DATA = new HashMap<>();
+	private static final Set<String> AMBIGUOUS_SEASONS_DATA = new HashSet<>();
+	private static final Map<String, Map<Integer, Set<Locale>>> MONTH_MEANINGS_DATA = new HashMap<>();
+	private static final Map<String, Map<Integer, Set<Locale>>> SEASON_MEANINGS_DATA = new HashMap<>();
+	private static final Map<Locale, Map<Integer, List<String>>> SEASON_WORDS_DATA = new HashMap<>();
+	private static final Map<String, Integer> HISTORICAL_MONTHS_DATA = new HashMap<>();
+	private static final Map<Integer, List<String>> HISTORICAL_NAMES_DATA = new HashMap<>();
+	private static final Map<String, Map<Integer, Set<Locale>>> WESTERN_MONTH_MEANINGS_DATA = new HashMap<>();
+
+	static final Map<String, Integer> MONTHS = Collections.unmodifiableMap(MONTHS_DATA);
+	static final Map<String, Integer> SEASONS = Collections.unmodifiableMap(SEASONS_DATA);
 	/** Words that are different seasons in different languages: without the language of the date they are rejected. */
-	static final Set<String> AMBIGUOUS_SEASONS = new HashSet<>();
+	static final Set<String> AMBIGUOUS_SEASONS = Collections.unmodifiableSet(AMBIGUOUS_SEASONS_DATA);
 	/**
 	 * All the months of each word, with the languages where the word has that meaning (a word can be a different month
 	 * in different languages).
 	 */
-	static final Map<String, Map<Integer, Set<Locale>>> MONTH_MEANINGS = new HashMap<>();
+	static final Map<String, Map<Integer, Set<Locale>>> MONTH_MEANINGS = Collections.unmodifiableMap(MONTH_MEANINGS_DATA);
 	/**
 	 * All the seasons of each word, with the languages where the word has that meaning, even if a month with the same
 	 * name wins over them.
 	 */
-	static final Map<String, Map<Integer, Set<Locale>>> SEASON_MEANINGS = new HashMap<>();
+	static final Map<String, Map<Integer, Set<Locale>>> SEASON_MEANINGS = Collections.unmodifiableMap(SEASON_MEANINGS_DATA);
 	/** The names of each season (the full one first), by language. */
-	static final Map<Locale, Map<Integer, List<String>>> SEASON_WORDS = new HashMap<>();
+	static final Map<Locale, Map<Integer, List<String>>> SEASON_WORDS = Collections.unmodifiableMap(SEASON_WORDS_DATA);
 
 	static{
 		// Guard clause against empty root configurations and non-solar language parameters
@@ -140,39 +153,59 @@ final class MonthNames{
 		catch(final IOException ioe){
 			throw new UncheckedIOException(ioe);
 		}
-		for(final String word : AMBIGUOUS_SEASONS)
-			SEASONS.remove(word);
+		for(final String word : AMBIGUOUS_SEASONS_DATA)
+			SEASONS_DATA.remove(word);
+		addDotlessForms();
 	}
 
-	static void putMonth(final String word, final int month, final Locale locale){
-		MONTHS.put(word, month);
-		putMeaning(MONTH_MEANINGS, word, month, languageOf(locale));
+	/**
+	 * The abbreviations of the locales keep the dot ("janv.", "déc."), while the dates are read with the dots removed:
+	 * the form without the dot is added, unless it is already a word of the tables (a word that exists keeps its meaning).
+	 */
+	private static void addDotlessForms(){
+		final Set<String> existing = new HashSet<>(MONTH_MEANINGS_DATA.keySet());
+		for(final String word : new ArrayList<>(MONTH_MEANINGS_DATA.keySet())){
+			final String dotless = StringUtils.stripEnd(word, ".");
+			if(dotless.equals(word) || dotless.isEmpty() || existing.contains(dotless))
+				continue;
+
+			for(final Map.Entry<Integer, Set<Locale>> meaning : MONTH_MEANINGS_DATA.get(word).entrySet()){
+				MONTHS_DATA.putIfAbsent(dotless, meaning.getKey());
+				for(final Locale language : meaning.getValue())
+					putMeaning(MONTH_MEANINGS_DATA, dotless, meaning.getKey(), language);
+			}
+		}
 	}
 
-	static void putSeason(final String languageTags, final String words, final int season,
+	private static void putMonth(final String word, final int month, final Locale locale){
+		MONTHS_DATA.put(word, month);
+		putMeaning(MONTH_MEANINGS_DATA, word, month, languageOf(locale));
+	}
+
+	private static void putSeason(final String languageTags, final String words, final int season,
 			final Set<String> seasonWins){
 		final String[] seasonWords = StringUtils.split(words, ',');
 		final List<Locale> languages = new ArrayList<>();
 		for(final String languageTag : StringUtils.split(languageTags, '/')){
 			final Locale language = languageOf(Locale.forLanguageTag(languageTag));
 			languages.add(language);
-			SEASON_WORDS.computeIfAbsent(language, k -> new HashMap<>())
+			SEASON_WORDS_DATA.computeIfAbsent(language, k -> new HashMap<>())
 				.putIfAbsent(season, List.of(seasonWords));
 		}
 
 		for(final String word : seasonWords){
 			for(final Locale language : languages)
-				putMeaning(SEASON_MEANINGS, word, season, language);
+				putMeaning(SEASON_MEANINGS_DATA, word, season, language);
 
 			if(!MONTHS.containsKey(word) || seasonWins.contains(word)){
-				final Integer previous = SEASONS.put(word, season);
+				final Integer previous = SEASONS_DATA.put(word, season);
 				if(previous != null && previous != season)
-					AMBIGUOUS_SEASONS.add(word);
+					AMBIGUOUS_SEASONS_DATA.add(word);
 			}
 		}
 	}
 
-	static void putMeaning(final Map<String, Map<Integer, Set<Locale>>> meanings, final String word,
+	private static void putMeaning(final Map<String, Map<Integer, Set<Locale>>> meanings, final String word,
 			final int meaning, final Locale language){
 		meanings.computeIfAbsent(word, k -> new LinkedHashMap<>())
 			.computeIfAbsent(meaning, k -> new LinkedHashSet<>())
@@ -191,9 +224,9 @@ final class MonthNames{
 	 * Month names not covered by the Java locales: the Latin forms (nominative, genitive, and ablative) of the parish
 	 * registers, and the numeral abbreviations of the last four months ("7bris", "8bre", "9ber", "Xbris").
 	 */
-	static final Map<String, Integer> HISTORICAL_MONTHS = new HashMap<>();
+	static final Map<String, Integer> HISTORICAL_MONTHS = Collections.unmodifiableMap(HISTORICAL_MONTHS_DATA);
 	/** The historical names of each month (the Latin nominative first). */
-	static final Map<Integer, List<String>> HISTORICAL_NAMES = new HashMap<>();
+	static final Map<Integer, List<String>> HISTORICAL_NAMES = Collections.unmodifiableMap(HISTORICAL_NAMES_DATA);
 	/** The language of the historical month names. */
 	static final Locale LATIN = Locale.of("la");
 	static{
@@ -218,19 +251,31 @@ final class MonthNames{
 	 * The months of each word in the Western European languages, whose meanings win over the homonymous months of the
 	 * other languages (e.g. English "may" over "may", November in Basaa and October in Duala).
 	 */
-	static final Map<String, Map<Integer, Set<Locale>>> WESTERN_MONTH_MEANINGS = new HashMap<>();
+	static final Map<String, Map<Integer, Set<Locale>>> WESTERN_MONTH_MEANINGS = Collections.unmodifiableMap(WESTERN_MONTH_MEANINGS_DATA);
 	static{
 		for(final Locale locale : WESTERN_LOCALES)
 			for(final Month month : Month.values())
 				for(final TextStyle style : new TextStyle[]{TextStyle.FULL, TextStyle.SHORT})
-					putMeaning(WESTERN_MONTH_MEANINGS, month.getDisplayName(style, locale).toLowerCase(Locale.ROOT),
+					putMeaning(WESTERN_MONTH_MEANINGS_DATA, month.getDisplayName(style, locale).toLowerCase(Locale.ROOT),
 						month.getValue(), locale);
+
+		// the abbreviations keep the dot ("janv."), the dates are read without it
+		final Set<String> existing = new HashSet<>(WESTERN_MONTH_MEANINGS.keySet());
+		for(final String word : new ArrayList<>(WESTERN_MONTH_MEANINGS.keySet())){
+			final String dotless = StringUtils.stripEnd(word, ".");
+			if(dotless.equals(word) || dotless.isEmpty() || existing.contains(dotless))
+				continue;
+
+			for(final Map.Entry<Integer, Set<Locale>> meaning : WESTERN_MONTH_MEANINGS_DATA.get(word).entrySet())
+				for(final Locale locale : meaning.getValue())
+					putMeaning(WESTERN_MONTH_MEANINGS_DATA, dotless, meaning.getKey(), locale);
+		}
 	}
 
-	static void registerHistoricalMonth(final int month, final String... names){
+	private static void registerHistoricalMonth(final int month, final String... names){
 		for(final String name : names)
-			HISTORICAL_MONTHS.put(name, month);
-		HISTORICAL_NAMES.put(month, List.of(names));
+			HISTORICAL_MONTHS_DATA.put(name, month);
+		HISTORICAL_NAMES_DATA.put(month, List.of(names));
 	}
 
 	/** Maximum number of days of each month (February in a leap year). */
@@ -271,6 +316,12 @@ final class MonthNames{
 			if(month != -1)
 				return month;
 		}
+		// the abbreviations without the dot ("janv")
+		final Map<Integer, Set<Locale>> western = WESTERN_MONTH_MEANINGS_DATA.get(token);
+		if(western != null)
+			return western.keySet()
+				.iterator()
+				.next();
 		return -1;
 	}
 
@@ -290,7 +341,7 @@ final class MonthNames{
 		if(historicalMonth != null)
 			return historicalMonth;
 
-		final Map<Integer, Set<Locale>> westernMonths = WESTERN_MONTH_MEANINGS.get(token);
+		final Map<Integer, Set<Locale>> westernMonths = WESTERN_MONTH_MEANINGS_DATA.get(token);
 		if(westernMonths != null)
 			return westernMonths.keySet()
 				.iterator()
@@ -300,7 +351,7 @@ final class MonthNames{
 		if(meanings != null)
 			return preferredMonth(meanings);
 
-		final int fallback = FALLBACK_MONTHS.computeIfAbsent(token, MonthNames::resolveWithLocales);
+		final int fallback = FALLBACK_MONTHS.get(token, MonthNames::resolveWithLocales);
 		if(fallback != -1)
 			return fallback;
 
@@ -337,7 +388,9 @@ final class MonthNames{
 	}
 
 	/** Months of the words that are not in the lookup tables, resolved by the locales (-1 if not a month). */
-	static final Map<String, Integer> FALLBACK_MONTHS = new ConcurrentHashMap<>();
+	/** Maximum number of unknown words remembered (a big import can have an unbounded number of them). */
+	private static final int FALLBACK_MONTHS_MAX = 4096;
+	static final BoundedCache<String, Integer> FALLBACK_MONTHS = new BoundedCache<>(FALLBACK_MONTHS_MAX);
 	/** Parsers of the month names, one for each locale. */
 	static final Map<Locale, DateTimeFormatter> MONTH_FORMATTERS = new ConcurrentHashMap<>();
 

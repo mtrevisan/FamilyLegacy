@@ -137,6 +137,8 @@ final class UnconnectedTreesDialog extends JDialog{
 	}
 
 
+	private SwingWorker<List<DuplicateFinderService.Candidate>, Void> searchWorker;
+
 	private UnconnectedTrees.Tree selectedTree(){
 		final int row = treesTable.getSelectedRow();
 		return (row >= 0? trees.get(treesTable.convertRowIndexToModel(row)): null);
@@ -162,6 +164,8 @@ final class UnconnectedTreesDialog extends JDialog{
 		final FLEFModel snapshot = (context.readOnlyModel() != null? context.readOnlyModel(): model);
 		look.setEnabled(false);
 		status.setText(I18N.t("dialog.trees.searching"));
+		if(searchWorker != null)
+			searchWorker.cancel(true);
 		final SwingWorker<List<DuplicateFinderService.Candidate>, Void> worker = new SwingWorker<>(){
 			@Override
 			protected List<DuplicateFinderService.Candidate> doInBackground(){
@@ -174,6 +178,10 @@ final class UnconnectedTreesDialog extends JDialog{
 
 			@Override
 			protected void done(){
+				//the dialog was closed (or the search asked again) while it was running: nobody is waiting for this result
+				if(isCancelled() || !isDisplayable())
+					return;
+
 				try{
 					fill(get(), inTree);
 				}
@@ -187,7 +195,16 @@ final class UnconnectedTreesDialog extends JDialog{
 				look.setEnabled(selectedTree() != null);
 			}
 		};
+		searchWorker = worker;
 		worker.execute();
+	}
+
+	/** The search of the duplicates is stopped with the dialog (it can take long on a big file). */
+	@Override
+	public void dispose(){
+		if(searchWorker != null)
+			searchWorker.cancel(true);
+		super.dispose();
 	}
 
 	private void fill(final List<DuplicateFinderService.Candidate> candidates, final Set<String> inTree){

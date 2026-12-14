@@ -123,7 +123,9 @@ public final class MediaSection implements SectionBuilder{
 		try{
 			out.add(Portraits.image(ctx, ctx.root, preferred, uri, ctx.labels.sections().preferredImage()));
 		}
-		catch(final Exception ignored){ /* skip */ }
+		catch(final RuntimeException e){
+			ReportImages.skipped(uri, e);
+		}
 	}
 
 
@@ -153,7 +155,8 @@ public final class MediaSection implements SectionBuilder{
 					out.add(new ReportSection.Image(ReportImages.prepare(Path.of(uri), null, 0, ctx.config.maxImageMegapixels()),
 						description != null? description: docId));
 				}
-				catch(final Exception ignored){
+				catch(final RuntimeException e){
+					ReportImages.skipped(uri, e);
 					out.add(new ReportSection.Paragraph(link));
 				}
 			}

@@ -77,6 +77,28 @@ class MiniJsonTest{
 	}
 
 	@Test
+	void aNumberMustFollowTheGrammarOfJson(){
+		for(final String bad : new String[]{"007", "1.", "-.5", "1e", "+1", "-", "1.5.2"})
+			Assertions.assertThrows(IllegalArgumentException.class, () -> MiniJson.parse("[" + bad + "]"), bad);
+		Assertions.assertEquals(List.of(0L, -12L, 1.5, 2e3, -1.25e-2), MiniJson.parse("[0,-12,1.5,2E3,-1.25e-2]"));
+	}
+
+	@Test
+	void aUnicodeEscapeNeedsFourHexDigits(){
+		Assertions.assertThrows(IllegalArgumentException.class, () -> MiniJson.parse("\"\\u-001\""));
+		Assertions.assertThrows(IllegalArgumentException.class, () -> MiniJson.parse("\"\\u+0e1\""));
+		Assertions.assertEquals("\u00e8", MiniJson.parse("\"\\u00E8\""));
+	}
+
+	@Test
+	void aStructureThatContainsItselfIsRefusedNotAStackOverflow(){
+		final List<Object> loop = new java.util.ArrayList<>();
+		loop.add(loop);
+
+		Assertions.assertThrows(IllegalArgumentException.class, () -> MiniJson.write(loop));
+	}
+
+	@Test
 	void anIntegerIsWrittenAsANumber(){
 		Assertions.assertEquals("[1,2.5,\"x\"]", MiniJson.write(List.of(1, 2.5, "x")));
 	}

@@ -46,15 +46,10 @@ public final class ValidityOrder{
 		if(from == null || to == null)
 			return false;
 
-		try{
-			final DateRange validFrom = DateRange.of(DateNormalizer.normalize(from));
-			final DateRange validTo = DateRange.of(DateNormalizer.normalize(to));
-			return (validFrom != null && validTo != null && validTo.isBefore(validFrom));
-		}
-		catch(final RuntimeException ignored){
-			//a date that cannot be normalized is checked where it is edited, not here
-			return false;
-		}
+		//(a date that cannot be normalized is checked where it is edited, not here)
+		final DateRange validFrom = DateRange.of(DateNormalizer.tryNormalize(from));
+		final DateRange validTo = DateRange.of(DateNormalizer.tryNormalize(to));
+		return (validFrom != null && validTo != null && validTo.isBefore(validFrom));
 	}
 
 	/**

@@ -310,6 +310,12 @@ public final class ImportIntoOpenFileTool implements ToolOperation{
 						MessageDialogs.show(owner, I18N.tf("error.join.message", file.getName()) + StringUtils.LF + cause.getMessage(),
 							I18N.t(errorTitleKey), JOptionPane.ERROR_MESSAGE);
 					}
+					catch(final RuntimeException re){
+						//what follows the work (the preview, the apply): the dialog is already closed
+						LOGGER.error("Adding {} to the open file failed", file, re);
+						MessageDialogs.show(owner, I18N.tf("error.join.message", file.getName()) + StringUtils.LF + re.getMessage(),
+							I18N.t(errorTitleKey), JOptionPane.ERROR_MESSAGE);
+					}
 				}
 			};
 			progress.onCancel(() -> worker.cancel(true));

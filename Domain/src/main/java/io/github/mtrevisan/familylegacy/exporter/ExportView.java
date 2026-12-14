@@ -157,6 +157,8 @@ public final class ExportView{
 
 	private final FLEFModel model;
 	private final Map<String, Family> families = new LinkedHashMap<>();
+	/** The families each individual is a partner of, filled as they are made. */
+	private final Map<String, List<Family>> familiesOfPartner = new HashMap<>();
 	private final Map<String, List<Family>> asPartner = new HashMap<>();
 	private final Map<String, List<Family>> asChild = new HashMap<>();
 	private final Map<String, List<EventUse>> eventsByIndividual = new HashMap<>();
@@ -423,7 +425,16 @@ public final class ExportView{
 		final boolean swap = (b != null && byModel.compare(a, b) > 0);
 		final String first = (swap? b: a);
 		final String second = (swap? a: b);
-		return families.computeIfAbsent(first + "|" + StringUtils.defaultString(second), k -> new Family(first, second));
+		final String key = first + "|" + StringUtils.defaultString(second);
+		Family family = families.get(key);
+		if(family == null){
+			family = new Family(first, second);
+			families.put(key, family);
+			familiesOfPartner.computeIfAbsent(first, k -> new ArrayList<>(1)).add(family);
+			if(second != null)
+				familiesOfPartner.computeIfAbsent(second, k -> new ArrayList<>(1)).add(family);
+		}
+		return family;
 	}
 
 	/** The family an event of a single principal belongs to: the one of the individual alone if it exists, else their only couple. */
@@ -432,14 +443,9 @@ public final class ExportView{
 		if(alone != null)
 			return alone;
 
-		Family only = null;
-		for(final Family family : families.values())
-			if(individual.equals(family.partnerA) || individual.equals(family.partnerB)){
-				if(only != null)
-					return family(individual, null, byModel);
-				only = family;
-			}
-		return (only != null? only: family(individual, null, byModel));
+		//(through the index of the families by partner: not a walk of all the families for each event)
+		final List<Family> ofPartner = familiesOfPartner.getOrDefault(individual, List.of());
+		return (ofPartner.size() == 1? ofPartner.getFirst(): family(individual, null, byModel));
 	}
 
 	/** Matches each group of type family with the family whose partners are all its members. */
@@ -455,10 +461,16 @@ public final class ExportView{
 				members.computeIfAbsent(group, k -> new HashSet<>()).add(individual);
 		}
 
+		//the groups of type family, once (not for each family)
+		final List<FLEFRecord> familyGroups = new ArrayList<>();
+		for(final FLEFRecord group : model.getRecordsByType(GroupReader.TYPE))
+			if(GroupReader.ENUM_TYPE_FAMILY.equalsIgnoreCase(GroupReader.extractType(group)))
+				familyGroups.add(group);
+
 		final Set<String> taken = new HashSet<>();
 		for(final Family family : families.values())
-			for(final FLEFRecord group : model.getRecordsByType(GroupReader.TYPE)){
-				if(taken.contains(group.getId()) || !GroupReader.ENUM_TYPE_FAMILY.equalsIgnoreCase(GroupReader.extractType(group)))
+			for(final FLEFRecord group : familyGroups){
+				if(taken.contains(group.getId()))
 					continue;
 
 				final Set<String> of = members.getOrDefault(group.getId(), Set.of());

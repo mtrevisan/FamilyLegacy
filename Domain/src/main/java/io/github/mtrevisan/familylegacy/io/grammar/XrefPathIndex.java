@@ -57,6 +57,10 @@ public final class XrefPathIndex{
 	private static volatile boolean initialized;
 
 
+	/** How many aliases are followed to the type: more than a grammar can have, so that a cycle of aliases ends. */
+	public static final int MAX_ALIAS_HOPS = 100;
+
+
 	private XrefPathIndex(){}
 
 
@@ -82,7 +86,9 @@ public final class XrefPathIndex{
 				TypeDefinition choiceType = choice.getValue();
 
 				// Resolve scalar type aliases if any
-				while(choiceType instanceof ScalarType scalar && grammar.hasType(scalar.getName())){
+				//(two aliases that name each other make a cycle that is not a self-reference: the hops are bounded)
+				int hops = 0;
+				while(choiceType instanceof ScalarType scalar && grammar.hasType(scalar.getName()) && hops ++ < MAX_ALIAS_HOPS){
 					final TypeDefinition next = grammar.getType(scalar.getName());
 					if(next == choiceType)
 						break;
@@ -95,7 +101,9 @@ public final class XrefPathIndex{
 			}
 		}
 
-		initialized = true;
+		//(a grammar without the union, or with none that references anything, leaves the index to be built by the next one: an index that is
+		//marked as built and has nothing would leave dangling references after a merge or a delete, with no error)
+		initialized = !XREF_PATHS.isEmpty();
 	}
 
 	/**
@@ -105,11 +113,12 @@ public final class XrefPathIndex{
 	 * @param targetRecordType the target record type name (e.g. "IndividualRecord")
 	 * @return a set of matching full Xref paths
 	 */
-	public static Set<String> getPaths(final String targetRecordType){
+	public static synchronized Set<String> getPaths(final String targetRecordType){
 		if(StringUtils.isEmpty(targetRecordType))
 			return Collections.emptySet();
 
-		return XREF_PATHS.getOrDefault(targetRecordType, Collections.emptySet());
+		final Set<String> paths = XREF_PATHS.get(targetRecordType);
+		return (paths != null? Collections.unmodifiableSet(paths): Collections.emptySet());
 	}
 
 	private static void collectPaths(TypeDefinition typeDef, final FLEFGrammar grammar, final String currentPath,
@@ -118,7 +127,8 @@ public final class XrefPathIndex{
 			return;
 
 		// Resolve scalar type aliases (a self-referencing alias stops the resolution)
-		while(typeDef instanceof ScalarType scalar && grammar.hasType(scalar.getName())){
+		int hops = 0;
+		while(typeDef instanceof ScalarType scalar && grammar.hasType(scalar.getName()) && hops ++ < MAX_ALIAS_HOPS){
 			final TypeDefinition next = grammar.getType(scalar.getName());
 			if(next == typeDef)
 				break;

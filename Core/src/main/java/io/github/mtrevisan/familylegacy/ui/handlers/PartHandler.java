@@ -97,11 +97,7 @@ public class PartHandler extends AbstractRecordTypeHandler<RecordDialog>{
 
 		if(variantCount > 0)
 			sb.append(StringUtils.SPACE)
-				.append('(')
-				.append(variantCount)
-				.append(" variant")
-				.append(variantCount > 1? "s": StringUtils.EMPTY)
-				.append(')');
+				.append(I18N.tf("handler.part.variants", variantCount));
 		else if(StringUtils.isNotEmpty(record.getId())){
 			sb.append(StringUtils.SPACE)
 				.append('(')

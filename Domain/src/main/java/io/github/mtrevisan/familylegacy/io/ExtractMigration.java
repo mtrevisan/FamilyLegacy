@@ -201,7 +201,9 @@ public final class ExtractMigration{
 
 		/** The creation of the extract is the one of the record that held it (today, if it has none). */
 		private static FLEFRecord auditOf(final FLEFRecord owner){
-			final String date = FLEFRecordHelper.getChildValue(owner, TAG_AUDIT_CREATION_DATE);
+			//(a date written twice, in a hand-edited file, is not ambiguous here: the first one counts, and the validator reports the other)
+			final List<FLEFRecord> dates = FLEFRecordHelper.findChildren(owner, TAG_AUDIT_CREATION_DATE);
+			final String date = (dates.isEmpty()? null: dates.getFirst().getValue());
 			if(date == null)
 				return AuditStamp.now();
 

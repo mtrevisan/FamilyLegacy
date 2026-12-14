@@ -26,7 +26,7 @@ package io.github.mtrevisan.familylegacy.io;
 
 import io.github.mtrevisan.familylegacy.i18n.I18N;
 import io.github.mtrevisan.familylegacy.io.grammar.FLEFGrammarParser;
-import io.github.mtrevisan.familylegacy.io.grammar.contraints.Constraint;
+import io.github.mtrevisan.familylegacy.io.grammar.constraints.Constraint;
 import io.github.mtrevisan.familylegacy.io.grammar.typedefinitions.AlternationType;
 import io.github.mtrevisan.familylegacy.io.grammar.typedefinitions.EnumType;
 import io.github.mtrevisan.familylegacy.io.grammar.typedefinitions.FLEFGrammar;
@@ -56,8 +56,6 @@ import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecordHelper;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.Strings;
 
-import java.nio.file.Path;
-import java.nio.file.Paths;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -829,15 +827,11 @@ public class FLEFValidator{
 		if(from == null || to == null)
 			return;
 
-		try{
-			final DateRange validFrom = DateRange.of(DateNormalizer.normalize(from));
-			final DateRange validTo = DateRange.of(DateNormalizer.normalize(to));
-			if(validFrom != null && validTo != null && validTo.isBefore(validFrom))
-				errors.add(I18N.tf("text.validate.message.date_order", contextPath, toTag.toUpperCase(Locale.ROOT), fromTag.toUpperCase(Locale.ROOT)));
-		}
-		catch(final RuntimeException ignored){
-			//a date that cannot be normalized is checked where it is edited, not here
-		}
+		//(a date that cannot be normalized is checked where it is edited, not here)
+		final DateRange validFrom = DateRange.of(DateNormalizer.tryNormalize(from));
+		final DateRange validTo = DateRange.of(DateNormalizer.tryNormalize(to));
+		if(validFrom != null && validTo != null && validTo.isBefore(validFrom))
+			errors.add(I18N.tf("text.validate.message.date_order", contextPath, toTag.toUpperCase(Locale.ROOT), fromTag.toUpperCase(Locale.ROOT)));
 	}
 
 	private void validateIdentityHypothesis(final FLEFRecord hypothesis, final String contextPath,
@@ -854,10 +848,18 @@ public class FLEFValidator{
 		if(identity1 == null || identity2 == null)
 			return;
 
-		final String identity1Id = identity1.getValue();
-		final String identity2Id = identity2.getValue();
+		final String identity1Id = identityValue(identity1);
+		final String identity2Id = identityValue(identity2);
 		if(identity1Id != null && identity1Id.equals(identity2Id))
 			errors.add(I18N.tf("text.validate.message.identity_same", contextPath, identity1Id));
+	}
+
+	/** @return	the id of an identity: its value, or the value of its arm ({@code identity { individual I1 }}), the arm included. */
+	private static String identityValue(final FLEFRecord identity){
+		if(identity.getValue() != null)
+			return identity.getValue();
+		final List<FLEFRecord> arms = identity.getChildren();
+		return (arms.size() == 1 && arms.getFirst().getValue() != null? arms.getFirst().getTag() + ":" + arms.getFirst().getValue(): null);
 	}
 
 	private void validateEventParticipation(final FLEFRecord participation, final String contextPath,
@@ -881,72 +883,6 @@ public class FLEFValidator{
 		else if(!propertyRole && placeParticipant && Arrays.stream(EventParticipationReader.ROLES)
 				.anyMatch(r -> r.equalsIgnoreCase(roleValue)))
 			errors.add(I18N.tf("text.validate.message.place_role", contextPath, EventParticipationReader.ENUM_ROLE_PROPERTY, roleValue));
-	}
-
-
-	/* ======================================================================
-	 *                          Bootstrap
-	 * ====================================================================== */
-
-	static void main(final String[] args) throws Exception{
-		final Path path = Paths.get("src/main/resources/gedg/flef_0.2.0.gedg");
-		final FLEFGrammar grammar = FLEFGrammarParser.parse(path);
-
-		final FLEFParser parser = new FLEFParser();
-		final FLEFModel model = parser.parse("""
-			header {
-			  protocol {
-			    name Family LEgacy Format
-			    version 0.2.0
-			  }
-			  source {
-			    system_id MyGenealogySoftware
-			  }
-			  date 2026-08-09
-			  submitter {
-			    name Test User
-			  }
-			}
-			records {
-			  individual {
-			    id @I1@
-			    name {
-			      part {
-			        type given
-			        value John
-			      }
-			    }
-			    modification {
-			      creation {
-			        date 2026-08-09
-			      }
-			    }
-			  }
-			  relationship {
-			    id @R1@
-			    subject {
-			      individual @I1@
-			    }
-			    target {
-			      individual @I1@
-			    }
-			    type biological_child
-			    modification {
-			      creation {
-			        date 2026-08-09
-			      }
-			    }
-			  }
-			}
-			""");
-
-		final FLEFValidator validator = new FLEFValidator(grammar);
-		final List<ValidationError> errors = validator.validateAllStructured(model);
-
-		System.out.println("Validation errors: " + errors.size());
-		for(final ValidationError e : errors)
-			System.out.println("  - " + e.message()
-				+ (e.hasRecord()? "   [record: " + e.recordId() + "]": StringUtils.EMPTY));
 	}
 
 }

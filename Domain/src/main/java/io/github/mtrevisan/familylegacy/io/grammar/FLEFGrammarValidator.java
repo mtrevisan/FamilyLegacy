@@ -24,12 +24,19 @@
  */
 package io.github.mtrevisan.familylegacy.io.grammar;
 
-import io.github.mtrevisan.familylegacy.io.grammar.contraints.ConditionalRequireConstraint;
-import io.github.mtrevisan.familylegacy.io.grammar.contraints.ConditionalValueInConstraint;
-import io.github.mtrevisan.familylegacy.io.grammar.contraints.Constraint;
-import io.github.mtrevisan.familylegacy.io.grammar.contraints.EveryConstraint;
-import io.github.mtrevisan.familylegacy.io.grammar.contraints.OneOfConstraint;
-import io.github.mtrevisan.familylegacy.io.grammar.contraints.OnlyIfInConstraint;
+import io.github.mtrevisan.familylegacy.io.grammar.constraints.AtLeastOneConstraint;
+import io.github.mtrevisan.familylegacy.io.grammar.constraints.ComparisonConstraint;
+import io.github.mtrevisan.familylegacy.io.grammar.constraints.ConditionalRequireConstraint;
+import io.github.mtrevisan.familylegacy.io.grammar.constraints.ConditionalValueInConstraint;
+import io.github.mtrevisan.familylegacy.io.grammar.constraints.Constraint;
+import io.github.mtrevisan.familylegacy.io.grammar.constraints.CountConstraint;
+import io.github.mtrevisan.familylegacy.io.grammar.constraints.EqualTypeConstraint;
+import io.github.mtrevisan.familylegacy.io.grammar.constraints.EveryConstraint;
+import io.github.mtrevisan.familylegacy.io.grammar.constraints.InConstraint;
+import io.github.mtrevisan.familylegacy.io.grammar.constraints.MemberOfConstraint;
+import io.github.mtrevisan.familylegacy.io.grammar.constraints.NotBlankConstraint;
+import io.github.mtrevisan.familylegacy.io.grammar.constraints.OneOfConstraint;
+import io.github.mtrevisan.familylegacy.io.grammar.constraints.OnlyIfInConstraint;
 import io.github.mtrevisan.familylegacy.io.grammar.typedefinitions.AlternationType;
 import io.github.mtrevisan.familylegacy.io.grammar.typedefinitions.Cardinality;
 import io.github.mtrevisan.familylegacy.io.grammar.typedefinitions.EnumType;
@@ -171,43 +178,56 @@ public final class FLEFGrammarValidator{
 
 	private void validateConstraint(final Constraint constraint, final Set<String> fieldNames, final String context){
 		if(constraint instanceof OneOfConstraint oneOf){
-			final List<String> fields = oneOf.getFields();
-			if(fields.size() < 2)
+			if(oneOf.getFields().size() < 2)
 				warnings.add(context + ": " + oneOf + " lists fewer than two fields");
-			for(final String f : fields)
-				if(!fieldNames.contains(f))
-					errors.add(context + ": " + oneOf + " references unknown field '" + f + "'");
+			requireFields(constraint, oneOf.getFields(), "references", fieldNames, context);
+		}
+		else if(constraint instanceof AtLeastOneConstraint atLeastOne)
+			requireFields(constraint, atLeastOne.getFields(), "references", fieldNames, context);
+		else if(constraint instanceof NotBlankConstraint notBlank)
+			requireFields(constraint, List.of(notBlank.getField()), "references", fieldNames, context);
+		else if(constraint instanceof CountConstraint count)
+			requireFields(constraint, List.of(count.getField()), "counts", fieldNames, context);
+		else if(constraint instanceof EqualTypeConstraint equalType)
+			requireFields(constraint, equalType.getFields(), "references", fieldNames, context);
+		else if(constraint instanceof InConstraint in)
+			requireFields(constraint, List.of(in.getField()), "references", fieldNames, context);
+		else if(constraint instanceof MemberOfConstraint memberOf)
+			requireFields(constraint, List.of(memberOf.getField()), "references", fieldNames, context);
+		else if(constraint instanceof ComparisonConstraint comparison){
+			if(comparison.isLeftField())
+				requireFields(constraint, List.of(comparison.getLeft()), "references", fieldNames, context);
+			if(comparison.isRightField())
+				requireFields(constraint, List.of(comparison.getRight()), "references", fieldNames, context);
 		}
 		else if(constraint instanceof ConditionalRequireConstraint cond){
-			if(!fieldNames.contains(cond.getConditionField()))
-				errors.add(context + ": " + cond + " has unknown condition field '" + cond.getConditionField() + "'");
-
-			final List<String> fields = cond.getRequiredFields();
-			for(final String f : fields)
-				if(!fieldNames.contains(f))
-					errors.add(context + ": " + cond + " requires unknown field '" + f + "'");
+			requireFields(constraint, List.of(cond.getConditionField()), "has unknown condition", fieldNames, context);
+			requireFields(constraint, cond.getRequiredFields(), "requires", fieldNames, context);
 		}
 		else if(constraint instanceof ConditionalValueInConstraint condIn){
-			if(!fieldNames.contains(condIn.getConditionField()))
-				errors.add(context + ": " + condIn + " has unknown condition field '" + condIn.getConditionField() + "'");
-			if(!fieldNames.contains(condIn.getField()))
-				errors.add(context + ": " + condIn + " references unknown field '" + condIn.getField() + "'");
+			requireFields(constraint, List.of(condIn.getConditionField()), "has unknown condition", fieldNames, context);
+			requireFields(constraint, List.of(condIn.getField()), "references", fieldNames, context);
 			if(condIn.getAllowedValues().isEmpty())
 				errors.add(context + ": " + condIn + " lists no values");
 		}
 		else if(constraint instanceof EveryConstraint every){
-			if(!fieldNames.contains(topField(every.getField())))
-				errors.add(context + ": " + every + " iterates over unknown field '" + every.getField() + "'");
+			requireFields(constraint, List.of(every.getField()), "iterates over", fieldNames, context);
 			for(final String operand : List.of(every.getLeft(), every.getRight()))
-				if(!every.isOnVariable(operand) && isFieldName(operand) && !fieldNames.contains(topField(operand)))
-					errors.add(context + ": " + every + " references unknown field '" + operand + "'");
+				if(!every.isOnVariable(operand) && isFieldName(operand))
+					requireFields(constraint, List.of(operand), "references", fieldNames, context);
 		}
 		else if(constraint instanceof OnlyIfInConstraint onlyIf){
-			if(!fieldNames.contains(onlyIf.getField()))
-				errors.add(context + ": " + onlyIf + " references unknown field '" + onlyIf.getField() + "'");
-			if(!fieldNames.contains(onlyIf.getConditionField()))
-				errors.add(context + ": " + onlyIf + " has unknown condition field '" + onlyIf.getConditionField() + "'");
+			requireFields(constraint, List.of(onlyIf.getField()), "references", fieldNames, context);
+			requireFields(constraint, List.of(onlyIf.getConditionField()), "has unknown condition", fieldNames, context);
 		}
+	}
+
+	/** Tells each reference of a constraint (a field, or a path or an indexed field like {@code identity[0]}: its first segment counts) that is not a field. */
+	private void requireFields(final Constraint constraint, final List<String> references, final String verb, final Set<String> fieldNames,
+			final String context){
+		for(final String reference : references)
+			if(!fieldNames.contains(topField(reference)))
+				errors.add(context + ": " + constraint + " " + verb + " unknown field '" + reference + "'");
 	}
 
 	/** The first segment of a path (e.g. {@code source} for {@code source.media}), without an index. */

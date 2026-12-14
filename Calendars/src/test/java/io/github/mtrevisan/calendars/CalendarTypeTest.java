@@ -91,7 +91,7 @@ class CalendarTypeTest{
 			{CalendarType.TAMIL, "Aadi 1946", "1 Aadi 1946"},
 			{CalendarType.MALAYALAM, "Thulam 1200", "1 Thulam 1200"},
 			{CalendarType.NEPALI, "Shrawan 2081", "1 Shrawan 2081"},
-			{CalendarType.VIKRAM_SAMVAT, "VS 2081 Kartika", "VS 2081 Kartika Krishna 1"},
+			{CalendarType.VIKRAM_SAMVAT, "VS 2081 Kartika", "VS 2081 Kartika Shukla 1"},
 			{CalendarType.BAHAI, "Jalál 183", "1 Jalál 183"},
 			{CalendarType.BERBER, "Furar 2976", "1 Furar 2976"}
 		};
@@ -126,7 +126,7 @@ class CalendarTypeTest{
 			{CalendarType.NATIVITY, "1500", "25 dicembre 1500"},
 			{CalendarType.BYZANTINE_STYLE, "1500", "1 settembre 1500"},
 			{CalendarType.SWEDISH, "1705", "1 January 1705"},
-			{CalendarType.QUAKER, "1705", "25th day 1st month 1705"},
+			{CalendarType.QUAKER, "1705", "1st day 1st month 1705"},
 			{CalendarType.JAPANESE, "昭和20年", "昭和20年1月1日"},
 			{CalendarType.MINGUO, "民國50年", "民國50年1月1日"},
 			{CalendarType.DANGI, "단기 4290년", "단기 4290년 1월 1일"},

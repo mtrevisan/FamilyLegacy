@@ -96,6 +96,17 @@ public final class KinshipCalculator{
 	}
 
 
+	/** The most biological parents an individual has (as {@code AncestryGraph}). */
+	private static final int MAX_BIOLOGICAL_PARENTS = 2;
+
+	/** The term of an individual about itself. */
+	public static final String TERM_SELF = "self";
+	/** The term of two individuals that have no common ancestor. */
+	public static final String TERM_UNRELATED = "unrelated";
+	/** What the types of the links that tell the child ({@code step_child}) or the parent ({@code adoptive_parent}) end with. */
+	private static final String SUFFIX_CHILD = "_child";
+	private static final String SUFFIX_PARENT = "_parent";
+
 	private final FLEFModel model;
 	private final ParentProvider parents;
 	private final KinshipVocabulary vocabulary;
@@ -192,9 +203,9 @@ public final class KinshipCalculator{
 	 */
 	public String shortTerm(final String idA, final String idB){
 		if(idA == null || idB == null)
-			return "unrelated";
+			return TERM_UNRELATED;
 		if(idA.equals(idB))
-			return "self";
+			return TERM_SELF;
 
 		final Map<String, Integer> ancestorsA = collectAncestorDistances(idA);
 		final Map<String, Integer> ancestorsB = collectAncestorDistances(idB);
@@ -202,7 +213,7 @@ public final class KinshipCalculator{
 		final Set<String> commonIds = new HashSet<>(ancestorsA.keySet());
 		commonIds.retainAll(ancestorsB.keySet());
 		if(commonIds.isEmpty())
-			return "unrelated";
+			return TERM_UNRELATED;
 
 		// Find the MRCA (minimal total distance), as `calculate` does: on a tie the smaller distance from A, then the smaller id.
 		int bestTotal = Integer.MAX_VALUE;
@@ -269,7 +280,7 @@ public final class KinshipCalculator{
 			final double contribution = Math.pow(0.5, dA + dB);
 			commons.add(new KinshipResult.CommonAncestorInfo(ancestorId, labelOf(ancestorId), dA, dB, contribution));
 		}
-		final double coefficient = relationshipCoefficient(idA, idB, ancestorsA.keySet(), ancestorsB.keySet());
+		final double coefficient = relationshipCoefficient(idA, idB);
 
 		// Sort by total distance ascending, then by distance from A. The
 		// first element is the MRCA, the last is the furthest one.
@@ -327,8 +338,7 @@ public final class KinshipCalculator{
 	 * ancestor counts, and so does the inbreeding of the ancestors). The ancestry is the one of the parent provider, limited to the
 	 * ancestors of the two individuals (all that matters), with at most two parents each.
 	 */
-	private double relationshipCoefficient(final String idA, final String idB, final Set<String> ancestorsOfA,
-			final Set<String> ancestorsOfB){
+	private double relationshipCoefficient(final String idA, final String idB){
 		//one calculator for all the questions: what it computed for a pair of ancestors serves every other pair that goes through them
 		if(consanguinity == null)
 			consanguinity = new ConsanguinityCalculator(this::parentIdsOf);
@@ -594,6 +604,8 @@ public final class KinshipCalculator{
 	 */
 	private static Map<String, List<FLEFRecord>> buildParentIndex(final FLEFModel model, final boolean biologicalOnly){
 		final Map<String, List<FLEFRecord>> index = new HashMap<>();
+		//the individuals hidden by the privacy settings are left out, with their links, as in the AncestryGraph (the two must agree)
+		final Set<String> visibleIndividuals = AncestryGraph.visibleIndividuals(model);
 		List<FLEFRecord> relationships = PrivacyService.visible(model, model.getRecordsByType(RelationshipReader.TYPE));
 		for(final FLEFRecord relationship : relationships){
 			final String type = RelationshipReader.extractType(relationship);
@@ -608,8 +620,8 @@ public final class KinshipCalculator{
 
 			final boolean childRel = (biologicalOnly
 				? AncestryGraph.isBiologicalChildLink(t)
-				: t.equals(RelationshipReader.ENUM_TYPE_CHILD) || t.endsWith("_child"));
-			final boolean parentRel = (!biologicalOnly && t.endsWith("_parent"));
+				: t.equals(RelationshipReader.ENUM_TYPE_CHILD) || t.endsWith(SUFFIX_CHILD));
+			final boolean parentRel = (!biologicalOnly && t.endsWith(SUFFIX_PARENT));
 			if(!childRel && !parentRel)
 				continue;
 
@@ -617,11 +629,16 @@ public final class KinshipCalculator{
 			final String parentId = (childRel? object: subject);
 
 			final FLEFRecord parent = model.getRecordById(parentId);
-			if(parent == null)
+			if(parent == null || !visibleIndividuals.contains(childId) || !visibleIndividuals.contains(parentId))
 				continue;
 
-			index.computeIfAbsent(childId, k -> new ArrayList<>())
-				.add(parent);
+			final List<FLEFRecord> known = index.computeIfAbsent(childId, k -> new ArrayList<>());
+			//the same parent twice counts once, and a biological child has two parents at most (as in the AncestryGraph: a third one would
+			//be reached by the degrees and the chain but not by the coefficient)
+			if(known.contains(parent) || (biologicalOnly && known.size() >= MAX_BIOLOGICAL_PARENTS))
+				continue;
+
+			known.add(parent);
 		}
 		return index;
 	}

@@ -31,8 +31,8 @@ import org.junit.jupiter.api.Test;
 class PersianCalendarConverterTest{
 
 	@Test
-	void tableAndArithmeticFormulaMeetAtYear3178(){
-		//the Borkowski table ends at 3178, where the 2820-year cycle takes over: the year starts must stay a year long
+	void yearsAreContinuousAtYear3178(){
+		//the Borkowski table ends at 3177, where the 33-year pattern goes on: the year starts must stay a year long
 		for(int year = 3170; year < 3186; year ++){
 			final long length = CalendarType.PERSIAN.parseToJdn("1 Farvardin " + (year + 1)) - CalendarType.PERSIAN.parseToJdn("1 Farvardin " + year);
 			Assertions.assertTrue(length == 365L || length == 366L, "length of the year " + year + ": " + length);

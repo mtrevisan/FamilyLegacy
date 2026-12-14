@@ -174,6 +174,9 @@ public final class EastAsianEraDateParser{
 			: 0);
 		if(leapMonth && month == 0)
 			throw new IllegalArgumentException("Leap marker without a month: " + rawDate);
+		// a zero is not a missing component
+		if(tokens.length > 1 && month == 0 || tokens.length > 2 && day == 0)
+			throw new IllegalArgumentException("A month or a day cannot be zero: " + rawDate);
 		if(year < 1)
 			throw new IllegalArgumentException("The year of an era starts from 1: " + rawDate);
 		if(month < 0 || month > 12)

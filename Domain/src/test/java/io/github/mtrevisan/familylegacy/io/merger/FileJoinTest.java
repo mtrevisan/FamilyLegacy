@@ -43,6 +43,7 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 
 /** Adding a file to the open one: what is the same is united, what is new is added, and the user is told whether the trees join. */
@@ -77,7 +78,7 @@ class FileJoinTest{
 		final FLEFModel open = open();
 		final FileJoin.Preview preview = FileJoin.preview(grammar, open, incoming(), FileJoin.Mode.UNITE_CERTAIN, CLOCK);
 
-		Assertions.assertEquals(1, preview.united().get(IndividualReader.TYPE.toLowerCase()));
+		Assertions.assertEquals(1, preview.united().get(IndividualReader.TYPE.toLowerCase(Locale.ROOT)));
 		Assertions.assertEquals(3, preview.newPeople().size());
 		Assertions.assertEquals(4, preview.incomingPeople());
 

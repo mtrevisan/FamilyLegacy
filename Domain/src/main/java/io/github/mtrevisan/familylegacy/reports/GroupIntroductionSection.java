@@ -85,21 +85,25 @@ public final class GroupIntroductionSection implements SectionBuilder{
 
 
 	private String groupLifespanOf(final List<FLEFRecord> events){
-		Integer fromYear = null;
-		Integer toYear = null;
+		String fromYear = null;
+		String toYear = null;
+		long fromJdn = Long.MAX_VALUE;
 
 		for(final FLEFRecord evt : events){
 			final String t = FLEFRecordHelper.getChildValue(evt, EventReader.TAG_TYPE);
 			if(t == null)
 				continue;
-			final Integer y = GenealogicalDateHelper.yearOrNull(evt);
-			if(y == null)
+			if(GenealogicalDateHelper.spanOrNull(evt) == null)
 				continue;
+			final String y = GenealogicalDateHelper.yearLabel(evt);
+			final long jdn = GenealogicalDateHelper.jdnOrMax(evt);
 			final String type = t.toLowerCase(Locale.ROOT);
 			//the group starts with its founding or with the marriage, and ends with its dissolution or with a divorce
 			if(TYPE_FOUNDING.equals(type) || EventReader.ENUM_TYPE_MARRIAGE.equals(type)){
-				if(fromYear == null || y < fromYear)
+				if(jdn < fromJdn){
+					fromJdn = jdn;
 					fromYear = y;
+				}
 			}
 			else if(TYPE_DISSOLVED.equals(type) || Arrays.asList(EventReader.DIVORCE_TYPES).contains(type))
 				toYear = y;
@@ -108,9 +112,9 @@ public final class GroupIntroductionSection implements SectionBuilder{
 		if(fromYear == null && toYear == null)
 			return "—";
 
-		final String span = (fromYear != null? fromYear.toString(): "?")
+		final String span = (fromYear != null? fromYear: "?")
 			+ "–"
-			+ (toYear != null? toYear.toString(): "?");
+			+ (toYear != null? toYear: "?");
 		return span;
 	}
 

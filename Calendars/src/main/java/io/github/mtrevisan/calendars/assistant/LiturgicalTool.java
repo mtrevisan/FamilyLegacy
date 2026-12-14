@@ -26,8 +26,11 @@ package io.github.mtrevisan.calendars.assistant;
 
 import io.github.mtrevisan.calendars.gregorian.CalendarReform;
 import io.github.mtrevisan.calendars.liturgical.Computus;
+import io.github.mtrevisan.calendars.liturgical.Feast;
+import io.github.mtrevisan.calendars.liturgical.LiturgicalFeasts;
 import io.github.mtrevisan.calendars.liturgical.LiturgicalCalendarStrategy;
 import org.apache.commons.lang3.StringUtils;
+import org.apache.commons.lang3.Strings;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -112,7 +115,20 @@ public final class LiturgicalTool{
 		// the strategy of the reform in force (not the Catholic one for every country)
 		final long jdn = LiturgicalCalendarStrategy.forReform(reform, jurisdiction).parseToJdn(expression);
 		final String name = StringUtils.normalizeSpace(expression);
-		return feast(null, reform, Message.text(name), jdn, Message.of("date_assistant.rule.expression", name), null);
+		final DateSuggestion suggestion = feast(null, reform, Message.text(name), jdn, Message.of("date_assistant.rule.expression", name), null);
+
+		//a bare name shared by more saints is read as the usual feast: say which others it can be
+		final List<Feast> alternatives = LiturgicalFeasts.alternatives(expression);
+		if(alternatives.isEmpty())
+			return suggestion;
+
+		final List<String> names = new ArrayList<>();
+		for(final Feast alternative : alternatives)
+			names.add(Strings.CS.replace(alternative.id(), "_", StringUtils.SPACE) + " (" + alternative.day() + "/" + alternative.month() + ")");
+		final List<Message> assumptions = new ArrayList<>(suggestion.assumptions());
+		assumptions.add(Message.of("date_assistant.assumption.feast_name_shared", String.join(", ", names)));
+		return new DateSuggestion(suggestion.title(), suggestion.meaning(), assumptions, suggestion.calendarCode(), suggestion.steps(),
+			suggestion.normalizedDate());
 	}
 
 	/**

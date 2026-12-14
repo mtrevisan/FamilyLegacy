@@ -24,19 +24,19 @@
  */
 package io.github.mtrevisan.familylegacy.io.grammar;
 
-import io.github.mtrevisan.familylegacy.io.grammar.contraints.AtLeastOneConstraint;
-import io.github.mtrevisan.familylegacy.io.grammar.contraints.ComparisonConstraint;
-import io.github.mtrevisan.familylegacy.io.grammar.contraints.ConditionalRequireConstraint;
-import io.github.mtrevisan.familylegacy.io.grammar.contraints.ConditionalValueInConstraint;
-import io.github.mtrevisan.familylegacy.io.grammar.contraints.Constraint;
-import io.github.mtrevisan.familylegacy.io.grammar.contraints.CountConstraint;
-import io.github.mtrevisan.familylegacy.io.grammar.contraints.EqualTypeConstraint;
-import io.github.mtrevisan.familylegacy.io.grammar.contraints.EveryConstraint;
-import io.github.mtrevisan.familylegacy.io.grammar.contraints.InConstraint;
-import io.github.mtrevisan.familylegacy.io.grammar.contraints.MemberOfConstraint;
-import io.github.mtrevisan.familylegacy.io.grammar.contraints.NotBlankConstraint;
-import io.github.mtrevisan.familylegacy.io.grammar.contraints.OneOfConstraint;
-import io.github.mtrevisan.familylegacy.io.grammar.contraints.OnlyIfInConstraint;
+import io.github.mtrevisan.familylegacy.io.grammar.constraints.AtLeastOneConstraint;
+import io.github.mtrevisan.familylegacy.io.grammar.constraints.ComparisonConstraint;
+import io.github.mtrevisan.familylegacy.io.grammar.constraints.ConditionalRequireConstraint;
+import io.github.mtrevisan.familylegacy.io.grammar.constraints.ConditionalValueInConstraint;
+import io.github.mtrevisan.familylegacy.io.grammar.constraints.Constraint;
+import io.github.mtrevisan.familylegacy.io.grammar.constraints.CountConstraint;
+import io.github.mtrevisan.familylegacy.io.grammar.constraints.EqualTypeConstraint;
+import io.github.mtrevisan.familylegacy.io.grammar.constraints.EveryConstraint;
+import io.github.mtrevisan.familylegacy.io.grammar.constraints.InConstraint;
+import io.github.mtrevisan.familylegacy.io.grammar.constraints.MemberOfConstraint;
+import io.github.mtrevisan.familylegacy.io.grammar.constraints.NotBlankConstraint;
+import io.github.mtrevisan.familylegacy.io.grammar.constraints.OneOfConstraint;
+import io.github.mtrevisan.familylegacy.io.grammar.constraints.OnlyIfInConstraint;
 import io.github.mtrevisan.familylegacy.io.grammar.typedefinitions.AlternationType;
 import io.github.mtrevisan.familylegacy.io.grammar.typedefinitions.Cardinality;
 import io.github.mtrevisan.familylegacy.io.grammar.typedefinitions.EnumType;
@@ -57,9 +57,7 @@ import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.Paths;
 import java.util.ArrayList;
-import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -306,6 +304,11 @@ public final class FLEFGrammarParser{
 	private String peek(){
 		final Token t = peekToken();
 		return (t != null? t.text(): null);
+	}
+
+	/** @return	whether the next token is the name of a function that is called (followed by a parenthesis), and not a field of the same name. */
+	private boolean peekIsCall(final String expected){
+		return (peekIs(expected) && position + 1 < tokens.size() && TAG_OPEN_PARENTHESIS.equals(tokens.get(position + 1).text()));
 	}
 
 	private boolean peekIs(final String expected){
@@ -615,7 +618,7 @@ public final class FLEFGrammarParser{
 		}
 
 		// require count(field) == value
-		if(peekIs(TAG_COUNT)){
+		if(peekIsCall(TAG_COUNT)){
 			next();
 
 			expect(TAG_OPEN_PARENTHESIS);
@@ -640,7 +643,7 @@ public final class FLEFGrammarParser{
 		}
 
 		// require type(fieldA) == type(fieldB)
-		if(peekIs(TAG_TYPE_FN)){
+		if(peekIsCall(TAG_TYPE_FN)){
 			next();
 
 			expect(TAG_OPEN_PARENTHESIS);
@@ -956,40 +959,6 @@ public final class FLEFGrammarParser{
 		final String targetTypeName = next();
 		expect(TAG_CLOSE_ANGLE_BRACKET);
 		return new ReferenceType(keyword + TAG_OPEN_ANGLE_BRACKET + targetTypeName + TAG_CLOSE_ANGLE_BRACKET, targetTypeName, voidable);
-	}
-
-
-	static void main(final String[] args) throws Exception{
-		final Path path = Paths.get("src/main/resources/gedg/flef_0.2.0.gedg");
-		final FLEFGrammar grammar = FLEFGrammarParser.parse(path);
-
-		System.out.println("File definition: " + (grammar.getFileDefinition() != null
-			? grammar.getFileDefinition().name()
-			: "<none>"));
-		System.out.println("Total top-level types: " + grammar.getTypeNames().size());
-
-		final Map<String, Integer> counts = new LinkedHashMap<>();
-		final Collection<TypeDefinition> types = grammar.getTypes()
-			.values();
-		for(final TypeDefinition type : types){
-			final String kind = type.getClass()
-				.getSimpleName();
-			counts.merge(kind, 1, Integer::sum);
-		}
-		counts.forEach((k, v) -> System.out.println("  " + k + ": " + v));
-
-		final FLEFGrammarValidator.ValidationResult result = FLEFGrammarValidator.validate(grammar);
-
-		System.out.println("Warnings (" + result.warnings().size() + "):");
-		result.warnings().forEach(w -> System.out.println("  - " + w));
-
-		System.out.println("Errors (" + result.errors().size() + "):");
-		result.errors().forEach(e -> System.out.println("  - " + e));
-
-		System.out.println(result.isValid()? "VALID grammar.": "INVALID grammar.");
-
-		if(!result.isValid())
-			System.exit(1);
 	}
 
 }

@@ -25,6 +25,7 @@
 package io.github.mtrevisan.familylegacy.io.model.readers;
 
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecord;
+import org.apache.commons.lang3.StringUtils;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecordHelper;
 
 
@@ -82,22 +83,26 @@ public final class PrivacyReader{
 
 
 	public static String extractLevel(final FLEFRecord record){
-		final String level = FLEFRecordHelper.getChildValue(record, TAG_LEVEL);
-		return (ENUM_LEVEL_RESTRICTED.equals(level) || ENUM_LEVEL_CONFIDENTIAL.equals(level)
-			? level
-			: ENUM_LEVEL_PUBLIC);
+		//(case and surrounding blanks do not matter: "Confidential" is confidential, and a level read as public by mistake would let a private
+		//record out in an export)
+		final String level = StringUtils.strip(FLEFRecordHelper.getChildValue(record, TAG_LEVEL));
+		if(ENUM_LEVEL_RESTRICTED.equalsIgnoreCase(level))
+			return ENUM_LEVEL_RESTRICTED;
+		if(ENUM_LEVEL_CONFIDENTIAL.equalsIgnoreCase(level))
+			return ENUM_LEVEL_CONFIDENTIAL;
+		return ENUM_LEVEL_PUBLIC;
 	}
 
 	public static boolean isPublic(final String level){
-		return level.equals(ENUM_LEVEL_PUBLIC);
+		return ENUM_LEVEL_PUBLIC.equalsIgnoreCase(level);
 	}
 
 	public static boolean isRestricted(final String level){
-		return level.equals(ENUM_LEVEL_RESTRICTED);
+		return ENUM_LEVEL_RESTRICTED.equalsIgnoreCase(level);
 	}
 
 	public static boolean isConfidential(final String level){
-		return level.equals(ENUM_LEVEL_CONFIDENTIAL);
+		return ENUM_LEVEL_CONFIDENTIAL.equalsIgnoreCase(level);
 	}
 
 	public static String extractReason(final FLEFRecord record){

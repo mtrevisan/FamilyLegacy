@@ -279,6 +279,11 @@ public class FLEFModel implements RecordLookup{
 	 * NOTE: Used by {@link ModelHistory} only.
 	 */
 	void replaceRecords(final List<FLEFRecord> newRecords){
+		//(checked before anything is cleared: a record without id would leave the model empty or half filled)
+		for(final FLEFRecord record : newRecords)
+			if(record.getId() == null)
+				throw new IllegalArgumentException("A record without identifier cannot be part of the model: " + record.getTag());
+
 		invalidateDerived();
 		records.clear();
 		recordsByType.clear();

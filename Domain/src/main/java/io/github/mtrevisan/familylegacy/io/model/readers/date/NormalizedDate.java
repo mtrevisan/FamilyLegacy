@@ -28,6 +28,8 @@ import io.github.mtrevisan.calendars.CalendarType;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.Strings;
 
+import java.util.Objects;
+
 
 /**
  * A single normalized point in time used by the temporal timelines.
@@ -51,7 +53,8 @@ public record NormalizedDate(
 	boolean approximate,
 	String approximateBasis,
 	String approximateMargin,
-	String originalText
+	String originalText,
+	String rawText
 ) implements Comparable<NormalizedDate>{
 
 	/**
@@ -103,7 +106,7 @@ public record NormalizedDate(
 	 */
 	public static NormalizedDate exact(final long jdn, final DatePrecision precision, final String calendar){
 		return new NormalizedDate(jdn, precision, calendar, false, null, null,
-			null);
+			null, null);
 	}
 
 	/**
@@ -119,7 +122,7 @@ public record NormalizedDate(
 	 */
 	public static NormalizedDate approximated(final long jdn, final DatePrecision precision, final String calendar,
 			final String basis, final String margin){
-		return new NormalizedDate(jdn, precision, calendar, true, basis, margin, null);
+		return new NormalizedDate(jdn, precision, calendar, true, basis, margin, null, null);
 	}
 
 
@@ -132,7 +135,31 @@ public record NormalizedDate(
 	 */
 	public NormalizedDate withOriginalText(final String originalText){
 		return new NormalizedDate(jdn, precision, calendar, approximate, approximateBasis, approximateMargin,
-			originalText);
+			originalText, rawText);
+	}
+
+	/**
+	 * Returns a copy of this date with the value it was written with, in the notation of its calendar ({@code 1 Meskerem 2016}), attached: it
+	 * is what tells the day, the month and the year of the date in its own calendar (the JDN alone does not).
+	 *
+	 * @param rawText	The value of the full date, the start year of the decade or the ordinal of the century; may be {@code null}.
+	 * @return	A new normalized date.
+	 */
+	public NormalizedDate withRawText(final String rawText){
+		return new NormalizedDate(jdn, precision, calendar, approximate, approximateBasis, approximateMargin, originalText, rawText);
+	}
+
+	/** Two dates are the same if they say the same: how the value was written is only a help to show it. */
+	@Override
+	public boolean equals(final Object other){
+		return (other instanceof NormalizedDate date && jdn == date.jdn && precision == date.precision && calendar.equals(date.calendar)
+			&& approximate == date.approximate && Objects.equals(approximateBasis, date.approximateBasis)
+			&& Objects.equals(approximateMargin, date.approximateMargin) && Objects.equals(originalText, date.originalText));
+	}
+
+	@Override
+	public int hashCode(){
+		return Objects.hash(jdn, precision, calendar, approximate, approximateBasis, approximateMargin, originalText);
 	}
 
 	/**
@@ -178,6 +205,43 @@ public record NormalizedDate(
 	 */
 	public long precisionSpanInDays(){
 		return precision.spanInDays();
+	}
+
+	/** @return	the last day the date can mean (a year is up to its last day, not only its first), the day itself if it is exact or unbounded. */
+	public long lastJdn(){
+		final long span = precision.spanInDays();
+		if(span <= 1 || jdn > Long.MAX_VALUE - span)
+			return jdn;
+
+		//a year is the days of that year of its calendar (not a fixed number, that spills over the next year or falls short of a leap one)
+		if(precision == DatePrecision.YEAR){
+			if(rawText != null){
+				final Long end = CalendarYears.yearEnd(calendar, rawText, jdn);
+				if(end != null)
+					return end;
+			}
+			if(CalendarType.GREGORIAN.getCode().equalsIgnoreCase(calendar)){
+				final java.time.LocalDate start = CalendarType.jdnToProlepticGregorianLocalDate(jdn);
+				return jdn + (start.with(java.time.temporal.TemporalAdjusters.lastDayOfYear()).toEpochDay() - start.toEpochDay());
+			}
+		}
+		//a decade or a century ends the day before the year after it starts, in its calendar
+		if((precision == DatePrecision.DECADE || precision == DatePrecision.CENTURY) && rawText != null){
+			final Long end = DateNormalizer.endOfPeriodJdn(calendar, precision, rawText);
+			if(end != null && end >= jdn)
+				return end;
+		}
+		//a month of the Gregorian calendar is the days of that month (a month of another calendar is not told: a fixed number of days)
+		if(precision == DatePrecision.MONTH && rawText != null){
+			final Long end = CalendarYears.monthEnd(calendar, rawText, jdn);
+			if(end != null)
+				return end;
+		}
+		if(precision == DatePrecision.MONTH && (calendar == null || CalendarType.GREGORIAN.getCode().equalsIgnoreCase(calendar))){
+			final java.time.LocalDate start = CalendarType.jdnToProlepticGregorianLocalDate(jdn);
+			return jdn + (start.with(java.time.temporal.TemporalAdjusters.lastDayOfMonth()).toEpochDay() - start.toEpochDay());
+		}
+		return jdn + span - 1;
 	}
 
 

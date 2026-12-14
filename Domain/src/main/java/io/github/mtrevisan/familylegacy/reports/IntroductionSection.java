@@ -26,12 +26,13 @@ package io.github.mtrevisan.familylegacy.reports;
 
 import io.github.mtrevisan.familylegacy.events.EventHelper;
 import io.github.mtrevisan.familylegacy.io.model.readers.EventReader;
+import io.github.mtrevisan.familylegacy.io.model.readers.date.CalendarYears;
+import io.github.mtrevisan.familylegacy.io.model.readers.date.TemporalSpan;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecord;
 import io.github.mtrevisan.familylegacy.reports.index.ReportFormatters;
 import io.github.mtrevisan.reports.ReportSection;
+import org.apache.commons.lang3.StringUtils;
 
-import java.time.LocalDate;
-import java.time.Period;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -102,30 +103,27 @@ public final class IntroductionSection implements SectionBuilder{
 		final FLEFRecord birthEvent = EventHelper.preferredOfType(events, EventReader.ENUM_TYPE_BIRTH, ctx.model);
 		final FLEFRecord deathEvent = EventHelper.preferredOfType(events, EventReader.ENUM_TYPE_DEATH, ctx.model);
 
-		final Integer birthYear = (birthEvent != null? GenealogicalDateHelper.yearOrNull(birthEvent): null);
-		final Integer deathYear = (deathEvent != null? GenealogicalDateHelper.yearOrNull(deathEvent): null);
-
-		if(birthYear == null && deathYear == null)
+		//the years are the ones of the calendars the dates were written in (not the Gregorian years of the same days)
+		final String birthYear = GenealogicalDateHelper.yearLabel(birthEvent);
+		final String deathYear = GenealogicalDateHelper.yearLabel(deathEvent);
+		if(birthYear.isEmpty() && deathYear.isEmpty())
 			return "—";
 
-		final String span = (birthYear != null? birthYear.toString(): "?")
+		final String span = (!birthYear.isEmpty()? birthYear: "?")
 			+ "–"
-			+ (deathYear != null? deathYear.toString(): "?");
+			+ (!deathYear.isEmpty()? deathYear: "?");
 
-		// 1. Exact age when both dates are full (year + month + day).
-		final LocalDate birthDate = (birthEvent != null
-			? GenealogicalDateHelper.exactDateOrNull(birthEvent): null);
-		final LocalDate deathDate = (deathEvent != null
-			? GenealogicalDateHelper.exactDateOrNull(deathEvent): null);
-		if(birthDate != null && deathDate != null && !deathDate.isBefore(birthDate)){
-			final int years = Period.between(birthDate, deathDate).getYears();
-			return span + " (" + ctx.labels.ageYears(years) + ")";
-		}
-
-		// 2. Approximate age from year-only difference.
-		if(birthYear != null && deathYear != null && deathYear >= birthYear){
-			final int years = deathYear - birthYear;
-			return span + " (~" + ctx.labels.ageYears(years) + ")";
+		//the age is the years completed at the death, counted by the anniversaries of the birth in its own calendar; a date that has only the
+		//year (or the month) is not a day, and the age is then the range it can be, not a number that is exact
+		final TemporalSpan birth = GenealogicalDateHelper.spanOrNull(birthEvent);
+		final TemporalSpan death = GenealogicalDateHelper.spanOrNull(deathEvent);
+		if(birth != null && death != null && birth.isPoint() && death.isPoint()){
+			final int[] age = CalendarYears.age(birth.start(), death.start().jdn(), death.start().lastJdn());
+			if(age != null){
+				//one number; "~" if the dates are not days and can make another one
+				final int years = CalendarYears.age(birth.start(), death.start().jdn(), death.start().jdn())[1];
+				return span + " (" + (age[0] == age[1]? StringUtils.EMPTY: "~") + ctx.labels.ageYears(years) + ")";
+			}
 		}
 
 		return span;

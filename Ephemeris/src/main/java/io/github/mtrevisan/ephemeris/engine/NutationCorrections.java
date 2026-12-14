@@ -34,6 +34,10 @@ import java.util.Arrays;
 import java.util.List;
 
 
+/**
+ * The IAU 2000A nutation. The series is summed with {@code Math.sin/cos} (see the note on reproducibility of {@link MoonPosition}):
+ * the result can differ in the last bit from one JVM or CPU to another.
+ */
 public final class NutationCorrections{
 
 	/** Number of fundamental arguments: {@code l, l', F, D, Ω}, 8 planetary mean longitudes, general precession. */

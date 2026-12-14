@@ -163,7 +163,8 @@ public final class GpsProofSection implements SectionBuilder{
 				.filter(SourceCitationReader::isContradicting)
 				.count();
 			final List<String> rows = new ArrayList<>();
-			rows.add(String.format(ctx.labels.sections().gpsCitationsTally(), citations.size(), citations.size() - contradicting, contradicting));
+			rows.add(String.format(ctx.labels.language().locale(), ctx.labels.sections().gpsCitationsTally(), citations.size(),
+				citations.size() - contradicting, contradicting));
 			ReportFormatters.appendIfPresent(rows, ctx.labels.sections().evidenceSourceType(),
 				tally(citations, EvidenceQualifiersReader.TAG_SOURCE_TYPE, ENUM_SOURCE_TYPE));
 			ReportFormatters.appendIfPresent(rows, ctx.labels.sections().evidenceInformationType(),
@@ -210,7 +211,8 @@ public final class GpsProofSection implements SectionBuilder{
 			.count();
 		if(contradicting > 0){
 			any = true;
-			out.add(new ReportSection.Paragraph(String.format(ctx.labels.sections().gpsContradictingCitations(), contradicting)));
+			out.add(new ReportSection.Paragraph(String.format(ctx.labels.language().locale(), ctx.labels.sections().gpsContradictingCitations(),
+				contradicting)));
 		}
 		if(!any)
 			out.add(nothingRecorded());

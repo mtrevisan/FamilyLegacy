@@ -103,6 +103,27 @@ class PluginLoaderTest{
 	}
 
 	@Test
+	void theLoadersAreClosedAtTheEndAfterTheShutdownTasks(@TempDir final Path plugins) throws IOException{
+		jar(plugins.resolve("report-pdf.jar"));
+		System.setProperty(PLUGINS_DIR_PROPERTY, plugins.toString());
+		final java.net.URLClassLoader loader = (java.net.URLClassLoader)PluginLoader.classLoader("report-", "reports",
+			PluginLoaderTest.class.getClassLoader());
+		final boolean[] stillOpenWhenTheTaskRan = {false};
+		final int[] ran = {0};
+		PluginLoader.onShutdown(() -> {
+			ran[0] ++;
+			stillOpenWhenTheTaskRan[0] = (loader.findResource("META-INF/placeholder.txt") != null);
+		});
+
+		PluginLoader.closeAll();
+		PluginLoader.closeAll();
+
+		Assertions.assertEquals(1, ran[0]);
+		Assertions.assertTrue(stillOpenWhenTheTaskRan[0]);
+		Assertions.assertNull(loader.findResource("META-INF/placeholder.txt"), "the jar is closed");
+	}
+
+	@Test
 	void aFamilyWithoutJarsHasNoClassLoader(@TempDir final Path plugins) throws IOException{
 		jar(plugins.resolve("importer-gedcom.jar"));
 		System.setProperty(PLUGINS_DIR_PROPERTY, plugins.toString());

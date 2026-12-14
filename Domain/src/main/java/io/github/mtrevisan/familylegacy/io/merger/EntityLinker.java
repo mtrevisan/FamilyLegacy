@@ -54,6 +54,8 @@ final class EntityLinker{
 
 	/** Blocks larger than this are not compared, to keep the comparison from becoming quadratic in the size of the file. */
 	private static final int MAX_BLOCK_SIZE = 1_000;
+	/** How many blocks too big to be compared are told one by one: the others are told together. */
+	private static final int MAX_BLOCK_WARNINGS = 20;
 
 
 	/**
@@ -131,9 +133,15 @@ final class EntityLinker{
 					.add(record);
 
 		final List<Candidate> candidates = new ArrayList<>();
+		int skippedBlocks = 0;
 		for(final Map.Entry<String, List<FLEFRecord>> block : blocks.entrySet()){
 			final List<FLEFRecord> members = block.getValue();
 			if(members.size() > MAX_BLOCK_SIZE){
+				if(++ skippedBlocks > MAX_BLOCK_WARNINGS){
+					if(skippedBlocks == MAX_BLOCK_WARNINGS + 1)
+						session.warn("More " + kind + " blocking keys are shared by too many records: they were not compared either");
+					continue;
+				}
 				session.warn("Too many " + kind + " records share the blocking key '" + block.getKey() + "' (" + members.size()
 					+ "): they were not compared with each other");
 				continue;
@@ -154,6 +162,10 @@ final class EntityLinker{
 					final MatchScore score = score(key, a.getId(), b.getId(), matcher, scores);
 					if(!score.isVetoed() && score.probability() >= reviewThreshold)
 						candidates.add(new Candidate(kind, a.getId(), b.getId(), score));
+					else
+						//(a pair that is not a candidate is not kept: with blocks of a thousand records they are millions; the merge of a cluster
+						//asks for the ones it needs again)
+						scores.remove(key);
 				}
 		}
 		return candidates;

@@ -81,7 +81,6 @@ public final class AgeEstimator{
 			throw new AssistantInputException("date_assistant.error.invalid_age");
 
 		final int completedYears = (ordinalYear? years - 1: years);
-		final int completedMonths = (months != null? months: 0);
 		final Message.Calendar calendar = Message.calendar(countingCalendar);
 
 		final List<Message> assumptions = new ArrayList<>();

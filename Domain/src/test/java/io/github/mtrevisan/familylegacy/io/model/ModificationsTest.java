@@ -128,4 +128,25 @@ class ModificationsTest{
 		Assertions.assertEquals(List.of("a", "b", "c"), model.getRecordById("I1").getChildren().stream().map(FLEFRecord::getTag).toList());
 	}
 
+	@Test
+	void forgettingTheRecordsTellsAnOlderStampThatTheyMayBeLost(){
+		final FLEFModel model = model();
+		final long before = Modifications.current();
+		model.getRecordById("I1").getChildren().getFirst().setValue("changed");
+		final List<FLEFRecord> modified = new java.util.ArrayList<>();
+		Assertions.assertTrue(Modifications.modifiedSince(before, modified, 10));
+		Assertions.assertFalse(modified.isEmpty());
+
+		Modifications.forget();
+
+		//a holder of the old stamp is told to compare everything; one that takes a new stamp is served as before
+		modified.clear();
+		Assertions.assertFalse(Modifications.modifiedSince(before, modified, 10));
+		final long after = Modifications.current();
+		model.getRecordById("I2").getChildren().getFirst().setValue("changed");
+		modified.clear();
+		Assertions.assertTrue(Modifications.modifiedSince(after, modified, 10));
+		Assertions.assertEquals(1, modified.size());
+	}
+
 }

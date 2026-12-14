@@ -55,6 +55,8 @@ public final class ConsanguinityLoops{
 
 	/** The most loops listed for an individual. */
 	public static final int MAX_LOOPS = 100;
+	/** The steps that the walks of an individual take at most: past them the loops found are listed as truncated. */
+	private static final int MAX_WALK_STEPS = 500_000;
 
 	/** The most generations followed from a parent up to a common ancestor: beyond it the contribution is under one in a million. */
 	static final int MAX_GENERATIONS = 20;
@@ -131,10 +133,12 @@ public final class ConsanguinityLoops{
 
 		final List<Loop> loops = new ArrayList<>();
 		final boolean[] capped = {false};
+		//the steps of all the walks of this individual: a collapsed pedigree has an exponential number of dead ends
+		final int[] steps = {0};
 		for(final ConsanguinityCalculator.CommonAncestor ancestor : calculator.closestCommonAncestors(first, second)){
 			final double weight = (1. + calculator.inbreeding(ancestor.id()));
-			final List<List<String>> firstLines = linesTo(first, ancestor.id(), capped);
-			final List<List<String>> secondLines = linesTo(second, ancestor.id(), capped);
+			final List<List<String>> firstLines = linesTo(first, ancestor.id(), capped, steps);
+			final List<List<String>> secondLines = linesTo(second, ancestor.id(), capped, steps);
 			for(final List<String> firstLine : firstLines)
 				for(final List<String> secondLine : secondLines)
 					if(shareOnlyTheAncestor(firstLine, secondLine)){
@@ -149,7 +153,7 @@ public final class ConsanguinityLoops{
 
 		//lines dropped by the cap of the walk count too, even if the loops left fit the limit
 		final boolean truncated = (capped[0] || loops.size() > MAX_LOOPS);
-		return new Result(id, first, second, inbreeding, List.copyOf(truncated? loops.subList(0, MAX_LOOPS): loops), truncated);
+		return new Result(id, first, second, inbreeding, List.copyOf(loops.subList(0, Math.min(MAX_LOOPS, loops.size()))), truncated);
 	}
 
 
@@ -157,17 +161,22 @@ public final class ConsanguinityLoops{
 	 * @return	Every line of descent from the ancestor to the individual, written from the individual up to the ancestor, the shortest ones
 	 * 	first: the cap of the walk then drops the longest lines, those that weigh the least.
 	 */
-	private List<List<String>> linesTo(final String from, final String ancestor, final boolean[] capped){
+	private List<List<String>> linesTo(final String from, final String ancestor, final boolean[] capped, final int[] steps){
 		final List<List<String>> result = new ArrayList<>();
 		final Deque<String> path = new ArrayDeque<>();
 		//iterative deepening: the lines of exactly 0, 1, 2... generations
 		for(int generations = 0; generations <= MAX_GENERATIONS; generations ++)
-			walk(from, ancestor, generations, path, result, capped);
+			walk(from, ancestor, generations, path, result, capped, steps);
 		return result;
 	}
 
 	private void walk(final String current, final String ancestor, final int remaining, final Deque<String> path,
-			final List<List<String>> result, final boolean[] capped){
+			final List<List<String>> result, final boolean[] capped, final int[] steps){
+		if(++ steps[0] > MAX_WALK_STEPS){
+			capped[0] = true;
+			return;
+		}
+
 		path.addLast(current);
 		if(current.equals(ancestor)){
 			//a line ends at the first time it meets the ancestor
@@ -181,7 +190,7 @@ public final class ConsanguinityLoops{
 			else
 				for(final String parent : graph.parentsOf(current))
 					if(!path.contains(parent) && (parent.equals(ancestor) || ancestorsOf(parent).contains(ancestor)))
-						walk(parent, ancestor, remaining - 1, path, result, capped);
+						walk(parent, ancestor, remaining - 1, path, result, capped, steps);
 		}
 		path.removeLast();
 	}

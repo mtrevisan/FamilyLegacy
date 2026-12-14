@@ -542,7 +542,7 @@ public final class GrampsXMLToFLEFConverter{
 					final Element cited = target(GrampsXML.child(element, GRAMPS_SOURCEREF), GRAMPS_SOURCE);
 					if(page != null && cited != null)
 						citedPages.computeIfAbsent(GrampsXML.attribute(cited, GRAMPS_HANDLE), k -> new HashSet<>(1))
-							.add(page.trim().toLowerCase());
+							.add(page.trim().toLowerCase(Locale.ROOT));
 				}
 		}
 		return citedPages;
@@ -1600,7 +1600,7 @@ public final class GrampsXMLToFLEFConverter{
 		final String abbreviation = GrampsXML.childText(element, GRAMPS_SABBREV);
 		//an abbreviation that is also the page of the citations ('busta 48/2') is where the source is found in the repository, not a name
 		final String shelfMark = (abbreviation != null && title != null
-			&& citedPages().getOrDefault(GrampsXML.attribute(element, GRAMPS_HANDLE), Set.of()).contains(abbreviation.trim().toLowerCase())
+			&& citedPages().getOrDefault(GrampsXML.attribute(element, GRAMPS_HANDLE), Set.of()).contains(abbreviation.trim().toLowerCase(Locale.ROOT))
 				? abbreviation.trim(): null);
 		if(abbreviation != null && shelfMark == null)
 			source.addChild(FLEFRecord.createChildWithTag(SourceReader.TAG_TITLE)

@@ -65,6 +65,17 @@ class IndividualSummaryTest{
 	}
 
 	@Test
+	void anAgeBetweenYearsIsOneNumberWithATilde(){
+		//the birth in 1652 and the death in 1719, with the year only: 66 or 67 (not a day-exact 67): one number, approximate
+		final TemporalSpan birth = TemporalSpan.point(NormalizedDate.exact(LocalDate.of(1652, 1, 1).getLong(JulianFields.JULIAN_DAY),
+			DatePrecision.YEAR));
+		final TemporalSpan death = TemporalSpan.point(NormalizedDate.exact(LocalDate.of(1719, 1, 1).getLong(JulianFields.JULIAN_DAY),
+			DatePrecision.YEAR));
+
+		Assertions.assertEquals("~67", age(birth, death));
+	}
+
+	@Test
 	void ageOfApproximateDatesHasATilde(){
 		Assertions.assertEquals("~67", age(about(1652), exact(1719)));
 		Assertions.assertEquals("~67", age(exact(1652), about(1719)));
@@ -74,7 +85,7 @@ class IndividualSummaryTest{
 	@Test
 	void aCalculatedDateIsExactOnlyAgainstAnExactDate(){
 		final TemporalSpan calculated = TemporalSpan.point(NormalizedDate.approximated(
-			LocalDate.of(1652, 1, 1).getLong(JulianFields.JULIAN_DAY), DatePrecision.YEAR, CalendarType.GREGORIAN.getCode(),
+			LocalDate.of(1652, 1, 1).getLong(JulianFields.JULIAN_DAY), DatePrecision.DAY, CalendarType.GREGORIAN.getCode(),
 			"calculated", null));
 
 		//the birth comes from the age at death: the age is the stated one
@@ -133,11 +144,11 @@ class IndividualSummaryTest{
 	}
 
 	private static NormalizedDate exactDate(final int year){
-		return NormalizedDate.exact(LocalDate.of(year, 1, 1).getLong(JulianFields.JULIAN_DAY), DatePrecision.YEAR);
+		return NormalizedDate.exact(LocalDate.of(year, 1, 1).getLong(JulianFields.JULIAN_DAY), DatePrecision.DAY);
 	}
 
 	private static NormalizedDate aboutDate(final int year){
-		return NormalizedDate.approximated(LocalDate.of(year, 1, 1).getLong(JulianFields.JULIAN_DAY), DatePrecision.YEAR,
+		return NormalizedDate.approximated(LocalDate.of(year, 1, 1).getLong(JulianFields.JULIAN_DAY), DatePrecision.DAY,
 			CalendarType.GREGORIAN.getCode(), null, null);
 	}
 

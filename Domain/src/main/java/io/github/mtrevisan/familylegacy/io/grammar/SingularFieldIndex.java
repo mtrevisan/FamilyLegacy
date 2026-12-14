@@ -61,7 +61,9 @@ public final class SingularFieldIndex{
 
 
 	public static synchronized void initialize(final FLEFGrammar grammar){
-		if(grammar != null && SingularFieldIndex.grammar == null)
+		//(only the grammar of the protocol, the one that has the Record union: a fragment or an experiment registered first would leave the
+		//instances of the application unmerged for as long as the process lives)
+		if(grammar != null && SingularFieldIndex.grammar == null && grammar.getType(XrefPathIndex.RECORD_UNION_NAME) instanceof UnionType)
 			SingularFieldIndex.grammar = grammar;
 	}
 
@@ -152,7 +154,8 @@ public final class SingularFieldIndex{
 	}
 
 	private static TypeDefinition resolve(final FLEFGrammar grammar, TypeDefinition type){
-		while(type instanceof ScalarType scalar && grammar.hasType(scalar.getName())){
+		int hops = 0;
+		while(type instanceof ScalarType scalar && grammar.hasType(scalar.getName()) && hops ++ < XrefPathIndex.MAX_ALIAS_HOPS){
 			final TypeDefinition next = grammar.getType(scalar.getName());
 			if(next == type)
 				break;

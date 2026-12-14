@@ -154,7 +154,8 @@ public final class MediaFiles{
 				read = in.readNBytes(head, 0, head.length);
 			}
 		}
-		catch(final IOException | RuntimeException ignored){
+		catch(final IOException | RuntimeException e){
+			LOGGER.debug("The kind of {} cannot be told: {}", path, e.toString());
 			return null;
 		}
 		return kindOfSignature(head, read);

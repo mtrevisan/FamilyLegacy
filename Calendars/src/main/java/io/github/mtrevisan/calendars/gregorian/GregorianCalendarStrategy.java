@@ -25,6 +25,7 @@
 package io.github.mtrevisan.calendars.gregorian;
 
 import io.github.mtrevisan.calendars.astronomy.CalendarSeason;
+import io.github.mtrevisan.calendars.dateparsing.MonthLengths;
 import io.github.mtrevisan.calendars.spi.SeasonSolver;
 
 
@@ -53,7 +54,7 @@ public class GregorianCalendarStrategy extends GregorianStyleCalendarStrategy{
 	 * @return whether the year is a leap year of the (proleptic) Gregorian calendar
 	 */
 	public static boolean isLeapYear(final int year){
-		return (year % 4 == 0 && (year % 100 != 0 || year % 400 == 0));
+		return MonthLengths.isGregorianLeap(year);
 	}
 
 	/**

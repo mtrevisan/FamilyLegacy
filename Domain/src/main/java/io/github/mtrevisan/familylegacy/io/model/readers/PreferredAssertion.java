@@ -130,9 +130,9 @@ public final class PreferredAssertion{
 	}
 
 	private static int rankOfStatus(final String status){
-		if(ConclusionReader.ENUM_PROOF_STATUS_PROVEN.equals(status))
+		if(ConclusionReader.ENUM_PROOF_STATUS_PROVEN.equalsIgnoreCase(status))
 			return 2;
-		if(ConclusionReader.ENUM_PROOF_STATUS_SUPPORTED.equals(status))
+		if(ConclusionReader.ENUM_PROOF_STATUS_SUPPORTED.equalsIgnoreCase(status))
 			return 1;
 		return NO_RANK;
 	}
@@ -173,11 +173,11 @@ public final class PreferredAssertion{
 	}
 
 	private static int rankOfConfidence(final String confidence){
-		if(ConfidenceReader.ENUM_HIGH.equals(confidence))
+		if(ConfidenceReader.ENUM_HIGH.equalsIgnoreCase(confidence))
 			return 3;
-		if(ConfidenceReader.ENUM_MEDIUM.equals(confidence))
+		if(ConfidenceReader.ENUM_MEDIUM.equalsIgnoreCase(confidence))
 			return 2;
-		if(ConfidenceReader.ENUM_LOW.equals(confidence))
+		if(ConfidenceReader.ENUM_LOW.equalsIgnoreCase(confidence))
 			return 1;
 		return NO_RANK;
 	}

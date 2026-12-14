@@ -92,14 +92,14 @@ class EphemerisReviewFixesTest{
 	@Test
 	void theHistoricalJulianDateRejectsImpossibleDates(){
 		//the ten days dropped by the reform, a day outside 1..31, a year before the start of the count
-		Assertions.assertThrows(IllegalArgumentException.class, () -> JulianDate.of(1582, 10, 5));
-		Assertions.assertThrows(IllegalArgumentException.class, () -> JulianDate.of(1582, 10, 14));
-		Assertions.assertThrows(IllegalArgumentException.class, () -> JulianDate.of(2000, 1, 0));
-		Assertions.assertThrows(IllegalArgumentException.class, () -> JulianDate.of(2000, 1, 32));
-		Assertions.assertThrows(IllegalArgumentException.class, () -> JulianDate.of(-4713, 1, 1));
+		Assertions.assertThrows(IllegalArgumentException.class, () -> JulianDate.ofHistorical(1582, 10, 5));
+		Assertions.assertThrows(IllegalArgumentException.class, () -> JulianDate.ofHistorical(1582, 10, 14));
+		Assertions.assertThrows(IllegalArgumentException.class, () -> JulianDate.ofHistorical(2000, 1, 0));
+		Assertions.assertThrows(IllegalArgumentException.class, () -> JulianDate.ofHistorical(2000, 1, 32));
+		Assertions.assertThrows(IllegalArgumentException.class, () -> JulianDate.ofHistorical(-4713, 1, 1));
 		//the days around the gap and the first day of the count are still accepted
-		Assertions.assertEquals(2_299_160.5, JulianDate.of(1582, 10, 15), 1.e-9);
-		Assertions.assertEquals(-0.5, JulianDate.of(-4712, 1, 1), 1.e-9);
+		Assertions.assertEquals(2_299_160.5, JulianDate.ofHistorical(1582, 10, 15), 1.e-9);
+		Assertions.assertEquals(-0.5, JulianDate.ofHistorical(-4712, 1, 1), 1.e-9);
 	}
 
 	@Test

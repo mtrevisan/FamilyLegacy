@@ -84,6 +84,10 @@ public final class SolarHorizonEvents{
 	 */
 	public static SolarDay calculateEvents(final double midnightUtJd, final double latitude, final double longitude,
 			final double targetAltitude, final DoubleUnaryOperator ttCenturyFunction){
+		if(!(StrictMath.abs(latitude) <= 90.) || !(StrictMath.abs(longitude) <= 360.))
+			throw new IllegalArgumentException("The latitude must be within +/-90 and the longitude within +/-360 degrees: " + latitude
+				+ ", " + longitude);
+
 		final SunTrack track = new SunTrack(midnightUtJd, latitude, longitude, ttCenturyFunction);
 
 		// 1. Scan the civil day to bracket the events: the altitude crosses the target at rise and set, the hour angle
@@ -99,7 +103,9 @@ public final class SolarHorizonEvents{
 		times[0] = previousTime;
 		heights[0] = previousHeight;
 		int sample = 1;
-		for(double time = midnightUtJd + SCAN_STEP; time < midnightUtJd + 1. + SCAN_STEP / 2.; time += SCAN_STEP){
+		//an integer index, not an accumulated step: on a JD of 2.4e6 the sum drifts, and the last sample would miss midnight
+		for(int step = 1; step < SAMPLES; step ++){
+			final double time = (step == SAMPLES - 1? midnightUtJd + 1.: midnightUtJd + step * SCAN_STEP);
 			final double height = track.altitude(time) - targetAltitude;
 			final double hourAngle = track.hourAngle(time);
 
@@ -127,8 +133,17 @@ public final class SolarHorizonEvents{
 
 		// 3. At high latitudes a rise and a set can both fall between two samples (same sign of the height at both)
 		if(Double.isNaN(rise) || Double.isNaN(set)){
-			final double[] hidden = HorizonScan.hiddenCrossings(times, heights, jd -> track.altitude(jd) - targetAltitude, ACCURACY,
-				MAX_ITERATIONS);
+			// one sample beyond each midnight, for a pair of crossings in the first or last interval of the day
+			final double[] extendedTimes = new double[SAMPLES + 2];
+			final double[] extendedHeights = new double[SAMPLES + 2];
+			System.arraycopy(times, 0, extendedTimes, 1, SAMPLES);
+			System.arraycopy(heights, 0, extendedHeights, 1, SAMPLES);
+			extendedTimes[0] = midnightUtJd - SCAN_STEP;
+			extendedHeights[0] = track.altitude(extendedTimes[0]) - targetAltitude;
+			extendedTimes[SAMPLES + 1] = midnightUtJd + 1. + SCAN_STEP;
+			extendedHeights[SAMPLES + 1] = track.altitude(extendedTimes[SAMPLES + 1]) - targetAltitude;
+			final double[] hidden = HorizonScan.hiddenCrossings(extendedTimes, extendedHeights,
+				jd -> track.altitude(jd) - targetAltitude, ACCURACY, MAX_ITERATIONS, midnightUtJd, midnightUtJd + 1.);
 			if(Double.isNaN(rise))
 				rise = hidden[0];
 			if(Double.isNaN(set))
@@ -187,17 +202,23 @@ public final class SolarHorizonEvents{
 			for(int i = 0; i < 3; i ++){
 				final double ttJc = ttCenturyFunction.applyAsDouble(midnightUtJd + i * 0.5);
 				final NutationCorrections nutation = NutationCorrections.calculate(ttJc);
-				final double lambda = SunPosition.apparentSunLongitude(ttJc, nutation.getDeltaPsi());
+				final double[] moonJ2000Km = MoonPosition.getInstanceLLR().rectangular(ttJc);
+				final double lambda = SunPosition.apparentSunLongitude(ttJc, nutation.getDeltaPsi(), moonJ2000Km);
+				final double beta = SunPosition.sunLatitude(ttJc, moonJ2000Km);
 				final double obliquity = NutationCorrections.meanObliquity(ttJc) + nutation.getDeltaEpsilon();
 
-				// ecliptic to equatorial coordinates (the latitude of the Sun is below 1")
-				double alpha = MathHelper.mod2pi(StrictMath.atan2(StrictMath.sin(lambda) * StrictMath.cos(obliquity),
-					StrictMath.cos(lambda)));
+				// ecliptic to equatorial coordinates (Meeus, Astronomical Algorithms, eqs. 13.3 and 13.4): the latitude of the Sun is
+				// below 1", but it is not zero
+				final double sinBeta = StrictMath.sin(beta);
+				final double cosBeta = StrictMath.cos(beta);
+				double alpha = MathHelper.mod2pi(StrictMath.atan2(StrictMath.sin(lambda) * StrictMath.cos(obliquity) * cosBeta
+					- sinBeta * StrictMath.sin(obliquity), StrictMath.cos(lambda) * cosBeta));
 				if(i > 0)
 					// keep the right ascension continuous across 0h
 					alpha = rightAscension[i - 1] + MathHelper.modpipi(alpha - rightAscension[i - 1]);
 				rightAscension[i] = alpha;
-				declination[i] = StrictMath.asin(StrictMath.sin(obliquity) * StrictMath.sin(lambda));
+				declination[i] = StrictMath.asin(sinBeta * StrictMath.cos(obliquity)
+					+ cosBeta * StrictMath.sin(obliquity) * StrictMath.sin(lambda));
 
 				if(i == 1){
 					noonTt = ttJc;

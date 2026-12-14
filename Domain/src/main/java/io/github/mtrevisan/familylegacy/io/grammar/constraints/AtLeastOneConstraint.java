@@ -22,51 +22,48 @@
  * FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
  * OTHER DEALINGS IN THE SOFTWARE.
  */
-package io.github.mtrevisan.familylegacy.ui.bindings;
+package io.github.mtrevisan.familylegacy.io.grammar.constraints;
 
-import javax.swing.JCheckBox;
+import io.github.mtrevisan.familylegacy.i18n.I18N;
+import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecord;
+import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecordHelper;
+import io.github.mtrevisan.familylegacy.io.model.record.RecordLookup;
+
+import java.util.List;
 
 
-public class BoundCheckBox extends JCheckBox implements PathBound{
+/**
+ * {@code require at_least_one(fieldA, fieldB, ...)}: at least one of the listed fields MUST be present.
+ */
+public final class AtLeastOneConstraint extends Constraint{
 
-	private String path;
+	private final List<String> fields;
 
 
-	public BoundCheckBox(final String path, final String text){
-		super(text);
-
-		this.path = path;
+	public AtLeastOneConstraint(final List<String> fields){
+		this.fields = List.copyOf(fields);
 	}
 
 
-	@Override
-	public String getPath(){
-		return path;
+	public List<String> getFields(){
+		return fields;
 	}
 
 	@Override
-	public void setPath(String path){
-		this.path = path;
+	public void validate(final String contextPath, final FLEFRecord record, final RecordLookup model,
+			final List<String> errors){
+		int count = 0;
+		for(final String fieldName : fields)
+			if(FLEFRecordHelper.countChildren(record, fieldName) > 0)
+				count ++;
+
+		if(count == 0)
+			errors.add(I18N.tf("text.validate.message.at_least_one", contextPath, fields, String.valueOf(count)));
 	}
 
 	@Override
-	public String getText(){
-		return Boolean.toString(isSelected());
-	}
-
-	@Override
-	public void setText(final String value){
-		setSelected(Boolean.parseBoolean(value));
-	}
-
-	@Override
-	public boolean isReadOnly(){
-		return false;
-	}
-
-	@Override
-	public void clear(){
-		setSelected(false);
+	public String toString(){
+		return "require at_least_one(" + String.join(", ", fields) + ")";
 	}
 
 }

@@ -22,7 +22,7 @@
  * FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
  * OTHER DEALINGS IN THE SOFTWARE.
  */
-package io.github.mtrevisan.familylegacy.io.grammar.contraints;
+package io.github.mtrevisan.familylegacy.io.grammar.constraints;
 
 import io.github.mtrevisan.familylegacy.i18n.I18N;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecord;
@@ -119,8 +119,11 @@ public final class InConstraint extends Constraint{
 				}
 			}
 
-			if(nextNodes.isEmpty())
+			if(nextNodes.isEmpty()){
+				//(a segment of the path that is not there: there are no members, not the ones of the level before)
+				currentNodes.clear();
 				break;
+			}
 
 			currentNodes.clear();
 			currentNodes.addAll(nextNodes);

@@ -64,8 +64,8 @@ public final class FileImporters{
 
 	/** @return	The available importers, in the order of the menu (the ones of the plugins that are not known come last). */
 	public static List<FileImporter> available(){
-		final Map<String, FileImporter> importers = new LinkedHashMap<>();
-		collect(ServiceLoader.load(FileImporter.class).stream(), importers);
+		//(the providers are created once: a provider that cannot be loaded is reported once, not at every menu, and an importer is one object)
+		final Map<String, FileImporter> importers = new LinkedHashMap<>(ClasspathHolder.IMPORTERS);
 		for(final FileImporter importer : PluginHolder.IMPORTERS)
 			importers.putIfAbsent(importer.id(), importer);
 
@@ -102,6 +102,23 @@ public final class FileImporters{
 			});
 	}
 
+
+	/** The providers on the class path are read once: the class path does not change while the application runs. */
+	private static final class ClasspathHolder{
+
+		private static final Map<String, FileImporter> IMPORTERS = load();
+
+
+		private ClasspathHolder(){}
+
+
+		private static Map<String, FileImporter> load(){
+			final Map<String, FileImporter> importers = new LinkedHashMap<>();
+			collect(ServiceLoader.load(FileImporter.class).stream(), importers);
+			return importers;
+		}
+
+	}
 
 	/** The plugins are read once: they are in a directory that does not change while the application runs. */
 	private static final class PluginHolder{

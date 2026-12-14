@@ -268,7 +268,7 @@ class EpubReportRendererTest{
 			Assertions.assertTrue(titlePage.contains("<p class=\"subtitle\">A sub title</p>"), titlePage);
 
 			final String people = read(zip, "OEBPS/chapter-002.xhtml");
-			Assertions.assertTrue(people.contains("<h3 id=\"section-2-1\">") && people.contains("<h3 id=\"section-2-2\">"), people);
+			Assertions.assertTrue(people.contains("<h2 id=\"section-2-1\">") && people.contains("<h2 id=\"section-2-2\">"), people);
 			Assertions.assertFalse(people.contains("id=\"section-2-3\""), "only the second level is listed: " + people);
 
 			final String nav = read(zip, "OEBPS/nav.xhtml");

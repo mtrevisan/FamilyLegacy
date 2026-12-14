@@ -95,6 +95,8 @@ public final class SocialNetworkService{
 	private Map<String, List<FLEFRecord>> socialRelationshipsByEntityId;
 	private Map<String, List<FLEFRecord>> eventParticipationsByEntityId;
 	private Map<String, List<FLEFRecord>> relationalParticipationsByEventId;
+	/** The references to the entities already described (the description of a name walks its records): cleared with the indices. */
+	private final Map<String, TemporalEntityRef> entityRefs = new HashMap<>();
 	private boolean indicesBuilt;
 
 
@@ -217,6 +219,7 @@ public final class SocialNetworkService{
 		socialRelationshipsByEntityId = null;
 		eventParticipationsByEntityId = null;
 		relationalParticipationsByEventId = null;
+		entityRefs.clear();
 		indicesBuilt = false;
 	}
 
@@ -278,6 +281,8 @@ public final class SocialNetworkService{
 		if(!isRelationalRole(currentRole))
 			return;
 
+		//(the span is the one of the participation, the same for all the other participants)
+		final TemporalSpan span = buildSpan(participation);
 		for(final FLEFRecord otherParticipation : participants){
 			if(otherParticipation == participation)
 				continue;
@@ -295,7 +300,6 @@ public final class SocialNetworkService{
 			final String otherRole = FLEFRecordHelper.getChildValue(otherParticipation, EventParticipationReader.TAG_ROLE);
 			final SocialRelationCategory category = SocialRoleClassifier.classify(otherRole,
 				SocialRelationCategory.RELIGIOUS);
-			final TemporalSpan span = buildSpan(participation);
 
 			final SocialEdgeRef edge = new SocialEdgeRef(
 				perspective, otherEntity,
@@ -447,7 +451,16 @@ public final class SocialNetworkService{
 		};
 		if(type == null)
 			return null;
-		return new TemporalEntityRef(type, record.getId(), record, RecordDisplay.describe(record, model));
+		final String id = record.getId();
+		if(id == null)
+			return new TemporalEntityRef(type, null, record, RecordDisplay.describe(record, model));
+
+		TemporalEntityRef ref = entityRefs.get(id);
+		if(ref == null || ref.record() != record){
+			ref = new TemporalEntityRef(type, id, record, RecordDisplay.describe(record, model));
+			entityRefs.put(id, ref);
+		}
+		return ref;
 	}
 
 	private TemporalEntityRef resolveParticipant(final FLEFRecord record, final String fieldTag){

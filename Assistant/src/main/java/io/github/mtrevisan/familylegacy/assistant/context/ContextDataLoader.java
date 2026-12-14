@@ -39,6 +39,7 @@ import io.github.mtrevisan.familylegacy.io.model.readers.PlaceReader;
 import io.github.mtrevisan.familylegacy.io.model.readers.PlaceRelationshipReader;
 import io.github.mtrevisan.familylegacy.io.model.readers.date.DateNormalizer;
 import io.github.mtrevisan.familylegacy.io.model.readers.date.DateRange;
+import io.github.mtrevisan.familylegacy.io.model.readers.date.DateService;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecord;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecordHelper;
 import io.github.mtrevisan.familylegacy.privacy.PrivacyService;
@@ -112,7 +113,8 @@ public final class ContextDataLoader{
 			final boolean bounded = (range != null && range.min() != Long.MIN_VALUE && range.max() != Long.MAX_VALUE);
 			events.add(new ContextData.Event(entry.getKey(), type, range, FLEFRecordHelper.getChildValue(event, PLACE_OF),
 				I18N.tf("context.event.label", what, who)
-					+ (bounded? " (" + CalendarType.jdnToProlepticGregorianLocalDate(range.min()).getYear() + ")": StringUtils.EMPTY),
+					//(the year of the date in its own calendar, not the Gregorian one of the same day)
+					+ (bounded? " (" + DateService.getYearDisplayText(FLEFRecordHelper.findChild(event, EventReader.TAG_DATE), true) + ")": StringUtils.EMPTY),
 				entry.getValue()));
 		}
 		return events;

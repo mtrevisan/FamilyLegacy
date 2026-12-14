@@ -343,7 +343,9 @@ public final class DateShorthandReader{
 
 		final String keyword = key(tokens.getFirst());
 		final List<String> rest = afterKeyword(tokens);
-		if(BEFORE_WORDS.contains(keyword))
+		//("prima metà del XIX secolo" is the first half of a century, not a date before it)
+		final boolean partPhrase = (tokens.size() > 1 && PARTS.containsKey(keyword + StringUtils.SPACE + key(tokens.get(1))));
+		if(!partPhrase && BEFORE_WORDS.contains(keyword))
 			return new DateShorthand(DateShorthand.Kind.BOUNDED, null, single(rest, languageSuffix));
 		if(AFTER_WORDS.contains(keyword))
 			return new DateShorthand(DateShorthand.Kind.BOUNDED, single(rest, languageSuffix), null);

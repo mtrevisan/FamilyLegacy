@@ -120,22 +120,8 @@ public final class PedigreeCollapseDetector{
 
 			final String id = entry.getKey();
 			final FLEFRecord record = model.getRecordById(id);
-			final String displayName;
-			if(record != null){
-				try{
-					final String text = RecordDisplay.describe(record, model);
-					displayName = (text != null && !text.isBlank()? text: id);
-				}
-				catch(final RuntimeException ignored){
-					// Fall through to the id-based fallback
-					// We cannot use a named local here without restructuring, so just build a small holder
-					final String fallback = id;
-					collapses.add(new PedigreeCollapse(id, fallback, paths.size(), paths));
-					continue;
-				}
-			}
-			else
-				displayName = id;
+			//(describe falls back to the id by itself)
+			final String displayName = (record != null? RecordDisplay.describe(record, model): id);
 
 			collapses.add(new PedigreeCollapse(id, displayName, paths.size(), paths));
 		}

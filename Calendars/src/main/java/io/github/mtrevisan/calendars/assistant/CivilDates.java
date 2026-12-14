@@ -25,6 +25,7 @@
 package io.github.mtrevisan.calendars.assistant;
 
 import io.github.mtrevisan.calendars.CalendarType;
+import io.github.mtrevisan.calendars.dateparsing.MonthLengths;
 import io.github.mtrevisan.calendars.gregorian.CalendarReform;
 import io.github.mtrevisan.calendars.gregorian.GregorianCalendarStrategy;
 import io.github.mtrevisan.calendars.gregorian.JulianCalendarStrategy;
@@ -87,9 +88,7 @@ final class CivilDates{
 
 	static int monthLength(final int year, final int month, final String calendarCode){
 		if(month == 2){
-			final boolean leap = (JULIAN.equals(calendarCode)
-				? Math.floorMod(year, 4) == 0
-				: Math.floorMod(year, 4) == 0 && (Math.floorMod(year, 100) != 0 || Math.floorMod(year, 400) == 0));
+			final boolean leap = (JULIAN.equals(calendarCode)? MonthLengths.isJulianLeap(year): MonthLengths.isGregorianLeap(year));
 			return (leap? 29: 28);
 		}
 		return Month.of(month).length(false);

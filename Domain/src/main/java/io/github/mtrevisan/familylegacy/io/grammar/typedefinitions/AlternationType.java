@@ -28,6 +28,9 @@ import io.github.mtrevisan.familylegacy.i18n.I18N;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecord;
 import io.github.mtrevisan.familylegacy.io.model.record.RecordLookup;
 
+import org.apache.commons.lang3.StringUtils;
+
+import java.util.ArrayList;
 import java.util.List;
 
 
@@ -59,20 +62,23 @@ import java.util.List;
 	@Override
 	public void validate(final ValidationPath path, final FLEFRecord record, final RecordLookup model, final FLEFGrammar grammar,
 			final List<String> errors){
-		boolean matchesAny = true;
-		for(final TypeDefinition alternative : alternatives)
-			switch(alternative){
-				case StructType structType -> structType.validate(path, record, model, grammar, errors);
-				case EnumType enumType -> enumType.validate(path, record, model, grammar, errors);
-				case UnionType unionType -> unionType.validate(path, record, model, grammar, errors);
-				case AlternationType alternationType -> alternationType.validate(path, record, model, grammar, errors);
-				case ReferenceType refType -> refType.validate(path, record, model, grammar, errors);
-				case ScalarType scalarType -> scalarType.validate(path, record, model, grammar, errors);
-				default -> matchesAny = false;
+		//the alternatives are alternatives: one that holds is enough (each is tried on its own, and its errors are kept only if none holds)
+		for(final TypeDefinition alternative : alternatives){
+			final List<String> attempt = new ArrayList<>(0);
+			switch(grammar.dereference(alternative)){
+				case StructType structType -> structType.validate(path, record, model, grammar, attempt);
+				case EnumType enumType -> enumType.validate(path, record, model, grammar, attempt);
+				case UnionType unionType -> unionType.validate(path, record, model, grammar, attempt);
+				case AlternationType alternationType -> alternationType.validate(path, record, model, grammar, attempt);
+				case ReferenceType refType -> refType.validate(path, record, model, grammar, attempt);
+				case ScalarType scalarType -> scalarType.validate(path, record, model, grammar, attempt);
+				default -> attempt.add(StringUtils.EMPTY);
 			}
+			if(attempt.isEmpty())
+				return;
+		}
 
-		if(!matchesAny)
-			errors.add(I18N.tf("text.validate.message.alternation_no_match", path, record));
+		errors.add(I18N.tf("text.validate.message.alternation_no_match", path, record));
 	}
 
 	@Override

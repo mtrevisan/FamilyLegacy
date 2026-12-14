@@ -61,7 +61,7 @@ public class ParsiCalendarStrategy implements CalendarConverterPlugin{
 		final int day = YearMonthDay.dayOrFirst(input.day());
 		final ParsiVariant variant = input.variant();
 		final long startOfYearJdn = startOfYearJdn(year, variant);
-		if(month == GATHA && day == AVARDAD_SAL_GAH && !Year.isLeap(year + FASLI_ERA_OFFSET + 1L))
+		if(variant == ParsiVariant.FASLI && month == GATHA && day == AVARDAD_SAL_GAH && !Year.isLeap(year + FASLI_ERA_OFFSET + 1L))
 			throw new IllegalArgumentException("Avardad-sal-Gah (the sixth Gatha day) is only in the Fasli years containing"
 				+ " a Gregorian 29 February: " + rawDate);
 

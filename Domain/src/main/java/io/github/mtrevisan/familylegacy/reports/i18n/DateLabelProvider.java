@@ -28,6 +28,7 @@ import com.ibm.icu.text.MessageFormat;
 import org.apache.commons.lang3.StringUtils;
 
 import java.util.Locale;
+import java.util.MissingResourceException;
 
 
 /**
@@ -115,7 +116,7 @@ public final class DateLabelProvider{
 		try{
 			return labels.getString(key);
 		}
-		catch(final Exception ignored){
+		catch(final MissingResourceException ignored){
 			return labels.enumValue("enum.date.century_part", part);
 		}
 	}
@@ -132,7 +133,7 @@ public final class DateLabelProvider{
 		try{
 			return labels.getString(key);
 		}
-		catch(final Exception ignored){
+		catch(final MissingResourceException ignored){
 			return code;
 		}
 	}

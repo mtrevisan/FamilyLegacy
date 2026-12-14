@@ -215,6 +215,10 @@ public final class ParsiCalendarParser{
 	public static ParsiDateInput parse(final String rawDate){
 		//the zero-width non-joiner, optional inside the Persian words (e.g. "اردی‌بهشت"), is removed by the normalization
 		final ScriptText.Parsed match = ScriptText.parse(rawDate, "Parsi", MONTHS, true);
+
+		// year 0 would be read as a missing year by the metadata, and the Yazdegerdi era starts at year 1
+		if(match.year() < 1)
+			throw new IllegalArgumentException("The Parsi year must be 1 or later: " + rawDate);
 		final int month = match.month();
 
 		// Without an explicit reckoning, default to the Shahenshahi one, followed by most Parsis in India

@@ -603,10 +603,8 @@ public final class AgoraPanel extends JPanel{
 		// Age: computed from the effective birth, the same value used by
 		// the liveness test. It is the earliest recorded birth event, or
 		// the earliest anchor when no birth is recorded.
-		final Long bornJdn = index.effectiveBirthJdn(id);
-		final Integer age = (bornJdn != null
-			? (int)Math.floor((t - bornJdn) / ChronomapIndex.DAYS_PER_YEAR)
-			: null);
+		//(counted by the anniversaries in the calendar of the birth date, not by a mean length of the year)
+		final Integer age = index.ageAt(id, t);
 
 		// Position: interpolated between the anchors around t. The liveness
 		// check has already been done above, so interpolatePosition here is

@@ -31,7 +31,6 @@ import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecord;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecordHelper;
 import io.github.mtrevisan.familylegacy.reports.index.ReportFormatters;
 import io.github.mtrevisan.reports.ReportSection;
-import org.apache.commons.lang3.StringUtils;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -72,7 +71,7 @@ public final class TimelineSection implements SectionBuilder{
 
 		final List<List<String>> rows = new ArrayList<>(events.size());
 		for(final FLEFRecord e : events){
-			final Integer year = GenealogicalDateHelper.yearOrNull(e);
+			final String year = GenealogicalDateHelper.yearLabel(e);
 			final String date = ReportFormatters.orEmpty(
 				GenealogicalDateHelper.formatEventDate(e, ctx.labels,
 					ctx.contextLabelResolver()));
@@ -80,7 +79,7 @@ public final class TimelineSection implements SectionBuilder{
 			final String title = ReportFormatters.orEmpty(FLEFRecordHelper.getChildValue(e, TAG_TITLE));
 			final String place = ReportFormatters.orEmpty(PlaceCitationReader.extractPlace(e, ctx.model));
 			rows.add(List.of(
-				String.valueOf(year != null? year: StringUtils.EMPTY),
+				year,
 				ReportFormatters.escape(date),
 				ReportFormatters.escape(type),
 				ReportFormatters.escape(title),
@@ -121,7 +120,7 @@ public final class TimelineSection implements SectionBuilder{
 				out.add(rec);
 		}
 
-		out.sort(Comparator.comparingInt(GenealogicalDateHelper::yearOrMax));
+		out.sort(Comparator.comparingLong(GenealogicalDateHelper::jdnOrMax));
 		return out;
 	}
 

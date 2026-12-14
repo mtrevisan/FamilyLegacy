@@ -47,10 +47,18 @@ class CalendarsReviewFixesTest{
 	}
 
 	@Test
-	void theBuddhistAprilYearStartsOnlyFrom1889(){
-		Assertions.assertEquals(CalendarType.GREGORIAN.parseToJdn("1 January 1857"), CalendarType.BUDDHIST.parseToJdn("1 มกราคม 2400"));
-		//from 1889 (2432 BE) the year starts on 1 April: January belongs to the following Gregorian year
+	void theBuddhistYearStartsOnFirstAprilUntil1940(){
+		//the April year holds before 1889 too: January belongs to the following Gregorian year, with no gap in 1889
+		Assertions.assertEquals(CalendarType.GREGORIAN.parseToJdn("1 January 1858"), CalendarType.BUDDHIST.parseToJdn("1 มกราคม 2400"));
+		Assertions.assertEquals(CalendarType.GREGORIAN.parseToJdn("1 April 1888"), CalendarType.BUDDHIST.parseToJdn("2431"));
+		Assertions.assertEquals(CalendarType.GREGORIAN.parseToJdn("1 January 1889"), CalendarType.BUDDHIST.parseToJdn("1 มกราคม 2431"));
+		Assertions.assertEquals(CalendarType.GREGORIAN.parseToJdn("31 March 1889"), CalendarType.BUDDHIST.parseToJdn("31 มีนาคม 2431"));
+		//2432 BE (RS 108) starts on 1 April 1889
+		Assertions.assertEquals(CalendarType.GREGORIAN.parseToJdn("1 April 1889"), CalendarType.BUDDHIST.parseToJdn("2432"));
 		Assertions.assertEquals(CalendarType.GREGORIAN.parseToJdn("1 January 1890"), CalendarType.BUDDHIST.parseToJdn("1 มกราคม 2432"));
+		//BE = RS + 2324 (Thai Wikipedia): RS 108 = 2432 BE, RS 131 = 2455 BE
+		Assertions.assertEquals(CalendarType.BUDDHIST.parseToJdn("2432"), CalendarType.BUDDHIST.parseToJdn("ร.ศ. 108"));
+		Assertions.assertEquals(CalendarType.BUDDHIST.parseToJdn("2455"), CalendarType.BUDDHIST.parseToJdn("ร.ศ. 131"));
 	}
 
 	@Test
@@ -74,15 +82,23 @@ class CalendarsReviewFixesTest{
 
 	@Test
 	void protestantLandsKeptTheAstronomicalEasterIn1724And1744(){
+		//(R. van Gent, https://webspace.science.uu.nl/~gent0113/easter/easter_text3b.htm: Germany and Denmark in 1724 and 1744,
+		//Switzerland in 1724 only; the Dutch almanacs always gave the Gregorian Easter)
 		final CalendarReform reform = CalendarReforms.resolve("Germany/Protestant").orElseThrow();
 
 		Assertions.assertEquals(CalendarType.GREGORIAN.parseToJdn("9 April 1724"), Computus.easterJdn(1724, reform, "Germany/Protestant"));
 		Assertions.assertEquals(CalendarType.GREGORIAN.parseToJdn("29 March 1744"), Computus.easterJdn(1744, reform, "Denmark"));
-		Assertions.assertEquals(CalendarType.GREGORIAN.parseToJdn("29 March 1744"), Computus.easterJdn(1744, reform, "Netherlands/Utrecht"));
 		//the other years, and the other lands, follow the Gregorian rule
-		//the Catholic Dutch lands kept the Gregorian Easter
-		Assertions.assertEquals(Computus.easterJdn(1744, reform), Computus.easterJdn(1744, reform, "Netherlands/Brabant"));
-		Assertions.assertEquals(Computus.easterJdn(1724, reform), Computus.easterJdn(1724, reform, "Netherlands/States_General"));
+		//the Netherlands, Protestant or not, had the Gregorian Easter
+		for(final String province : new String[]{"Netherlands/Utrecht", "Netherlands/Holland", "Netherlands/Zeeland", "Netherlands/Brabant"}){
+			final CalendarReform provinceReform = CalendarReforms.resolve(province).orElseThrow();
+			Assertions.assertEquals(CalendarType.GREGORIAN.parseToJdn("16 April 1724"), Computus.easterJdn(1724, provinceReform, province), province);
+			Assertions.assertEquals(CalendarType.GREGORIAN.parseToJdn("5 April 1744"), Computus.easterJdn(1744, provinceReform, province), province);
+		}
+		//the Protestant Swiss cantons had the astronomical Easter in 1724 only
+		final CalendarReform swiss = CalendarReforms.resolve("Switzerland/Protestant").orElseThrow();
+		Assertions.assertEquals(CalendarType.GREGORIAN.parseToJdn("9 April 1724"), Computus.easterJdn(1724, swiss, "Switzerland/Protestant"));
+		Assertions.assertEquals(CalendarType.GREGORIAN.parseToJdn("5 April 1744"), Computus.easterJdn(1744, swiss, "Switzerland/Protestant"));
 		Assertions.assertEquals(Computus.easterJdn(1725, reform), Computus.easterJdn(1725, reform, "Germany/Protestant"));
 		Assertions.assertEquals(CalendarType.GREGORIAN.parseToJdn("16 April 1724"), Computus.easterJdn(1724, reform, "Italy"));
 		Assertions.assertEquals(CalendarType.GREGORIAN.parseToJdn("16 April 1724"), Computus.easterJdn(1724, reform, null));
@@ -151,6 +167,20 @@ class CalendarsReviewFixesTest{
 			() -> CalendarType.ISLAMIC.parseToJdn("0 Ramadan 1445"));
 
 		Assertions.assertTrue(exception.getMessage().contains("between 1 and 30"), exception.getMessage());
+	}
+
+	@Test
+	void swedenEasterBetween1700And1739(){
+		final CalendarReform sweden = CalendarReforms.resolve("Sweden").orElseThrow();
+
+		//the Swedish calendar one day ahead of the Julian one: 1 April 1700 and 21 April 1701 (van Gent)
+		Assertions.assertEquals(CalendarType.GREGORIAN.parseToJdn("11 April 1700"), Computus.easterJdn(1700, sweden, "Sweden"));
+		Assertions.assertEquals(CalendarType.GREGORIAN.parseToJdn("1 May 1701"), Computus.easterJdn(1701, sweden, "Sweden"));
+		//one week earlier: 2 April 1705 and 26 March 1711 in the Swedish calendar
+		Assertions.assertEquals(CalendarType.GREGORIAN.parseToJdn("12 April 1705"), Computus.easterJdn(1705, sweden, "Sweden"));
+		Assertions.assertEquals(CalendarType.GREGORIAN.parseToJdn("5 April 1711"), Computus.easterJdn(1711, sweden, "Finland"));
+		//from 1712 the Julian Easter
+		Assertions.assertEquals(Computus.julianEasterJdn(1720), Computus.easterJdn(1720, sweden, "Sweden"));
 	}
 
 	@Test

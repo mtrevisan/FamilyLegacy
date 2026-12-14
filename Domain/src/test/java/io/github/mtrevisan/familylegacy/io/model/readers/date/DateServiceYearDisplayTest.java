@@ -60,6 +60,37 @@ class DateServiceYearDisplayTest{
 		Assertions.assertEquals("1533±5", DateService.getYearDisplayText(date, true));
 	}
 
+	private static FLEFRecord approximate(final FLEFRecord limit, final String basis, final String margin){
+		final FLEFRecord approx = FLEFRecord.createChildWithTag(DateReader.TAG_APPROXIMATE);
+		if(basis != null)
+			approx.addChild(FLEFRecord.createChildWithTagAndValue(DateReader.TAG_BASIS, basis));
+		if(margin != null)
+			approx.addChild(FLEFRecord.createChildWithTagAndValue(DateReader.TAG_MARGIN, margin));
+		limit.addChild(approx);
+		return limit;
+	}
+
+	@Test
+	void theApproximationOfAPointIsTold(){
+		final FLEFRecord point = FLEFRecord.createChildWithTag(DateReader.TAG_POINT);
+		point.addChild(FLEFRecord.createChildWithTag(DateReader.TAG_VALUE)
+			.addChild(FLEFRecord.createChildWithTagAndValue(DateReader.TAG_FULL_DATE, "1850")));
+		approximate(point, DateReader.ENUM_BASIS_CALCULATED, "P2Y6M");
+		final FLEFRecord date = FLEFRecord.createChildWithTag(DateReader.TAG_VALUE).addChild(point);
+
+		Assertions.assertEquals("1850 [approx., calculated, ±2 years, 6 months]", DateService.getDateDisplayText(date));
+	}
+
+	@Test
+	void theApproximationOfALimitIsToldToo(){
+		final FLEFRecord notBefore = approximate(limit(DateReader.TAG_NOT_BEFORE, "1528"), null, "P1Y");
+		final FLEFRecord notAfter = limit(DateReader.TAG_NOT_AFTER, "1538");
+		final FLEFRecord date = FLEFRecord.createChildWithTag(DateReader.TAG_VALUE)
+			.addChild(FLEFRecord.createChildWithTag(DateReader.TAG_BOUNDED).addChild(notBefore).addChild(notAfter));
+
+		Assertions.assertEquals("between 1528 [approx., ±1 year] and 1538", DateService.getDateDisplayText(date));
+	}
+
 	@Test
 	void fromToOfSomethingThatLastsIsARange(){
 		final FLEFRecord date = value(DateReader.TAG_SPANNING, DateReader.TAG_FROM, "1528", DateReader.TAG_TO, "1538");

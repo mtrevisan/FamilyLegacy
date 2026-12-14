@@ -77,7 +77,11 @@ class MarkdownFormatterTest{
 	void codeIsInlineOrFenced(){
 		Assertions.assertEquals("`[[x]]`", show("x", MarkdownFormatter.toggleCode("x", 0, 1)));
 		Assertions.assertEquals("```\n[[a\nb]]\n```", show("a\nb", MarkdownFormatter.toggleCode("a\nb", 0, 3)));
+		//from the middle of a line: whole lines are fenced, and a fenced block is taken back
+		Assertions.assertEquals("```\nxa\nb\n```", MarkdownFormatter.toggleCode("xa\nb", 1, 4).applyTo("xa\nb"));
+		Assertions.assertEquals("a\nb", MarkdownFormatter.toggleCode("```\na\nb\n```", 0, 11).applyTo("```\na\nb\n```"));
 	}
+
 
 	@Test
 	void linkSelectsTheUrl(){

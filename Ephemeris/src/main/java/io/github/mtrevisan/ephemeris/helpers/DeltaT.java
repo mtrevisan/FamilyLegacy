@@ -74,7 +74,7 @@ import java.util.function.DoubleUnaryOperator;
  * their boundaries. Between the polynomial and the spline (at the start of the
  * spline) the value returned by {@link #deltaTSeconds(double)} is a weighted
  * average of the two sources, with the weight computed by a cubic Hermite
- * smoothstep, over {@link #TAPER_YEARS} years on either side. The observations
+ * smoothstep, over {@link #TAPER_YEARS} years on either side of it. The observations
  * of the IERS table are never altered: below the table the spline is used
  * alone (a step of a fraction of a second at its start), and above it the
  * polynomial is shifted to start from the last observation, the shift fading
@@ -245,7 +245,7 @@ public final class DeltaT{
 		// ------------------------------------------------------------------
 		// IERS region: the highest-priority source, with a smooth blend
 		// toward the spline just below the start and toward the polynomial
-		// just above the end.
+		// just above the end (see the anchored extrapolation).
 		// ------------------------------------------------------------------
 		// The observations are never altered. Below the table the spline is used alone (it agrees with the observations
 		// within a fraction of a second, so the step at the start of the table is small); above it the extrapolation is
@@ -256,10 +256,10 @@ public final class DeltaT{
 			return anchoredExtrapolation(decimalYear);
 
 		// ------------------------------------------------------------------
-		// Spline region: used below the IERS range and above the polynomial
-		// range, with a smooth blend at its lower boundary (poly -> spline).
+		// Spline region: used below the IERS range (the years above it are already handled), with a smooth blend at its lower
+		// boundary (poly -> spline).
 		// ------------------------------------------------------------------
-		if(decimalYear >= SPLINE_START - TAPER_YEARS && decimalYear <= SPLINE_END + TAPER_YEARS){
+		if(decimalYear >= SPLINE_START - TAPER_YEARS){
 			if(decimalYear < SPLINE_START + TAPER_YEARS)
 				return blend(decimalYear, SPLINE_START - TAPER_YEARS, SPLINE_START + TAPER_YEARS,
 					DeltaT::polynomialValueCorrected, DeltaT::splineValueCorrected);
@@ -412,7 +412,7 @@ public final class DeltaT{
 					final double dt = Double.parseDouble(tokens[3]);
 
 					//the same convention of the queries (a mean Julian year of 365.25 days from J2000.0)
-					out.add(new IersSample(jdToDecimalYear(JulianDate.of(year, month, day)), dt));
+					out.add(new IersSample(jdToDecimalYear(JulianDate.ofHistorical(year, month, day)), dt));
 				}
 				catch(final IllegalArgumentException iae){
 					// a line that starts like a data row but does not parse: the file is corrupted, not a header
@@ -532,6 +532,8 @@ public final class DeltaT{
 	 * last observed value (the polynomial of 2005-2050 is out of date: it would be about 6 s above it already now). The shift
 	 * fades out linearly over {@link #EXTRAPOLATION_FADE_YEARS} years.
 	 */
+	// Note: the USNO table (deltat.data) does not tell the observed rows from the predicted ones (the last ones, a few months at
+	// most, differ from the separate predictions file by about 0.1 s): the anchor is its last row, and the fade hides the rest.
 	private static double anchoredExtrapolation(final double y){
 		final double offset = iersValue(IERS_END) - polynomialValueCorrected(IERS_END);
 		final double weight = Math.max(0., 1. - (y - IERS_END) / EXTRAPOLATION_FADE_YEARS);

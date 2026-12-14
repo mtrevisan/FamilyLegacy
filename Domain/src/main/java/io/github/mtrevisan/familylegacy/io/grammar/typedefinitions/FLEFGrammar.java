@@ -43,6 +43,9 @@ public final class FLEFGrammar{
 	 */
 	public static final Set<String> PRIMITIVE_TYPES = Set.of("string", "bool", "int");
 
+	/** The classpath resource of the grammar of the current version of the format (the only place that names it). */
+	public static final String CURRENT_RESOURCE = "/gedg/flef_0.2.0.gedg";
+
 
 	private static final String HEADER_TAG = "header";
 
@@ -82,8 +85,32 @@ public final class FLEFGrammar{
 			: null);
 	}
 
+	/** How many aliases are followed to the type: more than a grammar can have, so that a cycle ends. */
+	private static final int MAX_ALIAS_HOPS = 100;
+
+
 	public TypeDefinition getType(final String name){
 		return types.get(name);
+	}
+
+	/**
+	 * Follows the aliases of a symbolic type ({@code alias A = B}, {@code alias B = struct{...}}) down to the type that has a body.
+	 *
+	 * @return	The type that has a body (struct, union, enum...), or the type itself if it is a primitive or an alias of one (its name tells the
+	 * 	check to make), or if the aliases make a cycle.
+	 */
+	public TypeDefinition dereference(final TypeDefinition type){
+		TypeDefinition current = type;
+		for(int hops = 0; hops < MAX_ALIAS_HOPS && current instanceof ScalarType scalar; hops ++){
+			final TypeDefinition next = types.get(scalar.getName());
+			if(next == null || next == current)
+				return type;
+			if(!(next instanceof ScalarType))
+				return next;
+
+			current = next;
+		}
+		return type;
 	}
 
 	public boolean hasType(final String name){

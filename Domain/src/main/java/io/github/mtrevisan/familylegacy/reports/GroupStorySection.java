@@ -123,7 +123,8 @@ public final class GroupStorySection implements SectionBuilder{
 		try{
 			out.add(new ReportSection.Image(Path.of(uri), caption));
 		}
-		catch(final Exception ignored){
+		catch(final RuntimeException e){
+			ReportImages.skipped(uri, e);
 			out.add(new ReportSection.Paragraph("[" + caption + ": " + uri + "]"));
 		}
 	}

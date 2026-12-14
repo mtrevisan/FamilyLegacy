@@ -80,8 +80,8 @@ public final class DatabaseSummaryGenerator{
 	 * @param lastBirth	the last year of a birth
 	 */
 	record Summary(Map<String, Integer> byKind, int individuals, int withSurname, int withSex, int withBirthDate, int withBirthPlace,
-			int withDeathDate, int withParents, int withSource, int events, int datedEvents, Integer firstEvent, Integer lastEvent,
-			Integer firstBirth, Integer lastBirth){
+			int withDeathDate, int withParents, int withSource, int events, int datedEvents, String firstEvent, String lastEvent,
+			String firstBirth, String lastBirth){
 
 		int records(){
 			return byKind.values().stream()
@@ -176,8 +176,8 @@ public final class DatabaseSummaryGenerator{
 			PedigreeCollapseGenerator.percent(ctx.labels.language().locale(), count, total));
 	}
 
-	private static String year(final Integer year){
-		return (year != null? year.toString(): NO_VALUE);
+	private static String year(final String year){
+		return (year != null? year: NO_VALUE);
 	}
 
 
@@ -201,8 +201,12 @@ public final class DatabaseSummaryGenerator{
 		int withDeathDate = 0;
 		int withParents = 0;
 		int withSource = 0;
-		Integer firstBirth = null;
-		Integer lastBirth = null;
+		//(the first and the last are found by the day, not by the number of the year: the dates can be in different calendars; each is shown
+		//with its year in its own calendar)
+		long firstBirthJdn = Long.MAX_VALUE;
+		long lastBirthJdn = Long.MIN_VALUE;
+		String firstBirth = null;
+		String lastBirth = null;
 		for(final FLEFRecord person : ctx.model.getRecordsByType(IndividualReader.TYPE)){
 			if(!ctx.isVisible(person))
 				continue;
@@ -219,36 +223,50 @@ public final class DatabaseSummaryGenerator{
 
 			final FLEFRecord birth = FamilyGroupSheetGenerator.event(ctx, person, EventReader.ENUM_TYPE_BIRTH);
 			if(birth != null){
-				final Integer year = GenealogicalDateHelper.yearOrNull(birth);
-				if(year != null){
+				if(GenealogicalDateHelper.spanOrNull(birth) != null){
 					withBirthDate ++;
-					firstBirth = (firstBirth != null? Math.min(firstBirth, year): year);
-					lastBirth = (lastBirth != null? Math.max(lastBirth, year): year);
+					final long jdn = GenealogicalDateHelper.jdnOrMax(birth);
+					if(jdn < firstBirthJdn){
+						firstBirthJdn = jdn;
+						firstBirth = GenealogicalDateHelper.yearLabel(birth);
+					}
+					if(jdn > lastBirthJdn){
+						lastBirthJdn = jdn;
+						lastBirth = GenealogicalDateHelper.yearLabel(birth);
+					}
 				}
 				if(EventHelper.eventPlaceId(birth) != null)
 					withBirthPlace ++;
 			}
 			final FLEFRecord death = FamilyGroupSheetGenerator.event(ctx, person, EventReader.ENUM_TYPE_DEATH);
-			if(death != null && GenealogicalDateHelper.yearOrNull(death) != null)
+			if(death != null && GenealogicalDateHelper.spanOrNull(death) != null)
 				withDeathDate ++;
 		}
 
 		int events = 0;
 		int datedEvents = 0;
-		Integer firstEvent = null;
-		Integer lastEvent = null;
+		long firstEventJdn = Long.MAX_VALUE;
+		long lastEventJdn = Long.MIN_VALUE;
+		String firstEvent = null;
+		String lastEvent = null;
 		for(final FLEFRecord event : ctx.model.getRecordsByType(EventReader.TYPE)){
 			if(!ctx.isVisible(event))
 				continue;
 
 			events ++;
-			final Integer year = GenealogicalDateHelper.yearOrNull(event);
-			if(year == null)
+			if(GenealogicalDateHelper.spanOrNull(event) == null)
 				continue;
 
 			datedEvents ++;
-			firstEvent = (firstEvent != null? Math.min(firstEvent, year): year);
-			lastEvent = (lastEvent != null? Math.max(lastEvent, year): year);
+			final long jdn = GenealogicalDateHelper.jdnOrMax(event);
+			if(jdn < firstEventJdn){
+				firstEventJdn = jdn;
+				firstEvent = GenealogicalDateHelper.yearLabel(event);
+			}
+			if(jdn > lastEventJdn){
+				lastEventJdn = jdn;
+				lastEvent = GenealogicalDateHelper.yearLabel(event);
+			}
 		}
 
 		return new Summary(byKind, individuals, withSurname, withSex, withBirthDate, withBirthPlace, withDeathDate, withParents, withSource,

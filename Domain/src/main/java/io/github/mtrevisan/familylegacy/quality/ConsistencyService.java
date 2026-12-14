@@ -400,11 +400,12 @@ public final class ConsistencyService{
 
 				final FLEFRecord child = model.getRecordById(childId);
 				final FLEFRecord parent = model.getRecordById(parentId);
-				final FLEFRecord common = model.getRecordById(shared.iterator().next());
+				final String commonId = shared.iterator().next();
+				final FLEFRecord common = model.getRecordById(commonId);
 				issues.add(issue(Severity.ERROR, childId, "text.consistency.issue.sibling_and_parent",
 					(child != null? RecordDisplay.describe(child, model): childId) + " (" + childId + ")",
 					(parent != null? RecordDisplay.describe(parent, model): parentId) + " (" + parentId + ")",
-					(common != null? RecordDisplay.describe(common, model): shared.iterator().next()) + " (" + shared.iterator().next() + ")"));
+					(common != null? RecordDisplay.describe(common, model): commonId) + " (" + commonId + ")"));
 			}
 		}
 	}

@@ -89,7 +89,10 @@ public final class GroupTimelineBuilder{
 	/** The text added to the label of a membership that has ended. */
 	public static final String STATUS_ENDED_LABEL = "ended";
 	/** The text added to the label of a membership that has begun and has no end: it goes on to today. */
-	public static final String ONGOING = I18N.t("text.timeline.ongoing");
+	/** The label of what is still going on, in the language of the moment (not the one at the first use of the class). */
+	public static String ongoing(){
+		return I18N.t("text.timeline.ongoing");
+	}
 
 	private static final String TAG_STATUS = RelationshipReader.TAG_STATUS;
 	private static final long UNIX_EPOCH_JDN = 2_440_588L;
@@ -222,7 +225,7 @@ public final class GroupTimelineBuilder{
 
 		final NormalizedDate start = (span.start() != null? span.start(): NormalizedDate.exact(Long.MIN_VALUE, DatePrecision.YEAR));
 		return new TemporalEntry(TemporalSpan.spanning(start, NormalizedDate.exact(today, DatePrecision.DAY), span.status()),
-			(dated? entry.label() + " (" + ONGOING + ")": entry.label()), entry.type(), entry.role(), entry.sourceRecord(), entry.evidence());
+			(dated? entry.label() + " (" + ongoing() + ")": entry.label()), entry.type(), entry.role(), entry.sourceRecord(), entry.evidence());
 	}
 
 	private static long today(){

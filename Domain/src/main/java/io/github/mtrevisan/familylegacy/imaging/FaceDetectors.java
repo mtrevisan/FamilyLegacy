@@ -30,6 +30,7 @@ import org.slf4j.LoggerFactory;
 
 import java.util.Objects;
 import java.util.Optional;
+import java.util.ServiceConfigurationError;
 import java.util.ServiceLoader;
 
 
@@ -83,19 +84,26 @@ public final class FaceDetectors{
 
 	private static FaceDetector first(final ServiceLoader<FaceDetector> loader){
 		//a provider that cannot be created (a plugin that lacks a library, a different version of the API) is skipped, not fatal
-		return loader.stream()
-			.map(provider -> {
-				try{
-					return provider.get();
-				}
-				catch(final Exception | LinkageError e){
-					LOGGER.warn("Cannot load the face detector {}", provider.type().getName(), e);
-					return null;
-				}
-			})
-			.filter(Objects::nonNull)
-			.findFirst()
-			.orElse(null);
+		try{
+			return loader.stream()
+				.map(provider -> {
+					try{
+						return provider.get();
+					}
+					catch(final Exception | LinkageError e){
+						LOGGER.warn("Cannot load the face detector {}", provider.type().getName(), e);
+						return null;
+					}
+				})
+				.filter(Objects::nonNull)
+				.findFirst()
+				.orElse(null);
+		}
+		catch(final ServiceConfigurationError e){
+			//a malformed entry of a plugin: the iteration itself fails, and a static initializer that throws would break every later call
+			LOGGER.warn("Cannot read the face detector providers", e);
+			return null;
+		}
 	}
 
 
@@ -106,7 +114,7 @@ public final class FaceDetectors{
 		static{
 			//the native memory of the detector is released when the application ends
 			if(DETECTOR != null)
-				Runtime.getRuntime().addShutdownHook(new Thread(DETECTOR::close, "face-detector-close"));
+				PluginLoader.onShutdown(DETECTOR::close);
 		}
 
 

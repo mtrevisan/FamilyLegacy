@@ -96,9 +96,11 @@ public final class NameClusterer{
 			final String name = e.getKey();
 			final int count = e.getValue();
 
+			//the trigrams of the name are made once, not at every comparison with a bucket
+			final Set<String> nameTrigrams = trigrams(name);
 			Bucket target = null;
 			for(final Bucket b : buckets)
-				if(areVariants(b.canonical, name)){
+				if(areVariants(b, name, nameTrigrams)){
 					target = b;
 					break;
 				}
@@ -129,7 +131,8 @@ public final class NameClusterer{
 	 *                          Variant check
 	 * ====================================================================== */
 
-	private static boolean areVariants(final String a, final String b){
+	private static boolean areVariants(final Bucket bucket, final String b, final Set<String> trigramsOfB){
+		final String a = bucket.canonical;
 		if(StringUtils.isEmpty(a) || StringUtils.isEmpty(b))
 			return false;
 		if(a.equals(b))
@@ -139,7 +142,12 @@ public final class NameClusterer{
 		if(a.length() < MIN_LENGTH_FOR_TRIGRAMS || b.length() < MIN_LENGTH_FOR_TRIGRAMS)
 			return levenshtein(a, b) <= MAX_EDITS_FOR_SHORT_NAMES;
 
-		return trigramSimilarity(a, b) >= MIN_SIMILARITY;
+		final Set<String> trigramsOfA = bucket.trigrams();
+		//the most that two sets can have in common is the smaller one: if even that is not enough, the pair is not compared
+		if(2. * Math.min(trigramsOfA.size(), trigramsOfB.size()) / (trigramsOfA.size() + trigramsOfB.size()) < MIN_SIMILARITY)
+			return false;
+
+		return trigramSimilarity(trigramsOfA, trigramsOfB) >= MIN_SIMILARITY;
 	}
 
 
@@ -167,9 +175,7 @@ public final class NameClusterer{
 	 * The result is a value in {@code [0, 1]}, where 1 means the two
 	 * names have identical trigram sets.
 	 */
-	private static double trigramSimilarity(final String a, final String b){
-		final Set<String> ta = trigrams(a);
-		final Set<String> tb = trigrams(b);
+	private static double trigramSimilarity(final Set<String> ta, final Set<String> tb){
 		if(ta.isEmpty() || tb.isEmpty())
 			return 0;
 
@@ -214,6 +220,14 @@ public final class NameClusterer{
 		final String canonical;
 		final List<String> variants = new ArrayList<>();
 		int count;
+		private Set<String> trigrams;
+
+		/** @return	The trigrams of the canonical name, made the first time they are asked. */
+		Set<String> trigrams(){
+			if(trigrams == null)
+				trigrams = NameClusterer.trigrams(canonical);
+			return trigrams;
+		}
 
 		Bucket(final String canonical){
 			this.canonical = canonical;

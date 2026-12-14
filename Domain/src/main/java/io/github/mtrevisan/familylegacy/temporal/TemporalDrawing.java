@@ -25,6 +25,7 @@
 package io.github.mtrevisan.familylegacy.temporal;
 
 import io.github.mtrevisan.familylegacy.colors.ColorMetrics;
+import io.github.mtrevisan.familylegacy.i18n.I18N;
 import io.github.mtrevisan.familylegacy.colors.ColorPalette;
 import io.github.mtrevisan.familylegacy.colors.ColorRole;
 import io.github.mtrevisan.familylegacy.colors.ColorTheme;
@@ -170,6 +171,8 @@ public final class TemporalDrawing{
 
 	private static void drawAxis(final List<Shape> shapes, final Axis axis){
 		shapes.add(new Line(axis.left, AXIS_HEIGHT, axis.left + axis.width, AXIS_HEIGHT, COLOR_TEXT));
+		//the dates of every calendar are put on the same line: the proleptic Gregorian one
+		shapes.add(new Text(axis.left + 2, AXIS_HEIGHT - 22, 9, COLOR_TEXT, true, false, I18N.t("label.axis.calendar")));
 		final int step = tickStep(axis);
 		for(int year = firstTick(axis, step); jdnOfYear(year) <= axis.end; year += step){
 			final double x = axis.x(jdnOfYear(year));

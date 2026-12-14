@@ -41,6 +41,7 @@ import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecord;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 
@@ -100,7 +101,7 @@ public class GEDCOMToFLEFConverter {
 				final String page = GEDCOMHelper.findFirstValue(node, GEDCOMMapper.TAG_PAGE);
 				if(sourceId != null && page != null)
 					pages.computeIfAbsent(sourceId, k -> new HashSet<>(1))
-						.add(page.trim().toLowerCase());
+						.add(page.trim().toLowerCase(Locale.ROOT));
 			}
 			collectCitedPages(node.getChildren(), pages);
 		}

@@ -188,6 +188,13 @@ public final class ImportFileTool implements ToolOperation{
 						importer.invalidFileMessage() + StringUtils.LF + cause.getMessage(), I18N.t("error.import.title"),
 						JOptionPane.ERROR_MESSAGE);
 				}
+				catch(final RuntimeException re){
+					//the work that follows the reading (embedded files, save, report): the dialog is already closed
+					LOGGER.error("Import of {} failed", file, re);
+					MessageDialogs.show(context.owner(),
+						importer.invalidFileMessage() + StringUtils.LF + re.getMessage(), I18N.t("error.import.title"),
+						JOptionPane.ERROR_MESSAGE);
+				}
 			}
 		};
 

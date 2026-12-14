@@ -41,6 +41,7 @@ import javax.swing.event.PopupMenuEvent;
 import javax.swing.event.PopupMenuListener;
 import java.awt.Component;
 import java.lang.reflect.Proxy;
+import java.util.Locale;
 
 
 /** The popup menus of an empty individual box: nothing that reads the individual may be enabled, or it would act on no record. */
@@ -86,7 +87,7 @@ class IndividualPopupMenusTest{
 
 	/** Adding, connecting and pasting are the only things offered on an empty box (paste stays disabled when the clipboard is empty). */
 	private static boolean mayActOnEmptyBox(final String text){
-		final String lower = text.toLowerCase();
+		final String lower = text.toLowerCase(Locale.ROOT);
 		return (lower.contains("add") || lower.contains("connect") || lower.contains("paste")) && !lower.contains("child");
 	}
 

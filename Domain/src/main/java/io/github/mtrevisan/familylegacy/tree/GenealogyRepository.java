@@ -80,8 +80,13 @@ public class GenealogyRepository{
 
 	}
 
-	/** The set of parents shown in the tree for an individual that has more than one (presentation only: it is not stored anywhere). */
-	private final Map<String, Integer> parentSetChoice = new HashMap<>();
+	/**
+	 * The set of parents shown in the tree for an individual that has more than one (presentation only: it is not stored anywhere), as
+	 * {@link #signature(ParentSet)}: an index would point to another set if the order changed.
+	 */
+	private final Map<String, String> parentSetChoice = new HashMap<>();
+	/** The sets of parents already worked out (the partners of every step-parent are sorted by the date of the union): cleared with the indices. */
+	private final Map<String, List<ParentSet>> parentSetsCache = new HashMap<>();
 	private final List<Runnable> parentSetListeners = new CopyOnWriteArrayList<>();
 
 	private final FLEFModel model;
@@ -351,9 +356,14 @@ public class GenealogyRepository{
 
 		//the parents by birth come first (the stable sort keeps the order of the model otherwise): the ancestors view takes the first father
 		//and the first mother, and an adoptive parent, however old the relationship, must not take the place of a parent by birth
+		//(the generic child type, what a GEDCOM import produces, is a biological one too, as in getParentSets; the types are read once)
+		final Map<String, String> typeByParent = new HashMap<>();
+		final List<ParentLink> links = individualToParentLinksMap.get(individualId);
+		if(links != null)
+			for(final ParentLink link : links)
+				typeByParent.putIfAbsent(link.parent().getId(), link.relationshipType());
 		final List<FLEFRecord> sorted = new ArrayList<>(parents);
-		sorted.sort(Comparator.comparingInt(parent -> (RelationshipReader.ENUM_TYPE_BIOLOGICAL_CHILD.equals(getParentLinkType(individualId,
-			parent.getId()))? 0: 1)));
+		sorted.sort(Comparator.comparingInt(parent -> (RelationshipReader.isTypeBiologicalChild(typeByParent.get(parent.getId()))? 0: 1)));
 		return sorted;
 	}
 
@@ -362,6 +372,16 @@ public class GenealogyRepository{
 	 * link are one set, the others are a set each).
 	 */
 	public synchronized List<ParentSet> getParentSets(final String individualId){
+		final List<ParentSet> cached = parentSetsCache.get(individualId);
+		if(cached != null)
+			return cached;
+
+		final List<ParentSet> sets = List.copyOf(computeParentSets(individualId));
+		parentSetsCache.put(individualId, sets);
+		return sets;
+	}
+
+	private List<ParentSet> computeParentSets(final String individualId){
 		final List<ParentLink> links = getParentLinks(individualId);
 		if(links.isEmpty())
 			return Collections.emptyList();
@@ -414,24 +434,42 @@ public class GenealogyRepository{
 
 	/** @return	The position, among {@link #getParentSets(String)}, of the set shown in the tree (the first one unless the user chose another). */
 	public synchronized int getParentSetIndex(final String individualId){
-		final Integer index = parentSetChoice.get(individualId);
-		final int count = getParentSets(individualId).size();
-		return (index != null && index < count? index: 0);
+		return indexOf(getParentSets(individualId), parentSetChoice.get(individualId));
+	}
+
+	/** @return	The position of the chosen set, the first one if there is no choice or the set is no longer there. */
+	private static int indexOf(final List<ParentSet> sets, final String chosen){
+		if(chosen != null)
+			for(int i = 0, size = sets.size(); i < size; i ++)
+				if(chosen.equals(signature(sets.get(i))))
+					return i;
+		return 0;
+	}
+
+	/** @return	What tells a set from the others whatever its position: the kind of link and the parents. */
+	private static String signature(final ParentSet set){
+		final List<String> ids = new ArrayList<>(set.parents().size());
+		for(final FLEFRecord parent : set.parents())
+			ids.add(parent.getId());
+		Collections.sort(ids);
+		return set.relationshipType() + ":" + String.join(",", ids);
 	}
 
 	/** @return	The parents shown in the tree for the individual, {@code null} if it has none. */
 	public synchronized ParentSet getSelectedParentSet(final String individualId){
 		final List<ParentSet> sets = getParentSets(individualId);
-		return (sets.isEmpty()? null: sets.get(getParentSetIndex(individualId)));
+		return (sets.isEmpty()? null: sets.get(indexOf(sets, parentSetChoice.get(individualId))));
 	}
 
 	/** Shows in the tree the next set of parents of the individual (the first one after the last) and tells the listeners. */
 	public synchronized void cycleParentSet(final String individualId){
-		final int count = getParentSets(individualId).size();
+		final List<ParentSet> sets = getParentSets(individualId);
+		final int count = sets.size();
 		if(count < 2)
 			return;
 
-		parentSetChoice.put(individualId, (getParentSetIndex(individualId) + 1) % count);
+		final int next = (indexOf(sets, parentSetChoice.get(individualId)) + 1) % count;
+		parentSetChoice.put(individualId, signature(sets.get(next)));
 		for(final Runnable listener : parentSetListeners)
 			listener.run();
 	}
@@ -595,8 +633,11 @@ public class GenealogyRepository{
 	 * Invalidates a specific individual entry in the flyweight cache.
 	 */
 	public synchronized void invalidateIndividual(final String individualId){
-		if(individualId != null)
+		if(individualId != null){
 			individualDataCache.remove(individualId);
+			//(the sets of parents of any individual can depend on the data of this one: the partners are sorted by the date of the union)
+			parentSetsCache.clear();
+		}
 	}
 
 	/**
@@ -615,6 +656,7 @@ public class GenealogyRepository{
 
 		// Clear the flyweight cache so IndividualSummary instances are recreated without deleted relations
 		individualDataCache.clear();
+		parentSetsCache.clear();
 
 		initialized = false;
 		indicesVersion ++;

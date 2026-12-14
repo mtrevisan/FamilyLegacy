@@ -129,6 +129,21 @@ class TagStoreTest{
 	}
 
 	@Test
+	void aTagsFileThatCannotBeReadIsKeptBeforeTheNextSaveReplacesIt() throws IOException{
+		final TagStore store = store();
+		final String document = document("one.flef");
+		final Path meta = Files.createDirectories(directory.resolve("one.flef.meta"));
+		//(a malformed unicode escape: the file cannot be loaded)
+		Files.writeString(meta.resolve("tags.properties"), "I1=Brick \\u12 Wall\n");
+
+		Assertions.assertTrue(store.load(document).isEmpty());
+		store.save(document, tags("I2", "New"));
+
+		Assertions.assertEquals(Map.of("I2", List.of("New")), store.load(document));
+		Assertions.assertEquals("I1=Brick \\u12 Wall\n", Files.readString(meta.resolve("tags.properties.unreadable")));
+	}
+
+	@Test
 	void theFolderOfAFileIsCopiedWithTheCopyOfTheFile(){
 		final TagStore store = store();
 		store.save(document("one.flef"), tags("I1", "Brick Wall"));

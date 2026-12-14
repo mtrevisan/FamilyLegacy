@@ -87,6 +87,7 @@ public final class FanService{
 		EventReader.ENUM_TYPE_RELOCATION);
 	/** The most years between two moves to or from the same place for them to be called together. */
 	static final int MIGRATION_YEARS_WINDOW = 2;
+	private static final double DAYS_PER_YEAR = 365.2425;
 	/** The first day of the Gregorian calendar, as a Julian day number: before it the years are the Julian ones. */
 	private static final long GREGORIAN_START_JDN = 2_299_161L;
 	/** The Julian day number of 1970-01-01. */
@@ -286,8 +287,12 @@ public final class FanService{
 
 			final String type = EventReader.extractType(event);
 			final String placeId = placeIdOf(event);
+			//(the date is worked out only for the events that are moves: not for every event of the file)
+			if(type == null || !MIGRATION_TYPES.contains(type) || placeId == null)
+				continue;
+
 			final Long jdn = describeEvent(eventId).jdn();
-			if(type == null || !MIGRATION_TYPES.contains(type) || placeId == null || jdn == null)
+			if(jdn == null)
 				continue;
 
 			final List<String> movers = new ArrayList<>();
@@ -295,7 +300,7 @@ public final class FanService{
 				if(ROLE_PRINCIPAL.equals(participation.role()) && !movers.contains(participation.personId()))
 					movers.add(participation.personId());
 			movesByKey.computeIfAbsent(type + "\u0000" + placeId, k -> new ArrayList<>())
-				.add(new Move(eventId, yearOf(jdn), movers));
+				.add(new Move(eventId, jdn, movers));
 		}
 
 		//for each possible companion, the moves of the subject that it matches
@@ -304,7 +309,8 @@ public final class FanService{
 			for(final Move own : group)
 				if(own.movers().contains(subjectId))
 					for(final Move other : group)
-						if(Math.abs(other.year() - own.year()) <= MIGRATION_YEARS_WINDOW)
+						//(the days between the two moves, whatever the calendars of their dates: not the difference of two year numbers)
+						if(Math.abs(other.jdn() - own.jdn()) <= MIGRATION_YEARS_WINDOW * DAYS_PER_YEAR)
 							for(final String personId : other.movers())
 								if(!personId.equals(subjectId) && isVisibleIndividual(personId) && !kinship.areRelated(subjectId, personId))
 									matched.computeIfAbsent(personId, k -> new TreeSet<>())
@@ -388,7 +394,7 @@ public final class FanService{
 	private record Participation(String personId, String role){}
 
 	/** A dated and placed migration event: the year and the people who move in it. */
-	private record Move(String eventId, int year, List<String> movers){}
+	private record Move(String eventId, long jdn, List<String> movers){}
 
 	/** When (the Julian day number, {@code null} if undated) and where an event is. */
 	private record EventInfo(Long jdn, String place){}

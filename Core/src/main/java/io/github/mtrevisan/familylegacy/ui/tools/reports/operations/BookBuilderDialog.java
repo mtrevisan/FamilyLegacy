@@ -53,7 +53,7 @@ import io.github.mtrevisan.familylegacy.ui.handlers.SourceHandler;
 import io.github.mtrevisan.familylegacy.ui.helpers.DialogChangeGuard;
 import io.github.mtrevisan.familylegacy.ui.helpers.GUIHelper;
 import io.github.mtrevisan.familylegacy.ui.helpers.MessageDialogs;
-import io.github.mtrevisan.familylegacy.ui.tools.reports.ProgressDialog;
+import io.github.mtrevisan.familylegacy.ui.helpers.ProgressDialog;
 import io.github.mtrevisan.familylegacy.ui.tools.reports.ReportLayoutPanel;
 import io.github.mtrevisan.familylegacy.ui.tools.reports.ReportOptionsPanel;
 import io.github.mtrevisan.reports.ReportDocument;

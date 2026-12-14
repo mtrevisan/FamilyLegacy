@@ -363,4 +363,32 @@ class MarkdownToHtmlTest{
 		Assertions.assertEquals(1, html.split("<dl>", -1).length - 1, html);
 	}
 
+	@Test
+	void aLineThatIsNotALinkDefinitionStaysText(){
+		final String html = MarkdownToHtml.convert("[1]: Parish register of Santa Maria, 1850");
+		Assertions.assertTrue(html.contains("Parish register of Santa Maria"), html);
+		Assertions.assertEquals("", MarkdownToHtml.convert("[a]: https://x.org \"t\"").strip());
+	}
+
+	@Test
+	void bracketsAreMatchedInALink(){
+		final String html = MarkdownToHtml.convert("see [1] and [Smith](flef:S3)");
+		Assertions.assertTrue(html.contains("[1]") && html.contains("<a href=\"flef:S3\">Smith</a>"), html);
+	}
+
+	@Test
+	void theHeadingsInACodeBlockAreNotHeadingsAndRepeatedOnesGetOtherAnchors(){
+		final String page = "```\n# comment\n```\n## Notes\n\n## Notes\n";
+		Assertions.assertEquals(List.of("notes", "notes-2"), MarkdownToHtml.anchors(page));
+		Assertions.assertNull(MarkdownToHtml.title(page));
+		final String html = MarkdownToHtml.convert(page);
+		Assertions.assertTrue(html.contains("name=\"notes-2\""), html);
+	}
+
+	@Test
+	void commentsInCodeAreKept(){
+		final String html = MarkdownToHtml.convert("```\n<!-- x -->\n```\n\nRate `50%%` and `60%%` ok");
+		Assertions.assertTrue(html.contains("&lt;!-- x --&gt;") && html.contains("50%%") && html.contains("60%%"), html);
+	}
+
 }

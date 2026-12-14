@@ -24,7 +24,6 @@
  */
 package io.github.mtrevisan.familylegacy.individual;
 
-import io.github.mtrevisan.calendars.CalendarType;
 import io.github.mtrevisan.familylegacy.i18n.I18N;
 import io.github.mtrevisan.familylegacy.io.model.FLEFModel;
 import io.github.mtrevisan.familylegacy.io.model.readers.EventReader;
@@ -36,6 +35,7 @@ import io.github.mtrevisan.familylegacy.io.model.readers.RelationshipReader;
 import io.github.mtrevisan.familylegacy.io.model.readers.SexType;
 import io.github.mtrevisan.familylegacy.io.model.readers.date.DateReader;
 import io.github.mtrevisan.familylegacy.io.model.readers.date.DateService;
+import io.github.mtrevisan.familylegacy.io.model.readers.date.CalendarYears;
 import io.github.mtrevisan.familylegacy.io.model.readers.date.NormalizedDate;
 import io.github.mtrevisan.familylegacy.io.model.readers.date.TemporalSpan;
 import io.github.mtrevisan.familylegacy.io.model.readers.date.TemporalSpanKind;
@@ -45,7 +45,6 @@ import io.github.mtrevisan.familylegacy.privacy.PrivacyResolver;
 import io.github.mtrevisan.familylegacy.privacy.PrivacyService;
 import org.apache.commons.lang3.StringUtils;
 
-import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
@@ -245,17 +244,23 @@ public final class IndividualSummary{
 		if(direction == 0 && birthDirection != 0)
 			return null;
 
-		final long years = ChronoUnit.YEARS.between(
-			CalendarType.jdnToProlepticGregorianLocalDate(birth.representativeDate().jdn()),
-			CalendarType.jdnToProlepticGregorianLocalDate(death.representativeDate().jdn()));
+		//the years completed at the death, counted by the anniversaries of the birth in the calendar it was written in; a birth or a death
+		//that has the year only is not a day: the age is then the range it can be
+		final NormalizedDate deathDate = death.representativeDate();
+		final int[] age = CalendarYears.age(birth.representativeDate(), deathDate.jdn(),
+			(death.isPoint()? deathDate.lastJdn(): deathDate.jdn()));
 		//a death before the birth is a data error: no age is shown
-		if(years < 0)
+		if(age == null)
 			return null;
+
+		//one number: the age counted from the first day each date can be; if the dates can make another one, it is an approximation ("~")
+		final String years = Integer.toString(CalendarYears.age(birth.representativeDate(), deathDate.jdn(), deathDate.jdn())[1]);
+		final boolean range = (age[0] != age[1]);
 
 		String prefix = StringUtils.EMPTY;
 		if(direction != 0)
 			prefix = (direction < 0? LESS_THAN: GREATER_THAN) + StringUtils.SPACE;
-		if(isUncertain(birth) || isUncertain(death)
+		if(range || isUncertain(birth) || isUncertain(death)
 				//a calculated date gives back the age it comes from (the stated one) only if the other date is exact
 				|| isCalculated(birth) && !isExact(death) || isCalculated(death) && !isExact(birth))
 			prefix += CIRCA_SYMBOL;

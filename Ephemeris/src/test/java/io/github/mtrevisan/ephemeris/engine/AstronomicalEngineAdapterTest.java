@@ -210,7 +210,7 @@ class AstronomicalEngineAdapterTest{
 	private static SunlightPhase calculate(final EphemerisEngine.CelestialBody body, final int year, final int month,
 			final int day, final int utcOffsetHours, final double latitude, final double longitude,
 			final ZenithInterface zenith){
-		final double localMidnightUtJd = JulianDate.of(year, month, day) - utcOffsetHours / JulianDate.HOURS_PER_DAY;
+		final double localMidnightUtJd = JulianDate.ofHistorical(year, month, day) - utcOffsetHours / JulianDate.HOURS_PER_DAY;
 		return ENGINE.calculateHorizonEvent(body, localMidnightUtJd, latitude, longitude, zenith);
 	}
 

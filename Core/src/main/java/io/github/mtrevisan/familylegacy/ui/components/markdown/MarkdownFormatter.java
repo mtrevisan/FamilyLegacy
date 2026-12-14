@@ -112,9 +112,20 @@ public final class MarkdownFormatter{
 		if(start == end || text.substring(start, end).indexOf('\n') < 0)
 			return toggleWrap(text, start, end, "`");
 
-		final String selected = text.substring(start, end);
-		final String fenced = "```\n" + selected + "\n```";
-		return new Edit(start, end, fenced, start + 4, start + 4 + selected.length());
+		//whole lines: a fence is on a line of its own (in the middle of a line it would be inline code)
+		final int last = lastPosition(text, start, end);
+		final int from = lineStart(text, start);
+		final int to = lineEnd(text, last);
+		final String block = text.substring(from, to);
+		final String[] lines = StringUtils.splitPreserveAllTokens(block, '\n');
+		//already a fenced block: the fences are taken away
+		if(lines.length >= 2 && lines[0].strip().startsWith("```") && lines[lines.length - 1].strip().equals("```")){
+			final String inner = StringUtils.join(lines, '\n', 1, lines.length - 1);
+			return new Edit(from, to, inner, from, from + inner.length());
+		}
+
+		final String fenced = "```\n" + block + "\n```";
+		return new Edit(from, to, fenced, from + 4, from + 4 + block.length());
 	}
 
 	/**
@@ -175,7 +186,7 @@ public final class MarkdownFormatter{
 	 */
 	public static Edit citation(final String text, final int start, final int end, final String id, final String label){
 		final String selected = text.substring(start, end);
-		final String citation = "[" + (selected.isEmpty()? label: selected) + "](flef:" + id + ")";
+		final String citation = "[" + escapeBrackets(selected.isEmpty()? label: selected) + "](flef:" + id + ")";
 		final int caret = start + citation.length();
 		return new Edit(start, end, citation, caret, caret);
 	}
@@ -186,7 +197,7 @@ public final class MarkdownFormatter{
 	 */
 	public static Edit image(final String text, final int start, final int end, final String defaultAlt, final String address){
 		final String selected = text.substring(start, end);
-		final String alt = (selected.isEmpty()? defaultAlt: selected);
+		final String alt = escapeBrackets(selected.isEmpty()? defaultAlt: selected);
 		final String image = "![" + alt + "](" + address + ")";
 		if(selected.isEmpty())
 			return new Edit(start, end, image, start + 2, start + 2 + alt.length());
@@ -201,7 +212,18 @@ public final class MarkdownFormatter{
 	 * 	encoded.
 	 */
 	public static String imageAddress(final String path){
-		return StringUtils.replaceEach(path.replace('\\', '/'), new String[]{" ", "(", ")"}, new String[]{"%20", "%28", "%29"});
+		return StringUtils.replaceEach(path.replace('\\', '/'), new String[]{"%", " ", "(", ")", "#", "?"},
+			new String[]{"%25", "%20", "%28", "%29", "%23", "%3F"});
+	}
+
+	/** @return	the text with the square brackets escaped, so that they do not close the text of a link or of an image. */
+	private static String escapeBrackets(final String label){
+		return StringUtils.replaceEach(label, new String[]{"[", "]"}, new String[]{"\\[", "\\]"});
+	}
+
+	/** @return	the end of the selection, a selection that ends at the beginning of a line not including that line. */
+	private static int lastPosition(final String text, final int start, final int end){
+		return (end > start && text.charAt(end - 1) == '\n'? end - 1: end);
 	}
 
 	/**
@@ -220,8 +242,9 @@ public final class MarkdownFormatter{
 	 * make a heading of it), with the caret on the line after it, to go on writing. The text of the selection is not touched.
 	 */
 	public static Edit rule(final String text, final int start, final int end){
-		final int lineEnd = lineEnd(text, end);
-		final String replacement = separationBefore(text, end) + "---\n";
+		final int last = lastPosition(text, start, end);
+		final int lineEnd = lineEnd(text, last);
+		final String replacement = separationBefore(text, last) + "---\n";
 		final int caret = lineEnd + replacement.length();
 		return new Edit(lineEnd, lineEnd, replacement, caret, caret);
 	}
@@ -234,8 +257,9 @@ public final class MarkdownFormatter{
 	 * @param columns	The number of columns (at least 1).
 	 */
 	public static Edit table(final String text, final int start, final int end, final int rows, final int columns){
-		final int lineEnd = lineEnd(text, end);
-		final String separation = separationBefore(text, end);
+		final int last = lastPosition(text, start, end);
+		final int lineEnd = lineEnd(text, last);
+		final String separation = separationBefore(text, last);
 		final StringBuilder block = new StringBuilder("|");
 		for(int column = 1; column <= columns; column ++)
 			block.append(' ').append(HEADER_PLACEHOLDER).append(' ').append(column).append(" |");
@@ -484,7 +508,8 @@ public final class MarkdownFormatter{
 		int digits = 0;
 		while(digits < rest.length() && Character.isDigit(rest.charAt(digits)))
 			digits ++;
-		return Integer.parseInt(rest.substring(0, digits));
+		//(more digits than an int holds are not a number to count on: the list goes on from 1)
+		return (digits > 9? 0: Integer.parseInt(rest.substring(0, digits)));
 	}
 
 	private static String stripAnyMarker(final String rest){

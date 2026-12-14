@@ -132,17 +132,24 @@ final class Connectivity{
 				if(profile == null)
 					continue;
 
-				for(final Set<String> relatives : List.of(profile.parentIds(), profile.childIds(), profile.spouseIds()))
-					for(final String relative : relatives){
-						if(relative.equals(to))
-							return steps;
-						if(seen.add(relative))
-							next.add(relative);
-					}
+				if(visit(profile.parentIds(), to, seen, next) || visit(profile.childIds(), to, seen, next)
+						|| visit(profile.spouseIds(), to, seen, next))
+					return steps;
 			}
 			frontier = next;
 		}
 		return 0;
+	}
+
+	/** @return	Whether {@code to} is one of the relatives; the others not seen yet are added to the next frontier. */
+	private static boolean visit(final Set<String> relatives, final String to, final Set<String> seen, final Set<String> next){
+		for(final String relative : relatives){
+			if(relative.equals(to))
+				return true;
+			if(seen.add(relative))
+				next.add(relative);
+		}
+		return false;
 	}
 
 	/** @return	Whether the ancestor is one of the ancestors of the descendant (the parents, their parents, ...). */

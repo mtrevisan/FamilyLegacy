@@ -134,11 +134,11 @@ public final class ResourceReader{
 					throw new IOException("Malformed VSOP2013 header in " + filename + ": '" + line + "'");
 
 				final VSOP2013Data data = new VSOP2013Data();
-				final VariableIndex variable = VariableIndex.of(Integer.parseInt(header[2]));
+				final VariableIndex variable = VariableIndex.of(headerInt(header[2], filename, line));
 				if(variable == null)
 					throw new IOException("Unknown VSOP2013 variable in " + filename + ": " + header[2]);
-				data.timePower = Integer.parseInt(header[3]);
-				final int count = Integer.parseInt(header[4]);
+				data.timePower = headerInt(header[3], filename, line);
+				final int count = headerInt(header[4], filename, line);
 				data.sines = new double[count];
 				data.cosines = new double[count];
 				data.argumentStart = new int[count + 1];
@@ -165,8 +165,13 @@ public final class ResourceReader{
 						}
 					}
 
-					data.sines[i] = parseScientificDoubleFast(line, 68, 88, 88, 92);
-					data.cosines[i] = parseScientificDoubleFast(line, 92, 112, 112, 116);
+					try{
+						data.sines[i] = parseScientificDoubleFast(line, 68, 88, 88, 92);
+						data.cosines[i] = parseScientificDoubleFast(line, 92, 112, 112, 116);
+					}
+					catch(final NumberFormatException nfe){
+						throw new IOException("Malformed VSOP2013 term in " + filename + ": '" + line + "'", nfe);
+					}
 				}
 				data.argumentStart[count] = arguments;
 				data.argumentIndex = Arrays.copyOf(argumentIndex, arguments);
@@ -177,6 +182,15 @@ public final class ResourceReader{
 			}
 
 			return datas;
+		}
+	}
+
+	private static int headerInt(final String field, final String filename, final String line) throws IOException{
+		try{
+			return Integer.parseInt(field);
+		}
+		catch(final NumberFormatException nfe){
+			throw new IOException("Malformed VSOP2013 header in " + filename + ": '" + line + "'", nfe);
 		}
 	}
 
@@ -219,6 +233,9 @@ public final class ResourceReader{
 		return (negative? -result: result);
 	}
 
+	/** The largest mantissa that can still take a digit without overflowing a {@code long}. */
+	private static final long MAX_MANTISSA_BEFORE_DIGIT = (Long.MAX_VALUE - 9L) / 10L;
+
 	/**
 	 * Parses scientific notations (Mantissa text segment combined with an Exponent segment)
 	 * without performing string concatenations or using Double.parseDouble.
@@ -249,6 +266,9 @@ public final class ResourceReader{
 		while(i < mEnd){
 			final char c = s.charAt(i);
 			if(c >= '0' && c <= '9'){
+				if(mantissa > MAX_MANTISSA_BEFORE_DIGIT)
+					throw new NumberFormatException("The mantissa overflows a long: " + s.substring(mStart, mEnd));
+
 				mantissa = mantissa * 10 + (c - '0');
 				if(mDecPlaces >= 0)
 					mDecPlaces ++;

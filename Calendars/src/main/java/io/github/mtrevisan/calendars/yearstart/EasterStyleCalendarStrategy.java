@@ -30,10 +30,12 @@ import io.github.mtrevisan.calendars.gregorian.GregorianDateInput;
 import io.github.mtrevisan.calendars.gregorian.GregorianStyleCalendarStrategy;
 import io.github.mtrevisan.calendars.gregorian.Indiction;
 import io.github.mtrevisan.calendars.liturgical.Computus;
+import io.github.mtrevisan.calendars.spi.DateInterpretation;
 import io.github.mtrevisan.calendars.text.DateFormulas;
 import org.apache.commons.lang3.StringUtils;
 
 import java.util.List;
+import java.util.Locale;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -85,6 +87,9 @@ public class EasterStyleCalendarStrategy extends GregorianStyleCalendarStrategy{
 
 	@Override
 	public long parseToJdn(final String rawDate){
+		if(StringUtils.isBlank(rawDate))
+			throw new IllegalArgumentException("Date string context cannot be empty.");
+
 		Qualifier qualifier = Qualifier.NONE;
 		String text = rawDate;
 		final Matcher before = BEFORE_EASTER.matcher(text);
@@ -170,6 +175,11 @@ public class EasterStyleCalendarStrategy extends GregorianStyleCalendarStrategy{
 	}
 
 	@Override
+	public List<DateInterpretation> getInterpretations(final String rawDate, final Locale locale){
+		return (rawDate == null? List.of(): super.getInterpretations(rawDate, locale));
+	}
+
+	@Override
 	protected GregorianDateInput parseInput(final String rawDate){
 		return GregorianCalendarParser.parse(removeQualifiers(rawDate));
 	}
@@ -180,6 +190,10 @@ public class EasterStyleCalendarStrategy extends GregorianStyleCalendarStrategy{
 	}
 
 	private static String removeQualifiers(final String rawDate){
+		// a missing date is rejected (or has no readings) by the parser, as in the other strategies
+		if(rawDate == null)
+			return null;
+
 		final String text = AFTER_EASTER.matcher(BEFORE_EASTER.matcher(rawDate).replaceAll(StringUtils.SPACE))
 			.replaceAll(StringUtils.SPACE);
 		return StringUtils.normalizeSpace(text);

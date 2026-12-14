@@ -31,7 +31,10 @@ import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecordHelper;
 import org.apache.commons.lang3.StringUtils;
 
 import java.time.DateTimeException;
+import java.util.StringJoiner;
 import java.util.function.UnaryOperator;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 
 public class DateService{
@@ -114,32 +117,49 @@ public class DateService{
 		if(dateStr.isEmpty())
 			return "--";
 
-		// Check for APPROXIMATE (direct child of SingleDate struct)
-		final FLEFRecord approx = FLEFRecordHelper.findChild(singleDateRecord, DateReader.TAG_APPROXIMATE);
-		if(approx != null){
-			final String basis = FLEFRecordHelper.getChildValue(approx, DateReader.TAG_BASIS);
-			final String margin = FLEFRecordHelper.getChildValue(approx, DateReader.TAG_MARGIN);
-			if(basis != null || margin != null){
-				//"[approx., calculated, ±2 years]"
-				dateStr.append(StringUtils.SPACE)
-					.append('[')
-					.append(I18N.t("dialog.date.description.approximate.abbreviation"));
-				if(basis != null)
-					dateStr.append(", ")
-						.append(basis);
-				if(margin != null)
-					dateStr.append(", ")
-						.append(margin);
-				dateStr.append(']');
-			}
-			else
-				dateStr.append(StringUtils.SPACE)
-					.append('[')
-					.append(I18N.t("dialog.date.description.approximate.abbreviation"))
-					.append(']');
-		}
-		return dateStr.toString();
+		return dateStr + approximateSuffix(singleDateRecord);
 	}
+
+	/**
+	 * @return	The mark of an approximate date, {@code " [approx., calculated, ±2 years]"} (the basis in the language of the user, the ISO
+	 * 	duration of the margin in words), empty if the date is not approximate. It is written after each limit of a date between two limits
+	 * 	or from one to another, not only after a point: a limit that is approximate is not exact because it is not alone.
+	 */
+	private static String approximateSuffix(final FLEFRecord singleDateRecord){
+		final FLEFRecord approx = (singleDateRecord != null? FLEFRecordHelper.findChild(singleDateRecord, DateReader.TAG_APPROXIMATE): null);
+		if(approx == null)
+			return StringUtils.EMPTY;
+
+		final String basis = FLEFRecordHelper.getChildValue(approx, DateReader.TAG_BASIS);
+		final String margin = FLEFRecordHelper.getChildValue(approx, DateReader.TAG_MARGIN);
+		final StringBuilder mark = new StringBuilder(" [")
+			.append(I18N.t("dialog.date.description.approximate.abbreviation"));
+		if(basis != null)
+			mark.append(", ")
+				.append(I18N.t("enum.date.basis." + basis, basis));
+		if(margin != null)
+			mark.append(", ±")
+				.append(marginText(margin));
+		return mark.append(']')
+			.toString();
+	}
+
+	/** @return	An ISO 8601 duration ({@code P2Y6M}) in words ({@code 2 years, 6 months}), as it is if it cannot be read. */
+	private static String marginText(final String margin){
+		final Matcher matcher = MARGIN.matcher(margin.strip());
+		if(!matcher.matches())
+			return margin;
+
+		final StringJoiner text = new StringJoiner(", ");
+		final String[] units = {"years", "months", "weeks", "days"};
+		for(int i = 0; i < units.length; i ++)
+			if(matcher.group(i + 1) != null)
+				text.add(I18N.tf("dialog.date.description.margin." + units[i], Integer.parseInt(matcher.group(i + 1))));
+		return (text.length() > 0? text.toString(): margin);
+	}
+
+	/** The ISO 8601 duration of a margin: years, months, weeks, days. */
+	private static final Pattern MARGIN = Pattern.compile("P(?:(\\d{1,6})Y)?(?:(\\d{1,6})M)?(?:(\\d{1,6})W)?(?:(\\d{1,6})D)?");
 
 	/** @return	The calendar in brackets, unless it is the Gregorian one (the default, that is not worth saying after every date). */
 	private static String calendarSuffix(final String calendar){
@@ -161,6 +181,8 @@ public class DateService{
 		final FLEFRecord fullDate = FLEFRecordHelper.findChild(valueContainer, DateReader.TAG_FULL_DATE);
 		if(fullDate != null){
 			final boolean gregorian = (calendar == null || "gregorian".equalsIgnoreCase(calendar));
+			if(StringUtils.isBlank(fullDate.getValue()))
+				return StringUtils.EMPTY;
 			final String value = (gregorian? fullDateWriter.apply(fullDate.getValue()): fullDate.getValue());
 			return value + calendarSuffix(calendar);
 		}
@@ -178,7 +200,7 @@ public class DateService{
 			final String part = FLEFRecordHelper.getChildValue(century, DateReader.TAG_PART);
 			String centuryStr = I18N.tf("dialog.date.description.century", ordinal);
 			if(part != null)
-				centuryStr += " (" + part + ")";
+				centuryStr += " (" + I18N.t("enum.date.century_part." + part, part) + ")";
 			centuryStr += calendarSuffix(calendar);
 			return centuryStr;
 		}
@@ -186,11 +208,15 @@ public class DateService{
 		return StringUtils.EMPTY;
 	}
 
+	private static String withApproximation(final FLEFRecord singleDateRecord, final String text){
+		return (text.isEmpty()? text: text + approximateSuffix(singleDateRecord));
+	}
+
 	private static String getBoundedDisplayText(final FLEFRecord boundedRecord, final UnaryOperator<String> fullDateWriter){
 		final FLEFRecord notBeforeRecord = FLEFRecordHelper.findChild(boundedRecord, DateReader.TAG_NOT_BEFORE);
-		final String notBefore = getSingleDateDisplayText(notBeforeRecord, fullDateWriter);
+		final String notBefore = withApproximation(notBeforeRecord, getSingleDateDisplayText(notBeforeRecord, fullDateWriter));
 		final FLEFRecord notAfterRecord = FLEFRecordHelper.findChild(boundedRecord, DateReader.TAG_NOT_AFTER);
-		final String notAfter = getSingleDateDisplayText(notAfterRecord, fullDateWriter);
+		final String notAfter = withApproximation(notAfterRecord, getSingleDateDisplayText(notAfterRecord, fullDateWriter));
 		if(!notBefore.isEmpty() && !notAfter.isEmpty())
 			return I18N.tf("dialog.date.description.between.and", notBefore, notAfter);
 		if(!notBefore.isEmpty())
@@ -202,9 +228,9 @@ public class DateService{
 
 	private static String getSpanningDisplayText(final FLEFRecord spanningRecord, final UnaryOperator<String> fullDateWriter){
 		final FLEFRecord fromRecord = FLEFRecordHelper.findChild(spanningRecord, DateReader.TAG_FROM);
-		final String from = getSingleDateDisplayText(fromRecord, fullDateWriter);
+		final String from = withApproximation(fromRecord, getSingleDateDisplayText(fromRecord, fullDateWriter));
 		final FLEFRecord toRecord = FLEFRecordHelper.findChild(spanningRecord, DateReader.TAG_TO);
-		final String to = getSingleDateDisplayText(toRecord, fullDateWriter);
+		final String to = withApproximation(toRecord, getSingleDateDisplayText(toRecord, fullDateWriter));
 		if(!from.isEmpty() && !to.isEmpty())
 			return I18N.tf("dialog.date.description.from.to", from, to);
 		if(!from.isEmpty())
@@ -259,9 +285,12 @@ public class DateService{
 		if(fullDate != null){
 			final String calendar = FLEFRecordHelper.getChildValue(singleDateRecord, DateReader.TAG_CALENDAR);
 			final String date = fullDate.getValue();
-			final Integer year = prolepticYearOf(calendar, date);
-			//a custom calendar (or a date that cannot be read) has no year to show: its text is shown as it is
-			return (year != null? applyApproximatePrefix(singleDateRecord, String.valueOf(year)): StringUtils.defaultString(date));
+			final Integer year = calendarYearOf(calendar, date);
+			//a custom calendar (or a date that cannot be read) has no year to show: its text is shown as it is; the year of another calendar than
+			//the Gregorian one is its own year (not the Gregorian one of the same day), and says which calendar it is
+			return (year != null
+				? applyApproximatePrefix(singleDateRecord, year + calendarSuffix(calendar))
+				: StringUtils.defaultString(date) + calendarSuffix(calendar));
 		}
 
 		final FLEFRecord decade = FLEFRecordHelper.findChild(valueContainer, DateReader.TAG_DECADE);
@@ -288,7 +317,7 @@ public class DateService{
 		return StringUtils.EMPTY;
 	}
 
-	/** @return	The (proleptic Gregorian) year of a single date given as a full date, {@code null} if it is a decade, a century or missing. */
+	/** @return	The year, in the calendar of the date, of a single date given as a full date, {@code null} if it is a decade, a century or missing. */
 	private static Integer getFullDateYear(final FLEFRecord singleDateRecord){
 		if(singleDateRecord == null)
 			return null;
@@ -299,16 +328,16 @@ public class DateService{
 			return null;
 
 		final String calendar = FLEFRecordHelper.getChildValue(singleDateRecord, DateReader.TAG_CALENDAR);
-		return prolepticYearOf(calendar, fullDate.getValue());
+		return calendarYearOf(calendar, fullDate.getValue());
 	}
 
 	/**
 	 * @param calendar	The code of the calendar, {@code null} for the Gregorian one.
 	 * @param date	The date in the notation of the calendar.
-	 * @return	The proleptic Gregorian year of the date, {@code null} if the calendar is unknown or custom (it has no parser), or the date is
-	 * 	missing or cannot be read.
+	 * @return	The year of the date in its own calendar (the Julian 25 December 1599 is 1599, not the Gregorian 1600 of the same day),
+	 * 	{@code null} if the calendar is unknown or custom (it has no parser), or the date is missing or cannot be read.
 	 */
-	private static Integer prolepticYearOf(final String calendar, final String date){
+	private static Integer calendarYearOf(final String calendar, final String date){
 		if(StringUtils.isBlank(date))
 			return null;
 
@@ -319,8 +348,7 @@ public class DateService{
 			return null;
 
 		try{
-			return CalendarType.jdnToProlepticGregorianLocalDate(calendarType.parseToJdn(date))
-				.getYear();
+			return CalendarYears.yearOf(calendarType.getCode(), date.strip(), calendarType.parseToJdn(date));
 		}
 		catch(final IllegalArgumentException | UnsupportedOperationException | DateTimeException ignored){
 			return null;
@@ -329,6 +357,11 @@ public class DateService{
 
 	/** @return	{@code middle±radius} if both limits are plain years, the radius covering the whole interval; {@code null} otherwise. */
 	private static String collapseYears(final FLEFRecord firstRecord, final FLEFRecord secondRecord){
+		final String calendar = calendarOf(firstRecord);
+		//the years of two calendars are not on the same scale: they are not put together
+		if(!calendar.equalsIgnoreCase(calendarOf(secondRecord)))
+			return null;
+
 		final Integer from = getFullDateYear(firstRecord);
 		final Integer to = getFullDateYear(secondRecord);
 		if(from == null || to == null || from > to)
@@ -336,7 +369,12 @@ public class DateService{
 
 		final int middle = (int)Math.round((from + to) / 2.);
 		final int radius = Math.max(middle - from, to - middle);
-		return (radius > 0? middle + "±" + radius: String.valueOf(middle));
+		return (radius > 0? middle + "±" + radius: String.valueOf(middle)) + calendarSuffix(calendar);
+	}
+
+	private static String calendarOf(final FLEFRecord singleDateRecord){
+		final String calendar = (singleDateRecord != null? FLEFRecordHelper.getChildValue(singleDateRecord, DateReader.TAG_CALENDAR): null);
+		return (StringUtils.isNotBlank(calendar)? calendar: CalendarType.GREGORIAN.getCode());
 	}
 
 	private static String getBoundedYearDisplayText(final FLEFRecord boundedRecord){

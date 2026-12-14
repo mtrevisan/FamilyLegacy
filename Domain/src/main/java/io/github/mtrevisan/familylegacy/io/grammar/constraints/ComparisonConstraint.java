@@ -22,7 +22,7 @@
  * FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
  * OTHER DEALINGS IN THE SOFTWARE.
  */
-package io.github.mtrevisan.familylegacy.io.grammar.contraints;
+package io.github.mtrevisan.familylegacy.io.grammar.constraints;
 
 import io.github.mtrevisan.familylegacy.i18n.I18N;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecord;
@@ -59,6 +59,22 @@ public final class ComparisonConstraint extends Constraint{
 		leftIsField = isField(left);
 		rightIsField = isField(right);
 		ordering = isOrdering(operator);
+	}
+
+	public String getLeft(){
+		return left;
+	}
+
+	public String getRight(){
+		return right;
+	}
+
+	public boolean isLeftField(){
+		return leftIsField;
+	}
+
+	public boolean isRightField(){
+		return rightIsField;
 	}
 
 	@Override
@@ -144,7 +160,12 @@ public final class ComparisonConstraint extends Constraint{
 			return token;
 
 		final FLEFRecord child = FLEFRecordHelper.findChild(record, token);
-		return (child != null? child.getValue(): null);
+		if(child == null)
+			return null;
+		//a node that holds one of the arms of a oneof (identity { individual I1 }) has no value: its value is the arm and the value of the arm
+		if(child.getValue() == null && child.getChildren().size() == 1 && child.getChildren().getFirst().getValue() != null)
+			return child.getChildren().getFirst().getTag() + ":" + child.getChildren().getFirst().getValue();
+		return child.getValue();
 	}
 
 	static boolean compare(final String leftVal, final String rightVal, final String op){

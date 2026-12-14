@@ -86,7 +86,7 @@ public class GEDCOMConverterMain{
 	}
 
 	private static void validate(FLEFModel model) throws IOException, URISyntaxException{
-		final String resourceName = "/gedg/flef_0.2.0.gedg";
+		final String resourceName = FLEFGrammar.CURRENT_RESOURCE;
 		final var grammarUrl = FLEFGrammar.class.getResource(resourceName);
 		if(grammarUrl == null)
 			throw new IllegalStateException("Resource " + resourceName + " not found on path module");

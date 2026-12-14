@@ -146,7 +146,8 @@ public class VikramSamvatCalendarStrategy implements CalendarConverterPlugin{
 
 		final LunarMonth month;
 		int tithi = (date.tithi() != 0? date.tithi(): 1);
-		final boolean krishna = (date.krishna() || date.tithi() == 0 && !date.amanta() && !date.adhika());
+		//a month without paksha is the bright fortnight (the first day of the month is Shukla 1)
+		final boolean krishna = date.krishna();
 		if(krishna && !date.amanta() && !date.adhika()){
 			// the dark fortnight of a purnimanta month is the one of the preceding amanta month
 			month = precedingAmanta(months, date.month(), rawDate);

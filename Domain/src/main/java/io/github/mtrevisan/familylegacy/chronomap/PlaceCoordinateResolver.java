@@ -32,6 +32,7 @@ import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecord;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecordHelper;
 import io.github.mtrevisan.familylegacy.privacy.PrivacyService;
 import io.github.mtrevisan.familylegacy.util.AtomicFileWriter;
+import io.github.mtrevisan.familylegacy.util.MiniJson;
 import org.apache.commons.lang3.StringUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -59,8 +60,6 @@ import java.util.Properties;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Supplier;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 
 
 /**
@@ -83,13 +82,7 @@ public final class PlaceCoordinateResolver{
 	private static final int UNCERTAINTY_GEOCODED_FULL = 1_000;
 	private static final int UNCERTAINTY_HIERARCHY = 15_000;
 
-	private static final Pattern NOMINATIM_BOUNDINGBOX = Pattern.compile(
-		"\"boundingbox\"\\s*:\\s*\\[\\s*\"([^\"]+)\"\\s*,\\s*\"([^\"]+)\"\\s*,\\s*\"([^\"]+)\"\\s*,\\s*\"([^\"]+)\"\\s*\\]", Pattern.DOTALL);
-
 	private static final double EARTH_RADIUS_METERS = 6371000.0;
-
-	private static final Pattern NOMINATIM_LATLON = Pattern.compile(
-		"\"lat\"\\s*:\\s*\"([^\"]+)\".*?\"lon\"\\s*:\\s*\"([^\"]+)\"", Pattern.DOTALL);
 
 	private static final String NOMINATIM_URL = "https://nominatim.openstreetmap.org/search?format=json&limit=1&q=";
 	private static final String USER_AGENT = "FamilyLegacy/1.0 (genealogy research)";
@@ -599,30 +592,30 @@ public final class PlaceCoordinateResolver{
 			}
 
 			final String body = response.body();
-			final Matcher mLatLon = NOMINATIM_LATLON.matcher(body);
-			if(!mLatLon.find()){
+			//the first result of the answer (an array of objects; an empty one is the answer to a place that is not known)
+			final Object parsed = MiniJson.parse(body);
+			if(!(parsed instanceof List<?> results) || results.isEmpty() || !(results.getFirst() instanceof Map<?, ?> first)){
 				// The query was answered, but Nominatim has no matching place.
 				// This is a definitive outcome and can be cached.
 				return NominatimOutcome.NOT_FOUND;
 			}
 
-			final double lat = Double.parseDouble(mLatLon.group(1));
-			final double lon = Double.parseDouble(mLatLon.group(2));
+			final double lat = Double.parseDouble(String.valueOf(first.get("lat")));
+			final double lon = Double.parseDouble(String.valueOf(first.get("lon")));
 
 			// Extract boundingbox and calculate uncertainty radius
 			int uncertainty = defaultUncertainty;
-			final Matcher mBbox = NOMINATIM_BOUNDINGBOX.matcher(body);
-			if(mBbox.find()){
+			if(first.get("boundingbox") instanceof List<?> box && box.size() == 4){
 				try{
-					final double minLat = Double.parseDouble(mBbox.group(1));
-					final double maxLat = Double.parseDouble(mBbox.group(2));
-					final double minLon = Double.parseDouble(mBbox.group(3));
-					final double maxLon = Double.parseDouble(mBbox.group(4));
+					final double maxLat = Double.parseDouble(String.valueOf(box.get(1)));
+					final double maxLon = Double.parseDouble(String.valueOf(box.get(3)));
 
 					// Calculate distance from center to bounding box corner (approximate radius)
 					uncertainty = (int)Math.ceil(calculateHaversineDistance(lat, lon, maxLat, maxLon));
 				}
-				catch(final NumberFormatException ignored){}
+				catch(final NumberFormatException ignored){
+					//a damaged box: the default uncertainty stays
+				}
 			}
 
 			return NominatimOutcome.found(new GeoCoordinate(lat, lon, uncertainty));
@@ -634,7 +627,7 @@ public final class PlaceCoordinateResolver{
 
 			return NominatimOutcome.ERROR;
 		}
-		catch(final IOException | NumberFormatException e){
+		catch(final IOException | IllegalArgumentException e){
 			LOGGER.debug("Geocoding failed for query '{}': {}", queryText, e.getMessage());
 
 			// Network-level failure: transient, do not persist.

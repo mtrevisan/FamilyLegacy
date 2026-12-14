@@ -27,11 +27,16 @@ package io.github.mtrevisan.familylegacy.reports;
 import io.github.mtrevisan.calendars.CalendarType;
 import io.github.mtrevisan.calendars.spi.CalendarMetadata;
 import io.github.mtrevisan.familylegacy.io.model.readers.EventReader;
+import io.github.mtrevisan.familylegacy.io.model.readers.date.DateNormalizer;
 import io.github.mtrevisan.familylegacy.io.model.readers.date.DateReader;
+import io.github.mtrevisan.familylegacy.io.model.readers.date.DateService;
+import io.github.mtrevisan.familylegacy.io.model.readers.date.TemporalSpan;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecord;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecordHelper;
 import io.github.mtrevisan.familylegacy.reports.i18n.ReportLabels;
 import org.apache.commons.lang3.StringUtils;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -64,6 +69,8 @@ import java.util.function.Function;
  */
 public final class GenealogicalDateHelper{
 
+	private static final Logger LOGGER = LoggerFactory.getLogger(GenealogicalDateHelper.class);
+
 	/* ======================================================================
 	 *                          Numeric paths
 	 * ====================================================================== */
@@ -88,6 +95,35 @@ public final class GenealogicalDateHelper{
 	/* ======================================================================
 	 *                          Numeric API
 	 * ====================================================================== */
+
+	/**
+	 * @return	The span of the date of the event, {@code null} if it has none or it cannot be read.
+	 */
+	public static TemporalSpan spanOrNull(final FLEFRecord event){
+		final FLEFRecord date = (event != null? FLEFRecordHelper.findChild(event, EventReader.TAG_DATE): null);
+		return (date != null? DateNormalizer.tryNormalize(date): null);
+	}
+
+	/**
+	 * @return	The first day of the date of the event (a Julian Day Number, whatever the calendar it was written in), the last of all the days
+	 * 	if it has no date: the key to sort the events in time (the year alone would leave those of the same year as they come).
+	 */
+	public static long jdnOrMax(final FLEFRecord event){
+		final TemporalSpan span = spanOrNull(event);
+		if(span == null)
+			return Long.MAX_VALUE;
+		return (span.isOpenStarted()? span.representativeDate().jdn(): span.minJdn());
+	}
+
+	/**
+	 * @return	The year of the date of the event to show, in the calendar it was written in and not as the year of the Gregorian day (a decade
+	 * 	or a century stays so, a date between two limits shows both, and a calendar that is not the Gregorian one is said); empty if there is
+	 * 	no date.
+	 */
+	public static String yearLabel(final FLEFRecord event){
+		final FLEFRecord date = (event != null? FLEFRecordHelper.findChild(event, EventReader.TAG_DATE): null);
+		return (date != null? DateService.getYearDisplayText(date, true): StringUtils.EMPTY);
+	}
 
 	public static int yearOrMax(final FLEFRecord event){
 		final Integer y = yearOrNull(event);
@@ -434,7 +470,9 @@ public final class GenealogicalDateHelper{
 			final LocalDate prolepticDate = CalendarType.jdnToProlepticGregorianLocalDate(dateJdn);
 			return prolepticDate.getYear();
 		}
-		catch(final RuntimeException ignored){
+		catch(final RuntimeException e){
+			//a date that cannot be converted has no year
+			LOGGER.debug("The date {} cannot be converted: {}", rawDate, e.toString());
 		}
 		return null;
 	}
@@ -452,7 +490,8 @@ public final class GenealogicalDateHelper{
 			final LocalDate prolepticDate = CalendarType.jdnToProlepticGregorianLocalDate(dateJdn);
 			return prolepticDate;
 		}
-		catch(final RuntimeException ignored){
+		catch(final RuntimeException e){
+			LOGGER.debug("The date {} cannot be converted: {}", rawDate, e.toString());
 			return null;
 		}
 	}

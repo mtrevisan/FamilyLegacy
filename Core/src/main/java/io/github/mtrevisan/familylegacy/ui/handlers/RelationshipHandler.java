@@ -112,8 +112,7 @@ public class RelationshipHandler extends AbstractRecordTypeHandler<RecordDialog>
 			return GUIHelper.EMPTY_TEXT;
 
 		final FLEFRecord participant = participants.getFirst();
-		return HandlerRegistry.getHandler(participant.getTag())
-			.getDisplayText(participant, model);
+		return HandlerRegistry.displayText(participant, model);
 	}
 
 	@Override

@@ -29,29 +29,25 @@ import io.github.mtrevisan.familylegacy.io.grammar.typedefinitions.FLEFGrammar;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.nio.file.Paths;
 
 
 /**
  * Lazy holder of the grammar used by the merge tools: to plan and apply a merge, to validate its result, and to drive the
  * autocomplete.
  * <p>
- * The grammar file is fixed and never changes at runtime, so it is parsed once and shared. It is read from the classpath, and
- * from the source tree when running from the IDE without resources.
+ * The grammar file is fixed and never changes at runtime, so it is read and parsed once and shared (the parsed grammar by
+ * {@link #instance()}, its text by {@link #text()}). It is read from the classpath ({@link FLEFGrammar#CURRENT_RESOURCE}).
  */
 public final class MergeGrammar{
 
 	private static final Logger LOGGER = LoggerFactory.getLogger(MergeGrammar.class);
 
 
-	private static final String GRAMMAR_CLASSPATH = "/gedg/flef_0.2.0.gedg";
-	private static final String GRAMMAR_FILE = "src/main/resources/gedg/flef_0.2.0.gedg";
-
-	private static final FLEFGrammar INSTANCE = load();
+	private static final String TEXT = readText();
+	private static final FLEFGrammar INSTANCE = parse();
 
 
 	private MergeGrammar(){}
@@ -64,23 +60,38 @@ public final class MergeGrammar{
 		return INSTANCE;
 	}
 
-	private static FLEFGrammar load(){
-		try(final InputStream is = MergeGrammar.class.getResourceAsStream(GRAMMAR_CLASSPATH)){
-			if(is != null)
-				return FLEFGrammarParser.parse(new String(is.readAllBytes(), StandardCharsets.UTF_8));
+	/**
+	 * @return the text of the grammar, or {@code null} if it cannot be read
+	 */
+	public static String text(){
+		return TEXT;
+	}
 
-			final Path path = Paths.get(GRAMMAR_FILE);
-			if(Files.exists(path))
-				return FLEFGrammarParser.parse(path);
+	private static String readText(){
+		try(final InputStream is = MergeGrammar.class.getResourceAsStream(FLEFGrammar.CURRENT_RESOURCE)){
+			if(is != null)
+				return new String(is.readAllBytes(), StandardCharsets.UTF_8);
+		}
+		catch(final IOException ioe){
+			LOGGER.warn("Unable to read the FLEF grammar", ioe);
+			return null;
+		}
+
+		LOGGER.warn("FLEF grammar not found: merging is disabled, autocomplete returns no suggestions, schema validation is skipped");
+		return null;
+	}
+
+	private static FLEFGrammar parse(){
+		if(TEXT == null)
+			return null;
+
+		try{
+			return FLEFGrammarParser.parse(TEXT);
 		}
 		catch(final Exception ex){
 			LOGGER.warn("Unable to load the FLEF grammar", ex);
 			return null;
 		}
-
-		LOGGER.warn("FLEF grammar not found: merging is disabled, autocomplete falls back to the hardcoded table, schema"
-			+ " validation is skipped");
-		return null;
 	}
 
 }

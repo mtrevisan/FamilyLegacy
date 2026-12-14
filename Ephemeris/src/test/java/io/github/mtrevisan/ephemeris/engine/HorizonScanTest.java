@@ -68,6 +68,29 @@ class HorizonScanTest{
 		Assertions.assertTrue(Double.isNaN(above[0]) && Double.isNaN(above[1]));
 	}
 
+	@Test
+	void aRiseAndASetInTheFirstIntervalOfTheDayAreFoundWithTheSamplesBeyondTheEdge(){
+		//the body peaks 0.001 rad above the horizon at 0.02 of the day (inside the first hour), the samples at 0 and 1 h are below it
+		final DoubleUnaryOperator height = t -> 0.001 - 400. * (t - 0.02) * (t - 0.02);
+		final int count = SAMPLES + 2;
+		final double[] times = new double[count];
+		final double[] heights = new double[count];
+		for(int i = 0; i < count; i ++){
+			times[i] = (i - 1) / 24.;
+			heights[i] = height.applyAsDouble(times[i]);
+		}
+
+		final double[] crossings = HorizonScan.hiddenCrossings(times, heights, height, 1.e-10, 100, 0., 1.);
+		final double half = StrictMath.sqrt(0.001 / 400.);
+		Assertions.assertEquals(0.02 - half, crossings[0], 1.e-7);
+		Assertions.assertEquals(0.02 + half, crossings[1], 1.e-7);
+
+		//a crossing before the start of the day is not reported
+		final double[] clipped = HorizonScan.hiddenCrossings(times, heights, height, 1.e-10, 100, 0.02, 1.);
+		Assertions.assertTrue(Double.isNaN(clipped[0]));
+		Assertions.assertEquals(0.02 + half, clipped[1], 1.e-7);
+	}
+
 	private static double[] scan(final DoubleUnaryOperator height){
 		final double[] times = new double[SAMPLES];
 		final double[] heights = new double[SAMPLES];
@@ -75,7 +98,8 @@ class HorizonScanTest{
 			times[i] = i / 24.;
 			heights[i] = height.applyAsDouble(times[i]);
 		}
-		return HorizonScan.hiddenCrossings(times, heights, height, 1.e-10, 100);
+		return HorizonScan.hiddenCrossings(times, heights, height, 1.e-10, 100, Double.NEGATIVE_INFINITY,
+			Double.POSITIVE_INFINITY);
 	}
 
 }

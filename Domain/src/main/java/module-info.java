@@ -50,7 +50,7 @@ open module io.github.mtrevisan.familylegacy.domain {
 	exports io.github.mtrevisan.familylegacy.individual;
 	exports io.github.mtrevisan.familylegacy.io;
 	exports io.github.mtrevisan.familylegacy.io.grammar;
-	exports io.github.mtrevisan.familylegacy.io.grammar.contraints;
+	exports io.github.mtrevisan.familylegacy.io.grammar.constraints;
 	exports io.github.mtrevisan.familylegacy.io.grammar.typedefinitions;
 	exports io.github.mtrevisan.familylegacy.io.merger;
 	exports io.github.mtrevisan.familylegacy.io.merger.manual;

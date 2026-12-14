@@ -44,6 +44,9 @@ class LiturgicalCalendarConverterTest{
 		Assertions.assertEquals(MonthDay.of(3, 31), Computus.gregorianEaster(2024));
 		// the first Gregorian Easter
 		Assertions.assertEquals(MonthDay.of(4, 10), Computus.gregorianEaster(1583));
+		// the arithmetic is not defined for the years before 1 (the int division would truncate the negative ones)
+		Assertions.assertThrows(IllegalArgumentException.class, () -> Computus.gregorianEaster(0));
+		Assertions.assertThrows(IllegalArgumentException.class, () -> Computus.gregorianEaster(-100));
 		// the last Julian Easter in the Catholic countries
 		Assertions.assertEquals(MonthDay.of(4, 15), Computus.julianEaster(1582));
 		// the Orthodox Easter of 2024 was 5 May (Gregorian), 22 April (Julian)

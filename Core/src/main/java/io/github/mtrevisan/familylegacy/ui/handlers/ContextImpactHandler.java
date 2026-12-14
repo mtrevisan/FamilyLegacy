@@ -142,8 +142,7 @@ public class ContextImpactHandler extends AbstractRecordTypeHandler<RecordDialog
 		if(targetRecord == null || targetRecord.isEmpty())
 			return null;
 
-		final RecordTypeHandler<?> handler = HandlerRegistry.getHandler(refNode.getTag());
-		return handler.getDisplayText(targetRecord, model);
+		return HandlerRegistry.displayText(targetRecord, model);
 	}
 
 	@Override

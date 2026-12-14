@@ -33,7 +33,9 @@ import io.github.mtrevisan.familylegacy.io.model.readers.EventReader;
 import io.github.mtrevisan.familylegacy.io.model.readers.IndividualReader;
 import io.github.mtrevisan.familylegacy.io.model.readers.PlaceReader;
 import io.github.mtrevisan.familylegacy.io.model.readers.PreferredAssertion;
+import io.github.mtrevisan.familylegacy.io.model.readers.date.DateNormalizer;
 import io.github.mtrevisan.familylegacy.io.model.readers.date.DateReader;
+import io.github.mtrevisan.familylegacy.io.model.readers.date.TemporalSpan;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecord;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecordHelper;
 import io.github.mtrevisan.familylegacy.search.SearchMatcher;
@@ -73,6 +75,10 @@ public class SearchHelper{
 		for(final FLEFRecord participation : participations){
 			final String participantId = participation.extractReferencedId(EventParticipationReader.TAG_PARTICIPANT, IndividualReader.TYPE);
 			if(participantId == null)
+				continue;
+
+			//only the one the event is about is born or dies in it: not a mother, an informant, a witness
+			if(!EventParticipationReader.isPrincipalRole(FLEFRecordHelper.getChildValue(participation, EventParticipationReader.TAG_ROLE)))
 				continue;
 
 			final String eventId = FLEFRecordHelper.getChildValue(participation, EventReader.TYPE);
@@ -249,6 +255,14 @@ public class SearchHelper{
 	 * Returns null if no valid year boundary could be determined.
 	 */
 	public static Integer[] extractYearRangeFromDateStructure(final FLEFRecord dateRecord){
+		//the days the date can be, whatever the calendar it was written in, as years of the proleptic Gregorian calendar (the one of the filter)
+		final TemporalSpan span = DateNormalizer.tryNormalize(dateRecord);
+		if(span != null){
+			final int min = (span.isOpenStarted()? Integer.MIN_VALUE: gregorianYear(span.minJdn()));
+			final int max = (span.isOpenEnded()? Integer.MAX_VALUE: gregorianYear(span.maxJdn()));
+			return (min != Integer.MIN_VALUE || max != Integer.MAX_VALUE? new Integer[]{min, max}: null);
+		}
+
 		final FLEFRecord valueRecord = FLEFRecordHelper.findChild(dateRecord, DateReader.TAG_VALUE);
 		final FLEFRecord target = (valueRecord != null? valueRecord: dateRecord);
 
@@ -341,7 +355,7 @@ public class SearchHelper{
 		if(StringUtils.isEmpty(part))
 			return new Integer[]{startYear, endYear};
 
-		return switch(part.toLowerCase()){
+		return switch(part.toLowerCase(Locale.ROOT)){
 			case DateReader.ENUM_PART_FIRST_QUARTER -> new Integer[]{startYear, startYear + 24};
 			case DateReader.ENUM_PART_SECOND_QUARTER -> new Integer[]{startYear + 25, startYear + 49};
 			case DateReader.ENUM_PART_THIRD_QUARTER -> new Integer[]{startYear + 50, startYear + 74};
@@ -353,6 +367,10 @@ public class SearchHelper{
 			case DateReader.ENUM_PART_LATE -> new Integer[]{startYear + 67, endYear};
 			default -> new Integer[]{startYear, endYear};
 		};
+	}
+
+	private static int gregorianYear(final long jdn){
+		return CalendarType.jdnToProlepticGregorianLocalDate(jdn).getYear();
 	}
 
 	public static Integer extractYear(final String dateStr, final String calendarStr){

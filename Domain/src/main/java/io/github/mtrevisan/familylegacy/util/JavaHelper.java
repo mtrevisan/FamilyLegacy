@@ -30,16 +30,10 @@ import org.slf4j.LoggerFactory;
 import org.slf4j.helpers.MessageFormatter;
 import org.slf4j.helpers.NOPLoggerFactory;
 
-import java.io.ByteArrayInputStream;
-import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
-import java.io.ObjectInputStream;
-import java.io.ObjectOutput;
-import java.io.ObjectOutputStream;
 import java.nio.charset.StandardCharsets;
-import java.util.Map;
 import java.util.Properties;
 
 
@@ -61,14 +55,12 @@ public final class JavaHelper{
 
 	public static Properties getProperties(final String filename){
 		final Properties rulesProperties = new Properties();
-		final InputStream is = JavaHelper.class.getResourceAsStream(filename);
-		if(is != null){
-			try(final InputStreamReader isr = new InputStreamReader(is, StandardCharsets.UTF_8)){
-				rulesProperties.load(isr);
-			}
-			catch(final IOException e){
-				LOGGER.error("Cannot load ANSEL table", e);
-			}
+		try(final InputStream is = JavaHelper.class.getResourceAsStream(filename)){
+			if(is != null)
+				rulesProperties.load(new InputStreamReader(is, StandardCharsets.UTF_8));
+		}
+		catch(final IOException e){
+			LOGGER.error("Cannot load the properties {}", filename, e);
 		}
 		return rulesProperties;
 	}
@@ -77,40 +69,6 @@ public final class JavaHelper{
 	public static String textFormat(final String message, final Object... parameters){
 		return MessageFormatter.arrayFormat(message, parameters)
 			.getMessage();
-	}
-
-
-	public static <K, V> Map<K, V> deepClone(final Map<K, V> original){
-		if(original == null)
-			return null;
-
-		try{
-			final byte[] byteArray = serializeToByteArray(original);
-			return deserializeFromByteArray(byteArray);
-		}
-		catch(final IOException | ClassNotFoundException e){
-			e.printStackTrace();
-
-			return null;
-		}
-	}
-
-	private static <K, V> byte[] serializeToByteArray(final Map<K, V> original) throws IOException{
-		try(
-				final ByteArrayOutputStream bos = new ByteArrayOutputStream();
-				final ObjectOutput out = new ObjectOutputStream(bos)){
-			out.writeObject(original);
-			return bos.toByteArray();
-		}
-	}
-
-	@SuppressWarnings("unchecked")
-	private static <K, V> Map<K, V> deserializeFromByteArray(final byte[] byteArray) throws IOException, ClassNotFoundException{
-		try(
-				final ByteArrayInputStream bis = new ByteArrayInputStream(byteArray);
-				final ObjectInputStream in = new ObjectInputStream(bis)){
-			return (Map<K, V>)in.readObject();
-		}
 	}
 
 }

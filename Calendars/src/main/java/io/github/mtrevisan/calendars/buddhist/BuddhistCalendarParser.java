@@ -182,6 +182,9 @@ public final class BuddhistCalendarParser{
 	 * @throws IllegalArgumentException if the text layout expression matches an invalid layout format, or a season is given with a day
 	 */
 	public static BuddhistDateInput parse(final String rawDate){
+		if(StringUtils.isBlank(rawDate))
+			throw new IllegalArgumentException("The Buddhist date is empty.");
+
 		// Thai digits, and the era markers: Buddhist (พ.ศ., BE) or Rattanakosin (ร.ศ., RS)
 		String text = TextNormalizer.asciiDigits(rawDate);
 		final boolean rattanakosin = RATTANAKOSIN_MARKER.matcher(text).find();

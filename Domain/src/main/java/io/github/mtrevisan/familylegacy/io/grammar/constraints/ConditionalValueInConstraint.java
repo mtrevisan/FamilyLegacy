@@ -22,7 +22,7 @@
  * FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
  * OTHER DEALINGS IN THE SOFTWARE.
  */
-package io.github.mtrevisan.familylegacy.io.grammar.contraints;
+package io.github.mtrevisan.familylegacy.io.grammar.constraints;
 
 import io.github.mtrevisan.familylegacy.i18n.I18N;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecord;
@@ -30,7 +30,6 @@ import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecordHelper;
 import io.github.mtrevisan.familylegacy.io.model.record.RecordLookup;
 
 import java.util.List;
-import java.util.Objects;
 
 
 /**
@@ -72,7 +71,7 @@ public final class ConditionalValueInConstraint extends Constraint{
 	public void validate(final String contextPath, final FLEFRecord record, final RecordLookup model,
 			final List<String> errors){
 		final FLEFRecord condChild = FLEFRecordHelper.findChild(record, conditionField);
-		if(condChild == null || !Objects.equals(condChild.getValue(), conditionValue))
+		if(condChild == null || !conditionValue.equalsIgnoreCase(condChild.getValue()))
 			return;
 
 		final FLEFRecord child = FLEFRecordHelper.findChild(record, field);

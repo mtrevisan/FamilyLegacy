@@ -26,12 +26,12 @@ package io.github.mtrevisan.calendars.islamic;
 
 import io.github.mtrevisan.calendars.astronomy.EphemerisEngine;
 import io.github.mtrevisan.calendars.astronomy.EphemerisEngineFactory;
+import io.github.mtrevisan.calendars.astronomy.JulianDates;
 import io.github.mtrevisan.calendars.astronomy.SunlightPhase;
 import io.github.mtrevisan.calendars.astronomy.Zenith;
 import io.github.mtrevisan.calendars.cache.BoundedCache;
 import io.github.mtrevisan.calendars.gregorian.GregorianCalendarStrategy;
 
-import java.time.ZonedDateTime;
 
 
 /**
@@ -43,8 +43,10 @@ import java.time.ZonedDateTime;
  * range (and therefore for the months before 1300 AH and after 1600 AH) the months are computed with the astronomical
  * criteria described below, which are an approximation of the official rules: before 1420 AH the official tables
  * were built with criteria that are not fully documented (the computed months agree with the table in about 84% of the
- * months), and from 1420 AH on the criteria reproduce the table but for rare months that differ by a day, so the dates
- * outside the table can be one day off.
+ * months), and from 1420 AH on the criteria reproduce the table up to about 1450 AH (2 months in 372 differ by a day, 99.5%);
+ * after about 1450 AH the table moves away from the criteria (about a quarter of the months, always the table one day later,
+ * when the Moon sets less than about 16 minutes after the Sun): which side is right is not known, so the dates outside the
+ * table can be one day off.
  * </p>
  * <p>
  * The Umm al-Qura calendar (used in Saudi Arabia) determines the start of a lunar month based on 
@@ -86,9 +88,6 @@ public final class IslamicCalendarAstronomicalEngine{
 	/** The age of the Moon at sunset in Riyadh needed by the criterion before 1420 AH [hours]. */
 	private static final double MINIMUM_MOON_AGE_HOURS = 12.;
 
-	// Julian Date of 1970-01-01T00:00Z
-	private static final double UNIX_EPOCH_JD = 2440587.5;
-	private static final double MILLISECONDS_PER_DAY = 86_400_000.;
 
 	/** Maximum number of months kept in the cache (about 340 years). */
 	private static final int MAX_CACHED_MONTHS = 4_096;
@@ -149,6 +148,16 @@ public final class IslamicCalendarAstronomicalEngine{
 
 		final long monthIndex = (year - 1L) * 12L + (month - 1L);
 		return MONTH_STARTS.get(monthIndex, IslamicCalendarAstronomicalEngine::computeMonthStartJdn);
+	}
+
+	/**
+	 * @param year  the Islamic year
+	 * @param month the Islamic month (1 to 12)
+	 * @return the Julian Day Number of the first day of the month as computed by the astronomical criteria, even inside the
+	 * 	range of the official table (to compare the two); without the Ephemeris plugin it is the tabular civil calendar
+	 */
+	public static long computedMonthStartJdn(final int year, final int month){
+		return computeMonthStartJdn((year - 1L) * 12L + (month - 1L));
 	}
 
 	/**
@@ -270,18 +279,17 @@ public final class IslamicCalendarAstronomicalEngine{
 	 * @param midnightUtJd the Julian Date of the local civil midnight, in UT
 	 * @param latitude     the observer's geodetic latitude in degrees (North positive)
 	 * @param longitude    the observer's geodetic longitude in degrees (East positive)
-	 * @return the Julian Date (UT) of the setting, or {@link Double#NaN} if the body does not set during that day
+	 * @return the Julian Date (UT) of the setting
+	 * @throws IllegalStateException if the body does not set during that day
 	 */
 	private static double calculateSetting(final EphemerisEngine engine, final EphemerisEngine.CelestialBody body,
 			final double midnightUtJd, final double latitude, final double longitude){
 		final SunlightPhase phase = engine.calculateHorizonEvent(body, midnightUtJd, latitude, longitude, Zenith.OFFICIAL);
-		return (phase instanceof final SunlightPhase.RegularDay regularDay && regularDay.sunset() != null
-			? toJulianDate(regularDay.sunset())
-			: Double.NaN);
-	}
+		if(phase instanceof final SunlightPhase.RegularDay regularDay && regularDay.sunset() != null)
+			return JulianDates.of(regularDay.sunset());
 
-	private static double toJulianDate(final ZonedDateTime dateTime){
-		return dateTime.toInstant().toEpochMilli() / MILLISECONDS_PER_DAY + UNIX_EPOCH_JD;
+		throw new IllegalStateException("The " + body + " does not set at " + latitude + ", " + longitude + " on the day starting at JD "
+			+ midnightUtJd);
 	}
 
 }

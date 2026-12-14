@@ -38,7 +38,7 @@ import java.util.concurrent.atomic.AtomicLong;
  */
 public final class Modifications{
 
-	private static final AtomicLong count= new AtomicLong(0l);
+	private static final AtomicLong count = new AtomicLong(0L);
 	private static volatile boolean shared;
 
 	/**
@@ -67,59 +67,71 @@ public final class Modifications{
 		return count.incrementAndGet();
 	}
 
-/** Tells that a top-level record (or something below it) was modified when the counter was at {@code stamp}. */
-static synchronized void log(final FLEFRecord root, final long stamp){
-	if(ringSize > 0){
-		final int last = (ringHead + RING - 1) % RING;
-		if(ringRecords[last] == root){
-			ringStamps[last] = stamp;
+	/** Tells that a top-level record (or something below it) was modified when the counter was at {@code stamp}. */
+	static synchronized void log(final FLEFRecord root, final long stamp){
+		if(ringSize > 0){
+			final int last = (ringHead + RING - 1) % RING;
+			if(ringRecords[last] == root){
+				ringStamps[last] = stamp;
 
-			return;
+				return;
+			}
 		}
+
+		if(ringSize == RING)
+			ringForgotten = Math.max(ringForgotten, ringStamps[ringHead]);
+		else
+			ringSize ++;
+		ringRecords[ringHead] = root;
+		ringStamps[ringHead] = stamp;
+		ringHead = (ringHead + 1) % RING;
 	}
 
-	if(ringSize == RING)
-		ringForgotten = Math.max(ringForgotten, ringStamps[ringHead]);
-	else
-		ringSize ++;
-	ringRecords[ringHead] = root;
-	ringStamps[ringHead] = stamp;
-	ringHead = (ringHead + 1) % RING;
-}
+	/**
+	 * The top-level records modified after a moment, so that who keeps a copy of a model looks at those and not at all the records.
+	 *
+	 * @param stamp	A value of {@link #current()}.
+	 * @param modified	Receives the records (a record once), those that are not in any model too.
+	 * @param limit	The most records worth looking at: if they are more, the caller is better off comparing everything.
+	 * @return	Whether {@code modified} has all of them: {@code false} if some may have been forgotten (too many were modified), or if they
+	 * 	are more than {@code limit}. No record is modified without being remembered, unless {@link #sharedNodesSeen()}.
+	 */
+	public static synchronized boolean modifiedSince(final long stamp, final List<FLEFRecord> modified, final int limit){
+		if(ringForgotten > stamp)
+			return false;
 
-/**
- * The top-level records modified after a moment, so that who keeps a copy of a model looks at those and not at all the records.
- *
- * @param stamp	A value of {@link #current()}.
- * @param modified	Receives the records (a record once), those that are not in any model too.
- * @param limit	The most records worth looking at: if they are more, the caller is better off comparing everything.
- * @return	Whether {@code modified} has all of them: {@code false} if some may have been forgotten (too many were modified), or if they
- * 	are more than {@code limit}. No record is modified without being remembered, unless {@link #sharedNodesSeen()}.
- */
-public static synchronized boolean modifiedSince(final long stamp, final List<FLEFRecord> modified, final int limit){
-	if(ringForgotten > stamp)
+		for(int i = 0; i < ringSize; i ++){
+			final int index = (ringHead + RING - ringSize + i) % RING;
+			if(ringStamps[index] > stamp && !containsIdentity(modified, ringRecords[index])){
+				if(modified.size() == limit)
+					return false;
+
+				modified.add(ringRecords[index]);
+			}
+		}
+		return true;
+	}
+
+	private static boolean containsIdentity(final List<FLEFRecord> records, final FLEFRecord record){
+		for(int i = 0, size = records.size(); i < size; i ++)
+			if(records.get(i) == record)
+				return true;
 		return false;
-
-	for(int i = 0; i < ringSize; i ++){
-		final int index = (ringHead + RING - ringSize + i) % RING;
-		if(ringStamps[index] > stamp && !containsIdentity(modified, ringRecords[index])){
-			if(modified.size() == limit)
-				return false;
-
-			modified.add(ringRecords[index]);
-		}
 	}
-	return true;
-}
 
-private static boolean containsIdentity(final List<FLEFRecord> records, final FLEFRecord record){
-	for(int i = 0, size = records.size(); i < size; i ++)
-		if(records.get(i) == record)
-			return true;
-	return false;
-}
+	/**
+	 * Lets go of the records remembered, so that those of a model that is gone (the file was closed, or another was opened) do not stay in
+	 * memory until later modifications overwrite them. A caller that holds a stamp taken before is told by {@link #modifiedSince} that
+	 * the records may have been forgotten, and compares everything, as it does when too many records were modified.
+	 */
+	public static synchronized void forget(){
+		java.util.Arrays.fill(ringRecords, null);
+		ringHead = 0;
+		ringSize = 0;
+		ringForgotten = count.get();
+	}
 
-/** Tells that a record was put into two lists: from now on a record that was modified does not tell which records contain it. */
+	/** Tells that a record was put into two lists: from now on a record that was modified does not tell which records contain it. */
 	static void markShared(){
 		shared = true;
 	}

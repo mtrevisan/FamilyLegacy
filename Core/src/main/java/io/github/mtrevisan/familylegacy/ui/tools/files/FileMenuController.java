@@ -53,7 +53,6 @@ import javax.swing.SwingUtilities;
 import javax.swing.SwingWorker;
 import javax.swing.Timer;
 import javax.swing.filechooser.FileNameExtensionFilter;
-import java.awt.Cursor;
 import java.awt.Window;
 import java.io.File;
 import java.io.IOException;
@@ -325,41 +324,65 @@ public final class FileMenuController{
 		if(currentFile == null)
 			return (!history.isModified() || askWhatToDoWithTheDocument());
 
-		//what is being written in the background first, then what is left
-		try{
-			writer.submit(() -> {})
-				.get();
-		}
-		catch(final InterruptedException ex){
-			Thread.currentThread()
-				.interrupt();
+		//what is being written in the background first, then what is left; all of it off the event thread, behind a modal progress
+		//dialog (a big file takes seconds to write, and the window must not freeze)
+		final File target = currentFile;
+		final ProgressDialog progress = new ProgressDialog(owner,
+			I18N.t("dialog.file.save.title"), I18N.tf("dialog.file.save.progress", target.getName()));
+		final boolean[] saved = {false};
+		final Exception[] failure = {null};
+		//ESC gives up what was being done (the opening, the exit): the writing goes on in the background, as an autosave, and an error is
+		//reported as one
+		final boolean[] gaveUp = {false};
+		progress.onCancel(() -> {
+			gaveUp[0] = true;
+			progress.close();
+		});
+		//(the writer runs one task at a time: this one starts when the autosave in progress is over, and what that autosave posted to the
+		//event thread has been posted before this task starts)
+		writer.execute(() -> SwingUtilities.invokeLater(() -> {
+			if(!history.isModified()){
+				saved[0] = true;
+				progress.close();
+				return;
+			}
 
+			final ModelHistory.SaveTicket ticket = history.prepareSave();
+			writer.execute(() -> {
+				try{
+					write(target, ticket.view());
+					SwingUtilities.invokeLater(() -> {
+						history.markSaved(ticket);
+						saveStateListener.accept(saveState());
+						saved[0] = true;
+						progress.close();
+					});
+				}
+				catch(final IOException | RuntimeException e){
+					SwingUtilities.invokeLater(() -> {
+						if(gaveUp[0])
+							reportAutosaveFailure(e);
+						else
+							failure[0] = e;
+						progress.close();
+					});
+				}
+			});
+		}));
+		progress.setVisible(true);
+
+		if(gaveUp[0]){
+			autosaveTimer.restart();
 			return false;
 		}
-		catch(final ExecutionException ignored){
-			//nothing was being written that matters here: what is left is written below
-		}
-		if(!history.isModified())
+		if(saved[0])
 			return true;
-
-		final Cursor cursor = owner.getCursor();
-		owner.setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
-		try{
-			final ModelHistory.SaveTicket ticket = history.prepareSave();
-			write(currentFile, ticket.view());
-			history.markSaved(ticket);
-			saveStateListener.accept(saveState());
-			return true;
-		}
-		catch(final IOException | RuntimeException e){
-			saveStateListener.accept(SaveState.NOT_SAVED);
-			return MessageDialogs.confirm(owner,
-				I18N.tf("confirmation.autosave_failed.message", e.getMessage()), I18N.t("confirmation.autosave_failed.title"),
-				JOptionPane.YES_NO_OPTION, JOptionPane.ERROR_MESSAGE) == JOptionPane.YES_OPTION;
-		}
-		finally{
-			owner.setCursor(cursor);
-		}
+		final Exception e = failure[0];
+		saveStateListener.accept(SaveState.NOT_SAVED);
+		return MessageDialogs.confirm(owner,
+			I18N.tf("confirmation.autosave_failed.message", (e != null? e.getMessage(): StringUtils.EMPTY)),
+			I18N.t("confirmation.autosave_failed.title"),
+			JOptionPane.YES_NO_OPTION, JOptionPane.ERROR_MESSAGE) == JOptionPane.YES_OPTION;
 	}
 
 	/** The document has changes and no file: choose one, lose them, or give up what was being done (closing the question with ESC). */
@@ -505,6 +528,12 @@ public final class FileMenuController{
 					else
 						showError(I18N.t("error.file.invalid_flef"),
 							(cause instanceof RuntimeException re)? re: new RuntimeException(cause));
+				}
+				catch(final RuntimeException re){
+					//the work that follows the reading (normalisation, assessment, replacing the model): the dialog is already closed, the
+					//user must be told
+					LOGGER.error("Opening of {} failed", file, re);
+					showError(I18N.t("error.file.open"), re);
 				}
 			}
 		};

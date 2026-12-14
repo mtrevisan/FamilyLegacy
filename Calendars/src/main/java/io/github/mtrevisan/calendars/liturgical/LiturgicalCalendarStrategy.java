@@ -25,9 +25,11 @@
 package io.github.mtrevisan.calendars.liturgical;
 
 import io.github.mtrevisan.calendars.gregorian.CalendarReform;
+import io.github.mtrevisan.calendars.gregorian.CalendarReforms;
 import io.github.mtrevisan.calendars.gregorian.JulianCalendarStrategy;
 import io.github.mtrevisan.calendars.spi.CalendarConverterPlugin;
 import io.github.mtrevisan.calendars.spi.CalendarMetadata;
+import io.github.mtrevisan.calendars.swedish.SwedishCalendarStrategy;
 
 import java.util.List;
 
@@ -145,6 +147,9 @@ public class LiturgicalCalendarStrategy implements CalendarConverterPlugin{
 	}
 
 	private long civilJdn(final int year, final int month, final int day){
+		//the Swedish calendar (Julian plus one day from 1 March 1700 to 30 February 1712) is not a single reform cut
+		if(!julianFeasts() && CalendarReforms.followsSwedishCalendar(jurisdiction))
+			return SwedishCalendarStrategy.toJdn(year, month, day);
 		return (julianFeasts()? JulianCalendarStrategy.toJdn(year, month, day): reform.toJdn(year, month, day));
 	}
 

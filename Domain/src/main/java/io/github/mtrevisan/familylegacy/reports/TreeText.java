@@ -63,8 +63,8 @@ final class TreeText{
 
 	/** @return	The years of birth and death of the person ({@code 1633–?}, {@code ?–1654}), {@code null} if none is known. */
 	String years(final FLEFRecord person){
-		final Integer birth = yearOf(person, EventReader.ENUM_TYPE_BIRTH);
-		final Integer death = yearOf(person, EventReader.ENUM_TYPE_DEATH);
+		final String birth = yearOf(person, EventReader.ENUM_TYPE_BIRTH);
+		final String death = yearOf(person, EventReader.ENUM_TYPE_DEATH);
 		if(birth == null && death == null)
 			return null;
 
@@ -99,9 +99,11 @@ final class TreeText{
 		return birth;
 	}
 
-	private Integer yearOf(final FLEFRecord person, final String type){
+	/** @return	The year of the event in the calendar of its date ({@code null} if there is none). */
+	private String yearOf(final FLEFRecord person, final String type){
 		final FLEFRecord event = EventHelper.preferredOfType(ctx.index.eventsOf(person), type, ctx.model);
-		return (event != null? GenealogicalDateHelper.yearOrNull(event): null);
+		final String year = (event != null? GenealogicalDateHelper.yearLabel(event): null);
+		return (StringUtils.isNotEmpty(year)? year: null);
 	}
 
 }

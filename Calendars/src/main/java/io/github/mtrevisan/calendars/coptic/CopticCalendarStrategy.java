@@ -24,6 +24,7 @@
  */
 package io.github.mtrevisan.calendars.coptic;
 
+import io.github.mtrevisan.calendars.dateparsing.ArithmeticYears;
 import io.github.mtrevisan.calendars.dateparsing.YearMonthDay;
 import io.github.mtrevisan.calendars.gregorian.SeasonalDates;
 import io.github.mtrevisan.calendars.spi.CalendarConverterPlugin;
@@ -39,11 +40,6 @@ public class CopticCalendarStrategy implements CalendarConverterPlugin{
 
 	/** Diocletian Era / Era of Martyrs (29 August 284 CE Julian). */
 	private static final long EPOCH_JDN = 1825030L;
-	private static final long DAYS_IN_YEAR = 365L;
-	private static final long DAYS_IN_MONTH = 30L;
-	private static final int LEAP_CYCLE = 4;
-	/** The year number that, in the division by 4, leaves the remainder of the leap years. */
-	private static final int LEAP_REMAINDER = 3;
 	/** The Julian year in which the year starts is this number more than the year of the calendar. */
 	private static final int JULIAN_YEAR_OFFSET = 283;
 
@@ -58,11 +54,7 @@ public class CopticCalendarStrategy implements CalendarConverterPlugin{
 			// Julian year, the spring and the summer in the next one
 			return SeasonalDates.ofAutumnYear("Coptic", year + JULIAN_YEAR_OFFSET, input.month());
 
-		// 365 days per year flat, plus a leap day every 4 years
-		return EPOCH_JDN + (year - 1L) * DAYS_IN_YEAR
-			+ Math.floorDiv(year, LEAP_CYCLE)
-			+ (input.monthOrDefault() - 1L) * DAYS_IN_MONTH
-			+ input.dayOrDefault() - 1L;
+			return ArithmeticYears.toJdn(EPOCH_JDN, year, input.monthOrDefault(), input.dayOrDefault());
 	}
 
 	/**
@@ -70,7 +62,7 @@ public class CopticCalendarStrategy implements CalendarConverterPlugin{
 	 * @return whether the year has six intercalary days (it is the one before a Julian leap year)
 	 */
 	public static boolean isLeapYear(final int year){
-		return (Math.floorMod(year, LEAP_CYCLE) == LEAP_REMAINDER);
+		return ArithmeticYears.isLeapYear(year);
 	}
 
 	@Override

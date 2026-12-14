@@ -48,6 +48,7 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 
 
 /** What a beginner needs to find in an editor: how to add to an empty list, how to cancel, and the common event types first. */
@@ -70,7 +71,7 @@ class EditorDiscoverabilityTest{
 				Assertions.assertNotNull(list.getActionMap().get(binding));
 			}
 			final String hint = I18N.t("placeholder.list.no_items");
-			Assertions.assertTrue(hint.contains("Insert") && hint.toLowerCase().contains("right-click"), hint);
+			Assertions.assertTrue(hint.contains("Insert") && hint.toLowerCase(Locale.ROOT).contains("right-click"), hint);
 		}
 		finally{
 			SwingUtilities.invokeAndWait(dialog::dispose);

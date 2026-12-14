@@ -141,8 +141,11 @@ public class NepaliCalendarStrategy implements CalendarConverterPlugin{
 		final List<Integer> numbers = new ArrayList<>();
 		for(final String word : words){
 			final Integer named = MONTHS.get(word);
-			if(named != null)
+			if(named != null){
+				if(month != 0)
+					throw new IllegalArgumentException("More than one month name in the Bikram Sambat date: " + rawDate);
 				month = named;
+			}
 			else if(StringUtils.isNumeric(word))
 				numbers.add(Integer.parseInt(word));
 			else
@@ -160,6 +163,8 @@ public class NepaliCalendarStrategy implements CalendarConverterPlugin{
 			final boolean yearFirst = (StringUtils.isNumeric(words.getFirst()) && Integer.parseInt(words.getFirst()) == year);
 			month = (yearFirst? numbers.getFirst(): numbers.getLast());
 			numbers.remove(yearFirst? 0: numbers.size() - 1);
+			if(month == 0)
+				throw new IllegalArgumentException("Month must be between 1 and 12: " + rawDate);
 		}
 		if(!numbers.isEmpty())
 			day = numbers.getFirst();

@@ -75,12 +75,7 @@ final class StoryMentionEntries{
 	}
 
 	private static String describe(final FLEFModel model, final FLEFRecord record){
-		try{
-			return RecordDisplay.describe(record, model);
-		}
-		catch(final RuntimeException ignored){
-			return StringUtils.defaultString(record.getId());
-		}
+		return RecordDisplay.describe(record, model);
 	}
 
 }

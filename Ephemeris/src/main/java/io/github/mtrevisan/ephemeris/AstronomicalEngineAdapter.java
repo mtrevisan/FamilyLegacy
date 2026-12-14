@@ -54,6 +54,8 @@ public final class AstronomicalEngineAdapter implements EphemerisEngine{
 	// Precision target for root-finding (~0.08 seconds of day)
 	private static final double ACCURACY_THRESHOLD = 1.e-6;
 	private static final int MAX_ITERATIONS = 50;
+	// The largest value of the angular function accepted at a root found by the secant iteration [rad] (about 2″)
+	private static final double MAX_ROOT_RESIDUAL = 1.e-5;
 
 	// Mean angular rates used to seed the secant iterations [rad/day]
 	private static final double MEAN_ELONGATION_RATE = 2. * StrictMath.PI / 29.530588853;
@@ -208,7 +210,8 @@ public final class AstronomicalEngineAdapter implements EphemerisEngine{
 
 			final double x2 = x1 - y1 * (x1 - x0) / (y1 - y0);
 			if(StrictMath.abs(x2 - x1) < ACCURACY_THRESHOLD)
-				return x2;
+				//two close estimates are not enough: the function jumps by 2π at the opposite longitude, and there it is far from zero
+				return (StrictMath.abs(function.applyAsDouble(x2)) < MAX_ROOT_RESIDUAL? x2: Double.NaN);
 
 			x0 = x1;
 			y0 = y1;
@@ -234,6 +237,22 @@ public final class AstronomicalEngineAdapter implements EphemerisEngine{
 		return apparentSunLongitude(jdUT);
 	}
 
+	@Override
+	public double calculateNutationInLongitude(final double jdUT){
+		return NutationCorrections.calculate(getTerrestrialCenturies(jdUT))
+			.getDeltaPsi();
+	}
+
+	@Override
+	public double deltaTSeconds(final double jdUT){
+		return DeltaT.deltaTSecondsFromJd(jdUT);
+	}
+
+	@Override
+	public double deltaTUncertaintySeconds(final double jdUT){
+		return DeltaT.deltaTUncertaintySeconds(2000. + JulianDate.centuryJ2000Of(jdUT) * 100.);
+	}
+
 	private static double apparentSunLongitude(final double jdUT){
 		final double ttJc = getTerrestrialCenturies(jdUT);
 		final NutationCorrections nutation = NutationCorrections.calculate(ttJc);
@@ -249,6 +268,11 @@ public final class AstronomicalEngineAdapter implements EphemerisEngine{
 	 * standard refraction for {@link Zenith#OFFICIAL}, the center of the Sun below the horizon for the twilights). For the
 	 * Moon, they are the crossings of the upper limb with the horizon (with refraction and topocentric parallax), and the
 	 * zenith is ignored.
+	 * </p>
+	 * <p>
+	 * The day is the 24 hours that follow {@code midnightUtJd}, whatever the length of the civil day: on a day with a change of
+	 * the daylight saving time (23 or 25 hours) the events of the first hour of the next day are included, or those of the last
+	 * hour are left out, and the caller works in UTC or in the standard time to avoid it.
 	 * </p>
 	 *
 	 * @param body         the targeted celestial body (SUN or MOON)

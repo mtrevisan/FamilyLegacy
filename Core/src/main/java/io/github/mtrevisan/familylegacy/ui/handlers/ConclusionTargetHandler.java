@@ -97,8 +97,7 @@ public class ConclusionTargetHandler extends AbstractRecordTypeHandler<RecordDia
 		if(record == null)
 			return GUIHelper.EMPTY_TEXT;
 
-		final RecordTypeHandler<?> handler = HandlerRegistry.getHandler(record.getTag());
-		return handler.getDisplayText(record, model);
+		return HandlerRegistry.displayText(record, model);
 	}
 
 	@Override

@@ -34,16 +34,16 @@ class JulianDateTest{
 
 	@Test
 	void julianCalendarBeforeTheReform(){
-		Assertions.assertEquals(2299159.5, JulianDate.of(1582, 10, 4), 1.e-9);
-		Assertions.assertEquals(2299160.5, JulianDate.of(1582, 10, 15), 1.e-9);
+		Assertions.assertEquals(2299159.5, JulianDate.ofHistorical(1582, 10, 4), 1.e-9);
+		Assertions.assertEquals(2299160.5, JulianDate.ofHistorical(1582, 10, 15), 1.e-9);
 		//one day before 1580-01-01 Julian is 1579-12-31
-		Assertions.assertEquals(JulianDate.of(1580, 1, 1) - 1., JulianDate.of(1579, 12, 31), 1.e-9);
-		Assertions.assertEquals(2299159.5 - 277. - 731., JulianDate.of(1580, 1, 1) + 0., 1.e-9 + 2.);
+		Assertions.assertEquals(JulianDate.ofHistorical(1580, 1, 1) - 1., JulianDate.ofHistorical(1579, 12, 31), 1.e-9);
+		Assertions.assertEquals(2299159.5 - 277. - 731., JulianDate.ofHistorical(1580, 1, 1) + 0., 1.e-9 + 2.);
 	}
 
 	@Test
 	void j2000(){
-		Assertions.assertEquals(2451544.5, JulianDate.of(2000, 1, 1), 1.e-9);
+		Assertions.assertEquals(2451544.5, JulianDate.ofHistorical(2000, 1, 1), 1.e-9);
 	}
 
 	@Test

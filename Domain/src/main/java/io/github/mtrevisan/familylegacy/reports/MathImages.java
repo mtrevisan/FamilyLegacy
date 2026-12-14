@@ -40,7 +40,7 @@ import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.Map;
 
 
@@ -55,7 +55,14 @@ final class MathImages{
 	private static final int PADDING = 4;
 
 	/** The formulas already typeset; the value is {@link #FAILED} for a formula that cannot be typeset, so it is not tried again. */
-	private static final Map<String, Path> CACHE = new HashMap<>();
+	private static final int CACHE_SIZE = 512;
+	/** (the least recently used formula is forgotten when there are more than {@link #CACHE_SIZE}: its image stays in the temp folder until exit) */
+	private static final Map<String, Path> CACHE = new LinkedHashMap<>(16, 0.75f, true){
+		@Override
+		protected boolean removeEldestEntry(final Map.Entry<String, Path> eldest){
+			return (size() > CACHE_SIZE);
+		}
+	};
 	private static final Path FAILED = Path.of(StringUtils.EMPTY);
 	private static Path directory;
 	private static int counter;

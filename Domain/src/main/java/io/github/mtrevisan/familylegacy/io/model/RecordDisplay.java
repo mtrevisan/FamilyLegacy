@@ -26,6 +26,7 @@ package io.github.mtrevisan.familylegacy.io.model;
 
 
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecord;
+import org.slf4j.LoggerFactory;
 
 import java.util.ServiceLoader;
 
@@ -58,7 +59,9 @@ public interface RecordDisplay{
 			final String text = display.text(record, model);
 			return (text != null && !text.isBlank()? text: fallback);
 		}
-		catch(final RuntimeException ignored){
+		catch(final RuntimeException re){
+			//(the provider is not trusted: a record that cannot be described is shown by its ID)
+			LoggerFactory.getLogger(RecordDisplay.class).debug("Cannot describe the record {}", fallback, re);
 			return fallback;
 		}
 	}

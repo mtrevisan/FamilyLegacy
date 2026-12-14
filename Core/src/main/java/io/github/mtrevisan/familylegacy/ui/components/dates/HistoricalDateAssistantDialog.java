@@ -40,6 +40,8 @@ import io.github.mtrevisan.calendars.assistant.RelativeDateTool;
 import io.github.mtrevisan.calendars.assistant.RomanDateTool;
 import io.github.mtrevisan.calendars.assistant.SunTool;
 import io.github.mtrevisan.calendars.assistant.WeekdayTool;
+import io.github.mtrevisan.calendars.astronomy.EphemerisEngineFactory;
+import io.github.mtrevisan.calendars.astronomy.FallbackEphemerisEngine;
 import io.github.mtrevisan.calendars.gregorian.CalendarReform;
 import io.github.mtrevisan.calendars.gregorian.CalendarReforms;
 import io.github.mtrevisan.familylegacy.i18n.I18N;
@@ -1018,7 +1020,11 @@ public class HistoricalDateAssistantDialog extends JDialog{
 			messageLabel.setText(ise.getMessage());
 		}
 		catch(final UnsupportedOperationException ignored){
-			messageLabel.setText(I18N.t("dialog.date_assistant.error.ephemeris"));
+			//a plugin that is installed but cannot be loaded is not "not installed": say why
+			messageLabel.setText(EphemerisEngineFactory.getEngine() instanceof final FallbackEphemerisEngine fallback
+					&& fallback.isLoadFailure()
+				? I18N.tf("dialog.date_assistant.error.ephemeris_not_loaded", fallback.reason())
+				: I18N.t("dialog.date_assistant.error.ephemeris"));
 		}
 		catch(final AssistantInputException aie){
 			messageLabel.setText(I18N.t("dialog.date_assistant.error.input") + ": " + AssistantMessages.translate(aie.reason()));

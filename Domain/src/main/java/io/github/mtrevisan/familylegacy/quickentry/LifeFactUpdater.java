@@ -193,7 +193,7 @@ public final class LifeFactUpdater{
 			event.clear();
 			before.deepCopyTo(event);
 			for(final FLEFRecord record : added)
-				FLEFRecord.releaseReservedId(QuickEntryService.prefixOf(record));
+				FLEFRecord.releaseReservedId(QuickEntryService.prefixOf(record), record.getId());
 			throw re;
 		}
 

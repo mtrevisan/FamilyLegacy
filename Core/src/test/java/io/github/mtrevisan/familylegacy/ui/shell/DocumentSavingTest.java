@@ -322,7 +322,9 @@ class DocumentSavingTest{
 			edit(frame, "P9");
 
 			//right away, before the delay of the automatic save is over: nobody presses a button
+			//(the pending changes are written behind a progress dialog, in the background: the window closes when that is over)
 			pressClose(frame);
+			waitFor(() -> terminated.get() == 1);
 			flushEventQueue();
 
 			Assertions.assertTrue(contains(file, "P9"));

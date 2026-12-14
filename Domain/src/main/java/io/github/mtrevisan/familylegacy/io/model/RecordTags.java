@@ -70,6 +70,7 @@ public final class RecordTags{
 
 	private final Map<String, List<String>> tagsById = new ConcurrentHashMap<>();
 	private final List<Runnable> listeners = new CopyOnWriteArrayList<>();
+	private volatile long version;
 
 
 	/** @return	Whether a record of that type (as {@link FLEFModel#getRecordsByType} names it, in any case) can be tagged. */
@@ -147,6 +148,29 @@ public final class RecordTags{
 		final List<String> tags = new ArrayList<>(get(recordId));
 		tags.add(tag);
 		set(recordId, tags);
+	}
+
+	/**
+	 * Gives the tags to many records at once: the listeners are told once at the end, not once per record (the saver of the tags writes a
+	 * file each time).
+	 */
+	public void addAll(final Collection<String> recordIds, final Collection<String> tags){
+		boolean changed = false;
+		for(final String recordId : recordIds){
+			if(recordId == null)
+				continue;
+
+			final List<String> before = get(recordId);
+			final List<String> merged = new ArrayList<>(before);
+			merged.addAll(tags);
+			final List<String> sorted = distinctSorted(merged);
+			if(!sorted.equals(before)){
+				tagsById.put(recordId, sorted);
+				changed = true;
+			}
+		}
+		if(changed)
+			fireChanged();
 	}
 
 	public void remove(final String recordId, final String tag){
@@ -232,7 +256,13 @@ public final class RecordTags{
 		listeners.remove(listener);
 	}
 
+	/** @return	A number that changes whenever the tags of any record change (to tell whether what was read of them is still current). */
+	public long version(){
+		return version;
+	}
+
 	private void fireChanged(){
+		version ++;
 		for(final Runnable listener : listeners)
 			listener.run();
 	}

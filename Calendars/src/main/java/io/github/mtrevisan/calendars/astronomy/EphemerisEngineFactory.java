@@ -46,6 +46,9 @@ public final class EphemerisEngineFactory{
 	/** System property that overrides the location of the plugins' directory. */
 	private static final String PLUGINS_DIR_PROPERTY = "calendars.plugins.dir";
 
+	/** Why the plugin that was found could not be loaded (kept for the fallback engine), or {@code null}. */
+	private static String loadFailure;
+
 	private static final EphemerisEngine ENGINE;
 	static{
 		ENGINE = loadEngine();
@@ -117,9 +120,13 @@ public final class EphemerisEngineFactory{
 					return engine;
 				}
 			}
+			loadFailure = (providers.isEmpty()
+				? "the plugin in '" + pluginsPath.toAbsolutePath() + "' provides no engine"
+				: "the engine of the plugin in '" + pluginsPath.toAbsolutePath() + "' is not available");
 		}
 		catch(final Exception e){
 			LOGGER.log(System.Logger.Level.WARNING, "The Ephemeris plugin in '" + pluginsPath.toAbsolutePath() + "' could not be loaded", e);
+			loadFailure = "the plugin in '" + pluginsPath.toAbsolutePath() + "' could not be loaded (" + e + ")";
 		}
 
 		return loadFromClasspath();
@@ -163,8 +170,8 @@ public final class EphemerisEngineFactory{
 					return appPlugins;
 			}
 		}
-		catch(final URISyntaxException ignored){
-			// Fallback to relative paths if protection domain resolution fails
+		catch(final URISyntaxException | RuntimeException ignored){
+			// Fallback to relative paths if protection domain resolution fails (no code source, a location that is not a path, ...)
 		}
 
 		// 2. Fallback candidate locations for development and IDE execution
@@ -189,7 +196,7 @@ public final class EphemerisEngineFactory{
 			}
 
 		LOGGER.log(System.Logger.Level.WARNING, "No Ephemeris engine is available: the calendars that need the position of the Sun or of the Moon are not supported");
-		return new FallbackEphemerisEngine();
+		return new FallbackEphemerisEngine(loadFailure);
 	}
 
 }

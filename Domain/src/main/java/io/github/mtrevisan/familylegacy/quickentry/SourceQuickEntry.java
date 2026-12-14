@@ -118,7 +118,7 @@ public final class SourceQuickEntry{
 		catch(final RuntimeException re){
 			for(final FLEFRecord record : records)
 				if(!model.hasRecord(record.getId()))
-					FLEFRecord.releaseReservedId(StringUtils.stripEnd(record.getId(), DIGITS));
+					FLEFRecord.releaseReservedId(StringUtils.stripEnd(record.getId(), DIGITS), record.getId());
 			throw re;
 		}
 	}

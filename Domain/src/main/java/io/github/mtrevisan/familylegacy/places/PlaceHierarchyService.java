@@ -127,7 +127,15 @@ public final class PlaceHierarchyService{
 		List<PlaceRelation> relations,
 		Map<String, List<PlaceRelation>> outgoingByParent,
 		Map<String, List<PlaceRelation>> incomingByChild,
-		List<String> rootIds){
+		List<String> rootIds,
+		Set<String> rootIdSet){
+
+		/** The roots are given in order; the set to look them up is made from them. */
+		public Hierarchy(final Map<String, PlaceReference> places, final List<PlaceRelation> relations,
+				final Map<String, List<PlaceRelation>> outgoingByParent, final Map<String, List<PlaceRelation>> incomingByChild,
+				final List<String> rootIds){
+			this(places, relations, outgoingByParent, incomingByChild, rootIds, new HashSet<>(rootIds));
+		}
 
 		/** Returns the outgoing relations of the given place, in stable order. */
 		public List<PlaceRelation> childrenOf(final String parentId){
@@ -141,7 +149,7 @@ public final class PlaceHierarchyService{
 
 		/** Returns whether the given place is presented as a root. */
 		public boolean isRoot(final String placeId){
-			return rootIds.contains(placeId);
+			return rootIdSet.contains(placeId);
 		}
 	}
 

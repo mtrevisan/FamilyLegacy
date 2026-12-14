@@ -40,6 +40,7 @@ import java.security.MessageDigest;
 import java.time.Duration;
 import java.util.HexFormat;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.CountDownLatch;
@@ -91,7 +92,7 @@ class UpdaterTest{
 	void readsTheLatestRelease() throws Exception{
 		final String json = releaseJson(asset("FamilyLegacy-1.2.0.msi", "https://example.org/x.msi", 5, null) + ","
 			+ asset("notes.txt", "https://example.org/notes.txt", 1, null) + ","
-			+ asset("FamilyLegacy-1.2.0.exe", INSTALLER_URL, INSTALLER.length, sha256(INSTALLER).toUpperCase()));
+			+ asset("FamilyLegacy-1.2.0.exe", INSTALLER_URL, INSTALLER.length, sha256(INSTALLER).toUpperCase(Locale.ROOT)));
 
 		final ReleaseInfo release = releases(withLatest(json)).latest().orElseThrow();
 

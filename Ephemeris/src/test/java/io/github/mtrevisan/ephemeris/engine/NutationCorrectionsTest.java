@@ -68,7 +68,7 @@ class NutationCorrectionsTest{
 
 	@Test
 	void past(){
-		final double jd = JulianDate.of(1950, 1, 1);
+		final double jd = JulianDate.ofHistorical(1950, 1, 1);
 		final double jc = JulianDate.centuryJ2000Of(jd);
 		final NutationCorrections corrections = NutationCorrections.calculate(jc);
 
@@ -82,7 +82,7 @@ class NutationCorrectionsTest{
 
 	@Test
 	void present(){
-		final double jd = JulianDate.of(2026, 10, 1);
+		final double jd = JulianDate.ofHistorical(2026, 10, 1);
 		final double jc = JulianDate.centuryJ2000Of(jd);
 		final NutationCorrections corrections = NutationCorrections.calculate(jc);
 
@@ -96,7 +96,7 @@ class NutationCorrectionsTest{
 
 	@Test
 	void future(){
-		final double jd = JulianDate.of(2050, 1, 1);
+		final double jd = JulianDate.ofHistorical(2050, 1, 1);
 		final double jc = JulianDate.centuryJ2000Of(jd);
 		final NutationCorrections corrections = NutationCorrections.calculate(jc);
 

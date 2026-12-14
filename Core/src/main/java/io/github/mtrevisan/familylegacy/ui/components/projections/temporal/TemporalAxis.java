@@ -24,7 +24,7 @@
  */
 package io.github.mtrevisan.familylegacy.ui.components.projections.temporal;
 
-import io.github.mtrevisan.calendars.CalendarType;
+import io.github.mtrevisan.calendars.gregorian.GregorianCalendarStrategy;
 import io.github.mtrevisan.familylegacy.io.model.readers.date.JulianDay;
 import io.github.mtrevisan.familylegacy.io.model.readers.date.NormalizedDate;
 import io.github.mtrevisan.familylegacy.io.model.readers.date.TemporalSpan;
@@ -370,11 +370,12 @@ public final class TemporalAxis{
 		final int endYear = jdnToGregorianYear(visibleEndJdn);
 
 		// Round down to the nearest multiple of the interval (handles negative years).
+		// (the day number is computed from the numbers: the text of a date does not take a negative year, and the axis goes before the year 1)
 		final int alignedStart = Math.floorDiv(startYear, intervalYears) * intervalYears;
 
 		int count = 0;
 		for(int year = alignedStart; year <= endYear + intervalYears && count < MAX_TICKS; year += intervalYears){
-			final long tickJdn = CalendarType.GREGORIAN.parseToJdn(1 + StringUtils.SPACE + 1 + StringUtils.SPACE + year);
+			final long tickJdn = GregorianCalendarStrategy.toJdn(year, 1, 1);
 			if(tickJdn < visibleStartJdn)
 				continue;
 			if(tickJdn > visibleEndJdn)
@@ -404,7 +405,7 @@ public final class TemporalAxis{
 			if(month < 1)
 				break;
 
-			final long tickJdn = CalendarType.GREGORIAN.parseToJdn(1 + StringUtils.SPACE + month + StringUtils.SPACE + year);
+			final long tickJdn = GregorianCalendarStrategy.toJdn(year, month, 1);
 			if(tickJdn > visibleEndJdn)
 				break;
 			if(tickJdn >= visibleStartJdn){

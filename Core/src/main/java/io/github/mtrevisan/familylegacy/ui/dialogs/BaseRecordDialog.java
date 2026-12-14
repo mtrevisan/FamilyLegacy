@@ -87,13 +87,16 @@ import javax.swing.text.JTextComponent;
 import javax.swing.undo.AbstractUndoableEdit;
 import javax.swing.undo.CannotRedoException;
 import javax.swing.undo.CannotUndoException;
+import java.awt.AWTEvent;
 import java.awt.BorderLayout;
 import java.awt.Component;
 import java.awt.Container;
 import java.awt.EventQueue;
 import java.awt.Font;
+import java.awt.Toolkit;
 import java.awt.Window;
 import java.awt.event.ActionEvent;
+import java.awt.event.AWTEventListener;
 import java.awt.event.ComponentAdapter;
 import java.awt.event.ComponentEvent;
 import java.awt.event.WindowAdapter;
@@ -157,6 +160,9 @@ public abstract class BaseRecordDialog extends JDialog implements RecordDialog{
 	private TabChangeTracker tabChanges;
 	/** Looks at the tabs now and then: any component can be changed, in ways that tell nothing to the editor. */
 	private Timer changedTabsTimer;
+	/** Set by the user's input (keys, mouse): the timer looks at the tabs only if something could have changed since the last look. */
+	private boolean tabsMaybeChanged;
+	private AWTEventListener inputListener;
 
 	protected BoundTextField parentEntity;
 
@@ -210,7 +216,16 @@ public abstract class BaseRecordDialog extends JDialog implements RecordDialog{
 		tabChanges.capture();
 		refreshChangedTabs();
 		undoController.setChangeListener(this::refreshChangedTabs);
-		changedTabsTimer = new Timer(250, e -> refreshChangedTabs());
+		//(an idle editor costs nothing: with big lists, comparing every tab four times a second is not free)
+		inputListener = event -> tabsMaybeChanged = true;
+		Toolkit.getDefaultToolkit()
+			.addAWTEventListener(inputListener, AWTEvent.KEY_EVENT_MASK | AWTEvent.MOUSE_EVENT_MASK);
+		changedTabsTimer = new Timer(250, e -> {
+			if(tabsMaybeChanged){
+				tabsMaybeChanged = false;
+				refreshChangedTabs();
+			}
+		});
 		changedTabsTimer.start();
 		registerUndoSupportRecursively(getContentPane());
 
@@ -883,7 +898,7 @@ public abstract class BaseRecordDialog extends JDialog implements RecordDialog{
 			public void windowClosed(final WindowEvent e){
 				if(!released && isNew && !isSaved){
 					released = true;
-					FLEFRecord.releaseReservedId(handler.getIdPrefix());
+					FLEFRecord.releaseReservedId(handler.getIdPrefix(), record.getId());
 				}
 			}
 		});
@@ -1053,6 +1068,11 @@ public abstract class BaseRecordDialog extends JDialog implements RecordDialog{
 	public void dispose(){
 		if(changedTabsTimer != null)
 			changedTabsTimer.stop();
+		if(inputListener != null){
+			Toolkit.getDefaultToolkit()
+				.removeAWTEventListener(inputListener);
+			inputListener = null;
+		}
 
 		if(!isSaved && originalState != null){
 			record.clear();

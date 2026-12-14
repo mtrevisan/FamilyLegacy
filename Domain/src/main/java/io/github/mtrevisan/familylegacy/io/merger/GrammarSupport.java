@@ -93,7 +93,8 @@ final class GrammarSupport{
 	 * Follows aliases and named types down to their definition.
 	 */
 	TypeDefinition resolve(TypeDefinition type){
-		while(type instanceof ScalarType scalar && grammar.hasType(scalar.getName())){
+		int hops = 0;
+		while(type instanceof ScalarType scalar && grammar.hasType(scalar.getName()) && hops ++ < XrefPathIndex.MAX_ALIAS_HOPS){
 			final TypeDefinition next = grammar.getType(scalar.getName());
 			if(next == type)
 				break;

@@ -108,7 +108,9 @@ public final class SexMigration{
 	}
 
 	private static FLEFRecord auditOf(final FLEFRecord individual){
-		final String date = FLEFRecordHelper.getChildValue(individual, AuditReader.TAG_AUDIT + "." + AuditReader.TAG_CREATION_DATE);
+		//(a date written twice, in a hand-edited file, is not ambiguous here: the first one counts, and the validator reports the other)
+		final List<FLEFRecord> dates = FLEFRecordHelper.findChildren(individual, AuditReader.TAG_AUDIT + "." + AuditReader.TAG_CREATION_DATE);
+		final String date = (dates.isEmpty()? null: dates.getFirst().getValue());
 		if(date == null){
 			final FLEFRecord audit = AuditStamp.now();
 			FLEFRecordHelper.findChild(audit, AuditReader.TAG_CREATION)

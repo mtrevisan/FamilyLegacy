@@ -177,13 +177,13 @@ class GroupTimelineTest{
 		final TemporalEntry open = memberships(row(model, "I1")).stream().filter(entry -> entry.hasRole() && "member".equals(entry.role()))
 			.findFirst().orElseThrow();
 		Assertions.assertEquals(today, open.span().maxJdn(), "Anna is still a member");
-		Assertions.assertTrue(open.label().contains(GroupTimelineBuilder.ONGOING), open.label());
+		Assertions.assertTrue(open.label().contains(GroupTimelineBuilder.ongoing()), open.label());
 		Assertions.assertEquals(today, memberships(row(model, "G2")).getFirst().span().maxJdn(), "the subgroup too");
 
 		final TemporalEntry closed = memberships(row(model, "I1")).stream().filter(entry -> "president".equals(entry.role()))
 			.findFirst().orElseThrow();
 		Assertions.assertTrue(closed.span().maxJdn() < today);
-		Assertions.assertFalse(closed.label().contains(GroupTimelineBuilder.ONGOING), closed.label());
+		Assertions.assertFalse(closed.label().contains(GroupTimelineBuilder.ongoing()), closed.label());
 		Assertions.assertTrue(model.domainEnd().jdn() >= today);
 	}
 
@@ -196,7 +196,7 @@ class GroupTimelineTest{
 		final TemporalEntry entry = memberships(row(GroupTimelineBuilder.build(model, "G1"), "I1")).getFirst();
 
 		Assertions.assertEquals(Long.MAX_VALUE, entry.span().maxJdn(), "it has ended, when is not known: the end stays open");
-		Assertions.assertFalse(entry.label().contains(GroupTimelineBuilder.ONGOING), entry.label());
+		Assertions.assertFalse(entry.label().contains(GroupTimelineBuilder.ongoing()), entry.label());
 	}
 
 	@Test

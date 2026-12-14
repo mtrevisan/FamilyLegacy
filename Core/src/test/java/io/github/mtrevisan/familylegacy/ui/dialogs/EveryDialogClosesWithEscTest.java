@@ -56,9 +56,6 @@ class EveryDialogClosesWithEscTest{
 	private static final Pattern ESCAPE = Pattern.compile("(ToolDialogs|GUIHelper)\\.installEscapeToClose|createButtonPanel|"
 		+ "createNewSelectCancelButtonPanel|ESCAPE_STROKE|VK_ESCAPE|extends\\s+BaseRecordDialog\\b");
 
-	/** The dialogs that must not be closed with ESC: they show a long operation that cannot be canceled. */
-	private static final Set<String> NOT_CANCELABLE = Set.of("ProgressDialog.java");
-
 
 	@Test
 	void everyDialogGivesEscAMeaning() throws IOException{
@@ -73,7 +70,7 @@ class EveryDialogClosesWithEscTest{
 					continue;
 
 				dialogs ++;
-				if(!ESCAPE.matcher(source).find() && !NOT_CANCELABLE.contains(file.getFileName().toString()))
+				if(!ESCAPE.matcher(source).find())
 					without.add(SOURCES.relativize(file).toString());
 			}
 		}

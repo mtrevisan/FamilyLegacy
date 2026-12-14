@@ -156,7 +156,8 @@ public final class IndividualLifeStorySection implements SectionBuilder{
 		try{
 			out.add(Portraits.image(ctx, ctx.root, preferred, uri, caption));
 		}
-		catch(final Exception ignored){
+		catch(final RuntimeException e){
+			ReportImages.skipped(uri, e);
 			out.add(new ReportSection.Paragraph(
 				"[" + ReportFormatters.imageCaption(preferred, caption, ctx.labels) + ": " + uri + "]"));
 		}

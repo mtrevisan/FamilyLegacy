@@ -575,7 +575,9 @@ public final class CitationRenderer{
 					if(uri != null && isLocalFile(uri))
 						files.add(Path.of(uri).toAbsolutePath().normalize());
 				}
-				catch(final IllegalArgumentException ignored){}
+				catch(final IllegalArgumentException ignored){
+					//not a path of the file system (InvalidPathException is an IllegalArgumentException): not a local file
+				}
 			}
 			mediaFiles = files;
 		}

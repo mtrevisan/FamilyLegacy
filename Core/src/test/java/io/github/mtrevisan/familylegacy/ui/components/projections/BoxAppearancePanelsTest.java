@@ -56,6 +56,7 @@ import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 
@@ -84,7 +85,7 @@ class BoxAppearancePanelsTest{
 
 	private static FLEFRecord occupation(final String id, final String value){
 		return FLEFRecord.createMainRecord(id, IndividualAttributeReader.TYPE)
-			.addChild(FLEFRecord.createChildWithTagAndValue(IndividualReader.TYPE.toLowerCase(), "I1"))
+			.addChild(FLEFRecord.createChildWithTagAndValue(IndividualReader.TYPE.toLowerCase(Locale.ROOT), "I1"))
 			.addChild(FLEFRecord.createChildWithTagAndValue(IndividualAttributeReader.TAG_TYPE, IndividualAttributeReader.ENUM_TYPE_OCCUPATION))
 			.addChild(FLEFRecord.createChildWithTagAndValue(IndividualAttributeReader.TAG_VALUE, value));
 	}
@@ -110,7 +111,7 @@ class BoxAppearancePanelsTest{
 					.addChild(FLEFRecord.createChildWithTagAndValue(NameReader.TAG_TYPE, NameReader.ENUM_PART_TYPE_FAMILY))
 					.addChild(FLEFRecord.createChildWithTagAndValue("value", "\u0627\u0644\u0641\u0627\u0631\u0633")))));
 		model.addRecord(FLEFRecord.createMainRecord("A9", IndividualAttributeReader.TYPE)
-			.addChild(FLEFRecord.createChildWithTagAndValue(IndividualReader.TYPE.toLowerCase(), "I2"))
+			.addChild(FLEFRecord.createChildWithTagAndValue(IndividualReader.TYPE.toLowerCase(Locale.ROOT), "I2"))
 			.addChild(FLEFRecord.createChildWithTagAndValue(IndividualAttributeReader.TAG_TYPE, IndividualAttributeReader.ENUM_TYPE_OCCUPATION))
 			.addChild(FLEFRecord.createChildWithTagAndValue(IndividualAttributeReader.TAG_VALUE, "\u05d7\u05e7\u05dc\u05d0\u05d9 \u0645\u0632\u0627\u0631\u0639")));
 	}

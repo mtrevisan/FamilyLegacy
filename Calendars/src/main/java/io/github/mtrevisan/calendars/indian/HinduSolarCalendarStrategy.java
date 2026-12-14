@@ -24,6 +24,7 @@
  */
 package io.github.mtrevisan.calendars.indian;
 
+import io.github.mtrevisan.calendars.cache.BoundedCache;
 import io.github.mtrevisan.calendars.gregorian.GregorianCalendarStrategy;
 import io.github.mtrevisan.calendars.spi.CalendarConverterPlugin;
 import io.github.mtrevisan.calendars.spi.CalendarMetadata;
@@ -99,6 +100,8 @@ public class HinduSolarCalendarStrategy implements CalendarConverterPlugin{
 	/** Mean length of a solar month [days]. */
 	private static final double MEAN_SOLAR_MONTH = 365.25636 / 12.;
 	private static final double AFTERNOON_FRACTION = 3. / 5.;
+	private static final int MAX_CACHED_MONTHS = 4_096;
+	private static final int MONTHS_KEY_SPAN = 16;
 
 
 	private final String name;
@@ -110,6 +113,8 @@ public class HinduSolarCalendarStrategy implements CalendarConverterPlugin{
 	private final double latitude;
 	private final double longitude;
 	private final IndianMonthNames monthNames;
+	/** The start of the months already computed, by year and month: each one needs two solar-longitude solves, and a parse asks for two. */
+	private final BoundedCache<Long, Long> monthStarts = new BoundedCache<>(MAX_CACHED_MONTHS);
 
 
 	private HinduSolarCalendarStrategy(final String name, final int firstSign, final int eraOffset,
@@ -144,6 +149,10 @@ public class HinduSolarCalendarStrategy implements CalendarConverterPlugin{
 	 * @return the Julian Day Number of the first day of the month
 	 */
 	long monthStartJdn(final int year, final int month){
+		return monthStarts.get((long)year * MONTHS_KEY_SPAN + month, key -> computeMonthStartJdn(year, month));
+	}
+
+	private long computeMonthStartJdn(final int year, final int month){
 		final int sign = (firstSign + month - 1) % 12;
 		// Mesha sankranti is around 14 April
 		final double approximate = GregorianCalendarStrategy.toJdn(year + eraOffset, 4, 14)

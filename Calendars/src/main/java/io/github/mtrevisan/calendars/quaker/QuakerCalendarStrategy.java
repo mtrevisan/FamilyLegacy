@@ -35,8 +35,8 @@ import io.github.mtrevisan.calendars.spi.CalendarMetadata;
  * Quaker (Society of Friends) dating in Britain and its colonies, with numbered months and days to avoid the pagan
  * names.
  * <ul>
- *   <li>Up to 1751 the first month is March, and January and February are the 11th and 12th months; the year starts on
- *   25 March, so that the 11th month 1702 is January 1703 in modern reckoning (unless a dual year, e.g. "1702/3",
+ *   <li>Up to 1751 the first month is March, and January and February are the 11th and 12th months; the Quaker year starts
+ *   on 1 March (not on Lady Day), so that the 11th month 1702 is January 1703 in modern reckoning (unless a dual year, e.g. "1702/3",
  *   already gives it).</li>
  *   <li>From 1752 the first month is January, and the year starts on 1 January.</li>
  *   <li>The Julian calendar is in force up to 2 September 1752, followed by the Gregorian calendar from 14 September 1752.</li>
@@ -51,8 +51,6 @@ public class QuakerCalendarStrategy implements CalendarConverterPlugin{
 	private static final int JULIAN_LAST_DAY = 2;
 	/** The first day of the Gregorian calendar (14 September 1752) */
 	private static final int GREGORIAN_FIRST_DAY = 14;
-	/** Lady Day, the start of the year up to 1751. */
-	private static final int LADY_DAY = 25;
 
 	private static final int[] MONTH_DAYS = {31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31};
 
@@ -69,21 +67,18 @@ public class QuakerCalendarStrategy implements CalendarConverterPlugin{
 		final int day;
 		final int civilYear;
 		if(year < CALENDAR_ACT_YEAR){
+			// the Quaker year starts with its first month, March (not on Lady Day): a year alone is its first day
 			if(input.month() == 0){
-				// a year alone starts on Lady Day
 				civilMonth = 3;
-				day = LADY_DAY;
+				day = 1;
 			}
 			else{
 				civilMonth = (input.month() <= 10? input.month() + 2: input.month() - 10);
 				day = YearMonthDay.dayOrFirst(input.day());
 			}
 
-			final boolean beforeLadyDay = (civilMonth < 3 || civilMonth == 3 && day < LADY_DAY);
-			if(!beforeLadyDay)
-				civilYear = year;
-			else
-				civilYear = (input.dualYear() != 0? input.dualYear(): year + 1);
+			//the 11th and 12th months fall in the January and February after the start of the Quaker year
+			civilYear = (civilMonth < 3? (input.dualYear() != 0? input.dualYear(): year + 1): year);
 		}
 		else{
 			civilMonth = YearMonthDay.monthOrFirst(input.month());

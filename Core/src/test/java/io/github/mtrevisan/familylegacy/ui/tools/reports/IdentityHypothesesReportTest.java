@@ -47,6 +47,7 @@ import org.junit.jupiter.api.Test;
 import java.io.IOException;
 import java.io.StringReader;
 import java.util.List;
+import java.util.Locale;
 
 
 /** The Identity Hypotheses report: open, accepted and rejected hypotheses, with what is known of each. */
@@ -94,7 +95,7 @@ class IdentityHypothesesReportTest{
 		conclusion.addChild(FLEFRecord.createChildWithTagAndValue(ConclusionReader.TAG_ISSUE, "identity"));
 		conclusion.addChild(FLEFRecord.createChildWithTagAndValue(ConclusionReader.TAG_PROOF_STATUS, proofStatus));
 		conclusion.addChild(FLEFRecord.createChildWithTag(ConclusionReader.TAG_RESOLVES)
-			.addChild(FLEFRecord.createChildWithTagAndValue(IdentityHypothesisReader.TYPE.toLowerCase(), hypothesisId)));
+			.addChild(FLEFRecord.createChildWithTagAndValue(IdentityHypothesisReader.TYPE.toLowerCase(Locale.ROOT), hypothesisId)));
 		model.addRecord(conclusion);
 	}
 

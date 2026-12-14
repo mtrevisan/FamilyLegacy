@@ -458,11 +458,18 @@ public class MarkdownEditorPanel extends JPanel{
 	private JButton addAction(final String label, final Integer fontStyle, final ShortcutRegistry.ShortcutDefinition shortcut,
 			final Consumer<JButton> command){
 		final JButton[] holder = new JButton[1];
+		//what the key did before: in a field that is not Markdown (or is read only) the key is still that, not a key that does nothing
+		final Object previousKey = textArea.getInputMap(JComponent.WHEN_FOCUSED)
+			.get(shortcut.keyStroke());
+		final Action previous = (previousKey != null? textArea.getActionMap().get(previousKey): null);
 		final Action action = new AbstractAction(label){
 			@Override
 			public void actionPerformed(final ActionEvent e){
-				if(!markdown || !textArea.isEditable())
+				if(!markdown || !textArea.isEditable()){
+					if(previous != null && e.getSource() == textArea)
+						previous.actionPerformed(e);
 					return;
+				}
 
 				command.accept(holder[0]);
 			}

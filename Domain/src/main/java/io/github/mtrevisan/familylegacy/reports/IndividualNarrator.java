@@ -618,17 +618,19 @@ public final class IndividualNarrator{
 
 	/** @return	The years of birth and death of the person ({@code 1662–1664}, {@code 1659–?}), {@code null} if none is known. */
 	private String lifeYears(final FLEFRecord person){
-		final Integer birth = yearOf(person, EventReader.ENUM_TYPE_BIRTH);
-		final Integer death = yearOf(person, EventReader.ENUM_TYPE_DEATH);
+		final String birth = yearOf(person, EventReader.ENUM_TYPE_BIRTH);
+		final String death = yearOf(person, EventReader.ENUM_TYPE_DEATH);
 		if(birth == null && death == null)
 			return null;
 
-		return (birth != null? birth.toString(): "?") + "–" + (death != null? death.toString(): "?");
+		return (birth != null? birth: "?") + "–" + (death != null? death: "?");
 	}
 
-	private Integer yearOf(final FLEFRecord person, final String type){
+	/** @return	The year of the event in the calendar of its date ({@code null} if there is none). */
+	private String yearOf(final FLEFRecord person, final String type){
 		final FLEFRecord event = EventHelper.preferredOfType(idx.eventsOf(person), type, model);
-		return (event != null? GenealogicalDateHelper.yearOrNull(event): null);
+		final String year = (event != null? GenealogicalDateHelper.yearLabel(event): null);
+		return (StringUtils.isNotEmpty(year)? year: null);
 	}
 
 	private String displayName(final FLEFRecord rec){

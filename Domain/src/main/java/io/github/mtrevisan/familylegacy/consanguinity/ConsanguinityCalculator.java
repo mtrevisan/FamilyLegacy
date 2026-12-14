@@ -93,6 +93,7 @@ public final class ConsanguinityCalculator{
 	private final BitSet depthInProgress = new BitSet();
 	private double[] inbreedings = newDoubleArray(64);
 	private final BitSet inbreedingInProgress = new BitSet();
+	private boolean cycleDetected;
 	private final PairValues kinships = new PairValues();
 	private final Set<Long> kinshipInProgress = new HashSet<>();
 
@@ -108,6 +109,15 @@ public final class ConsanguinityCalculator{
 	 */
 	public ConsanguinityCalculator(final Function<String, List<String>> parentsOf){
 		this.parentsOf = parentsOf;
+	}
+
+	/**
+	 * @return	Whether a computation met an individual that is its own ancestor (an error of the data). The cycle is cut where it is found,
+	 * 	and the values computed through it are kept: they depend on the order of the questions, so they are best-effort, and whoever
+	 * 	shows them can tell that the data must be corrected.
+	 */
+	public boolean cycleDetected(){
+		return cycleDetected;
 	}
 
 
@@ -131,8 +141,10 @@ public final class ConsanguinityCalculator{
 		if(parents.length < 2)
 			return 0.;
 		//a pedigree that is its own ancestor is an error of the data: it must not hang the computation
-		if(inbreedingInProgress.get(individual))
+		if(inbreedingInProgress.get(individual)){
+			cycleDetected = true;
 			return 0.;
+		}
 
 		inbreedingInProgress.set(individual);
 		final double result = kinship(parents[0], parents[1]);
@@ -169,8 +181,10 @@ public final class ConsanguinityCalculator{
 
 			return 0.;
 		}
-		if(!kinshipInProgress.add(key))
+		if(!kinshipInProgress.add(key)){
+			cycleDetected = true;
 			return 0.;
+		}
 
 		//the one with the longer line of ancestors cannot be an ancestor of the other: it is the one that is replaced by its parents
 		final boolean firstIsYounger = (depth(first) >= depth(second));

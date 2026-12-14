@@ -239,6 +239,8 @@ public final class ModelHistory{
 
 	/** Binds the history to a (new) model, discarding every step. */
 	public void reset(final FLEFModel model){
+		//the records of the previous model that the ring of the modifications remembers are not needed any more
+		Modifications.forget();
 		this.model = model;
 		view = null;
 		viewSource = null;

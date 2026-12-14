@@ -88,8 +88,9 @@ public class EgoNetworkMutator extends AbstractProjectionMutator{
 			if(type == null)
 				continue;
 
-			final String subjectId = relationship.extractReferencedId(RelationshipReader.TAG_SUBJECT, sourceTag);
-			final String relationshipObjectId = relationship.extractReferencedId(RelationshipReader.TAG_TARGET, targetTag);
+			//(either end can be of either kind: a group and an individual are stored as subject individual and target group, whichever is the ego)
+			final String subjectId = endpointId(relationship, RelationshipReader.TAG_SUBJECT, sourceTag, targetTag);
+			final String relationshipObjectId = endpointId(relationship, RelationshipReader.TAG_TARGET, sourceTag, targetTag);
 			if((sourceId.equals(subjectId) && targetId.equals(relationshipObjectId))
 					|| (targetId.equals(subjectId) && sourceId.equals(relationshipObjectId)))
 				toRemove.add(relationship.getId());
@@ -97,6 +98,11 @@ public class EgoNetworkMutator extends AbstractProjectionMutator{
 
 		removeRelationships(toRemove);
 		invalidateAndNotifyTreeChanged(currentEgoId);
+	}
+
+	private static String endpointId(final FLEFRecord relationship, final String endpoint, final String firstTag, final String secondTag){
+		final String id = relationship.extractReferencedId(endpoint, firstTag);
+		return (id != null || firstTag.equals(secondTag)? id: relationship.extractReferencedId(endpoint, secondTag));
 	}
 
 	@Override

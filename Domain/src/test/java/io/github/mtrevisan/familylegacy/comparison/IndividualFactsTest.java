@@ -39,6 +39,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.Locale;
 
 
 /** The facts of some individuals one under the other, and how they stand on each. */
@@ -142,7 +143,7 @@ class IndividualFactsTest{
 
 	private static FLEFRecord attribute(final String id, final String personId, final String type, final String value){
 		return FLEFRecord.createMainRecord(id, IndividualAttributeReader.TYPE)
-			.addChild(FLEFRecord.createChildWithTagAndValue(IndividualReader.TYPE.toLowerCase(), personId))
+			.addChild(FLEFRecord.createChildWithTagAndValue(IndividualReader.TYPE.toLowerCase(Locale.ROOT), personId))
 			.addChild(FLEFRecord.createChildWithTagAndValue(IndividualAttributeReader.TAG_TYPE, type))
 			.addChild(FLEFRecord.createChildWithTagAndValue(IndividualAttributeReader.TAG_VALUE, value));
 	}

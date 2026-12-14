@@ -25,6 +25,7 @@
 package io.github.mtrevisan.familylegacy.ui.handlers;
 
 import io.github.mtrevisan.familylegacy.i18n.I18N;
+import io.github.mtrevisan.familylegacy.ui.helpers.GUIHelper;
 import io.github.mtrevisan.familylegacy.io.model.FLEFModel;
 import io.github.mtrevisan.familylegacy.io.model.readers.SourceReader;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecord;
@@ -73,6 +74,9 @@ public class SourceHandler extends AbstractRecordTypeHandler<RecordDialog>{
 
 	@Override
 	public String getDisplayText(final FLEFRecord record, final FLEFModel model){
+		if(record == null)
+			return GUIHelper.EMPTY_TEXT;
+
 		final String id = record.getId();
 		if(id == null)
 			return SourceCitationHandler.getInstance()

@@ -29,7 +29,10 @@ import org.apache.commons.lang3.StringUtils;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.Locale;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 
 
 /** Tells whether the operating system is set to the dark theme (it is not if it cannot be told). */
@@ -77,19 +80,28 @@ final class SystemTheme{
 
 	private static String run(final String... command){
 		try{
+			//(the error output is thrown away, so that a full pipe cannot block the process)
 			final Process process = new ProcessBuilder(command)
-				.redirectErrorStream(false)
+				.redirectError(ProcessBuilder.Redirect.DISCARD)
 				.start();
 			process.getOutputStream()
 				.close();
-			final String output = new String(process.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
+			//the output is read on another thread: reading it here would block until the process ends, and the timeout would never apply
+			final CompletableFuture<String> reader = CompletableFuture.supplyAsync(() -> {
+				try{
+					return new String(process.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
+				}
+				catch(final IOException ignored){
+					return null;
+				}
+			});
 			if(!process.waitFor(TIMEOUT_SECONDS, TimeUnit.SECONDS)){
 				process.destroyForcibly();
 				return null;
 			}
-			return output;
+			return reader.get(TIMEOUT_SECONDS, TimeUnit.SECONDS);
 		}
-		catch(final IOException ignored){
+		catch(final IOException | ExecutionException | TimeoutException ignored){
 			return null;
 		}
 		catch(final InterruptedException ignored){

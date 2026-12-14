@@ -22,7 +22,7 @@
  * FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
  * OTHER DEALINGS IN THE SOFTWARE.
  */
-package io.github.mtrevisan.familylegacy.io.grammar.contraints;
+package io.github.mtrevisan.familylegacy.io.grammar.constraints;
 
 import io.github.mtrevisan.familylegacy.i18n.I18N;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecord;
@@ -33,53 +33,54 @@ import java.util.List;
 
 
 /**
- * {@code require if conditionField == conditionValue: requiredField, ...}.
+ * {@code require field only if conditionField in (value, ...)}: 'field' MAY be present only if the value of 'conditionField' is among the
+ * listed values.
+ * <p>
+ * Example: {@code require mapping only if kind in (image, document, video)}
  */
-public final class ConditionalRequireConstraint extends Constraint{
+public final class OnlyIfInConstraint extends Constraint{
 
+	private final String field;
 	private final String conditionField;
-	private final String conditionValue;
-	private final List<String> requiredFields;
+	private final List<String> allowedValues;
 
 
-	public ConditionalRequireConstraint(final String conditionField, final String conditionValue,
-		final List<String> requiredFields){
+	public OnlyIfInConstraint(final String field, final String conditionField, final List<String> allowedValues){
+		this.field = field;
 		this.conditionField = conditionField;
-		this.conditionValue = conditionValue;
-		this.requiredFields = List.copyOf(requiredFields);
+		this.allowedValues = List.copyOf(allowedValues);
 	}
 
+
+	public String getField(){
+		return field;
+	}
 
 	public String getConditionField(){
 		return conditionField;
 	}
 
-	public String getConditionValue(){
-		return conditionValue;
-	}
-
-	public List<String> getRequiredFields(){
-		return requiredFields;
+	public List<String> getAllowedValues(){
+		return allowedValues;
 	}
 
 	@Override
 	public void validate(final String contextPath, final FLEFRecord record, final RecordLookup model,
 			final List<String> errors){
-		final FLEFRecord condChild = FLEFRecordHelper.findChild(record, conditionField);
-
-		// Skip validation if condition field is missing or value does not match
-		if(condChild == null || !conditionValue.equalsIgnoreCase(condChild.getValue()))
+		//field not present: nothing to check
+		//(a field that is repeated is there if it is there once: it is not an ambiguous reference)
+		if(FLEFRecordHelper.countChildren(record, field) == 0)
 			return;
 
-		// Validate mandatory presence of required fields when condition evaluates to true
-		for(final String reqField : requiredFields)
-			if(FLEFRecordHelper.findChild(record, reqField) == null)
-				errors.add(I18N.tf("text.validate.message.conditional_require", contextPath, reqField, conditionField, conditionValue));
+		final FLEFRecord condChild = FLEFRecordHelper.findChild(record, conditionField);
+		final String conditionValue = (condChild != null? condChild.getValue(): null);
+		if(conditionValue == null || allowedValues.stream().noneMatch(conditionValue::equalsIgnoreCase))
+			errors.add(I18N.tf("text.validate.message.only_if_in", contextPath, field, conditionField, allowedValues, conditionValue, record));
 	}
 
 	@Override
 	public String toString(){
-		return "require if " + conditionField + " == " + conditionValue + ": " + String.join(", ", requiredFields);
+		return "require " + field + " only if " + conditionField + " in (" + String.join(", ", allowedValues) + ")";
 	}
 
 }

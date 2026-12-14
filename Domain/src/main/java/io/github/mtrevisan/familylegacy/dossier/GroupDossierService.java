@@ -170,15 +170,8 @@ public final class GroupDossierService{
 	}
 
 	private String resolveGroupName(final FLEFRecord group){
-		try{
-			final String text = RecordDisplay.describe(group, model);
-			if(StringUtils.isNotEmpty(text))
-				return text;
-		}
-		catch(final RuntimeException ignored){
-			// Fall through to the id-based fallback.
-		}
-		return (group.getId() != null? group.getId(): "?");
+		//(describe falls back to the id by itself)
+		return RecordDisplay.describe(group, model);
 	}
 
 
@@ -678,12 +671,7 @@ public final class GroupDossierService{
 		if(record == null)
 			return id;
 
-		try{
-			return RecordDisplay.describe(record, model);
-		}
-		catch(final RuntimeException ignored){
-			return id;
-		}
+		return RecordDisplay.describe(record, model);
 	}
 
 	private String resolveGroupNameById(final String id){
@@ -694,12 +682,7 @@ public final class GroupDossierService{
 		if(record == null)
 			return id;
 
-		try{
-			return RecordDisplay.describe(record, model);
-		}
-		catch(final RuntimeException ignored){
-			return id;
-		}
+		return RecordDisplay.describe(record, model);
 	}
 
 	private static String extractParticipantId(final FLEFRecord participation){

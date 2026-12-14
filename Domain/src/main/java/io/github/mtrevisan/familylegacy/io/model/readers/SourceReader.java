@@ -178,6 +178,9 @@ public final class SourceReader{
 	 * @return the text
 	 */
 	public static String displayText(final FLEFRecord source){
+		if(source == null)
+			return StringUtils.EMPTY;
+
 		final String id = source.getId();
 		final List<String> titles = extractTitles(source);
 		return (!titles.isEmpty()? titles.getFirst() + " [" + id + "]": "[" + id + "]");

@@ -24,6 +24,7 @@
  */
 package io.github.mtrevisan.familylegacy.ui.components.projections.chronomap;
 
+import io.github.mtrevisan.familylegacy.i18n.I18N;
 import io.github.mtrevisan.familylegacy.io.model.readers.date.JulianDay;
 import io.github.mtrevisan.familylegacy.ui.helpers.ArrowKeyOwners;
 import io.github.mtrevisan.familylegacy.ui.helpers.ComponentOrientations;
@@ -207,6 +208,12 @@ public final class ChronomapTimeline extends JPanel{
 		final long step = chooseStep(span, w);
 		g2.setFont(getFont().deriveFont(10f));
 		final FontMetrics fm = g2.getFontMetrics();
+
+		//the dates of every calendar are put on the same line: the proleptic Gregorian one
+		g2.setColor(AXIS_LABEL);
+		g2.setFont(getFont().deriveFont(Font.ITALIC, 9f));
+		g2.drawString(I18N.t("label.axis.calendar"), PADDING, axisY - 8);
+		g2.setFont(getFont().deriveFont(10f));
 
 		final long startTick = (visibleStart / step) * step;
 		for(long jdn = startTick; jdn <= visibleEnd; jdn += step){

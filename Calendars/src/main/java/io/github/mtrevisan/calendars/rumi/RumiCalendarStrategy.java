@@ -37,11 +37,24 @@ import io.github.mtrevisan.calendars.spi.CalendarMetadata;
  * The Rumi (Ottoman fiscal) calendar: the Julian calendar with the year starting on 1 March (Mart = 1, ..., Kanun-i Evvel =
  * 10, Kanun-i Sani = 11, Subat = 12) and the years counted from the Hijra (584 years less than the Julian ones), until the
  * reform of 1917, when the Gregorian calendar was adopted and the year started on 1 January from 1334 (1918).
+ * <p>
+ * The offset of 584 years holds from the fiscal reform of 1 March 1840 (1256). Before it the year number followed the lunar Hijri
+ * count: the year starting on 1 March of a Julian year is numbered as the Hijri year in force that day (tabular civil calendar),
+ * so the offset shrinks by one year about every 33 years (1 Mart 1106 is in 1695) and a number may be missing (1255, between 1839
+ * and 1840): a missing number is read as the next year that exists.
  */
 public class RumiCalendarStrategy implements CalendarConverterPlugin{
 
-	/** The difference between the Rumi years and the Julian or Gregorian ones. */
+	/** The difference between the Rumi years and the Julian or Gregorian ones, from the fiscal reform of 1840. */
 	private static final int YEAR_OFFSET = 584;
+	/** The first Rumi year with the fixed offset (1 March 1840). */
+	private static final int FIRST_FIXED_YEAR = 1256;
+	/** The Julian day number of 1 Muharram 1 AH (tabular civil calendar). */
+	private static final long HIJRI_EPOCH_JDN = 1948440l;
+	/** The years per Hijri year in the Julian calendar, to guess the Julian year of a Rumi year before the reform. */
+	private static final double JULIAN_PER_HIJRI_YEAR = 0.970229;
+	private static final int HIJRI_FIRST_JULIAN_YEAR = 622;
+	private static final int SEARCH_RADIUS = 3;
 	/** The last Rumi year of the Julian calendar (the 1917 reform fell in its last month). */
 	private static final int LAST_JULIAN_YEAR = 1332;
 	/** The first Rumi year that starts on 1 January. */
@@ -62,7 +75,7 @@ public class RumiCalendarStrategy implements CalendarConverterPlugin{
 		if(input.isSeason())
 			// all the seasons are in the Gregorian year of the March: the year runs from March (or January) to the end of the
 			// following February (or December)
-			return SeasonalDates.ofGregorianYear("Rumi", year + YEAR_OFFSET, input.month());
+			return SeasonalDates.ofGregorianYear("Rumi", marchYear(year), input.month());
 
 		return toJdn(year, input.monthOrDefault(), input.dayOrDefault());
 	}
@@ -104,8 +117,26 @@ public class RumiCalendarStrategy implements CalendarConverterPlugin{
 		return (month > LAST_MARCH_MONTH? month - LAST_MARCH_MONTH: month + 2);
 	}
 
+	/** @return the Julian or Gregorian year of the 1 March of the Rumi year */
+	private static int marchYear(final int year){
+		if(year >= FIRST_FIXED_YEAR)
+			return year + YEAR_OFFSET;
+
+		final int guess = HIJRI_FIRST_JULIAN_YEAR + (int)Math.round((year - 1) * JULIAN_PER_HIJRI_YEAR);
+		for(int julianYear = guess - SEARCH_RADIUS; julianYear <= guess + SEARCH_RADIUS; julianYear ++)
+			if(hijriYearOnFirstMarch(julianYear) >= year)
+				return julianYear;
+		return guess;
+	}
+
+	/** @return the Hijri year (tabular civil calendar) of 1 March of a Julian year */
+	private static long hijriYearOnFirstMarch(final int julianYear){
+		final long days = JulianCalendarStrategy.toJdn(julianYear, 3, 1) - HIJRI_EPOCH_JDN;
+		return Math.floorDiv(30l * days + 10646l, 10631l);
+	}
+
 	private static int calendarYear(final int year, final int month){
-		final int calendarYear = year + YEAR_OFFSET;
+		final int calendarYear = marchYear(year);
 		// until 1333 the year started in March, so January and February belong to the next Julian/Gregorian year; from 1334
 		// (1918) the year starts in January
 		return (month > LAST_MARCH_MONTH && year < FIRST_JANUARY_YEAR? calendarYear + 1: calendarYear);

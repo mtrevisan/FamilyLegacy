@@ -24,10 +24,8 @@
  */
 package io.github.mtrevisan.calendars.byzantine;
 
-import io.github.mtrevisan.calendars.dateparsing.MonthLengths;
+import io.github.mtrevisan.calendars.gregorian.AutumnJulianYears;
 import io.github.mtrevisan.calendars.dateparsing.YearMonthDay;
-import io.github.mtrevisan.calendars.gregorian.JulianCalendarStrategy;
-import io.github.mtrevisan.calendars.gregorian.SeasonalDates;
 import io.github.mtrevisan.calendars.spi.CalendarConverterPlugin;
 import io.github.mtrevisan.calendars.spi.CalendarMetadata;
 
@@ -38,13 +36,7 @@ import io.github.mtrevisan.calendars.spi.CalendarMetadata;
  */
 public class ByzantineCalendarStrategy implements CalendarConverterPlugin{
 
-	/** The months from September to December belong to the Julian year that is this number less than the year. */
-	private static final int YEAR_OFFSET_AUTUMN = 5509;
-	/** The months from January to August belong to the Julian year that is this number less than the year. */
-	private static final int YEAR_OFFSET_REST = 5508;
-	/** The last month (December) of the Julian year that is counted from September. */
-	private static final int LAST_AUTUMN_MONTH = 4;
-	private static final int MONTHS_IN_YEAR = 12;
+	private static final AutumnJulianYears YEARS = new AutumnJulianYears("Byzantine", 5509, 4, 9);
 
 
 	@Override
@@ -53,12 +45,10 @@ public class ByzantineCalendarStrategy implements CalendarConverterPlugin{
 		final int year = input.year();
 
 		if(input.isSeason())
-			// the year starts on 1 September of the Julian year Y - 5509: the autumn and the winter fall in that Julian year,
-			// the spring and the summer in the next one
-			return SeasonalDates.ofAutumnYear("Byzantine", year - YEAR_OFFSET_AUTUMN, input.month());
+			// the autumn and the winter fall in the Julian year of the start of the year, the spring and the summer in the next one
+			return YEARS.seasonJdn(year, input.month());
 
-		final int month = input.monthOrDefault();
-		return JulianCalendarStrategy.toJdn(julianYear(year, month), julianMonth(month), input.dayOrDefault());
+		return YEARS.toJdn(year, input.monthOrDefault(), input.dayOrDefault());
 	}
 
 	/**
@@ -67,19 +57,7 @@ public class ByzantineCalendarStrategy implements CalendarConverterPlugin{
 	 * @return the days of the month, or {@code 0} if the month does not exist
 	 */
 	public static int monthLength(final int year, final int month){
-		if(month < 1 || month > MONTHS_IN_YEAR)
-			return 0;
-
-		return MonthLengths.julian(julianYear(year, month), julianMonth(month));
-	}
-
-	private static int julianYear(final int year, final int month){
-		return (month <= LAST_AUTUMN_MONTH? year - YEAR_OFFSET_AUTUMN: year - YEAR_OFFSET_REST);
-	}
-
-	/** @return the Julian month: September to December (9 to 12), then January to August (1 to 8) */
-	private static int julianMonth(final int month){
-		return (month <= LAST_AUTUMN_MONTH? month + 8: month - LAST_AUTUMN_MONTH);
+		return YEARS.monthLength(year, month);
 	}
 
 	@Override

@@ -25,6 +25,7 @@
 package io.github.mtrevisan.calendars.gregorian;
 
 import io.github.mtrevisan.calendars.text.DateFormulas;
+import io.github.mtrevisan.calendars.text.TextNormalizer;
 import org.apache.commons.lang3.StringUtils;
 
 import java.util.Locale;
@@ -67,16 +68,16 @@ final class DateTextCleaner{
 	static CleanedDate clean(final String rawDate){
 		// The language of the date, if declared
 		final String plainDate = DateFormulas.plainSpaces(rawDate);
-		// the language is between parentheses at the end: without a closing one the pattern cannot match
-		final Matcher languageMatcher = (StringUtils.stripEnd(plainDate, null).endsWith(")")
-			? DateLanguages.LANGUAGE_MARKER.matcher(plainDate)
-			: null);
+		// a minus sign before a number would be turned into a space and so read as a positive year (BC is written "44 BC")
+		TextNormalizer.rejectNegativeNumbers(plainDate);
+		// the language is between parentheses at the end
+		final DateLanguages.Marker marker = DateLanguages.markerOf(plainDate);
 		Set<String> languages = null;
 		String dateText = plainDate;
-		if(languageMatcher != null && languageMatcher.find()){
-			languages = DateLanguages.languagesOf(languageMatcher.group(1));
+		if(marker != null){
+			languages = DateLanguages.languagesOf(marker.name());
 			if(languages != null){
-				dateText = plainDate.substring(0, languageMatcher.start());
+				dateText = plainDate.substring(0, marker.start());
 				// a language (or a code like "(ca)") next to a year alone, with no month word, is not the language of a date
 				if(StringUtils.isNumeric(StringUtils.deleteWhitespace(dateText)))
 					languages = null;

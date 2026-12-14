@@ -26,6 +26,8 @@ package io.github.mtrevisan.familylegacy.reports.i18n;
 
 import io.github.mtrevisan.familylegacy.preferences.AvailableLanguages;
 import org.apache.commons.lang3.StringUtils;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -50,6 +52,8 @@ import java.util.Properties;
  * right-to-left rendering is a concern of the output format, not of the bundle.</p>
  */
 public final class ReportLanguage{
+
+	private static final Logger LOGGER = LoggerFactory.getLogger(ReportLanguage.class);
 
 	private static final String BUNDLE_DIRECTORY = "/i18n/report";
 	private static final String BUNDLE_BASE_NAME = "report_messages";
@@ -159,7 +163,9 @@ public final class ReportLanguage{
 				return properties.getProperty(KEY_LANGUAGE_NAME, "").trim();
 			}
 		}
-		catch(final IOException ignored){}
+		catch(final IOException ioe){
+			LOGGER.debug("Cannot read the name of the report language {}", locale, ioe);
+		}
 		return "";
 	}
 

@@ -30,6 +30,7 @@ import io.github.mtrevisan.reports.ReportMarkup;
 import io.github.mtrevisan.reports.ReportRenderer;
 import io.github.mtrevisan.reports.ReportSection;
 import org.apache.commons.lang3.StringUtils;
+import org.apache.commons.lang3.Strings;
 
 import java.io.BufferedWriter;
 import java.io.IOException;
@@ -253,7 +254,7 @@ public final class HtmlReportRenderer implements ReportRenderer{
 
 	private static void writeQuote(final BufferedWriter w, final ReportSection.Quote q) throws IOException{
 		w.write("<blockquote>");
-		for(final String paragraph : StringUtils.splitByWholeSeparator(q.text(), "\n\n"))
+		for(final String paragraph : StringUtils.splitByWholeSeparator(Strings.CS.replace(q.text(), "\r\n", "\n"), "\n\n"))
 			if(!paragraph.isBlank()){
 				w.write("<p>");
 				w.write(inline(paragraph.strip()));

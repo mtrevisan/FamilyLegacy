@@ -145,18 +145,30 @@ public final class SeleucidCalendarParser{
 		// Autumn
 		MONTHS.put("hyperberetaios-season", CalendarSeason.SEASON_AUTUMN);
 		MONTHS.put("tishrin-season", CalendarSeason.SEASON_AUTUMN);
+		MONTHS.put("φθινόπωρον", CalendarSeason.SEASON_AUTUMN);
+		MONTHS.put("phthinoporon", CalendarSeason.SEASON_AUTUMN);
+		MONTHS.put("autumn", CalendarSeason.SEASON_AUTUMN);
 
 		// Winter
 		MONTHS.put("audynaios-season", CalendarSeason.SEASON_WINTER);
 		MONTHS.put("kanun-season", CalendarSeason.SEASON_WINTER);
+		MONTHS.put("χειμών", CalendarSeason.SEASON_WINTER);
+		MONTHS.put("cheimon", CalendarSeason.SEASON_WINTER);
+		MONTHS.put("winter", CalendarSeason.SEASON_WINTER);
 
 		// Spring
 		MONTHS.put("xanthikos-season", CalendarSeason.SEASON_SPRING);
 		MONTHS.put("nisan-season", CalendarSeason.SEASON_SPRING);
+		MONTHS.put("ἔαρ", CalendarSeason.SEASON_SPRING);
+		MONTHS.put("ear", CalendarSeason.SEASON_SPRING);
+		MONTHS.put("spring", CalendarSeason.SEASON_SPRING);
 
 		// Summer
 		MONTHS.put("panemos-season", CalendarSeason.SEASON_SUMMER);
 		MONTHS.put("tammuz-season", CalendarSeason.SEASON_SUMMER);
+		MONTHS.put("θέρος", CalendarSeason.SEASON_SUMMER);
+		MONTHS.put("theros", CalendarSeason.SEASON_SUMMER);
+		MONTHS.put("summer", CalendarSeason.SEASON_SUMMER);
 	}
 
 	private static final NamedMonthDateParser PARSER = NamedMonthDateParser.builder("Seleucid")

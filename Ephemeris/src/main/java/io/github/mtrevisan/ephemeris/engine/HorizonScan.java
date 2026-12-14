@@ -34,9 +34,8 @@ import java.util.function.DoubleUnaryOperator;
  * above the horizon and go below it again between two consecutive samples, so that the height has the same sign at both
  * and the bracketing of the crossings fails (the day would be reported as always day or always night).
  * <p>
- * The extremum is looked for around the samples that have a neighbour on both sides: a pair of crossings in the very first or
- * last interval of the scan (that is, right at the edge of the scanned day) is not seen, since the samples beyond the edge are
- * not available.
+ * The extremum is looked for around the samples that have a neighbour on both sides: to see a pair of crossings in the first or
+ * last interval of a day the callers scan one sample beyond each edge of the day.
  */
 final class HorizonScan{
 
@@ -51,16 +50,29 @@ final class HorizonScan{
 
 	/**
 	 * Looks for a rise and a set between the samples around a local extremum of the height whose neighbours are on the same
-	 * side of the horizon, but the extremum is on the other one.
+	 * side of the horizon, but the extremum is on the other one. The samples extend beyond the day (one before its start and one
+	 * after its end, so that a pair of crossings in the first or last interval of the day has the neighbours it needs): a crossing
+	 * outside {@code [from, to]} is discarded.
 	 *
 	 * @param times         the instants of the samples, equally spaced [Julian Date]
 	 * @param heights       the heights of the body at the samples, relative to the horizon (the horizon is 0) [rad]
 	 * @param height        the height of the body at a given instant, relative to the horizon [rad]
 	 * @param accuracy      the precision of the crossings [day]
 	 * @param maxIterations the maximum number of iterations of the solver
+	 * @param from          the start of the day [Julian Date]
+	 * @param to            the end of the day [Julian Date]
 	 * @return the rise and the set, in this order: each one is Double.NaN if there is no such pair
 	 */
 	static double[] hiddenCrossings(final double[] times, final double[] heights, final DoubleUnaryOperator height,
+			final double accuracy, final int maxIterations, final double from, final double to){
+		final double[] crossings = hiddenCrossingsAnywhere(times, heights, height, accuracy, maxIterations);
+		for(int i = 0; i < crossings.length; i ++)
+			if(crossings[i] < from || crossings[i] > to)
+				crossings[i] = Double.NaN;
+		return crossings;
+	}
+
+	private static double[] hiddenCrossingsAnywhere(final double[] times, final double[] heights, final DoubleUnaryOperator height,
 			final double accuracy, final int maxIterations){
 		final double[] crossings = {Double.NaN, Double.NaN};
 		for(int i = 1; i < times.length - 1; i ++){

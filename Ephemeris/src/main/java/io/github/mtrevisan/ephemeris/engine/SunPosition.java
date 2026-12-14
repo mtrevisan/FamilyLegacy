@@ -189,16 +189,13 @@ public final class SunPosition{
 	}
 
 	/**
-	 * Computes the apparent ecliptic longitude of the Sun with respect to the Earth, from an already computed position
-	 * of the Moon.
+	 * Geocentric rectangular coordinates of the Sun referred to the mean ecliptic and equinox of date.
 	 *
 	 * @param jce          Julian Ephemeris Century of Barycentric Dynamical Time (TDB) from J2000.0
-	 * @param deltaPsi     nutation in longitude [rad]
-	 * @param rMoonJ2000Km the geocentric rectangular coordinates of the Moon at {@code jce} in J2000.0 [km], as returned
-	 *                     by {@link MoonPosition#rectangular(double)}
-	 * @return the apparent longitude of the Sun [rad], reduced to the interval [0, 2π)
+	 * @param rMoonJ2000Km the geocentric rectangular coordinates of the Moon at {@code jce} in J2000.0 [km]
+	 * @return the three components [AU]
 	 */
-	public static double apparentSunLongitude(final double jce, final double deltaPsi, final double[] rMoonJ2000Km){
+	private static double[] geocentricSunOfDate(final double jce, final double[] rMoonJ2000Km){
 		// 1. Calculate the heliocentric spherical coordinates of the EMB in J2000.0 (VSOP2013 uses millennia)
 		final double jme = jce / 10.;
 		final EclipticCoordinates embSph = SunPosition.embTrueHeliocentricPosition(jme);
@@ -227,7 +224,35 @@ public final class SunPosition{
 
 		// 6. Rotate the geocentric Sun vector from the J2000.0 frame to the mean ecliptic and equinox of date
 		//    Note: This passes the individual components to your updated transpose matrix conversion method
-		final double[] rSunDate = Converter.toRectangularFromJ2000ToDate(jce, xSunJ2000, ySunJ2000, zSunJ2000);
+		return Converter.toRectangularFromJ2000ToDate(jce, xSunJ2000, ySunJ2000, zSunJ2000);
+	}
+
+	/**
+	 * Computes the geometric ecliptic latitude of the Sun with respect to the Earth, referred to the mean ecliptic of date: it is
+	 * not zero (up to about 0.6″, the offset of the Earth from the Earth-Moon barycenter and the planetary perturbations).
+	 *
+	 * @param jce          Julian Ephemeris Century of Barycentric Dynamical Time (TDB) from J2000.0
+	 * @param rMoonJ2000Km the geocentric rectangular coordinates of the Moon at {@code jce} in J2000.0 [km], as returned
+	 *                     by {@link MoonPosition#rectangular(double)}
+	 * @return the latitude of the Sun [rad]
+	 */
+	public static double sunLatitude(final double jce, final double[] rMoonJ2000Km){
+		final double[] rSunDate = geocentricSunOfDate(jce, rMoonJ2000Km);
+		return StrictMath.atan2(rSunDate[2], StrictMath.hypot(rSunDate[0], rSunDate[1]));
+	}
+
+	/**
+	 * Computes the apparent ecliptic longitude of the Sun with respect to the Earth, from an already computed position
+	 * of the Moon.
+	 *
+	 * @param jce          Julian Ephemeris Century of Barycentric Dynamical Time (TDB) from J2000.0
+	 * @param deltaPsi     nutation in longitude [rad]
+	 * @param rMoonJ2000Km the geocentric rectangular coordinates of the Moon at {@code jce} in J2000.0 [km], as returned
+	 *                     by {@link MoonPosition#rectangular(double)}
+	 * @return the apparent longitude of the Sun [rad], reduced to the interval [0, 2π)
+	 */
+	public static double apparentSunLongitude(final double jce, final double deltaPsi, final double[] rMoonJ2000Km){
+		final double[] rSunDate = geocentricSunOfDate(jce, rMoonJ2000Km);
 
 		// 7. Extract the mean ecliptic longitude and the true geometric distance (radius vector R)
 		final double lambdaMean = MathHelper.mod2pi(StrictMath.atan2(rSunDate[1], rSunDate[0]));

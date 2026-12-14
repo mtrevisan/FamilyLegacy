@@ -52,6 +52,9 @@ public final class ProjectMeta{
 
 	private static final Logger LOGGER = LoggerFactory.getLogger(ProjectMeta.class);
 
+	/** What is added to the name of a file that cannot be read, for the copy of it that is kept. */
+	private static final String UNREADABLE_SUFFIX = ".unreadable";
+
 	/** The first line comment of the files: the version of their format. */
 	private static final int FORMAT_VERSION = 1;
 
@@ -109,6 +112,21 @@ public final class ProjectMeta{
 		return sb.toString().getBytes(StandardCharsets.ISO_8859_1);
 	}
 
+	/**
+	 * A file that cannot be read is treated as empty, and the next save would overwrite it: its content is first copied next to it (once:
+	 * a copy that is already there is not replaced), so that what the user had is not lost for a damaged line.
+	 */
+	private static void keepUnreadable(final Path file){
+		final Path copy = file.resolveSibling(file.getFileName() + UNREADABLE_SUFFIX);
+		try{
+			if(!Files.exists(copy))
+				Files.copy(file, copy);
+		}
+		catch(final IOException e){
+			LOGGER.warn("Could not keep a copy of {}: {}", file, e.getMessage());
+		}
+	}
+
 	/** @return	The content of the file, empty if it is missing or cannot be read. */
 	public static Properties read(final Path file){
 		final Properties props = new Properties();
@@ -119,6 +137,7 @@ public final class ProjectMeta{
 			catch(final IOException | IllegalArgumentException e){
 				LOGGER.warn("Could not load {}: {}", file, e.getMessage());
 				props.clear();
+				keepUnreadable(file);
 			}
 		return props;
 	}

@@ -24,9 +24,11 @@
  */
 package io.github.mtrevisan.familylegacy.ui.undo;
 
+import javax.swing.ComboBoxModel;
 import javax.swing.JComboBox;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
+import java.util.Objects;
 
 
 public class ComboBoxUndoSelectionListener implements ActionListener{
@@ -52,18 +54,29 @@ public class ComboBoxUndoSelectionListener implements ActionListener{
 
 		final Object currentValue = comboBox.getSelectedItem();
 
-		if(currentValue == null){
+		//no selection while the combo is being filled again is not a change; choosing the empty element of an optional combo (a null
+		//element of its model) is, and it can be undone
+		if(currentValue == null && !hasEmptyElement()){
 			return;
 		}
 
 		//choosing a value in a combo that had none is a change too (undoing it empties the combo)
-		if(lastValidValue == null || !lastValidValue.equals(currentValue)){
+		if(!Objects.equals(lastValidValue, currentValue)){
 			final Object oldVal = lastValidValue;
 			final Object newVal = currentValue;
 
 			undoController.addEdit(new DirectComboEdit(this, oldVal, newVal), comboBox);
 			this.lastValidValue = currentValue;
 		}
+	}
+
+	/** @return	Whether the model of the combo has a null element, the empty choice of an optional combo. */
+	private boolean hasEmptyElement(){
+		final ComboBoxModel<?> model = comboBox.getModel();
+		for(int i = 0, size = model.getSize(); i < size; i ++)
+			if(model.getElementAt(i) == null)
+				return true;
+		return false;
 	}
 
 	public void applyUndoRedo(final Object targetValue){

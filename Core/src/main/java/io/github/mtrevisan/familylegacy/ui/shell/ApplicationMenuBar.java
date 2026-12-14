@@ -38,7 +38,6 @@ import io.github.mtrevisan.familylegacy.ui.components.projections.actions.groups
 import io.github.mtrevisan.familylegacy.ui.components.projections.actions.individuals.IndividualToolRegistry;
 import io.github.mtrevisan.familylegacy.ui.components.projections.bookmarks.BookmarkMenu;
 import io.github.mtrevisan.familylegacy.ui.components.projections.common.ProjectionType;
-import io.github.mtrevisan.familylegacy.ui.components.searches.service.JumpToIndividualDialog;
 import io.github.mtrevisan.familylegacy.ui.features.FeatureVisibilityService;
 import io.github.mtrevisan.familylegacy.ui.helpers.MessageDialogs;
 import io.github.mtrevisan.familylegacy.ui.helpers.ShortcutRegistry;
@@ -140,6 +139,11 @@ final class ApplicationMenuBar{
 	private final FamilyLegacyFrame frame;
 
 
+	private JMenuItem undoItem;
+	private JMenuItem redoItem;
+	private final List<ToolItemBinding> acceleratedBindings = new ArrayList<>();
+
+
 	ApplicationMenuBar(final FamilyLegacyFrame frame){
 		this.frame = frame;
 	}
@@ -149,7 +153,7 @@ final class ApplicationMenuBar{
 	 *                          Build
 	 * ====================================================================== */
 
-	JMenuBar build(final GenealogyRepository repository){
+	JMenuBar build(final Supplier<GenealogyRepository> repository){
 		final JMenuBar bar = new JMenuBar();
 		bar.add(createFileMenu());
 		bar.add(createEditMenu());
@@ -175,6 +179,9 @@ final class ApplicationMenuBar{
 			.create());
 		for(int i = 0; i < bar.getMenuCount(); i ++)
 			reserveArrowSpace(bar.getMenu(i));
+		//the accelerators work only on enabled items: the state follows the history and the selection, not only the opening of the menu (the
+		//frame keeps the last menu bar's only: the one of a previous build is not told any more)
+		frame.setMenuRefresh(this::refreshEnablement);
 		return bar;
 	}
 
@@ -357,11 +364,8 @@ final class ApplicationMenuBar{
 		});
 		undo.setEnabled(false);
 		redo.setEnabled(false);
-		//the accelerators work only on enabled items: follow the history, not only the opening of the menu
-		frame.addHistoryListener(() -> {
-			undo.setEnabled(frame.canUndo());
-			redo.setEnabled(frame.canRedo());
-		});
+		undoItem = undo;
+		redoItem = redo;
 		final JMenuItem recentChanges = new JMenuItem(I18N.t("menu.edit.recent_changes"));
 		recentChanges.addActionListener(e -> frame.showRecentChanges());
 		menu.add(recentChanges);
@@ -565,7 +569,7 @@ final class ApplicationMenuBar{
 	 *                          Individual
 	 * ====================================================================== */
 
-	private JMenu createIndividualMenu(final GenealogyRepository repository){
+	private JMenu createIndividualMenu(final Supplier<GenealogyRepository> repository){
 		final JMenu menu = new JMenu(I18N.t("menu.individual"));
 		menu.setMnemonic(KeyEvent.VK_I);
 
@@ -810,7 +814,7 @@ final class ApplicationMenuBar{
 
 		final JMenuItem jumpTo = new JMenuItem(ShortcutRegistry.NAV_JUMP_TO_INDIVIDUAL.action(), KeyEvent.VK_J);
 		jumpTo.setAccelerator(ShortcutRegistry.NAV_JUMP_TO_INDIVIDUAL.keyStroke());
-		jumpTo.addActionListener(e -> openJumpToDialog());
+		jumpTo.addActionListener(e -> frame.openJumpToDialog());
 		menu.add(jumpTo);
 
 		final JMenuItem findRecord = new JMenuItem(ShortcutRegistry.NAV_FIND_RECORD.action(), KeyEvent.VK_R);
@@ -878,13 +882,6 @@ final class ApplicationMenuBar{
 		clearHistory.setEnabled(false);
 
 		return menu;
-	}
-
-	private void openJumpToDialog(){
-		final String id = JumpToIndividualDialog.showAndGet(frame, frame.model(),
-			frame.switcher().getCurrentProjectionType() == ProjectionType.EGO_NETWORK);
-		if(id != null)
-			frame.loadRoot(id);
 	}
 
 
@@ -988,6 +985,9 @@ final class ApplicationMenuBar{
 	 * based on ToolOperation#isEnabled(ToolContext).
 	 */
 	private void bindDynamicEnablement(final JMenu menu, final List<ToolItemBinding> bindings){
+		for(final ToolItemBinding binding : bindings)
+			if(binding.item().getAccelerator() != null)
+				acceleratedBindings.add(binding);
 		menu.addMenuListener(new MenuListener(){
 			@Override
 			public void menuSelected(final MenuEvent e){
@@ -1003,6 +1003,21 @@ final class ApplicationMenuBar{
 			@Override
 			public void menuCanceled(final MenuEvent e){}
 		});
+	}
+
+	/** Brings the items that have a keyboard shortcut up to date (an accelerator does not fire a disabled item). */
+	private void refreshEnablement(){
+		if(undoItem != null){
+			undoItem.setEnabled(frame.canUndo());
+			redoItem.setEnabled(frame.canRedo());
+		}
+		if(acceleratedBindings.isEmpty())
+			return;
+
+		final ToolContext context = frame.createToolContext();
+		for(final ToolItemBinding binding : acceleratedBindings)
+			binding.item()
+				.setEnabled(binding.tool().isEnabled(context));
 	}
 
 	private record ToolItemBinding(JMenuItem item, ToolOperation tool){}

@@ -49,12 +49,29 @@ public final class ChineseCalendarParser{
 	// Lunar calendar
 	private static final String NONGLI1 = "农历";
 	private static final String NONGLI2 = "農曆";
+	/** "Xia calendar", the lunar calendar. */
+	private static final String XIALI1 = "夏历";
+	private static final String XIALI2 = "夏曆";
+	private static final String[] LUNAR_PREFIXES = {NONGLI1, NONGLI2, XIALI1, XIALI2};
 
 	// Leap
 	private static final String RUN1 = "闰";
 	private static final String RUN2 = "閏";
 
 	private static final String YUAN = "元";
+
+	/** The marker of the day (日, 号, 號) and the first ten days (初), the tens (十, 廿, 念, 卅). */
+	private static final char RI = '日';
+	private static final char HAO1 = '号';
+	private static final char HAO2 = '號';
+	private static final char CHU = '初';
+	private static final char SHI = '十';
+	private static final char NIAN = '廿';
+	private static final char NIAN_VARIANT = '念';
+	private static final char SA = '卅';
+	/** A lunar month has at most 30 days. */
+	private static final int MAX_LUNAR_DAY = 30;
+	private static final int MAX_LUNAR_MONTH = 12;
 
 	private static final String ZHENG = "正";
 	/** The common name of the 11th month ("winter month"). */
@@ -199,6 +216,9 @@ public final class ChineseCalendarParser{
 	 * 	sexagenary year do not match, or a season is given with a month or a day
 	 */
 	public static ChineseDateInput parse(final String chineseDateString){
+		if(StringUtils.isBlank(chineseDateString))
+			throw new IllegalArgumentException("The Chinese date is empty.");
+
 		// Normalize text by removing spaces
 		String cleanStr = StringUtils.deleteWhitespace(chineseDateString);
 		cleanStr = stripLunarPrefix(cleanStr);
@@ -268,8 +288,13 @@ public final class ChineseCalendarParser{
 			cleanStr = cleanStr.substring(3);
 		}
 
+		// a season (or a solar term) after the year
+		if(seasonalFlag == null && SEASONS.containsKey(cleanStr.toLowerCase(Locale.ROOT)))
+			seasonalFlag = SEASONS.get(cleanStr.toLowerCase(Locale.ROOT));
 		// Handle conditional routing branching rules
 		if(seasonalFlag != null){
+			if(SEASONS.containsKey(cleanStr.toLowerCase(Locale.ROOT)))
+				cleanStr = StringUtils.EMPTY;
 			// SEASONAL JUNCTION CONTEXT: standard lunisolar month and day are not allowed, the day is kept as 0
 			if(!cleanStr.isEmpty())
 				throw new IllegalArgumentException("A season cannot be given with a month or a day: " + chineseDateString);
@@ -291,6 +316,8 @@ public final class ChineseCalendarParser{
 
 		final String monthToken = cleanStr.substring(0, monthEndIndex);
 		final int monthNumber = parseMonth(monthToken);
+		if(monthNumber < 1 || monthNumber > MAX_LUNAR_MONTH)
+			throw new IllegalArgumentException("Invalid month '" + monthToken + "'.");
 		cleanStr = cleanStr.substring(monthEndIndex + 1);
 
 		// 4. Parse Day Component
@@ -300,7 +327,10 @@ public final class ChineseCalendarParser{
 	}
 
 	private static String stripLunarPrefix(final String text){
-		return (text.startsWith(NONGLI1) || text.startsWith(NONGLI2)? text.substring(NONGLI1.length()): text);
+		for(final String prefix : LUNAR_PREFIXES)
+			if(text.startsWith(prefix))
+				return text.substring(prefix.length());
+		return text;
 	}
 
 	/**
@@ -358,48 +388,85 @@ public final class ChineseCalendarParser{
 			case LA1, LA2 -> 12;
 			case SHIYI, DONG -> 11;
 			case SHIER -> 12;
-			default -> parseChineseNumber(monthToken);
+			default -> (isAsciiDigits(monthToken)? parseDigits(monthToken, monthToken): parseChineseNumber(monthToken));
 		};
 	}
 
-	private static int parseDay(final String dayToken){
-		switch(dayToken){
-			case "" -> throw new IllegalArgumentException("Missing required day string component.");
-			case ERSHI -> {
-				return 20;
-			}
-			case SANSHI -> {
-				return 30;
-			}
+	private static int parseDay(final String token){
+		if(token.isEmpty())
+			throw new IllegalArgumentException("Missing required day string component.");
+
+		// the day marker is optional
+		String dayToken = token;
+		final char last = dayToken.charAt(dayToken.length() - 1);
+		if(last == RI || last == HAO1 || last == HAO2)
+			dayToken = dayToken.substring(0, dayToken.length() - 1);
+
+		final int day = (isAsciiDigits(dayToken)? parseDigits(dayToken, token): parseChineseDay(dayToken, token));
+		if(day < 1 || day > MAX_LUNAR_DAY)
+			throw new IllegalArgumentException("Invalid day '" + token + "'.");
+		return day;
+	}
+
+	private static boolean isAsciiDigits(final String text){
+		return (!text.isEmpty() && text.length() <= 2 && StringUtils.isAsciiPrintable(text) && StringUtils.isNumeric(text));
+	}
+
+	private static int parseDigits(final String digits, final String token){
+		if(digits.length() > 2)
+			throw new IllegalArgumentException("Invalid number '" + token + "'.");
+		return Integer.parseInt(digits);
+	}
+
+	/** A day as 初五 (1-10), 十 (10), 十五, 廿 (20), 廿五, 二十 (20), 卅 (30), 三十 or a unit (1-9); nothing else is accepted. */
+	private static int parseChineseDay(final String dayToken, final String token){
+		if(dayToken.isEmpty())
+			throw new IllegalArgumentException("Invalid day '" + token + "'.");
+
+		final char first = dayToken.charAt(0);
+		int value;
+		int index;
+		if(first == CHU){
+			// 初一 .. 初九, and 初十 (the tenth day)
+			if(dayToken.length() != 2)
+				throw new IllegalArgumentException("Invalid day '" + token + "'.");
+			final char unit = dayToken.charAt(1);
+			if(unit == SHI)
+				return 10;
+			final int unitValue = DIGITS.indexOf(unit);
+			if(unitValue == -1)
+				throw new IllegalArgumentException("Invalid day '" + token + "'.");
+			return unitValue + 1;
+		}
+		else if(first == SHI){
+			value = 10;
+			index = 1;
+		}
+		else if(first == NIAN || first == NIAN_VARIANT){
+			value = 20;
+			index = 1;
+		}
+		else if(first == SA){
+			value = 30;
+			index = 1;
+		}
+		else if(DIGITS.indexOf(first) != -1 && dayToken.length() >= 2 && dayToken.charAt(1) == SHI){
+			// 二十, 三十
+			value = (DIGITS.indexOf(first) + 1) * 10;
+			index = 2;
+		}
+		else{
+			value = 0;
+			index = 0;
 		}
 
-		if(dayToken.length() == 1)
-			// a single character: 十 (10), 廿 (20), 卅 (30), or a unit (1-9)
-			return switch(dayToken.charAt(0)){
-				case '十' -> 10;
-				case '廿', '念' -> 20;
-				case '卅' -> 30;
-				default -> parseChineseNumber(dayToken);
-			};
-
-		final char prefix = dayToken.charAt(0);
-		final char unitChar = dayToken.charAt(1);
-		final int unitValue = DIGITS.indexOf(unitChar);
-
-		return switch(prefix){
-			case '初' -> {
-				// 初一 .. 初九, and 初十 (the tenth day)
-				if(unitChar == '十' && dayToken.length() == 2)
-					yield 10;
-				if(unitValue == -1 || dayToken.length() != 2)
-					throw new IllegalArgumentException("Invalid day '" + dayToken + "'.");
-				yield unitValue + 1;
-			}
-			case '十' -> 10 + (unitValue != -1? unitValue + 1: 0);
-			case '廿', '念' -> 20 + (unitValue != -1? unitValue + 1: 0);
-			case '卅' -> 30 + (unitValue != -1? unitValue + 1: 0);
-			default -> parseChineseNumber(dayToken);
-		};
+		if(index < dayToken.length()){
+			final int unitValue = DIGITS.indexOf(dayToken.charAt(index));
+			if(unitValue == -1 || index != dayToken.length() - 1)
+				throw new IllegalArgumentException("Invalid day '" + token + "'.");
+			value += unitValue + 1;
+		}
+		return value;
 	}
 
 }

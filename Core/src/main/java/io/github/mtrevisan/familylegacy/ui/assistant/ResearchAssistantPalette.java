@@ -268,6 +268,9 @@ final class ResearchAssistantPalette extends JDialog{
 	private volatile List<Diagnostic> diagnostics;
 	/** The computation of the findings failed: an empty list is then not "nothing found". */
 	private volatile boolean failed;
+	/** Set when the palette is closed: what the computation of the findings finds after that is of no use. */
+	private volatile boolean disposed;
+	private CompletableFuture<?> loading;
 	/** Whether the palette shows the findings the user ignored, instead of the ones to look at. */
 	private boolean showIgnored;
 	/** The headings the user opened: everything starts collapsed (the headings opened by the user). */
@@ -363,7 +366,10 @@ final class ResearchAssistantPalette extends JDialog{
 	public void dispose(){
 		if(initialized)
 			service.rememberState(currentState());
+		disposed = true;
 		refreshTimer.stop();
+		if(loading != null)
+			loading.cancel(true);
 		super.dispose();
 	}
 
@@ -729,7 +735,7 @@ final class ResearchAssistantPalette extends JDialog{
 	private void loadDiagnostics(){
 		//a copy of the model, taken here on the event dispatch thread: the actions keep the context with the model itself
 		final AssistantContext reading = context.forReading();
-		CompletableFuture
+		loading = CompletableFuture
 			.supplyAsync(() -> FindingLevels.visible(service.diagnose(reading, this::showProgress)))
 			.exceptionally(e -> {
 				LOGGER.warn("Cannot compute the findings: {}", e.toString());
@@ -737,6 +743,10 @@ final class ResearchAssistantPalette extends JDialog{
 				return List.of();
 			})
 			.thenAccept(found -> SwingUtilities.invokeLater(() -> {
+				//closed meanwhile: the findings are not shown, and not counted as shown
+				if(disposed)
+					return;
+
 				diagnostics = found;
 				countShown(found);
 				refresh();
@@ -782,8 +792,8 @@ final class ResearchAssistantPalette extends JDialog{
 	private void showProgress(final double fraction){
 		final int step = (int)Math.round(Math.clamp(fraction, 0., 1.) * PROGRESS_STEPS);
 		SwingUtilities.invokeLater(() -> {
-			//the findings may have arrived while this was waiting
-			if(diagnostics != null)
+			//the findings may have arrived while this was waiting, or the palette was closed
+			if(diagnostics != null || disposed)
 				return;
 
 			loadingBar.setIndeterminate(false);
@@ -810,6 +820,9 @@ final class ResearchAssistantPalette extends JDialog{
 	}
 
 	private void refreshSoon(){
+		if(disposed)
+			return;
+
 		refreshTimer.restart();
 	}
 

@@ -139,8 +139,8 @@ class JurisdictionTimelineTest{
 		Assertions.assertTrue(treviso.span().maxJdn() <= ceneda.span().minJdn(), "Treviso ends when Ceneda begins");
 		final long today = LocalDate.now().toEpochDay() + 2_440_588L;
 		Assertions.assertEquals(today, ceneda.span().maxJdn(), "the last one has no end: it ends today");
-		Assertions.assertTrue(ceneda.label().contains(GroupTimelineBuilder.ONGOING), ceneda.label());
-		Assertions.assertFalse(treviso.label().contains(GroupTimelineBuilder.ONGOING), treviso.label());
+		Assertions.assertTrue(ceneda.label().contains(GroupTimelineBuilder.ongoing()), ceneda.label());
+		Assertions.assertFalse(treviso.label().contains(GroupTimelineBuilder.ongoing()), treviso.label());
 	}
 
 	@Test
@@ -156,7 +156,7 @@ class JurisdictionTimelineTest{
 		Assertions.assertEquals(today, undated.span().maxJdn(), "a relationship with no date ends today too");
 		Assertions.assertEquals(Long.MIN_VALUE, undated.span().minJdn(), "and begins at the edge of the window");
 		Assertions.assertTrue(undated.label().contains(GroupTimelineBuilder.DATES_UNKNOWN));
-		Assertions.assertFalse(undated.label().contains(GroupTimelineBuilder.ONGOING), "it is not known when it began");
+		Assertions.assertFalse(undated.label().contains(GroupTimelineBuilder.ongoing()), "it is not known when it began");
 		Assertions.assertEquals(today, GroupYearFilter.filter(model, 1750).domainEnd().jdn(), "also in a year that is filtered");
 
 		//everything has ended: the axis stops at the last end
@@ -181,8 +181,8 @@ class JurisdictionTimelineTest{
 	void aRelationshipThatPointsToThePlaceSaysIncoming(){
 		final TemporalProjectionModel model = build("P1");
 
-		Assertions.assertTrue(bars(row(model, "P5")).getFirst().label().contains(JurisdictionTimelineBuilder.INCOMING));
-		Assertions.assertFalse(bars(row(model, "P2")).getFirst().label().contains(JurisdictionTimelineBuilder.INCOMING));
+		Assertions.assertTrue(bars(row(model, "P5")).getFirst().label().contains(JurisdictionTimelineBuilder.incoming()));
+		Assertions.assertFalse(bars(row(model, "P2")).getFirst().label().contains(JurisdictionTimelineBuilder.incoming()));
 	}
 
 	@Test

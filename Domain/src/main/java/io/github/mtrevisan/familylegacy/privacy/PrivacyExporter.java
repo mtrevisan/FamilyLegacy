@@ -261,14 +261,20 @@ public final class PrivacyExporter{
 
 			from = targetStart;
 			final String target = sb.substring(targetStart, targetEnd);
-			if(!Strings.CI.startsWith(target, LINK_PREFIX) || StringUtils.containsWhitespace(target))
+			if(!Strings.CI.startsWith(target, LINK_PREFIX))
 				continue;
 
 			final int opening = openingBracket(sb, closing);
 			if(opening < 0)
 				continue;
 
-			final String id = target.substring(LINK_PREFIX.length());
+			//(the id ends at the first blank: a link with a title, {@code [Mary](flef:I5 "title")}, is the link to I5 all the same)
+			String id = target.substring(LINK_PREFIX.length());
+			for(int i = 0; i < id.length(); i ++)
+				if(Character.isWhitespace(id.charAt(i))){
+					id = id.substring(0, i);
+					break;
+				}
 			final String replacement;
 			if(Strings.CI.equals(id, CONFIDENTIAL))
 				replacement = StringUtils.EMPTY;

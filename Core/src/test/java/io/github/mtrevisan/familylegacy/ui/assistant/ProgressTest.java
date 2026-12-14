@@ -100,17 +100,23 @@ class ProgressTest{
 	}
 
 	@Test
-	void aSearchThatIsInterruptedStopsAndGivesNothing() throws Exception{
+	void aSearchThatIsInterruptedStopsAndIsCancelled() throws Exception{
 		final FLEFModel model = model(400);
-		final List<DuplicateFinderService.Candidate>[] result = new List[1];
-		final Thread thread = new Thread(() -> result[0] = DuplicateFinderService.find(model, new DuplicateFinderService.Options(),
-			fraction -> Thread.currentThread().interrupt()));
+		final Throwable[] thrown = new Throwable[1];
+		final Thread thread = new Thread(() -> {
+			try{
+				DuplicateFinderService.find(model, new DuplicateFinderService.Options(), fraction -> Thread.currentThread().interrupt());
+			}
+			catch(final Throwable t){
+				thrown[0] = t;
+			}
+		});
 
 		thread.start();
 		thread.join(30_000);
 
 		Assertions.assertFalse(thread.isAlive());
-		Assertions.assertTrue(result[0].isEmpty());
+		Assertions.assertInstanceOf(java.util.concurrent.CancellationException.class, thrown[0]);
 	}
 
 	@Test

@@ -68,7 +68,7 @@ public final class ScalarChecks{
 	 * altitude and the reference system): {@code +45.4386+012.3352/}.
 	 */
 	private static final Pattern COORD_ISO_6709 = Pattern.compile(
-		"([+-])(\\d{2})(?:\\d{2}(?:\\d{2})?)?(?:\\.\\d+)?([+-])(\\d{3})(?:\\d{2}(?:\\d{2})?)?(?:\\.\\d+)?(?:[+-]\\d+(?:\\.\\d+)?)?"
+		"([+-])(\\d{2})(?:(\\d{2})(\\d{2})?)?(\\.\\d+)?([+-])(\\d{3})(?:(\\d{2})(\\d{2})?)?(\\.\\d+)?(?:[+-]\\d+(?:\\.\\d+)?)?"
 		+ "(?:CRS[A-Za-z0-9_]+)?/?");
 	/** The forms with the hemispheres ({@code N45.65 E12.21}) or two plain decimals ({@code 45.65, 12.21}), that the application reads. */
 	private static final Pattern COORD_DECIMAL = Pattern.compile(
@@ -170,11 +170,25 @@ public final class ScalarChecks{
 		return true;
 	}
 
+	/** @return	whether the degrees, minutes, seconds (and the decimal part of the last one) make an angle that is not over the maximum. */
+	private static boolean isValidAngle(final String degrees, final String minutes, final String seconds, final String fraction,
+			final int maximum){
+		final int degree = Integer.parseInt(degrees);
+		final int minute = (minutes != null? Integer.parseInt(minutes): 0);
+		final int second = (seconds != null? Integer.parseInt(seconds): 0);
+		if(degree > maximum || minute >= 60 || second >= 60)
+			return false;
+
+		//(at the maximum nothing more is allowed: 90 degrees and a half is not a latitude)
+		return (degree < maximum || minute == 0 && second == 0 && (fraction == null || StringUtils.containsOnly(fraction, ".0")));
+	}
+
 	private static boolean isCoordinates(final String value){
 		final String text = value.strip();
 		final java.util.regex.Matcher iso = COORD_ISO_6709.matcher(text);
 		if(iso.matches())
-			return (Integer.parseInt(iso.group(2)) <= MAX_LATITUDE && Integer.parseInt(iso.group(4)) <= MAX_LONGITUDE);
+			return (isValidAngle(iso.group(2), iso.group(3), iso.group(4), iso.group(5), MAX_LATITUDE)
+				&& isValidAngle(iso.group(7), iso.group(8), iso.group(9), iso.group(10), MAX_LONGITUDE));
 
 		final java.util.regex.Matcher decimal = COORD_DECIMAL.matcher(text);
 		if(!decimal.matches())

@@ -185,6 +185,10 @@ public final class IslamicCalendarParser{
 	public static YearMonthDay parse(final String rawDate){
 		final ScriptText.Parsed parsed = ScriptText.parse(rawDate, "Islamic", MONTHS, false);
 
+		// year 0 would be read as a missing year by the metadata, and the Hijri era starts at year 1
+		if(parsed.year() < 1)
+			throw new IllegalArgumentException("The Islamic year must be 1 or later: " + rawDate);
+
 		// A missing day (month and year only, or a seasonal record) is kept as 0
 		final int day = parsed.dayOrZero();
 		if(parsed.day() != null && (day < 1 || day > 30))

@@ -78,6 +78,12 @@ public final class SovietEternalCalendarParser{
 		MONTHS.put("dekabr", 12);
 		MONTHS.put("dekabr'", 12);
 
+		// the genitive, as the month is written after the day ("5 мая 1930")
+		final String[] genitives = {"января", "февраля", "марта", "апреля", "мая", "июня", "июля", "августа", "сентября", "октября",
+			"ноября", "декабря"};
+		for(int i = 0; i < genitives.length; i ++)
+			MONTHS.put(genitives[i], i + 1);
+
 		// Autumn
 		MONTHS.put("осень", CalendarSeason.SEASON_AUTUMN);
 		MONTHS.put("осен", CalendarSeason.SEASON_AUTUMN);            // Truncated phonetic token

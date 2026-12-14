@@ -55,7 +55,6 @@ public final class JulianDate{
 	/** The first year of the Julian Day count (4713 BC). */
 	private static final int FIRST_YEAR = -4712;
 
-	public static final double MJD = 2_400_000.5;
 	/** 1.5 Jan 2000 UT - Julian epoch. */
 	public static final double J2000 = 2_451_545.;
 
@@ -105,7 +104,7 @@ public final class JulianDate{
 
 	/**
 	 * Calculate Julian Date at 0 UTC of a date in the proleptic Gregorian calendar (ISO), the inverse of {@link #dateTimeOf(double)}
-	 * (also before the Gregorian reform: use {@link #of(int, int, int)} for the Julian dates).
+	 * (also before the Gregorian reform: use {@link #ofHistorical(int, int, int)} for the Julian dates).
 	 *
 	 * @param date	The date.
 	 * @return	The Julian Date [day].
@@ -125,7 +124,7 @@ public final class JulianDate{
 	 * @throws IllegalArgumentException	If the month is not between 1 and 12, the day not between 1 and 31, the year before -4712, or
 	 * 	the date is one of the ten days dropped by the Gregorian reform (5 to 14 October 1582).
 	 */
-	public static double of(final int year, final int month, final int day){
+	public static double ofHistorical(final int year, final int month, final int day){
 		if(year < FIRST_YEAR)
 			throw new IllegalArgumentException("The year must not be before " + FIRST_YEAR + ": " + year);
 		if(month < 1 || month > 12)
@@ -174,6 +173,9 @@ public final class JulianDate{
 	 * 	29 February 1500, is not representable in it: use the calendar converters for that).
 	 */
 	public static LocalDateTime dateTimeOf(final double jd){
+		if(!Double.isFinite(jd))
+			throw new IllegalArgumentException("The Julian Date is not a finite number: " + jd);
+
 		final long b = (long)StrictMath.floor(jd + 0.5);
 		final double timeOfDay = jd - b + 0.5;
 

@@ -256,9 +256,11 @@ public final class ExportPreparer{
 				final String target = FLEFRecordHelper.getChildValue(relationship, PlaceRelationshipReader.TAG_TARGET_PLACE);
 				if(subject != null && target != null && keep.contains(subject)){
 					added |= keep.add(relationship.getId());
-					if(keep.add(target)){
+					//(a place that is not in the model, a dangling reference, has nothing to bring)
+					final FLEFRecord container = model.getRecordById(target);
+					if(container != null && keep.add(target)){
 						added = true;
-						queue.add(model.getRecordById(target));
+						queue.add(container);
 					}
 				}
 			}

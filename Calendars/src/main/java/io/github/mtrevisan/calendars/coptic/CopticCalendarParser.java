@@ -99,7 +99,6 @@ public final class CopticCalendarParser{
 
 		// Month 9: Pashons (Harvest begins)
 		MONTHS.put("ⲡⲁϣⲟⲛⲥ", 9);
-		MONTHS.put("บะชังส์", 9);			// Transliterated Thai artifact
 		MONTHS.put("بشنس", 9);			// Egyptian Arabic script
 		MONTHS.put("bashans", 9);
 		MONTHS.put("pashons", 9);

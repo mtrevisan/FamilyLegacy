@@ -24,6 +24,7 @@
  */
 package io.github.mtrevisan.familylegacy.reports.index;
 
+import io.github.mtrevisan.familylegacy.consanguinity.KinshipCalculator;
 import io.github.mtrevisan.familylegacy.io.model.FLEFModel;
 import io.github.mtrevisan.familylegacy.io.model.readers.ContactReader;
 import io.github.mtrevisan.familylegacy.io.model.readers.CropReader;
@@ -378,8 +379,8 @@ public final class ReportFormatters{
 	public static boolean isUsefulKinshipTerm(final String term){
 		return (term != null
 			&& !term.isBlank()
-			&& !"self".equals(term)
-			&& !"unrelated".equals(term));
+			&& !KinshipCalculator.TERM_SELF.equals(term)
+			&& !KinshipCalculator.TERM_UNRELATED.equals(term));
 	}
 
 	/** Appends a {@code **label:** value} row only when the value is non-blank. */

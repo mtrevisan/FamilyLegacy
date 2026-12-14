@@ -143,6 +143,11 @@ public class HebrewCalendarStrategy implements CalendarConverterPlugin{
 	 * @return the days of the month, or {@code 0} if it does not exist in the year (the second Adar of a common year)
 	 */
 	static int monthLength(final int year, final int month){
+		return monthLength(year, month, (month == 2 || month == 3? yearLength(year): 0));
+	}
+
+	/** @param yearLength the days of the year, needed (not {@code 0}) only for the months 2 and 3: the callers that add up the months compute it once */
+	private static int monthLength(final int year, final int month, final int yearLength){
 		if(month < 1 || month > MONTHS_IN_LEAP_YEAR)
 			return 0;
 
@@ -152,8 +157,8 @@ public class HebrewCalendarStrategy implements CalendarConverterPlugin{
 
 		return switch(month){
 			case 1, 5, 8, 10, 12 -> 30;
-			case 2 -> (yearLength(year) % LEAP_YEAR_LENGTH_UNITS == 5? 30: 29);
-			case 3 -> (yearLength(year) % LEAP_YEAR_LENGTH_UNITS == 3? 29: 30);
+			case 2 -> (yearLength % LEAP_YEAR_LENGTH_UNITS == 5? 30: 29);
+			case 3 -> (yearLength % LEAP_YEAR_LENGTH_UNITS == 3? 29: 30);
 			case ADAR_I -> (leap? 30: 29);
 			default -> 29;
 		};
@@ -164,9 +169,10 @@ public class HebrewCalendarStrategy implements CalendarConverterPlugin{
 	 * Dynamically adjusts for deficient, regular, and complete year lengths.
 	 */
 	private static int daysBeforeMonth(final int year, final int month){
+		final int yearLength = (month > 2? yearLength(year): 0);
 		int days = 0;
 		for(int m = 1; m < month; m ++)
-			days += monthLength(year, m);
+			days += monthLength(year, m, yearLength);
 		return days;
 	}
 

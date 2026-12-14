@@ -49,6 +49,7 @@ import java.io.IOException;
 import java.io.StringReader;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 
 class OpenRecordsActionTest{
@@ -184,7 +185,7 @@ class OpenRecordsActionTest{
 		final String description = OpenRecordsAction.describe(model, anna);
 
 		Assertions.assertTrue(description.contains("[" + anna.getId() + "]"), description);
-		Assertions.assertTrue(description.startsWith("Individual") || description.toLowerCase().startsWith("individual"), description);
+		Assertions.assertTrue(description.startsWith("Individual") || description.toLowerCase(Locale.ROOT).startsWith("individual"), description);
 	}
 
 	@Test

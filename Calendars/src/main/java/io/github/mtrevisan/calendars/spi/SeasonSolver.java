@@ -49,8 +49,8 @@ public final class SeasonSolver{
 	/**
 	 * Finds the day of the start of a season near an anchor.
 	 *
-	 * @param anchorJdUT   the Julian Date (UT) near the event, i.e. the middle of the anchor day (the first day of the
-	 *                     month of the season, converted into the calendar, minus 0.5)
+	 * @param anchorJdUT   the Julian Date (UT) near the event, i.e. the start (the midnight UT) of the anchor day, that
+	 *                     is the first day of the month of the season, converted into the calendar, minus 0.5
 	 * @param season       the season ({@link CalendarSeason#SEASON_SPRING}, {@link CalendarSeason#SEASON_SUMMER},
 	 *                     {@link CalendarSeason#SEASON_AUTUMN}, or {@link CalendarSeason#SEASON_WINTER})
 	 * @param calendarName the name of the calendar, for the error message

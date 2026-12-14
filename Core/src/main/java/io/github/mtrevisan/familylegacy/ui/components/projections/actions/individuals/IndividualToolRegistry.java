@@ -28,6 +28,7 @@ import io.github.mtrevisan.familylegacy.tree.GenealogyRepository;
 import io.github.mtrevisan.familylegacy.ui.components.projections.actions.ToolOperation;
 
 import java.util.List;
+import java.util.function.Supplier;
 
 
 /** Static catalogue of the operations exposed by the {@code Individual} menu. */
@@ -76,7 +77,7 @@ public final class IndividualToolRegistry{
 	}
 
 	/** Navigation and analysis tools. */
-	public static List<ToolOperation> navigationTools(final GenealogyRepository repository){
+	public static List<ToolOperation> navigationTools(final Supplier<GenealogyRepository> repository){
 		return List.of(
 			new SetAsRootTool(),
 			new KinshipCalculatorTool(repository),

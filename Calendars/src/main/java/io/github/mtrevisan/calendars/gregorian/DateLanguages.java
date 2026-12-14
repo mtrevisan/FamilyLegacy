@@ -32,14 +32,36 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 
 /** The language that a date can declare between parentheses (e.g. "1 pay 2006 (asturiano)"). */
 final class DateLanguages{
 
-	/** Trailing language of the date, by name or code, between parentheses (e.g. "1 pay 2006 (asturiano)"). */
-	static final Pattern LANGUAGE_MARKER = Pattern.compile("\\s*\\(([^()]+)\\)\\s*$");
+	/**
+	 * The trailing language of a date, by name or code, between parentheses (e.g. "1 pay 2006 (asturiano)").
+	 *
+	 * @param start the position where the marker starts, with the spaces before the opening parenthesis
+	 * @param name  the text between the parentheses
+	 */
+	record Marker(int start, String name){}
+
+	/**
+	 * Finds the trailing text between parentheses, scanning from the end (a regular expression with a leading {@code \s*}
+	 * under {@code find()} takes quadratic time on a long run of spaces).
+	 *
+	 * @param date the date expression
+	 * @return the marker, or {@code null} if the date does not end with a parenthesized text
+	 */
+	static Marker markerOf(final String date){
+		final int close = StringUtils.stripEnd(date, null).length() - 1;
+		if(close < 1 || date.charAt(close) != ')')
+			return null;
+
+		final int open = date.lastIndexOf('(', close);
+		if(open < 0 || open + 1 >= close || date.indexOf(')', open) != close)
+			return null;
+
+		return new Marker(StringUtils.stripEnd(date.substring(0, open), null).length(), date.substring(open + 1, close));
+	}
 
 	/**
 	 * Removes the language declared by a date between parentheses (e.g. "1 pay 2006 (asturiano)"), if it is the name or
@@ -49,9 +71,9 @@ final class DateLanguages{
 	 * @return the date without the declared language
 	 */
 	static String removeLanguage(final String date){
-		final Matcher languageMatcher = LANGUAGE_MARKER.matcher(date);
-		return (languageMatcher.find() && languagesOf(languageMatcher.group(1)) != null
-			? date.substring(0, languageMatcher.start())
+		final Marker marker = markerOf(date);
+		return (marker != null && languagesOf(marker.name()) != null
+			? date.substring(0, marker.start())
 			: date);
 	}
 

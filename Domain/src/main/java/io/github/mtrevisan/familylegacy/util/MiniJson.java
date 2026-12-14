@@ -28,6 +28,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.regex.Pattern;
 
 
 /**
@@ -41,6 +42,7 @@ import java.util.Map;
 public final class MiniJson{
 
 	private static final int MAX_DEPTH = 64;
+	private static final Pattern NUMBER = Pattern.compile("-?(0|[1-9][0-9]*)(\\.[0-9]+)?([eE][+-]?[0-9]+)?");
 
 
 	private final String text;
@@ -76,12 +78,16 @@ public final class MiniJson{
 	 */
 	public static String write(final Object value){
 		final StringBuilder out = new StringBuilder();
-		write(value, out);
+		write(value, out, 0);
 		return out.toString();
 	}
 
 
-	private static void write(final Object value, final StringBuilder out){
+	private static void write(final Object value, final StringBuilder out, final int depth){
+		//the same limit as the reader: a structure that contains itself would overflow the stack
+		if(depth > MAX_DEPTH)
+			throw new IllegalArgumentException("Too deeply nested (a structure that contains itself?)");
+
 		switch(value){
 			case null -> out.append("null");
 			case String string -> writeString(string, out);
@@ -106,7 +112,7 @@ public final class MiniJson{
 					first = false;
 					writeString(key, out);
 					out.append(':');
-					write(entry.getValue(), out);
+					write(entry.getValue(), out, depth + 1);
 				}
 				out.append('}');
 			}
@@ -115,7 +121,7 @@ public final class MiniJson{
 				for(int i = 0; i < list.size(); i ++){
 					if(i > 0)
 						out.append(',');
-					write(list.get(i), out);
+					write(list.get(i), out, depth + 1);
 				}
 				out.append(']');
 			}
@@ -249,12 +255,16 @@ public final class MiniJson{
 					if(position + 4 > text.length())
 						throw error("a \\u escape is not complete");
 
-					try{
-						sb.append((char)Integer.parseInt(text.substring(position, position + 4), 16));
+					//(Integer.parseInt would take a sign too)
+					int code = 0;
+					for(int i = 0; i < 4; i ++){
+						final int digit = Character.digit(text.charAt(position + i), 16);
+						if(digit < 0)
+							throw error("a \\u escape is not hexadecimal");
+
+						code = (code << 4) | digit;
 					}
-					catch(final NumberFormatException e){
-						throw error("a \\u escape is not hexadecimal");
-					}
+					sb.append((char)code);
 					position += 4;
 				}
 				default -> throw error("unknown escape \\" + escaped);
@@ -280,6 +290,11 @@ public final class MiniJson{
 		}
 
 		final String number = text.substring(start, position);
+		//the grammar of JSON: no leading zeros, digits on both sides of a point, digits in an exponent
+		if(!NUMBER.matcher(number).matches()){
+			position = start;
+			throw error("not a number: " + number);
+		}
 		try{
 			return (fraction? (Object)Double.valueOf(number): (Object)Long.valueOf(number));
 		}

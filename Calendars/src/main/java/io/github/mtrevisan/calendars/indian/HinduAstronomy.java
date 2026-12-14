@@ -26,6 +26,7 @@ package io.github.mtrevisan.calendars.indian;
 
 import io.github.mtrevisan.calendars.astronomy.EphemerisEngine;
 import io.github.mtrevisan.calendars.astronomy.EphemerisEngineFactory;
+import io.github.mtrevisan.calendars.astronomy.JulianDates;
 import io.github.mtrevisan.calendars.astronomy.SunlightPhase;
 import io.github.mtrevisan.calendars.astronomy.Zenith;
 
@@ -140,6 +141,9 @@ final class HinduAstronomy{
 			jd += remaining / MEAN_ELONGATION_RATE;
 			remaining = -signedDelta(elongation(jd), elongation);
 		}
+		if(Math.abs(remaining) > ELONGATION_ACCURACY)
+			throw new IllegalStateException("The elongation " + elongation + " was not reached in " + MAX_ITERATIONS
+				+ " iterations from JD " + fromJd + " (last estimate " + jd + ")");
 		return jd;
 	}
 
@@ -166,7 +170,7 @@ final class HinduAstronomy{
 		if(!(phase instanceof SunlightPhase.RegularDay(var sunrise, var transit, var sunset)) || sunrise == null
 				|| sunset == null)
 			throw new IllegalStateException("No sunrise or sunset at the place on JDN " + jdn);
-		return new double[]{toJd(sunrise.toInstant().toEpochMilli()), toJd(sunset.toInstant().toEpochMilli())};
+		return new double[]{JulianDates.of(sunrise), JulianDates.of(sunset)};
 	}
 
 	/**
@@ -177,24 +181,15 @@ final class HinduAstronomy{
 		return (long)Math.floor(jd + IST_OFFSET + 0.5);
 	}
 
-	private static double toJd(final long epochMillis){
-		return epochMillis / 86_400_000. + 2_440_587.5;
-	}
-
 	/** General precession in longitude (IAU 2006) [degrees]. */
 	private static double precession(final double jd){
 		final double t = (jd - J2000) / DAYS_PER_CENTURY;
 		return (5028.796195 * t + 1.1054348 * t * t + 0.00007964 * t * t * t) / ARCSECONDS_PER_DEGREE;
 	}
 
-	/** Nutation in longitude, main terms (Meeus, Astronomical Algorithms, ch. 22, accuracy 0.5″) [degrees]. */
+	/** Nutation in longitude of the engine (IAU 2000A) [degrees]. */
 	private static double nutationInLongitude(final double jd){
-		final double t = (jd - J2000) / DAYS_PER_CENTURY;
-		final double omega = Math.toRadians(125.04452 - 1934.136261 * t);
-		final double sunMeanLongitude = Math.toRadians(280.4665 + 36000.7698 * t);
-		final double moonMeanLongitude = Math.toRadians(218.3165 + 481267.8813 * t);
-		return (-17.20 * Math.sin(omega) - 1.32 * Math.sin(2. * sunMeanLongitude) - 0.23 * Math.sin(2. * moonMeanLongitude)
-			+ 0.21 * Math.sin(2. * omega)) / ARCSECONDS_PER_DEGREE;
+		return Math.toDegrees(engine().calculateNutationInLongitude(jd));
 	}
 
 	static double normalize(final double degrees){

@@ -26,6 +26,7 @@ package io.github.mtrevisan.familylegacy.ui.shell;
 
 import io.github.mtrevisan.familylegacy.i18n.I18N;
 import io.github.mtrevisan.familylegacy.io.model.FLEFModel;
+import io.github.mtrevisan.familylegacy.io.model.record.Modifications;
 import io.github.mtrevisan.familylegacy.io.model.ModelHistory;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecord;
 import io.github.mtrevisan.familylegacy.ui.api.RecordDialog;
@@ -97,6 +98,8 @@ final class RecentChangesDialog extends JDialog{
 	private final JToggleButton onlyRecord = new JToggleButton(I18N.t("recent_changes.only_record"));
 
 	private final List<Row> allRows = new ArrayList<>();
+	/** The counter of the changes when the list was read. */
+	private long shownStamp = -1L;
 	private boolean updatingFilter;
 	/** The record whose history is shown ({@code null}: all the records). */
 	private String historyOfId;
@@ -174,7 +177,9 @@ final class RecentChangesDialog extends JDialog{
 		addWindowListener(new WindowAdapter(){
 			@Override
 			public void windowActivated(final WindowEvent e){
-				refresh();
+				//(everything is worked out again, and the selection is lost: only if something changed since it was read)
+				if(Modifications.current() != shownStamp)
+					refresh();
 			}
 		});
 
@@ -193,6 +198,7 @@ final class RecentChangesDialog extends JDialog{
 	}
 
 	void refresh(){
+		shownStamp = Modifications.current();
 		final FLEFModel model = modelSupplier.get();
 
 		allRows.clear();
@@ -339,6 +345,9 @@ final class RecentChangesDialog extends JDialog{
 
 		final RecordDialog dialog = handler.createEditDialog(this, model, record);
 		dialog.setVisible(true);
+		//what was edited is shown by the views too (the boxes, the dossier)
+		if(dialog.isSaved())
+			afterRevert.run();
 		refresh();
 	}
 

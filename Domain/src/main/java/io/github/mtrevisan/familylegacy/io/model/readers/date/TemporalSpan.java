@@ -84,7 +84,8 @@ public record TemporalSpan(
 			case BOUNDED, SPANNING -> {
 				if(start == null && end == null)
 					throw new IllegalArgumentException("A " + kind + " span requires at least one of start or end");
-				if(start != null && end != null && start.compareTo(end) > 0)
+				//(the end is the last day it can mean: "not before June 1850, not after 1850" is a year that contains the month)
+				if(start != null && end != null && start.jdn() > end.lastJdn())
 					throw new IllegalArgumentException("Start (" + start.jdn() + ") must not be greater than end ("
 						+ end.jdn() + ")");
 			}
@@ -272,7 +273,7 @@ public record TemporalSpan(
 	public long maxJdn(){
 		if(isPoint())
 			return start.jdn();
-		return (end != null? end.jdn(): Long.MAX_VALUE);
+		return (end != null? end.lastJdn(): Long.MAX_VALUE);
 	}
 
 	/**
@@ -295,7 +296,7 @@ public record TemporalSpan(
 		}
 		if(start != null && jdn < start.jdn())
 			return false;
-		if(end != null && jdn > end.jdn())
+		if(end != null && jdn > end.lastJdn())
 			return false;
 		return true;
 	}

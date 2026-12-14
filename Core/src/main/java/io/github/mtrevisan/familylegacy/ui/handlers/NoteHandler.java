@@ -71,6 +71,9 @@ public class NoteHandler extends AbstractRecordTypeHandler<RecordDialog>{
 
 	@Override
 	public String getDisplayText(final FLEFRecord record, final FLEFModel model){
+		if(record == null)
+			return GUIHelper.EMPTY_TEXT;
+
 		final String value = NoteReader.extractText(record);
 		if(StringUtils.isNotEmpty(value))
 			return GUIHelper.limitTextLength(StringUtils.replaceChars(value, '\n', '|'));

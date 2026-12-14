@@ -33,6 +33,7 @@ import io.github.mtrevisan.familylegacy.io.model.readers.IndividualAttributeRead
 import io.github.mtrevisan.familylegacy.io.model.readers.PlaceCitationReader;
 import io.github.mtrevisan.familylegacy.io.model.readers.PlaceReader;
 import io.github.mtrevisan.familylegacy.io.model.readers.PreferredAssertion;
+import io.github.mtrevisan.familylegacy.io.model.readers.date.CalendarYears;
 import io.github.mtrevisan.familylegacy.io.model.readers.date.DateNormalizer;
 import io.github.mtrevisan.familylegacy.io.model.readers.date.DateReader;
 import io.github.mtrevisan.familylegacy.io.model.readers.date.NormalizedDate;
@@ -101,6 +102,8 @@ public final class ChronomapIndex{
 	 * a birth without coordinates would be invisible to it.
 	 */
 	private volatile Map<String, Long> birthJdnByOwner = new HashMap<>();
+	/** The preferred birth date as it was written (its calendar), to count the age by the anniversaries of that calendar. */
+	private volatile Map<String, NormalizedDate> birthDateByOwner = new HashMap<>();
 
 	/** Earliest death event per owner, or absent. Populated at build time. */
 	private volatile Map<String, Long> deathJdnByOwner = new HashMap<>();
@@ -205,6 +208,23 @@ public final class ChronomapIndex{
 			}
 		}
 		return (min == Long.MAX_VALUE? null: new long[]{min, max});
+	}
+
+	/**
+	 * @param ownerId	The identifier of the individual.
+	 * @param jdn	The day.
+	 * @return	The completed years of the individual at the day, counted by the anniversaries of the birth in the calendar of the birth date (not
+	 * 	by a mean length of the year); {@code null} if the birth is not known, or it is later than the day.
+	 */
+	public Integer ageAt(final String ownerId, final long jdn){
+		final NormalizedDate date = (ownerId != null? birthDateByOwner.get(ownerId): null);
+		if(date != null){
+			final int[] age = CalendarYears.age(date, jdn, jdn);
+			return (age != null? age[1]: null);
+		}
+
+		final Long born = effectiveBirthJdn(ownerId);
+		return (born != null && jdn >= born? (int)Math.floor((jdn - born) / DAYS_PER_YEAR): null);
 	}
 
 	/** Julian Day Number of the preferred birth, or {@code null}. */
@@ -345,12 +365,16 @@ public final class ChronomapIndex{
 		return result;
 	}
 
-	private void collectPreferredJdn(final Map<String, List<FLEFRecord>> eventsByOwner, final Map<String, Long> jdnByOwner){
+	private void collectPreferredJdn(final Map<String, List<FLEFRecord>> eventsByOwner, final Map<String, Long> jdnByOwner,
+			final Map<String, NormalizedDate> dateByOwner){
 		for(final Map.Entry<String, List<FLEFRecord>> entry : eventsByOwner.entrySet()){
 			final FLEFRecord event = PreferredAssertion.select(entry.getValue(), model);
 			final NormalizedDate date = (event != null? extractDate(event, EventReader.TAG_DATE): null);
-			if(date != null)
+			if(date != null){
 				jdnByOwner.put(entry.getKey(), date.jdn());
+				if(dateByOwner != null)
+					dateByOwner.put(entry.getKey(), date);
+			}
 		}
 	}
 
@@ -382,6 +406,10 @@ public final class ChronomapIndex{
 			if(ownerId == null)
 				continue;
 
+			//only the one the event is about is born or dies in it: not a mother, an informant, a witness
+			if(!EventParticipationReader.isPrincipalRole(FLEFRecordHelper.getChildValue(ep, EventParticipationReader.TAG_ROLE)))
+				continue;
+
 			final String eventId = FLEFRecordHelper.getChildValue(ep,
 				EventParticipationReader.TAG_EVENT);
 			if(eventId == null)
@@ -404,8 +432,10 @@ public final class ChronomapIndex{
 				.add(event);
 		}
 		//"the" birth and "the" death are the preferred ones (the protocol rules), not the earliest
-		collectPreferredJdn(birthEvents, births);
-		collectPreferredJdn(deathEvents, deaths);
+		final Map<String, NormalizedDate> birthDates = new HashMap<>();
+		collectPreferredJdn(birthEvents, births, birthDates);
+		collectPreferredJdn(deathEvents, deaths, null);
+		birthDateByOwner = birthDates;
 		birthJdnByOwner = births;
 		deathJdnByOwner = deaths;
 	}
@@ -448,7 +478,11 @@ public final class ChronomapIndex{
 			return null;
 
 		final TemporalSpan span = DateNormalizer.normalize(dateStruct);
-		return (span != null? span.start(): null);
+		if(span == null)
+			return null;
+
+		//"before 1850" and "to 1900" have no start: the end is the date that they give
+		return (span.start() != null? span.start(): span.end());
 	}
 
 	private GeoCoordinate extractPosition(final FLEFRecord record){

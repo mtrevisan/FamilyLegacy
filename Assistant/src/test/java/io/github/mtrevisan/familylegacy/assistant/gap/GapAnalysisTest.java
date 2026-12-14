@@ -34,6 +34,7 @@ import org.junit.jupiter.api.Test;
 import java.time.LocalDate;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 
@@ -137,7 +138,7 @@ public class GapAnalysisTest{
 		final GapAnalysis.Entry entry = GapAnalysis.analyse(List.of(finding("gap.unsourced_vital_event", "E1", "I1")), data).getFirst();
 
 		Assertions.assertEquals(GapAnalysis.Gap.MISSING_SOURCE, entry.gap());
-		Assertions.assertTrue(entry.searches().getFirst().toLowerCase().contains("marriage"), entry.searches().getFirst());
+		Assertions.assertTrue(entry.searches().getFirst().toLowerCase(Locale.ROOT).contains("marriage"), entry.searches().getFirst());
 		Assertions.assertTrue(entry.searches().getFirst().contains("Treviso"), entry.searches().getFirst());
 	}
 

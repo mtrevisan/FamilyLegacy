@@ -28,6 +28,7 @@ import io.github.mtrevisan.familylegacy.io.grammar.XrefPathIndex;
 import io.github.mtrevisan.familylegacy.io.model.FLEFModel;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecord;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecordHelper;
+import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.Strings;
 import org.apache.commons.text.CaseUtils;
 
@@ -123,6 +124,18 @@ public final class HandlerRegistry{
 		return (type != null? HANDLERS.get(type.toUpperCase(Locale.ROOT)): null);
 	}
 
+
+	/**
+	 * @return	The text that describes the record, as the handler of its type writes it; its identifier if no handler knows the type (a record
+	 * 	of a file written by a newer version, or edited by hand), so that a list or a search does not fail on it.
+	 */
+	public static String displayText(final FLEFRecord record, final FLEFModel model){
+		if(record == null)
+			return StringUtils.EMPTY;
+
+		final RecordTypeHandler<?> handler = getHandler(record.getTag());
+		return (handler != null? handler.getDisplayText(record, model): StringUtils.defaultString(record.getId()));
+	}
 
 	public static String getHandlerType(final Class<? extends RecordTypeHandler<?>> handlerClass){
 		try{

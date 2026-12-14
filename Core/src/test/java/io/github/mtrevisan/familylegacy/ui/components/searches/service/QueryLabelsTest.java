@@ -30,6 +30,7 @@ import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.Locale;
 
 
 /** Every part of a search definition has its words, and the words say what the condition asks. */
@@ -80,7 +81,7 @@ class QueryLabelsTest{
 		final String text = QueryLabels.describe(new QueryNode.EventDate("birth", 1750, 1799, QueryNode.DateMatch.OVERLAPS));
 
 		Assertions.assertTrue(text.contains("1750") && text.contains("1799"), text);
-		Assertions.assertTrue(text.toLowerCase().contains("birth"), text);
+		Assertions.assertTrue(text.toLowerCase(Locale.ROOT).contains("birth"), text);
 		Assertions.assertNotEquals(text, QueryLabels.describe(new QueryNode.EventDate("birth", 1750, 1799, QueryNode.DateMatch.WITHIN)),
 			"a date that may fall in the years is told apart");
 	}

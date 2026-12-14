@@ -124,7 +124,7 @@ public final class PreferredSex{
 			if(!IndividualAttributeReader.ENUM_TYPE_SEX.equals(FLEFRecordHelper.getChildValue(attribute, IndividualAttributeReader.TAG_TYPE)))
 				continue;
 
-			final String individualId = FLEFRecordHelper.getChildValue(attribute, IndividualAttributeReader.TAG_INDIVIDUAL);
+			final String individualId = IndividualAttributeReader.extractIndividualId(attribute);
 			if(individualId != null)
 				index.computeIfAbsent(individualId, k -> new ArrayList<>(2))
 					.add(attribute);
@@ -142,7 +142,16 @@ public final class PreferredSex{
 		for(final FLEFRecord assertion : competing)
 			if(isInformative(assertion))
 				candidates.add(assertion);
-		return PreferredAssertion.select(competing, candidates, model);
+		final FLEFRecord selected = PreferredAssertion.select(competing, candidates, model);
+		if(selected != null || candidates.size() < 2)
+			return selected;
+
+		//attributes that agree (after a merge or an import) are not in conflict: the sex is what they say
+		final SexType first = SexType.fromRaw(FLEFRecordHelper.getChildValue(candidates.getFirst(), IndividualAttributeReader.TAG_VALUE));
+		for(int i = 1; i < candidates.size(); i ++)
+			if(SexType.fromRaw(FLEFRecordHelper.getChildValue(candidates.get(i), IndividualAttributeReader.TAG_VALUE)) != first)
+				return null;
+		return candidates.getFirst();
 	}
 
 	/** @return	All the {@code sex} attributes of the individual, the informative or not. */

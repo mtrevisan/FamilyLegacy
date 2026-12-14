@@ -24,6 +24,7 @@
  */
 package io.github.mtrevisan.familylegacy.reports;
 
+import io.github.mtrevisan.familylegacy.consanguinity.KinshipCalculator;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecord;
 import io.github.mtrevisan.familylegacy.reports.index.ReportFormatters;
 import io.github.mtrevisan.reports.ReportSection;
@@ -187,7 +188,7 @@ public final class PedigreeTreeSection implements SectionBuilder{
 
 		final StringBuilder header = new StringBuilder("- **")
 			.append(name).append("**");
-		if(!kinship.isBlank() && !"self".equals(kinship) && !"unrelated".equals(kinship))
+		if(!kinship.isBlank() && !KinshipCalculator.TERM_SELF.equals(kinship) && !KinshipCalculator.TERM_UNRELATED.equals(kinship))
 			header.append(" — ").append(ctx.labels.sections().collateralOf("*" + ReportFormatters.escape(kinship) + "*",
 				ReportFormatters.escape(ctx.displayText(root))));
 		out.add(new ReportSection.Paragraph(header.toString()));

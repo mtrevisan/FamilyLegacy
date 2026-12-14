@@ -26,9 +26,7 @@ package io.github.mtrevisan.familylegacy.io;
 
 import io.github.mtrevisan.familylegacy.i18n.I18N;
 import io.github.mtrevisan.familylegacy.io.grammar.FLEFGrammarParser;
-import io.github.mtrevisan.familylegacy.io.grammar.FLEFGrammarValidator;
 import io.github.mtrevisan.familylegacy.io.grammar.SingularFieldIndex;
-import io.github.mtrevisan.familylegacy.io.grammar.typedefinitions.FLEFGrammar;
 import io.github.mtrevisan.familylegacy.io.model.FLEFModel;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecord;
 import org.apache.commons.lang3.Strings;
@@ -40,7 +38,6 @@ import java.io.PushbackInputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -474,6 +471,18 @@ public class FLEFParser{
 	}
 
 	private void parseBlock(final FLEFRecord parent){
+		//(a block inside a block inside a block...: a crafted or corrupt file must end with an error, not with a stack overflow)
+		if(++ depth > MAX_DEPTH)
+			throw error("Nesting too deep");
+		try{
+			parseBlockBody(parent);
+		}
+		finally{
+			depth --;
+		}
+	}
+
+	private void parseBlockBody(final FLEFRecord parent){
 		skipIgnored();
 
 		//the children are given to the parent all at once, which makes the array of its children of the exact size
@@ -931,147 +940,12 @@ public class FLEFParser{
 		position += count;
 	}
 
+	/** How many blocks can be open at once: the protocol nests a few levels, a real file never gets near. */
+	private static final int MAX_DEPTH = 500;
+	private int depth;
+
 	private IllegalArgumentException error(final String message){
 		return new IllegalArgumentException(message + " at position " + position);
-	}
-
-
-	static void main(final String[] args) throws IOException{
-		//with errors
-		String text2 = """
-			header {
-			  date 2026-07-31
-			  submitter.name Mario Rossi
-			}
-			records {
-			  individual I1 {
-			    side INVALID_VALUE
-			    audit.creation.date 2026-07-31
-			  }
-			  event_participation EP1 {
-			    event.event E999
-			    participant.individual I1
-			    role CHILD
-			    audit.creation.date 2026-07-31
-			  }
-			}
-		""";
-
-		//without errors
-		String text = """
-			header {
-			  protocol {
-			    name Family LEgacy Format
-			    version 0.2.0
-			  }
-			  source {
-			    name My Genealogy Software
-			    version 1.0.0
-			  }
-			  date 2026-07-31
-			  submitter {
-			    name Mario Rossi
-			    contact {
-			      value mario.rossi@example.com
-			      type personal
-			      audit.creation.date 2026-07-31
-			    }
-			  }
-			  scope Example family
-			}
-			records {
-			  individual I1 {
-			    name {
-			      part {
-			        type given
-			        value Mario
-			      }
-			      part {
-			        type family
-			        value ""\"
-Rossi
-Bianchi
-""\"
-			      }
-			    }
-			    side MALE
-             note {
-               text Individuo presente nel registro di nascita.
-               audit.creation.date 2026-07-31
-             }
-			    audit.creation.date 2026-07-31
-			  }
-			  event E1 {
-			    type BIRTH
-			    detail {
-			      date.value.point.single_date.full_date {
-			        value 1894-03-17
-			        calendar gregorian
-			      }
-			      audit.creation.date 2026-07-31
-			    }
-			    audit.creation.date 2026-07-31
-			  }
-			  event_participation EP1 {
-			    event E1
-			    participant.individual I1
-			    role CHILD
-			    audit.creation.date 2026-07-31
-			  }
-			}
-			""";
-
-		final Path path = Paths.get("src/main/resources/gedg/flef_0.2.0.gedg");
-		final FLEFGrammar grammar = FLEFGrammarParser.parse(path);
-		for(final String warning : grammar.getParseWarnings())
-			System.out.println(warning);
-
-
-		System.out.println();
-
-
-		final FLEFGrammarValidator.ValidationResult validationResult = FLEFGrammarValidator.validate(grammar);
-		System.out.println("Grammar check (errors):");
-		for(final String error : validationResult.errors())
-			System.out.println(error);
-		System.out.println("Grammar check (warnings):");
-		for(final String warning : validationResult.warnings())
-			System.out.println(warning);
-
-
-		System.out.println();
-
-
-		final FLEFParser parser = new FLEFParser();
-		final FLEFModel model = parser.parse(text);
-
-		System.out.println(model);
-
-
-		System.out.println();
-
-
-		final FLEFWriter writer = FLEFWriter.createCompact();
-		System.out.println(writer.writeToString(model));
-
-
-		System.out.println();
-
-
-		final FLEFValidator validator = new FLEFValidator(grammar);
-		final List<String> errorsSchema = validator.validateSchema(model);
-		System.out.println("Schema check:");
-		for(final String error : errorsSchema)
-			System.out.println(error);
-
-
-		System.out.println();
-
-
-		final List<String> errorsIntegrity = validator.validateIntegrity(model);
-		System.out.println("Integrity check:");
-		for(final String error : errorsIntegrity)
-			System.out.println(error);
 	}
 
 }

@@ -35,6 +35,8 @@ import java.net.URLClassLoader;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.stream.Stream;
 
 
@@ -45,6 +47,11 @@ import java.util.stream.Stream;
  * <p>
  * A plugin is read as a class path (its {@code module-info} is not used) and found as a {@link java.util.ServiceLoader} provider: it
  * lists its providers in {@code META-INF/services}.
+ * </p>
+ * <p>
+ * The class loaders live as long as the providers they gave (the application keeps them), so they cannot be closed before the end: they are
+ * closed when the application ends, after the tasks given to {@link #onShutdown(Runnable)}, so that the jars are not left open (on Windows an
+ * open jar cannot be replaced or deleted, for instance by an installer that runs just after).
  * </p>
  */
 public final class PluginLoader{
@@ -61,7 +68,55 @@ public final class PluginLoader{
 	public static final String FONTS_DIR_PROPERTY = "familylegacy.fonts.dir";
 
 
+	/** The class loaders given, and what has to run before they are closed. */
+	private static final List<URLClassLoader> OPEN_LOADERS = new ArrayList<>();
+	private static final List<Runnable> SHUTDOWN_TASKS = new ArrayList<>();
+	private static boolean shutdownHookRegistered;
+
+
 	private PluginLoader(){}
+
+
+	/**
+	 * Asks to run something when the application ends, before the class loaders of the plugins are closed (the code of a plugin is still
+	 * loadable).
+	 *
+	 * @param task	What to run; a failure is logged and does not stop the others.
+	 */
+	public static synchronized void onShutdown(final Runnable task){
+		SHUTDOWN_TASKS.add(task);
+		registerShutdownHook();
+	}
+
+	/** Runs the tasks and closes the class loaders given so far; it is what runs at the end of the application (a second call does nothing). */
+	public static synchronized void closeAll(){
+		for(final Runnable task : SHUTDOWN_TASKS){
+			try{
+				task.run();
+			}
+			catch(final RuntimeException | LinkageError e){
+				LOGGER.warn("A task of the plugins failed at shutdown", e);
+			}
+		}
+		SHUTDOWN_TASKS.clear();
+		for(final URLClassLoader loader : OPEN_LOADERS){
+			try{
+				loader.close();
+			}
+			catch(final IOException | RuntimeException e){
+				LOGGER.warn("Cannot close the class loader {}", loader.getName(), e);
+			}
+		}
+		OPEN_LOADERS.clear();
+	}
+
+	private static void registerShutdownHook(){
+		if(!shutdownHookRegistered){
+			shutdownHookRegistered = true;
+			Runtime.getRuntime()
+				.addShutdownHook(new Thread(PluginLoader::closeAll, "plugin-loaders-close"));
+		}
+	}
 
 
 	/**
@@ -90,7 +145,15 @@ public final class PluginLoader{
 			LOGGER.warn("Cannot read the plugins directory {}", directory, ioe);
 			return null;
 		}
-		return (jars.length > 0? new URLClassLoader(name, jars, parent): null);
+		if(jars.length == 0)
+			return null;
+
+		final URLClassLoader loader = new URLClassLoader(name, jars, parent);
+		synchronized(PluginLoader.class){
+			OPEN_LOADERS.add(loader);
+			registerShutdownHook();
+		}
+		return loader;
 	}
 
 	private static URL toUrl(final Path file){

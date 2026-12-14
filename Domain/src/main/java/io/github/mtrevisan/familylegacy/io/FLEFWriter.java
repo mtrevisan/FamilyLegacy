@@ -30,6 +30,8 @@ import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecord;
 import io.github.mtrevisan.familylegacy.util.AtomicFileWriter;
 import org.apache.commons.lang3.StringUtils;
 
+import java.io.BufferedOutputStream;
+import java.io.FilterOutputStream;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.io.OutputStreamWriter;
@@ -53,6 +55,8 @@ import java.util.zip.GZIPOutputStream;
  * </ul>
  */
 public class FLEFWriter{
+
+	private static final int BUFFER_SIZE = 1 << 16;
 
 	public static final String TAG_OPEN_CURLY_BRACE = "{";
 	public static final String TAG_CLOSE_CURLY_BRACE = "}";
@@ -130,7 +134,7 @@ public class FLEFWriter{
 			.getParent();
 		final Path temporary = Files.createTempFile(directory, "flef", ".tmp");
 		try{
-			try(final OutputStream os = Files.newOutputStream(temporary)){
+			try(final OutputStream os = new BufferedOutputStream(Files.newOutputStream(temporary), BUFFER_SIZE)){
 				write(model, os, compress);
 			}
 			AtomicFileWriter.replace(temporary, path);
@@ -145,6 +149,7 @@ public class FLEFWriter{
 	/**
 	 * Writes the FLEF model to an output stream.
 	 * If {@code compress} is {@code true}, the output is wrapped in a GZIP stream.
+	 * <p>The stream is flushed (and the GZIP trailer written) but <b>not closed</b>: it stays open for the caller, that owns it.</p>
 	 *
 	 * @param model    the model to write
 	 * @param out      the output stream
@@ -152,15 +157,31 @@ public class FLEFWriter{
 	 * @throws IOException if writing fails
 	 */
 	public void write(final FLEFModel model, final OutputStream out, final boolean compress) throws IOException{
-		final OutputStream os = (compress? new GZIPOutputStream(out): out);
-		try(final OutputStreamWriter writer = new OutputStreamWriter(os, StandardCharsets.UTF_8)){
-			write(model, writer);
+		if(compress){
+			//the compressor is closed (its native memory is released now, not when the garbage collector gets to it), but the stream of the
+			//caller is not: it is only flushed, after the final bytes (the trailer) were written
+			final OutputStream shield = new FilterOutputStream(out){
+				@Override
+				public void write(final byte[] bytes, final int offset, final int length) throws IOException{
+					out.write(bytes, offset, length);
+				}
+
+				@Override
+				public void close() throws IOException{
+					out.flush();
+				}
+			};
+			try(final GZIPOutputStream gzip = new GZIPOutputStream(shield, BUFFER_SIZE);
+					final OutputStreamWriter writer = new OutputStreamWriter(gzip, StandardCharsets.UTF_8)){
+				write(model, writer);
+			}
+			return;
 		}
-		finally{
-			if(compress)
-				// GZIPOutputStream must be closed to flush final bytes
-				os.close();
-		}
+
+		final OutputStreamWriter writer = new OutputStreamWriter(out, StandardCharsets.UTF_8);
+		write(model, writer);
+		writer.flush();
+		out.flush();
 	}
 
 	/**

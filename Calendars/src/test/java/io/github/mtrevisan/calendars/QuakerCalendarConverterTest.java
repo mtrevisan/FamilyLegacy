@@ -44,9 +44,11 @@ class QuakerCalendarConverterTest{
 	void firstMonthIsMarchBefore1752(){
 		Assertions.assertEquals(CalendarType.JULIAN.parseToJdn("25 March 1700"),
 			CalendarType.QUAKER.parseToJdn("25th 1st mo. 1700"));
-		// before Lady Day the year is the next one in modern reckoning
-		Assertions.assertEquals(CalendarType.JULIAN.parseToJdn("10 March 1701"),
+		// the Quaker year starts on 1 March, not on Lady Day: 1st month 1700 is March 1700, 12th month 1700 is February 1701
+		Assertions.assertEquals(CalendarType.JULIAN.parseToJdn("10 March 1700"),
 			CalendarType.QUAKER.parseToJdn("10th day 1st month 1700"));
+		Assertions.assertEquals(CalendarType.JULIAN.parseToJdn("10 February 1701"),
+			CalendarType.QUAKER.parseToJdn("10th day 12th month 1700"));
 	}
 
 	@Test
@@ -56,8 +58,8 @@ class QuakerCalendarConverterTest{
 	}
 
 	@Test
-	void yearAloneStartsOnLadyDay(){
-		Assertions.assertEquals(CalendarType.JULIAN.parseToJdn("25 March 1702"), CalendarType.QUAKER.parseToJdn("1702"));
+	void yearAloneStartsOnFirstOfMarch(){
+		Assertions.assertEquals(CalendarType.JULIAN.parseToJdn("1 March 1702"), CalendarType.QUAKER.parseToJdn("1702"));
 	}
 
 	@Test

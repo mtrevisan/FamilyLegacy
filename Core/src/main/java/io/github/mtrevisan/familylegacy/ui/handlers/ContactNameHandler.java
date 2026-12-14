@@ -41,9 +41,11 @@ import java.awt.Window;
  * This handler provides the necessary operations for managing name structures:
  * creation, editing, display name generation, and type identification.
  * <p>
- * Structure:
+ * Structure (the {@code name} of a contact):
  * <pre>
- * ???
+ * name
+ *   value: Text                  // the name of the person associated with the contact
+ *   variant*: TextValueVariant   // alternative phonetic, transliterated, or transcribed representations
  * </pre>
  */
 public class ContactNameHandler extends AbstractRecordTypeHandler<RecordDialog>{
@@ -81,16 +83,8 @@ public class ContactNameHandler extends AbstractRecordTypeHandler<RecordDialog>{
 		if(record == null)
 			return GUIHelper.EMPTY_TEXT;
 
-		final StringBuilder fullName = new StringBuilder();
-
-		final String text = ContactReader.extractValue(record);
-		if(StringUtils.isNotEmpty(text)){
-			if(!fullName.isEmpty())
-				fullName.append(StringUtils.SPACE);
-			fullName.append(text);
-		}
-
-		return GUIHelper.limitTextLength(fullName.toString());
+		//(the value of the structure is the name itself)
+		return GUIHelper.limitTextLength(StringUtils.defaultString(ContactReader.extractValue(record)));
 	}
 
 	@Override

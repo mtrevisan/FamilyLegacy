@@ -452,7 +452,7 @@ public record EvidenceTrace(Assertion subject, List<Assertion> alternatives, Lis
 				if(!events.contains(eventId))
 					events.add(eventId);
 				final String role = FLEFRecordHelper.getChildValue(participation, EventParticipationReader.TAG_ROLE);
-				if(role == null || EventParticipationReader.ENUM_ROLE_PRINCIPAL.equals(role))
+				if(EventParticipationReader.isPrincipalRole(role))
 					principalsOfEvent.computeIfAbsent(eventId, k -> new LinkedHashSet<>())
 						.add(individualId);
 			}

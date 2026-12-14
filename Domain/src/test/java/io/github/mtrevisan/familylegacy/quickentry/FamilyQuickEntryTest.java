@@ -25,6 +25,7 @@
 package io.github.mtrevisan.familylegacy.quickentry;
 
 import io.github.mtrevisan.familylegacy.io.model.FLEFModel;
+import io.github.mtrevisan.familylegacy.io.model.ModelHistory;
 import io.github.mtrevisan.familylegacy.io.model.readers.EventParticipationReader;
 import io.github.mtrevisan.familylegacy.io.model.readers.EventReader;
 import io.github.mtrevisan.familylegacy.io.model.readers.IndividualReader;
@@ -66,6 +67,35 @@ class FamilyQuickEntryTest{
 		return IndividualReader.extractPrimaryFullname(model.getRecordById(id));
 	}
 
+
+	@Test
+	void aWholeQuickEntryIsOneStepOfTheHistory(){
+		final ModelHistory history = new ModelHistory(model);
+		final FamilyQuickEntry.Created created = FamilyQuickEntry.create(model, input(
+			person("Giovanni Rossi", SexType.MALE, "1850", "Padova"),
+			person("Maria Bianchi", SexType.FEMALE, "1852", "Padova"),
+			"civil_spouse", QuickEntryService.LifeFact.NONE, "biological_child", person("Anna Rossi", SexType.FEMALE, "1876", null)));
+		FamilyQuickEntry.addRelationships(model, created.relationships());
+		history.checkpoint();
+
+		Assertions.assertTrue(model.getRecordCount() > 0);
+		//one Undo takes back the people, the events, the place and the relationships
+		Assertions.assertTrue(history.undo());
+		Assertions.assertEquals(0, model.getRecordCount());
+		Assertions.assertFalse(history.undo());
+		Assertions.assertTrue(history.redo());
+		Assertions.assertEquals(3, model.getRecordsByType(IndividualReader.TYPE).size());
+		Assertions.assertEquals(3, model.getRecordsByType(RelationshipReader.TYPE).size());
+	}
+
+	@Test
+	void aQuickEntryThatFailsLeavesNothingBehind(){
+		Assertions.assertThrows(IllegalArgumentException.class, () -> FamilyQuickEntry.create(model, input(
+			person("Giovanni Rossi", SexType.MALE, "1850", "Padova"), person("Maria Bianchi", SexType.FEMALE, "1852", null),
+			"civil_spouse", new QuickEntryService.LifeFact(null, QuickEntryService.PlaceRef.existing("P999")), "biological_child")));
+
+		Assertions.assertEquals(0, model.getRecordCount());
+	}
 
 	@Test
 	void aFamilyIsThePeopleTheirBirthsTheUnionAndTheRelationshipsToCreate(){

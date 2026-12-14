@@ -28,7 +28,6 @@ import io.github.mtrevisan.familylegacy.ui.bindings.Debouncer;
 import org.apache.commons.lang3.StringUtils;
 
 import javax.swing.JComboBox;
-import javax.swing.SwingUtilities;
 import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
 import javax.swing.text.JTextComponent;
@@ -65,11 +64,12 @@ public class EditableComboAdapter extends FocusAdapter implements ActionListener
 		this.undoController = undoController;
 		baseValue = getCurrentValue();
 
-		undoDebouncer = new Debouncer<>(key -> SwingUtilities.invokeLater(() -> {
+		//(the debouncer runs the callback on the event thread already: queueing it again would let later events go first)
+		undoDebouncer = new Debouncer<>(key -> {
 			//the dialog may have been closed in the meantime: nothing to record any more
 			if(comboBox.isDisplayable())
 				commitEdit();
-		}), DEBOUNCE_TIME);
+		}, DEBOUNCE_TIME);
 		comboBox.addHierarchyListener(e -> {
 			if((e.getChangeFlags() & HierarchyEvent.DISPLAYABILITY_CHANGED) != 0 && !comboBox.isDisplayable())
 				undoDebouncer.terminate();

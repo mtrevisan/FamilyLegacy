@@ -94,6 +94,10 @@ public final class MoonHorizonEvents{
 	 */
 	public static LunarDay calculateEvents(final double midnightUtJd, final double latitude, final double longitude,
 			final DoubleUnaryOperator ttCenturyFunction){
+		if(!(StrictMath.abs(latitude) <= 90.) || !(StrictMath.abs(longitude) <= 360.))
+			throw new IllegalArgumentException("The latitude must be within +/-90 and the longitude within +/-360 degrees: " + latitude
+				+ ", " + longitude);
+
 		final Observer observer = new Observer(latitude, longitude);
 		final MoonTrack track = new MoonTrack(midnightUtJd, observer, ttCenturyFunction);
 
@@ -112,7 +116,9 @@ public final class MoonHorizonEvents{
 		times[0] = previousTime;
 		heights[0] = previous.height;
 		int sample = 1;
-		for(double time = midnightUtJd + SCAN_STEP; time < midnightUtJd + 1. + SCAN_STEP / 2.; time += SCAN_STEP){
+		//an integer index, not an accumulated step: on a JD of 2.4e6 the sum drifts, and the last sample would miss midnight
+		for(int step = 1; step < SAMPLES; step ++){
+			final double time = (step == SAMPLES - 1? midnightUtJd + 1.: midnightUtJd + step * SCAN_STEP);
 			final MoonState current = moonState(time, track);
 
 			// 2. Refine the instants inside the bracketing steps
@@ -141,8 +147,17 @@ public final class MoonHorizonEvents{
 
 		// 3. At high latitudes a rise and a set can both fall between two samples (same sign of the height at both)
 		if(Double.isNaN(rise) || Double.isNaN(set)){
-			final double[] hidden = HorizonScan.hiddenCrossings(times, heights, jd -> moonState(jd, track).height, ACCURACY,
-				MAX_ITERATIONS);
+			// one sample beyond each midnight, for a pair of crossings in the first or last interval of the day
+			final double[] extendedTimes = new double[SAMPLES + 2];
+			final double[] extendedHeights = new double[SAMPLES + 2];
+			System.arraycopy(times, 0, extendedTimes, 1, SAMPLES);
+			System.arraycopy(heights, 0, extendedHeights, 1, SAMPLES);
+			extendedTimes[0] = midnightUtJd - SCAN_STEP;
+			extendedHeights[0] = moonState(extendedTimes[0], track).height;
+			extendedTimes[SAMPLES + 1] = midnightUtJd + 1. + SCAN_STEP;
+			extendedHeights[SAMPLES + 1] = moonState(extendedTimes[SAMPLES + 1], track).height;
+			final double[] hidden = HorizonScan.hiddenCrossings(extendedTimes, extendedHeights,
+				jd -> moonState(jd, track).height, ACCURACY, MAX_ITERATIONS, midnightUtJd, midnightUtJd + 1.);
 			if(Double.isNaN(rise))
 				rise = hidden[0];
 			if(Double.isNaN(set))

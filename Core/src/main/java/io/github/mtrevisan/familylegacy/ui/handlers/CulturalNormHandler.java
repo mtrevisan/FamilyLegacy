@@ -75,8 +75,11 @@ public class CulturalNormHandler extends AbstractRecordTypeHandler<RecordDialog>
 
 	@Override
 	public String getDisplayText(final FLEFRecord record, final FLEFModel model){
+		if(record == null)
+			return GUIHelper.EMPTY_TEXT;
+
 		final String title = CulturalNormReader.extractTitle(record);
-		final String id = record.getId();
+		final String id = StringUtils.defaultString(record.getId());
 		return (StringUtils.isNotEmpty(title)? title: GUIHelper.EMPTY_TEXT) + " [" + id + "]";
 	}
 

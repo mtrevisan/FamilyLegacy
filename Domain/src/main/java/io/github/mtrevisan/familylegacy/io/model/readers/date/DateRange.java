@@ -44,9 +44,10 @@ public record DateRange(long min, long max){
 	/** The margin of an approximate date that does not state one: two years, as in the FLEF example (P2Y). */
 	public static final long DEFAULT_APPROXIMATE_MARGIN_DAYS = 2 * 366;
 
-	private static final Pattern DURATION = Pattern.compile("P(?:(\\d+)Y)?(?:(\\d+)M)?(?:(\\d+)D)?");
+	private static final Pattern DURATION = Pattern.compile("P(?:(\\d{1,6})Y)?(?:(\\d{1,6})M)?(?:(\\d{1,6})W)?(?:(\\d{1,6})D)?");
 	private static final int DAYS_IN_YEAR = 366;
 	private static final int DAYS_IN_MONTH = 31;
+	private static final int DAYS_IN_WEEK = 7;
 
 
 	public DateRange{
@@ -87,8 +88,9 @@ public record DateRange(long min, long max){
 		final String margin = date.approximateMargin();
 		if(margin != null){
 			final Matcher matcher = DURATION.matcher(margin.trim());
-			if(matcher.matches() && (matcher.group(1) != null || matcher.group(2) != null || matcher.group(3) != null))
-				return (long)group(matcher, 1) * DAYS_IN_YEAR + (long)group(matcher, 2) * DAYS_IN_MONTH + group(matcher, 3);
+			if(matcher.matches() && (matcher.group(1) != null || matcher.group(2) != null || matcher.group(3) != null || matcher.group(4) != null))
+				return (long)group(matcher, 1) * DAYS_IN_YEAR + (long)group(matcher, 2) * DAYS_IN_MONTH + (long)group(matcher, 3) * DAYS_IN_WEEK
+					+ group(matcher, 4);
 		}
 		return DEFAULT_APPROXIMATE_MARGIN_DAYS;
 	}

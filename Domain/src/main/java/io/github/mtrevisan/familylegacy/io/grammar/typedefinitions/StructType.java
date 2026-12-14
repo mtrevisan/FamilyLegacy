@@ -25,7 +25,7 @@
 package io.github.mtrevisan.familylegacy.io.grammar.typedefinitions;
 
 import io.github.mtrevisan.familylegacy.i18n.I18N;
-import io.github.mtrevisan.familylegacy.io.grammar.contraints.Constraint;
+import io.github.mtrevisan.familylegacy.io.grammar.constraints.Constraint;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecord;
 import io.github.mtrevisan.familylegacy.io.model.record.RecordLookup;
 import org.apache.commons.lang3.StringUtils;
@@ -128,12 +128,8 @@ public class StructType extends TypeDefinition{
 			// Resolve the field's declared type
 			TypeDefinition fieldType = fieldDef.type();
 			// If the type is a symbolic reference (ScalarType), dereference it against the grammar registry
-			if(fieldType instanceof ScalarType scalar){
-				final TypeDefinition resolved = grammar.getType(scalar.getName());
-				//an alias of a scalar type is kept, as its name tells the check to make
-				if(resolved != null && !(resolved instanceof ScalarType))
-					fieldType = resolved;
-			}
+			//(an alias of a scalar type is kept, as its name tells the check to make; an alias of an alias is followed)
+			fieldType = grammar.dereference(fieldType);
 
 			// Delegate recursive validation of child records to the resolved type
 			final ValidationPath fieldPath = path.child(fieldName);

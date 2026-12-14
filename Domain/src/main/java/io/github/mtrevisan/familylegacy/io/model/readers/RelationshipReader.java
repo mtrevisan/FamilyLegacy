@@ -27,10 +27,10 @@ package io.github.mtrevisan.familylegacy.io.model.readers;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecord;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecordHelper;
 
-import java.util.HashSet;
+import java.util.Collections;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
-import java.util.TreeSet;
 
 
 /**
@@ -154,15 +154,17 @@ public final class RelationshipReader{
 	public static final String[] GROUP_TO_GROUP_TYPES = new String[]{ENUM_TYPE_PART_OF, ENUM_TYPE_ASSOCIATE};
 	private static final String[] GROUP_TO_INDIVIDUAL_TYPES = new String[0];
 	private static final String[] EMPTY_TYPES = new String[0];
-	public static final Set<String> CHILD_TYPES = new HashSet<>(List.of(ENUM_TYPE_CHILD, ENUM_TYPE_BIOLOGICAL_CHILD,
-		ENUM_TYPE_ADOPTIVE_CHILD, ENUM_TYPE_FOSTER_CHILD, ENUM_TYPE_GUARDED_CHILD, ENUM_TYPE_STEP_CHILD));
+	/** The types of a child (a set that cannot be changed, in a fixed order; it answers {@code false} to {@code null}). */
+	public static final Set<String> CHILD_TYPES = Collections.unmodifiableSet(new LinkedHashSet<>(List.of(ENUM_TYPE_CHILD,
+		ENUM_TYPE_BIOLOGICAL_CHILD, ENUM_TYPE_ADOPTIVE_CHILD, ENUM_TYPE_FOSTER_CHILD, ENUM_TYPE_GUARDED_CHILD, ENUM_TYPE_STEP_CHILD)));
 
 	public static final String[] BIOLOGICAL = new String[]{ENUM_TYPE_CHILD, ENUM_TYPE_BIOLOGICAL_CHILD};
 	public static final String[] FAMILY = CHILD_TYPES.toArray(String[]::new);
 
-	public static final Set<String> PARTNER_TYPES = new TreeSet<>(List.of(
+	/** The types of a partner (a set that cannot be changed; it answers {@code false} to {@code null}). */
+	public static final Set<String> PARTNER_TYPES = Collections.unmodifiableSet(new LinkedHashSet<>(List.of(
 		ENUM_TYPE_SPOUSE, ENUM_TYPE_CIVIL_SPOUSE, ENUM_TYPE_RELIGIOUS_SPOUSE, ENUM_TYPE_CUSTOMARY_SPOUSE,
-		ENUM_TYPE_COHABITING_PARTNER, ENUM_TYPE_ENGAGED_PARTNER));
+		ENUM_TYPE_COHABITING_PARTNER, ENUM_TYPE_ENGAGED_PARTNER)));
 
 
 	private RelationshipReader(){}
@@ -175,27 +177,27 @@ public final class RelationshipReader{
 
 
 	public static boolean isTypeBiologicalChild(final String type){
-		return ENUM_TYPE_BIOLOGICAL_CHILD.equals(type);
+		return ENUM_TYPE_BIOLOGICAL_CHILD.equalsIgnoreCase(type);
 	}
 
 	public static boolean isTypeAdoptiveChild(final String type){
-		return ENUM_TYPE_ADOPTIVE_CHILD.equals(type);
+		return ENUM_TYPE_ADOPTIVE_CHILD.equalsIgnoreCase(type);
 	}
 
 	public static boolean isTypeStepChild(final String type){
-		return ENUM_TYPE_STEP_CHILD.equals(type);
+		return ENUM_TYPE_STEP_CHILD.equalsIgnoreCase(type);
 	}
 
 	public static boolean isTypeGroupMember(final String type){
-		return ENUM_TYPE_GROUP_MEMBER.equals(type);
+		return ENUM_TYPE_GROUP_MEMBER.equalsIgnoreCase(type);
 	}
 
 	public static boolean isTypePartOf(final String type){
-		return ENUM_TYPE_PART_OF.equals(type);
+		return ENUM_TYPE_PART_OF.equalsIgnoreCase(type);
 	}
 
 	public static boolean isTypeAssociate(final String type){
-		return ENUM_TYPE_ASSOCIATE.equals(type);
+		return ENUM_TYPE_ASSOCIATE.equalsIgnoreCase(type);
 	}
 
 	public static boolean isTypeChild(final String type){

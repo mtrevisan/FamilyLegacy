@@ -71,7 +71,7 @@ class SolarHorizonEventsTest{
 	@Test
 	void polarNight(){
 		// USNO: "Object continuously below the Horizon"
-		final double sunset = SolarHorizonEvents.calculateSunset(JulianDate.of(2024, 12, 21), 69.65, 18.96,
+		final double sunset = SolarHorizonEvents.calculateSunset(JulianDate.ofHistorical(2024, 12, 21), 69.65, 18.96,
 			TT_CENTURIES);
 
 		Assertions.assertTrue(Double.isNaN(sunset));
@@ -80,7 +80,7 @@ class SolarHorizonEventsTest{
 	@Test
 	void midnightSun(){
 		// USNO: "Object continuously above the Horizon"
-		final double sunset = SolarHorizonEvents.calculateSunset(JulianDate.of(2024, 6, 21), 69.65, 18.96,
+		final double sunset = SolarHorizonEvents.calculateSunset(JulianDate.ofHistorical(2024, 6, 21), 69.65, 18.96,
 			TT_CENTURIES);
 
 		Assertions.assertTrue(Double.isNaN(sunset));
@@ -89,7 +89,7 @@ class SolarHorizonEventsTest{
 
 	private static void assertSunset(final int year, final int month, final int day, final double latitude,
 			final double longitude, final String expectedUT){
-		final double midnightUtJd = JulianDate.of(year, month, day);
+		final double midnightUtJd = JulianDate.ofHistorical(year, month, day);
 
 		final double sunset = SolarHorizonEvents.calculateSunset(midnightUtJd, latitude, longitude, TT_CENTURIES);
 

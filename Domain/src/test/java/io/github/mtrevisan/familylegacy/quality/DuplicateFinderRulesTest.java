@@ -405,4 +405,19 @@ class DuplicateFinderRulesTest{
 			&& match.detail() != null && !match.detail().isBlank())));
 	}
 
+	@Test
+	void anInterruptedSearchIsCancelledNotEmpty(){
+		Thread.currentThread()
+			.interrupt();
+		try{
+			Assertions.assertThrows(java.util.concurrent.CancellationException.class,
+				() -> DuplicateFinderService.find(new io.github.mtrevisan.familylegacy.io.FLEFParser().parse(""),
+					new DuplicateFinderService.Options()));
+		}
+		finally{
+			//(the interrupted state is the one of the test thread)
+			Thread.interrupted();
+		}
+	}
+
 }

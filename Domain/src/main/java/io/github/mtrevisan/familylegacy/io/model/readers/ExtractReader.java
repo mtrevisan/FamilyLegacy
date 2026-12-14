@@ -29,7 +29,9 @@ import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecordHelper;
 import io.github.mtrevisan.familylegacy.io.model.record.RecordLookup;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 
 /**
@@ -185,6 +187,26 @@ public final class ExtractReader{
 		for(final FLEFRecord extract : lookup.getRecordsByType(TYPE))
 			if(sourceId.equals(extractSource(extract)))
 				extracts.add(extract);
+		return extracts;
+	}
+
+	/**
+	 * For whoever needs the extracts of many sources (one pass over the extracts instead of one per source).
+	 *
+	 * @param lookup	Where the extracts are looked up.
+	 * @return	The extract records by the id of their source (the extracts without a source are not in it).
+	 */
+	public static Map<String, List<FLEFRecord>> extractsBySource(final RecordLookup lookup){
+		final Map<String, List<FLEFRecord>> extracts = new HashMap<>();
+		if(lookup == null)
+			return extracts;
+
+		for(final FLEFRecord extract : lookup.getRecordsByType(TYPE)){
+			final String sourceId = extractSource(extract);
+			if(sourceId != null)
+				extracts.computeIfAbsent(sourceId, k -> new ArrayList<>(2))
+					.add(extract);
+		}
 		return extracts;
 	}
 

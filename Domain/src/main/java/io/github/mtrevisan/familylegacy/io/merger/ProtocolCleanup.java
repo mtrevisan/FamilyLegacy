@@ -224,7 +224,9 @@ final class ProtocolCleanup{
 			final Set<String> parents = new LinkedHashSet<>();
 			final Set<String> relationships = new LinkedHashSet<>();
 			for(final FLEFRecord relationship : parentRelationshipsOf.getOrDefault(individualId, List.of())){
-				parents.add(ModelIndex.armValue(FieldMerger.first(relationship, RelationshipReader.TAG_TARGET)));
+				final String parent = ModelIndex.armValue(FieldMerger.first(relationship, RelationshipReader.TAG_TARGET));
+				if(parent != null)
+					parents.add(parent);
 				relationships.add(relationship.getId());
 			}
 			if(parents.size() > MAX_BIOLOGICAL_PARENTS && !isResolved(relationships))

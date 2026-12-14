@@ -92,6 +92,9 @@ public final class ProjectArchive{
 	private static final Set<String> COMPRESSED_EXTENSIONS = Set.of("jpg", "jpeg", "png", "gif", "webp", "heic", "avif", "mp3", "m4a",
 		"aac", "ogg", "flac", "mp4", "m4v", "mov", "mkv", "webm", "avi", "pdf", "zip", "gz", "7z", "docx", "xlsx", "pptx");
 	private static final String KEY_FLEF = "flef";
+	private static final String KEY_FORMAT = "format";
+	/** The layout of the archive that this version writes and reads: a newer one is refused, not read as if it were this one. */
+	private static final int FORMAT_VERSION = 1;
 	private static final String DEFAULT_NAME = "project";
 	private static final String FILE_SCHEME = "file";
 	private static final String URL_SEPARATOR = "://";
@@ -142,7 +145,7 @@ public final class ProjectArchive{
 		try{
 			try(final ZipOutputStream out = new ZipOutputStream(Files.newOutputStream(temporary), StandardCharsets.UTF_8)){
 				final Properties manifest = new Properties();
-				manifest.setProperty("format", "1");
+				manifest.setProperty(KEY_FORMAT, Integer.toString(FORMAT_VERSION));
 				manifest.setProperty("created", Instant.now().toString());
 				manifest.setProperty(KEY_FLEF, flefName);
 				manifest.setProperty("media", Boolean.toString(includeMedia));
@@ -225,7 +228,7 @@ public final class ProjectArchive{
 	public static Extracted extract(final Path zip, final Path folder, final ProgressListener listener) throws IOException{
 		if(Files.exists(folder)){
 			if(!Files.isDirectory(folder))
-				throw new IOException("The folder is not empty: " + folder);
+				throw new IOException("It is not a folder: " + folder);
 			try(final Stream<Path> content = Files.list(folder)){
 				if(content.findAny().isPresent())
 					throw new IOException("The folder is not empty: " + folder);
@@ -257,6 +260,9 @@ public final class ProjectArchive{
 			try(final InputStream in = file.getInputStream(manifestEntry)){
 				manifest.load(in);
 			}
+			final String format = manifest.getProperty(KEY_FORMAT, Integer.toString(FORMAT_VERSION)).trim();
+			if(!StringUtils.isNumeric(format) || Integer.parseInt(format) > FORMAT_VERSION)
+				throw new IOException("The archive was made by a newer version of FamilyLegacy: " + zip.getFileName());
 			flefName = manifest.getProperty(KEY_FLEF, StringUtils.EMPTY);
 			if(flefName.isEmpty() || !flefName.equals(FilenameUtils.getName(flefName)) || file.getEntry(flefName) == null)
 				throw new IOException("The archive has no FLEF file: " + zip.getFileName());

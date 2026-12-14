@@ -91,7 +91,10 @@ public final class MediaRootSection implements SectionBuilder{
 		try{
 			out.add(new ReportSection.Image(Path.of(uri), documentTitle(ctx.root)));
 		}
-		catch(final Exception ignored){ /* not a local file */ }
+		catch(final RuntimeException e){
+			//not a local file
+			ReportImages.skipped(uri, e);
+		}
 	}
 
 

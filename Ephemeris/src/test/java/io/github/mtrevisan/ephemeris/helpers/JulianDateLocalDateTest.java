@@ -58,8 +58,8 @@ class JulianDateLocalDateTest{
 
 	@Test
 	void aMonthOutOfRangeIsRejected(){
-		Assertions.assertThrows(IllegalArgumentException.class, () -> JulianDate.of(2000, 0, 1));
-		Assertions.assertThrows(IllegalArgumentException.class, () -> JulianDate.of(2000, 13, 1));
+		Assertions.assertThrows(IllegalArgumentException.class, () -> JulianDate.ofHistorical(2000, 0, 1));
+		Assertions.assertThrows(IllegalArgumentException.class, () -> JulianDate.ofHistorical(2000, 13, 1));
 	}
 
 }

@@ -227,10 +227,13 @@ public final class ExportDate{
 	/** @return	The number of the month in the calendar (1-based), 0 if the name is not one of its months. */
 	private static int monthNumber(final String calendar, final String name){
 		final List<String> months = monthsOf(calendar);
-		final String key = name.trim();
+		final String key = StringUtils.removeEnd(name.trim(), ".");
 		for(int i = 0; i < months.size(); i ++){
 			final String month = months.get(i);
-			if(month.equalsIgnoreCase(key) || (months == MONTHS && key.length() >= 3 && key.regionMatches(true, 0, month, 0, 3)))
+			//(the code of three letters, or the English name, or "Sept": not any word that starts like a month, as "Marsh" or "Decade")
+			if(month.equalsIgnoreCase(key) || (months == MONTHS
+					&& (java.time.Month.of(i + 1).getDisplayName(java.time.format.TextStyle.FULL, Locale.ENGLISH).equalsIgnoreCase(key)
+					|| "Sept".equalsIgnoreCase(key) && i == 8)))
 				return i + 1;
 		}
 		//the codes of GEDCOM

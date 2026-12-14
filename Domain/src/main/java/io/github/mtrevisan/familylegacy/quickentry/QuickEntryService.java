@@ -251,7 +251,7 @@ public final class QuickEntryService{
 	static void release(final FLEFModel model, final List<FLEFRecord> records){
 		for(final FLEFRecord record : records)
 			if(!model.hasRecord(record.getId()))
-				FLEFRecord.releaseReservedId(prefixOf(record));
+				FLEFRecord.releaseReservedId(prefixOf(record), record.getId());
 	}
 
 

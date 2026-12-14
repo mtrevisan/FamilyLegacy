@@ -188,6 +188,14 @@ public final class IndividualQuickPanel extends JPanel{
 	 * @param individual	The individual.
 	 */
 	public void load(final FLEFModel model, final FLEFRecord individual){
+		//(what a previous call left: the panel can be loaded again, for another individual)
+		sexNote.setVisible(false);
+		occupationNote.setVisible(false);
+		loadedOccupation = StringUtils.EMPTY;
+		occupationField.setText(StringUtils.EMPTY);
+		occupationField.setEnabled(true);
+		occupationField.setToolTipText(I18N.t("dialog.quick_entry.occupation.tooltip"));
+
 		final List<FLEFRecord> assertions = PreferredSex.assertions(individual.getId(), model);
 		//with a single attribute the sex is what it says; with many, which one counts is for the user to say in the Attributes tab
 		loadedSex = (assertions.size() == 1

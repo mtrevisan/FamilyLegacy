@@ -104,6 +104,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.concurrent.ExecutionException;
 import java.util.stream.Collectors;
 
 
@@ -959,7 +960,14 @@ public final class MergeRecordReviewDialog extends JDialog{
 	private final JLabel validity = new JLabel(StringUtils.SPACE);
 	private Symbol validitySymbol;
 	private final Timer validityTimer = new Timer(VALIDITY_DELAY, e -> checkValidity());
+	{
+		//once after the last change, not every 600 ms until the dialog is closed
+		validityTimer.setRepeats(false);
+	}
 	private int validityGeneration;
+	private JButton mergeButton;
+	/** The file is being validated for the merge: a second press of the button would start it again. */
+	private boolean merging;
 	/** The texts that were checked last: a check of the same texts says nothing new, and is not made. */
 	private Map<FieldRow, String> checkedTexts = Map.of();
 
@@ -1303,6 +1311,7 @@ public final class MergeRecordReviewDialog extends JDialog{
 		buttons.add(validity);
 		//there is no button to give up: ESC closes the dialog, as every dialog, and nothing has been written
 		final JButton merge = new JButton(I18N.t("button.merge"));
+		mergeButton = merge;
 		merge.addActionListener(e -> onMerge());
 		buttons.add(merge);
 		getRootPane().setDefaultButton(merge);
@@ -1716,7 +1725,15 @@ public final class MergeRecordReviewDialog extends JDialog{
 	 * <p>
 	 * Only the fields the user changed are read back: the others have no text to be wrong, and keep what the rules of the merge give.
 	 */
+	/** Whether the file is being validated for the merge (for the tests, that wait for the end of it). */
+	boolean isMerging(){
+		return merging;
+	}
+
 	private void onMerge(){
+		if(merging)
+			return;
+
 		final String recordTag = plan.target().getTag();
 
 		final Map<FieldRow, List<FLEFRecord>> edited = new LinkedHashMap<>();
@@ -1739,16 +1756,49 @@ public final class MergeRecordReviewDialog extends JDialog{
 			}
 		}
 
-		final List<String> errors = validate(edited);
-		if(!errors.isEmpty()){
-			showValidationErrors(errors);
-			return;
-		}
+		//the whole file is validated: away from the event dispatch thread, with the button off until it is done
+		merging = true;
+		mergeButton.setEnabled(false);
+		final int generation = validityGeneration;
+		new SwingWorker<List<String>, Void>(){
+			@Override
+			protected List<String> doInBackground(){
+				return validate(edited);
+			}
 
-		for(final Map.Entry<FieldRow, List<FLEFRecord>> entry : edited.entrySet())
-			entry.getKey().field.setResultInstances(entry.getValue());
-		confirmed = true;
-		dispose();
+			@Override
+			protected void done(){
+				merging = false;
+				//(the dialog was closed meanwhile: dispose() moves the generation)
+				if(generation != validityGeneration)
+					return;
+
+				mergeButton.setEnabled(true);
+				final List<String> errors;
+				try{
+					errors = get();
+				}
+				catch(final InterruptedException ie){
+					Thread.currentThread()
+						.interrupt();
+					return;
+				}
+				catch(final ExecutionException ee){
+					showError(I18N.t("dialog.merge.field.invalid_syntax"),
+						(ee.getCause() != null? String.valueOf(ee.getCause().getMessage()): ee.toString()));
+					return;
+				}
+				if(!errors.isEmpty()){
+					showValidationErrors(errors);
+					return;
+				}
+
+				for(final Map.Entry<FieldRow, List<FLEFRecord>> entry : edited.entrySet())
+					entry.getKey().field.setResultInstances(entry.getValue());
+				confirmed = true;
+				dispose();
+			}
+		}.execute();
 	}
 
 	/**

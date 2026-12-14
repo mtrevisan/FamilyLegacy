@@ -42,14 +42,15 @@ import java.util.concurrent.CopyOnWriteArrayList;
  * the views and the searches hide; the level of each record is the <em>effective</em> one computed by
  * {@link PrivacyResolver}. Editors are never filtered.
  * <p>
-& {@link FLEFModel#modificationStamp()} does not change: any edit of the model (a
- * record added or removed, a field changed, e.g. a privacy block) drops it. {@link #invalidate()} drops it by hand.
+ * The levels computed for a model are cached while its {@link FLEFModel#modificationStamp()} does not change: any edit of the model (a
+ * record added or removed, a field changed, e.g. a privacy block) drops them. {@link #invalidate()} drops it by hand.
  */
 public final class PrivacyService{
 
 	private static final List<Runnable> LISTENERS = new CopyOnWriteArrayList<>();
 
-	private static PrivacyPolicy policy = persistedPolicy();
+	/** Read from the preferences at the first use, not when the class is loaded. */
+	private static PrivacyPolicy policy;
 	/**
 	 * The resolvers of the last models asked for, the most recent first. More than one: the model of the file is read by the event
 	 * dispatch thread, and the copies of it (see {@code ModelHistory.readOnlyView()}) by the threads that compute away from it, at the
@@ -79,6 +80,8 @@ public final class PrivacyService{
 
 
 	public static synchronized PrivacyPolicy policy(){
+		if(policy == null)
+			policy = persistedPolicy();
 		return policy;
 	}
 
@@ -87,7 +90,7 @@ public final class PrivacyService{
 		Objects.requireNonNull(newPolicy, "newPolicy");
 
 		synchronized(PrivacyService.class){
-			if(newPolicy == policy)
+			if(newPolicy == policy())
 				return;
 
 			policy = newPolicy;

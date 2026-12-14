@@ -177,8 +177,16 @@ public final class HebrewCalendarParser{
 	 * is the only one.
 	 */
 	private static int resolveMonth(final String name, final int month, final int year){
-		if(month == ADAR_I && BARE_ADAR.contains(name) && HebrewCalendarStrategy.isLeapYear(year))
-			return ADAR_II;
+		if(month == ADAR_I){
+			final boolean leap = HebrewCalendarStrategy.isLeapYear(year);
+			if(BARE_ADAR.contains(name)){
+				if(leap)
+					return ADAR_II;
+			}
+			else if(!leap)
+				//"Adar I" names the intercalary month: it does not exist in a common year
+				throw new IllegalArgumentException("Adar I does not exist in the common Hebrew year " + year + ": " + name);
+		}
 		return month;
 	}
 

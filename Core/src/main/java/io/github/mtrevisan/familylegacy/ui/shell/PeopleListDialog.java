@@ -27,6 +27,7 @@ package io.github.mtrevisan.familylegacy.ui.shell;
 import io.github.mtrevisan.familylegacy.i18n.I18N;
 import io.github.mtrevisan.familylegacy.individual.Branches;
 import io.github.mtrevisan.familylegacy.io.model.FLEFModel;
+import io.github.mtrevisan.familylegacy.io.model.record.Modifications;
 import io.github.mtrevisan.familylegacy.io.model.MarkedPeople;
 import io.github.mtrevisan.familylegacy.io.model.RecordTags;
 import io.github.mtrevisan.familylegacy.reports.PeopleList;
@@ -111,6 +112,11 @@ final class PeopleListDialog extends JDialog{
 	private final Timer showTimer;
 
 	private PeopleList list = new PeopleList(List.of());
+	/** What the list was read from: the file, the counter of the changes, the tags and the marks. */
+	private FLEFModel shownModel;
+	private long shownStamp;
+	private long shownTagsVersion;
+	private int shownMarks;
 	/** The rows that the filters let through. */
 	private List<PeopleList.Row> shown = List.of();
 	/** Set while the table is filled again: the selection that is put back is not a request to move the view. */
@@ -190,7 +196,11 @@ final class PeopleListDialog extends JDialog{
 		addWindowListener(new WindowAdapter(){
 			@Override
 			public void windowActivated(final WindowEvent e){
-				refresh();
+				//(the list is rebuilt for the whole file: only if the file, or its tags, changed since it was read)
+				final FLEFModel current = modelSupplier.get();
+				if(current != shownModel || Modifications.current() != shownStamp || current.tags().version() != shownTagsVersion
+						|| current.marks().ids().hashCode() != shownMarks)
+					refresh();
 			}
 		});
 
@@ -205,6 +215,10 @@ final class PeopleListDialog extends JDialog{
 	/** Reads the model again, keeping the filters, the sorting and the selected person. */
 	void refresh(){
 		final FLEFModel model = modelSupplier.get();
+		shownModel = model;
+		shownStamp = Modifications.current();
+		shownTagsVersion = model.tags().version();
+		shownMarks = model.marks().ids().hashCode();
 		//a person that is not in the file any more (deleted, or another file was opened) is not marked
 		model.marks().retainOnly(model::hasRecord);
 		list = PeopleList.of(model);
@@ -349,10 +363,9 @@ final class PeopleListDialog extends JDialog{
 			return;
 
 		final FLEFModel model = modelSupplier.get();
-		for(final String id : marks().ids())
-			for(final String tag : tags)
-				model.tags()
-					.add(id, tag);
+		//(in one step: the tags are saved once, not once per person)
+		model.tags()
+			.addAll(marks().ids(), tags);
 		refresh();
 	}
 

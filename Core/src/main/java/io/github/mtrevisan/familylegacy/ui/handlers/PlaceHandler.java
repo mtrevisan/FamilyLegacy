@@ -30,11 +30,14 @@ import io.github.mtrevisan.familylegacy.io.model.readers.PlaceReader;
 import io.github.mtrevisan.familylegacy.io.model.readers.PlaceRelationshipReader;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecord;
 import io.github.mtrevisan.familylegacy.ui.api.RecordDialog;
+import io.github.mtrevisan.familylegacy.ui.helpers.GUIHelper;
 
 import java.awt.Window;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 
@@ -46,6 +49,9 @@ public class PlaceHandler extends AbstractRecordTypeHandler<RecordDialog>{
 	public static final String TYPE = PlaceReader.TYPE;
 	public static final String ID_PREFIX = PlaceReader.ID_PREFIX;
 
+
+	/** Identifies, in the model, the index of the containers of each place. */
+	private static final Object CONTAINERS_KEY = new Object();
 
 	private static final class SingletonHelper{
 		private static final PlaceHandler INSTANCE = new PlaceHandler();
@@ -76,8 +82,24 @@ public class PlaceHandler extends AbstractRecordTypeHandler<RecordDialog>{
 		return ID_PREFIX;
 	}
 
+	/** The places that contain each place (the targets of its relationships), in the order of the file. */
+	private static Map<String, List<String>> containersOf(final FLEFModel model){
+		final Map<String, List<String>> containers = new HashMap<>();
+		for(final FLEFRecord placeRelationship : model.getRecordsByType(PlaceRelationshipHandler.TYPE)){
+			final String subjectId = placeRelationship.extractReferencedId(PlaceRelationshipReader.TAG_SUBJECT, TYPE);
+			final String targetId = placeRelationship.extractReferencedId(PlaceRelationshipReader.TAG_TARGET, TYPE);
+			if(subjectId != null && targetId != null)
+				containers.computeIfAbsent(subjectId, k -> new ArrayList<>(1))
+					.add(targetId);
+		}
+		return containers;
+	}
+
 	@Override
 	public String getDisplayText(final FLEFRecord record, final FLEFModel model){
+		if(record == null)
+			return GUIHelper.EMPTY_TEXT;
+
 		final String id = record.getId();
 		if(id == null)
 			return PlaceCitationHandler.getInstance()
@@ -97,28 +119,25 @@ public class PlaceHandler extends AbstractRecordTypeHandler<RecordDialog>{
 			String currentId = id;
 			final Set<String> visited = new HashSet<>();
 			visited.add(currentId);
+			//(the containers of each place, from an index that the model keeps until it changes: not a scan of all the relationships for each
+			//level of each place of a list)
+			final Map<String, List<String>> containers = model.derived(CONTAINERS_KEY, () -> containersOf(model));
 
 			while(true){
 				String parentId = null;
 				String parentName = null;
 
-				final List<FLEFRecord> placeRelationships = model.getRecordsByType(PlaceRelationshipHandler.TYPE);
-				for(final FLEFRecord placeRelationship : placeRelationships){
-					final String subjId = placeRelationship.extractReferencedId(PlaceRelationshipReader.TAG_SUBJECT, TYPE);
-					if(currentId.equals(subjId)){
-						final String objId = placeRelationship.extractReferencedId(PlaceRelationshipReader.TAG_TARGET, TYPE);
-						if(objId != null && visited.add(objId)){
-							final FLEFRecord parentRecord = model.getRecordById(objId);
-							if(parentRecord != null){
-								parentName = PlaceReader.extractPrimaryName(parentRecord);
+				for(final String objId : containers.getOrDefault(currentId, List.of()))
+					if(visited.add(objId)){
+						final FLEFRecord parentRecord = model.getRecordById(objId);
+						if(parentRecord != null){
+							parentName = PlaceReader.extractPrimaryName(parentRecord);
 
-								parentId = objId;
+							parentId = objId;
 
-								break;
-							}
+							break;
 						}
 					}
-				}
 
 				if(parentName == null)
 					break;

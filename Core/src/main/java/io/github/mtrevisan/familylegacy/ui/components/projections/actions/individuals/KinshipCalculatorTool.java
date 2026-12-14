@@ -33,6 +33,8 @@ import io.github.mtrevisan.familylegacy.ui.components.projections.actions.ToolCo
 import io.github.mtrevisan.familylegacy.ui.components.projections.actions.ToolOperation;
 import io.github.mtrevisan.familylegacy.ui.components.projections.dialogs.KinshipDialog;
 
+import java.util.function.Supplier;
+
 
 /**
  * Opens the kinship calculator with the currently selected individual
@@ -45,10 +47,11 @@ import io.github.mtrevisan.familylegacy.ui.components.projections.dialogs.Kinshi
  */
 public final class KinshipCalculatorTool implements ToolOperation{
 
-	private final GenealogyRepository repository;
+	/** Given when the tool runs: the repository is the one of the file that is open then, and another file replaces it. */
+	private final Supplier<GenealogyRepository> repository;
 
 
-	public KinshipCalculatorTool(final GenealogyRepository repository){
+	public KinshipCalculatorTool(final Supplier<GenealogyRepository> repository){
 		this.repository = repository;
 	}
 
@@ -62,7 +65,7 @@ public final class KinshipCalculatorTool implements ToolOperation{
 	public void run(final ToolContext context){
 		final String selected = context.selectedEntityId();
 		final FLEFModel model = context.model();
-		final TreeService treeService = new TreeService(repository, model);
+		final TreeService treeService = new TreeService(repository.get(), model);
 		final FLEFRecord initialA = (selected != null
 			? model.getRecordById(selected)
 			: null);

@@ -25,8 +25,11 @@
 package io.github.mtrevisan.familylegacy.temporal;
 
 import io.github.mtrevisan.calendars.CalendarType;
+import io.github.mtrevisan.familylegacy.io.model.readers.EventParticipationReader;
 import io.github.mtrevisan.familylegacy.io.model.readers.EventReader;
 import io.github.mtrevisan.familylegacy.io.model.readers.PreferredAssertion;
+import io.github.mtrevisan.familylegacy.io.model.readers.date.CalendarYears;
+import io.github.mtrevisan.familylegacy.io.model.readers.date.NormalizedDate;
 import io.github.mtrevisan.familylegacy.io.model.readers.date.TemporalSpan;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecord;
 import io.github.mtrevisan.familylegacy.io.model.record.RecordLookup;
@@ -104,7 +107,8 @@ public record Lifetime(long start, long end, boolean startEstimated, boolean end
 		final List<FLEFRecord> records = new ArrayList<>(2);
 		final List<TemporalEntry> matching = new ArrayList<>(2);
 		for(final TemporalEntry entry : entries)
-			if(entry.sourceRecord() != null && entry.hasType(type)){
+			//(the birth of an individual is the one where it is born, not the ones of its children where it is the mother)
+			if(entry.sourceRecord() != null && entry.hasType(type) && EventParticipationReader.isPrincipalRole(entry.role())){
 				records.add(entry.sourceRecord());
 				matching.add(entry);
 			}
@@ -149,12 +153,19 @@ public record Lifetime(long start, long end, boolean startEstimated, boolean end
 
 	/**
 	 * @param jdn	A day.
-	 * @return	The age in whole years at that day, {@code null} if the birth is not known, or the day is before the birth or after a known death.
+	 * @return	The age in whole years at that day, counted by the anniversaries of the birth in the calendar it was written in (and not
+	 * 	by the Gregorian ones, nor by the difference of the numbers of the years); the years that are surely completed if the birth has only
+	 * 	the year or the month. {@code null} if the birth is not known, or the day is before the birth or after a known death.
 	 */
 	public Integer ageAt(final long jdn){
 		if(startEstimated || !isDated(jdn) || jdn < start || (!endEstimated && jdn > end))
 			return null;
 
+		final NormalizedDate birthDate = (birth != null && birth.span().isPoint()? birth.span().start(): null);
+		if(birthDate != null){
+			final int[] age = CalendarYears.age(birthDate, jdn, jdn);
+			return (age != null? age[0]: null);
+		}
 		return (int)ChronoUnit.YEARS.between(CalendarType.jdnToProlepticGregorianLocalDate(start),
 			CalendarType.jdnToProlepticGregorianLocalDate(jdn));
 	}

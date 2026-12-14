@@ -39,6 +39,17 @@ class MayanCalendarConverterTest{
 	}
 
 	@Test
+	void correlationWrittenAfterTheDate(){
+		Assertions.assertEquals(584283L, CalendarType.MAYAN.parseToJdn("0.0.0.0.0 (GMT)"));
+		Assertions.assertEquals(584285L, CalendarType.MAYAN.parseToJdn("0.0.0.0.0 (GMT+2)"));
+		Assertions.assertEquals(584285L, CalendarType.MAYAN.parseToJdn("0.0.0.0.0 (584285)"));
+		Assertions.assertEquals(489384L, CalendarType.MAYAN.parseToJdn("0.0.0.0.0 (Spinden)"));
+		//with the Calendar Round (it does not depend on the correlation)
+		Assertions.assertEquals(2456285L, CalendarType.MAYAN.parseToJdn("13.0.0.0.0 4 Ahau 3 Kankin (GMT+2)"));
+		Assertions.assertThrows(IllegalArgumentException.class, () -> CalendarType.MAYAN.parseToJdn("0.0.0.0.0 (Thompson)"));
+	}
+
+	@Test
 	void endOfThirteenthBaktun(){
 		// 13.0.0.0.0 4 Ajaw 3 K'ank'in, GMT correlation 584283 (21 Dec 2012 Gregorian)
 		final long jdn = CalendarType.MAYAN.parseToJdn("13.0.0.0.0");

@@ -25,6 +25,7 @@
 package io.github.mtrevisan.familylegacy.ui.handlers;
 
 import io.github.mtrevisan.familylegacy.i18n.I18N;
+import io.github.mtrevisan.familylegacy.ui.helpers.GUIHelper;
 import io.github.mtrevisan.familylegacy.io.model.FLEFModel;
 import io.github.mtrevisan.familylegacy.io.model.readers.ContactReader;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecord;
@@ -66,6 +67,9 @@ public class ContactHandler extends AbstractRecordTypeHandler<RecordDialog>{
 
 	@Override
 	public String getDisplayText(final FLEFRecord record, final FLEFModel model){
+		if(record == null)
+			return GUIHelper.EMPTY_TEXT;
+
 		final String value = ContactReader.extractValue(record);
 		final String type = ContactReader.extractType(record);
 		final String name = ContactReader.extractName(record);

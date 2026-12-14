@@ -69,14 +69,16 @@ public final class CropReader{
 			final String height = FLEFRecordHelper.getChildValue(crop, TAG_HEIGHT);
 			if(x != null && y != null && width != null && height != null){
 				try{
-					final int cropX = Integer.parseInt(x);
-					final int cropY = Integer.parseInt(y);
-					final int cropWidth = Integer.parseInt(width);
-					final int cropHeight = Integer.parseInt(height);
+					final int cropX = Integer.parseInt(x.strip());
+					final int cropY = Integer.parseInt(y.strip());
+					final int cropWidth = Integer.parseInt(width.strip());
+					final int cropHeight = Integer.parseInt(height.strip());
 					if(cropX >= 0 && cropY >= 0 && cropWidth > 0 && cropHeight > 0)
 						return new Rectangle(cropX, cropY, cropWidth, cropHeight);
 				}
-				catch(final NumberFormatException ignored){}
+				catch(final NumberFormatException ignored){
+					//not a number: there is no crop
+				}
 			}
 		}
 		return null;

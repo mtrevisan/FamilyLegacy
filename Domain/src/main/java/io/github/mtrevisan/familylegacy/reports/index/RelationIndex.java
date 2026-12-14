@@ -28,9 +28,7 @@ import io.github.mtrevisan.familylegacy.io.model.FLEFModel;
 import io.github.mtrevisan.familylegacy.io.model.readers.SexType;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecord;
 
-import java.util.ArrayDeque;
 import java.util.ArrayList;
-import java.util.Deque;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -259,10 +257,15 @@ public final class RelationIndex{
 		// Layer 2: step-children (children of a spouse, from a different
 		// union, that are not descendants of the root).
 		if(scope.ordinal() >= CollateralScope.SIBLINGS.ordinal()){
+			//(all the descendants of the root, found once: asking it of every child of every spouse is a walk up the tree each time)
+			final Set<String> descendantIds = new HashSet<>();
+			for(final FLEFRecord descendant : descendantsByGeneration(root, 0))
+				descendantIds.add(descendant.getId());
+			descendantIds.remove(root.getId());
 			for(final FLEFRecord desc : direct){
 				for(final FLEFRecord spouse : spousesOf(desc))
 					for(final FLEFRecord child : childrenOf(spouse))
-						if(!isDescendantOf(child, root) && seen.add(child.getId()))
+						if(!descendantIds.contains(child.getId()) && seen.add(child.getId()))
 							out.add(child);
 			}
 		}
@@ -306,41 +309,6 @@ public final class RelationIndex{
 	private FLEFRecord firstParentOf(final FLEFRecord person){
 		final List<FLEFRecord> parents = parentsOf(person);
 		return (parents.isEmpty()? null: parents.getFirst());
-	}
-
-	/**
-	 * Whether {@code person} is a descendant of {@code ancestor}, following
-	 * the {@code childrenOf} relation transitively. Returns {@code false}
-	 * when either endpoint is {@code null} or when {@code person} equals
-	 * {@code ancestor} (a person is not their own descendant).
-	 *
-	 * <p>The walk is upward from {@code person} and stops as soon as
-	 * {@code ancestor} is reached, so the typical cost is proportional to
-	 * the depth of the tree rather than to the number of descendants.</p>
-	 */
-	private boolean isDescendantOf(final FLEFRecord person, final FLEFRecord ancestor){
-		if(person == null || ancestor == null)
-			return false;
-		final String personId = person.getId();
-		final String ancestorId = ancestor.getId();
-		if(personId == null || ancestorId == null || personId.equals(ancestorId))
-			return false;
-
-		final Set<String> seen = new HashSet<>();
-		final Deque<FLEFRecord> queue = new ArrayDeque<>();
-		queue.add(person);
-
-		while(!queue.isEmpty()){
-			final FLEFRecord current = queue.poll();
-			if(!seen.add(current.getId()))
-				continue;
-			for(final FLEFRecord parent : parentsOf(current)){
-				if(ancestorId.equals(parent.getId()))
-					return true;
-				queue.add(parent);
-			}
-		}
-		return false;
 	}
 
 

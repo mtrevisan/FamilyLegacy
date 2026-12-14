@@ -242,13 +242,10 @@ public final class PlaceRootSection implements SectionBuilder{
 			writeEvent(out, evt, true);
 	}
 
-	/** @return	The events by year (the ones with no year the last), as they are in the file inside each year. */
+	/** @return	The events by day (the same in every calendar; the ones with no date the last), as they are in the file inside each year. */
 	private static List<FLEFRecord> chronological(final List<FLEFRecord> events){
 		final List<FLEFRecord> sorted = new ArrayList<>(events);
-		sorted.sort(Comparator.comparing((final FLEFRecord evt) -> {
-			final Integer year = GenealogicalDateHelper.yearOrNull(evt);
-			return (year != null? year: Integer.MAX_VALUE);
-		}));
+		sorted.sort(Comparator.comparingLong(GenealogicalDateHelper::jdnOrMax));
 		return sorted;
 	}
 

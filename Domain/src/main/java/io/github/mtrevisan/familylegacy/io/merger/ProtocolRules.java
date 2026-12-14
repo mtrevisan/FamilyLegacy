@@ -99,6 +99,10 @@ final class ProtocolRules{
 		final List<FLEFRecord> deleted = new ArrayList<>();
 		final Deque<String> pending = new ArrayDeque<>();
 		pending.add(id);
+		//(the records by kind are taken once: only the kinds that have a field that references the deleted kind are looked at, not the whole file
+		//for each record of a cascade)
+		Map<String, List<FLEFRecord>> ownersByTag = null;
+		final Map<String, List<FLEFRecord>> candidatesByDeletedKind = new HashMap<>();
 		while(!pending.isEmpty()){
 			final String currentId = pending.poll();
 			final FLEFRecord current = store.record(currentId);
@@ -108,11 +112,34 @@ final class ProtocolRules{
 			store.delete(currentId);
 			deleted.add(current);
 
-			for(final FLEFRecord owner : new ArrayList<>(store.records()))
-				if(removeReferences(owner, currentId, current.getTag(), emptiedExtracts))
+			if(ownersByTag == null){
+				ownersByTag = new HashMap<>();
+				for(final FLEFRecord record : store.records())
+					ownersByTag.computeIfAbsent(record.getTag(), k -> new ArrayList<>())
+						.add(record);
+			}
+			final String deletedKind = current.getTag();
+			List<FLEFRecord> candidates = candidatesByDeletedKind.get(deletedKind);
+			if(candidates == null){
+				candidates = new ArrayList<>();
+				for(final Map.Entry<String, List<FLEFRecord>> entry : ownersByTag.entrySet())
+					if(referencesKind(entry.getKey(), deletedKind))
+						candidates.addAll(entry.getValue());
+				candidatesByDeletedKind.put(deletedKind, candidates);
+			}
+			for(final FLEFRecord owner : candidates)
+				//(an owner deleted by the cascade is not touched any more)
+				if(store.record(owner.getId()) == owner && removeReferences(owner, currentId, deletedKind, emptiedExtracts))
 					pending.add(owner.getId());
 		}
 		return deleted;
+	}
+
+	private boolean referencesKind(final String ownerKind, final String targetKind){
+		for(final ReferenceRewriter.XrefPath xrefPath : references.pathsOf(ownerKind))
+			if(xrefPath.targetKind().equals(targetKind))
+				return true;
+		return false;
 	}
 
 	/**

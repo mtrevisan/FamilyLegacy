@@ -32,6 +32,7 @@ import org.apache.commons.lang3.StringUtils;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 
 /**
@@ -78,6 +79,23 @@ public final class DateNormalizer{
 			return normalizeSpanning(spanning, originalText);
 
 		return null;
+	}
+
+
+	/**
+	 * Like {@link #normalize(FLEFRecord)}, for the checks that do not tell the user why a date is not read (it is told where the date is
+	 * edited): the failure is {@code null} and not an exception.
+	 *
+	 * @param dateStructure	The date structure record (may be {@code null}).
+	 * @return	The normalized span, or {@code null} if the structure is absent, carries no recognizable date, or cannot be normalized.
+	 */
+	public static TemporalSpan tryNormalize(final FLEFRecord dateStructure){
+		try{
+			return normalize(dateStructure);
+		}
+		catch(final RuntimeException ignored){
+			return null;
+		}
 	}
 
 
@@ -251,7 +269,8 @@ public final class DateNormalizer{
 			final DatePrecision precision = (metadata.isComplete()? DatePrecision.DAY
 				: (Boolean.TRUE.equals(metadata.nativeComponents().get("month"))? DatePrecision.MONTH: DatePrecision.YEAR));
 
-			return applyApproximation(singleDate, jdn, precision, calendar, originalText);
+			return applyApproximation(singleDate, jdn, precision, calendar, originalText)
+				.withRawText(raw.strip());
 		}
 		catch(final IllegalArgumentException | UnsupportedOperationException ignored){
 			// The date is not valid in the notation of its calendar, or the calendar needs the Ephemeris plugin
@@ -264,9 +283,15 @@ public final class DateNormalizer{
 		final String rawYear = decade.getValue();
 		if(rawYear == null)
 			return null;
-		final int startYear = Integer.parseInt(rawYear.trim());
+		final int startYear;
+		try{
+			startYear = Integer.parseInt(rawYear.trim());
+		}
+		catch(final NumberFormatException ignored){
+			return null;
+		}
 		final Long jdn = startOfYearJdn(calendar, startYear);
-		return (jdn != null? applyApproximation(singleDate, jdn, DatePrecision.DECADE, calendar, originalText): null);
+		return (jdn != null? applyApproximation(singleDate, jdn, DatePrecision.DECADE, calendar, originalText).withRawText(rawYear.strip()): null);
 	}
 
 	private static NormalizedDate normalizeCentury(final FLEFRecord singleDate, final FLEFRecord century,
@@ -274,17 +299,44 @@ public final class DateNormalizer{
 		final String rawOrdinal = FLEFRecordHelper.getChildValue(century, DateReader.TAG_ORDINAL);
 		if(rawOrdinal == null)
 			return null;
-		final int ordinal = Integer.parseInt(rawOrdinal.trim());
+		final int ordinal;
+		try{
+			ordinal = Integer.parseInt(rawOrdinal.trim());
+		}
+		catch(final NumberFormatException ignored){
+			return null;
+		}
+		if(ordinal < 1)
+			return null;
 		// Century N of the common era covers years (N-1)*100+1 .. N*100.
 		final int startYear = (ordinal - 1) * 100 + 1;
 		final Long jdn = startOfYearJdn(calendar, startYear);
-		return (jdn != null? applyApproximation(singleDate, jdn, DatePrecision.CENTURY, calendar, originalText): null);
+		return (jdn != null? applyApproximation(singleDate, jdn, DatePrecision.CENTURY, calendar, originalText).withRawText(rawOrdinal.strip()): null);
 	}
 
 	/**
 	 * @return the JDN of the first day of the year in the given calendar, or {@code null} if the calendar cannot express
 	 * 	a year alone, or needs the Ephemeris plugin
 	 */
+	/**
+	 * @param calendar	The calendar of the date ({@code null} is the Gregorian one).
+	 * @param precision	{@link DatePrecision#DECADE} or {@link DatePrecision#CENTURY}.
+	 * @param raw	The start year of the decade, or the ordinal of the century, as it was written.
+	 * @return	The last day of the decade or of the century: the day before the first of the year after it, in the calendar of the date (not
+	 * 	a fixed number of days); {@code null} if it cannot be told.
+	 */
+	static Long endOfPeriodJdn(final String calendar, final DatePrecision precision, final String raw){
+		try{
+			final int value = Integer.parseInt(raw.trim());
+			final int next = (precision == DatePrecision.DECADE? value + 10: value * 100 + 1);
+			final Long start = startOfYearJdn(calendar != null? calendar: DateReader.ENUM_CALENDAR_GREGORIAN, next);
+			return (start != null? start - 1: null);
+		}
+		catch(final NumberFormatException ignored){
+			return null;
+		}
+	}
+
 	private static Long startOfYearJdn(final String calendar, final int year){
 		try{
 			final CalendarType type = CalendarType.findByCode(calendar)
@@ -315,7 +367,7 @@ public final class DateNormalizer{
 	}
 
 	private static String defaultCalendar(final String raw){
-		return (raw != null && !raw.isBlank()? raw.toLowerCase(): CalendarType.GREGORIAN.getCode());
+		return (raw != null && !raw.isBlank()? raw.toLowerCase(Locale.ROOT): CalendarType.GREGORIAN.getCode());
 	}
 
 
@@ -358,7 +410,7 @@ public final class DateNormalizer{
 
 		// A validity that ends before it starts (a mistake in the data, reported by the validation) says nothing about when it was:
 		// it is unknown, not an error that stops whoever is building a timeline or a report.
-		if(lower != null && upper != null && lower.compareTo(upper) > 0)
+		if(lower != null && upper != null && lower.jdn() > upper.lastJdn())
 			return null;
 
 		// Both outer bounds unknown: fall back to the one-sided constraints

@@ -76,7 +76,7 @@ class MoonHorizonEventsTest{
 	@Test
 	void moonContinuouslyBelowHorizon(){
 		// USNO: "Object continuously below the Horizon"
-		final double moonset = MoonHorizonEvents.calculateMoonset(JulianDate.of(2024, 6, 21), 69.65, 18.96,
+		final double moonset = MoonHorizonEvents.calculateMoonset(JulianDate.ofHistorical(2024, 6, 21), 69.65, 18.96,
 			TT_CENTURIES);
 
 		Assertions.assertTrue(Double.isNaN(moonset));
@@ -85,7 +85,7 @@ class MoonHorizonEventsTest{
 
 	private static void assertMoonset(final int year, final int month, final int day, final double latitude,
 			final double longitude, final String expectedUT){
-		final double midnightUtJd = JulianDate.of(year, month, day);
+		final double midnightUtJd = JulianDate.ofHistorical(year, month, day);
 
 		final double moonset = MoonHorizonEvents.calculateMoonset(midnightUtJd, latitude, longitude, TT_CENTURIES);
 

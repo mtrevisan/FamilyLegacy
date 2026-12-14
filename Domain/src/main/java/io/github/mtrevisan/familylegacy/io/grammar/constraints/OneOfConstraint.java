@@ -22,7 +22,7 @@
  * FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
  * OTHER DEALINGS IN THE SOFTWARE.
  */
-package io.github.mtrevisan.familylegacy.io.grammar.contraints;
+package io.github.mtrevisan.familylegacy.io.grammar.constraints;
 
 import io.github.mtrevisan.familylegacy.i18n.I18N;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecord;
@@ -33,33 +33,37 @@ import java.util.List;
 
 
 /**
- * {@code require at_least_one(fieldA, fieldB, ...)}: at least one of the listed fields MUST be present.
+ * {@code require one_of(fieldA, fieldB, ...)}: at least one of the listed fields MUST be present (more than one is allowed).
  */
-public final class AtLeastOneConstraint extends Constraint{
+public final class OneOfConstraint extends Constraint{
 
 	private final List<String> fields;
 
 
-	public AtLeastOneConstraint(final List<String> fields){
+	public OneOfConstraint(final List<String> fields){
 		this.fields = List.copyOf(fields);
 	}
 
+
+	public List<String> getFields(){
+		return fields;
+	}
 
 	@Override
 	public void validate(final String contextPath, final FLEFRecord record, final RecordLookup model,
 			final List<String> errors){
 		int count = 0;
 		for(final String fieldName : fields)
-			if(FLEFRecordHelper.findChild(record, fieldName) != null)
+			if(FLEFRecordHelper.countChildren(record, fieldName) > 0)
 				count ++;
 
 		if(count == 0)
-			errors.add(I18N.tf("text.validate.message.at_least_one", contextPath, fields, String.valueOf(count)));
+			errors.add(I18N.tf("text.validate.message.one_of", contextPath, fields));
 	}
 
 	@Override
 	public String toString(){
-		return "require at_least_one(" + String.join(", ", fields) + ")";
+		return "require one_of(" + String.join(", ", fields) + ")";
 	}
 
 }

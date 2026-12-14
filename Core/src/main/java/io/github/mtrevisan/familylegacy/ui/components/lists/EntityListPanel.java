@@ -30,6 +30,7 @@ import io.github.mtrevisan.familylegacy.io.model.readers.ConclusionReader;
 import io.github.mtrevisan.familylegacy.io.model.readers.SourceReader;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecord;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecordHelper;
+import io.github.mtrevisan.familylegacy.io.model.record.Modifications;
 import io.github.mtrevisan.familylegacy.preferences.UxLevel;
 import io.github.mtrevisan.familylegacy.privacy.PrivacyService;
 import io.github.mtrevisan.familylegacy.quickentry.SourceQuickEntry;
@@ -150,6 +151,8 @@ public class EntityListPanel extends AbstractListPanel<FLEFRecord>{
 	private boolean supportsConclusions = false;
 	// Cache to avoid scanning the model on every repaint
 	private final Map<String, FLEFRecord> conclusionCache = new HashMap<>();
+	/** The counter of the changes when the cache was filled. */
+	private long conclusionStamp = -1L;
 
 
 	public static EntityListPanel createForEntityReference(final String path, final Window parent,
@@ -316,7 +319,7 @@ public class EntityListPanel extends AbstractListPanel<FLEFRecord>{
 					// The icon is on the left. Clickable area: the first 24 pixels.
 					if(e.getX() >= bounds.x && e.getX() <= bounds.x + 24){
 						final FLEFRecord item = listModel.get(index);
-						final FLEFRecord conclusion = conclusionCache.get(item.getId());
+						final FLEFRecord conclusion = conclusionOf(item.getId());
 						if(conclusion != null)
 							openConclusionDialog(conclusion);
 					}
@@ -403,10 +406,28 @@ public class EntityListPanel extends AbstractListPanel<FLEFRecord>{
 
 		Icon conclusionIcon = null;
 		if(supportsConclusions){
-			final FLEFRecord conclusion = conclusionCache.computeIfAbsent(item.getId(), this::findConclusionFor);
+			final FLEFRecord conclusion = conclusionOf(item.getId());
 			conclusionIcon = new ConclusionIcon(conclusion != null);
 		}
 		return CompoundIcon.of(privacyIcon, conclusionIcon);
+	}
+
+	/**
+	 * The conclusion that resolves the record, {@code null} if there is none: both answers are kept (the search walks all the conclusions, and
+	 * the list asks it at every repaint of a row) until something is modified anywhere, when they may be different.
+	 */
+	private FLEFRecord conclusionOf(final String recordId){
+		final long stamp = Modifications.current();
+		if(stamp != conclusionStamp){
+			conclusionCache.clear();
+			conclusionStamp = stamp;
+		}
+		if(conclusionCache.containsKey(recordId))
+			return conclusionCache.get(recordId);
+
+		final FLEFRecord conclusion = findConclusionFor(recordId);
+		conclusionCache.put(recordId, conclusion);
+		return conclusion;
 	}
 
 	private void openConclusionDialog(final FLEFRecord conclusion){
@@ -596,6 +617,13 @@ public class EntityListPanel extends AbstractListPanel<FLEFRecord>{
 		}
 
 		final RecordTypeHandler<?> handler = findHandler(record);
+		if(handler == null){
+			//(a tag that no handler of this list knows: there is no dialog for it)
+			MessageDialogs.show(parent, I18N.t("error.record_not_found"), I18N.t("error.title"), JOptionPane.ERROR_MESSAGE);
+
+			return null;
+		}
+
 		final RecordDialog dialog = handler.createEditDialog(parent, model, record);
 		getDialogSetup().accept(dialog);
 		final FLEFRecord before = FLEFRecord.createEmpty();
@@ -606,13 +634,13 @@ public class EntityListPanel extends AbstractListPanel<FLEFRecord>{
 			if(parentRecord != null){
 				//(a list that shows only a part of the items does not rebuild itself from the record: it would lose what is not saved yet)
 				if(itemFilter == null)
-					reloadFromParent();
+					refreshAfterEdit();
 
 				//make the change undoable from the dialog that hosts this list
 				if(parent instanceof RecordDialog parentDialog){
 					final FLEFRecord after = FLEFRecord.createEmpty();
 					record.deepCopyTo(after);
-					parentDialog.addNestedEdit(record, before, after, this::reloadFromParent);
+					parentDialog.addNestedEdit(record, before, after, this::refreshAfterEdit);
 				}
 			}
 
@@ -632,6 +660,21 @@ public class EntityListPanel extends AbstractListPanel<FLEFRecord>{
 
 		// Return the same record (it was updated in place)
 		return record;
+	}
+
+	/**
+	 * Shows an item that was edited (or whose edit was undone). The items of a list of structures are the nodes of the record themselves,
+	 * changed in place: the rows are drawn again. The list is not read again from the record, because the items added or removed since the
+	 * editor was opened are written to it only when the editor is saved: they would come back or vanish.
+	 */
+	private void refreshAfterEdit(){
+		if(referenceValueTag == null && !referenceByHandler && type != ListType.ENTITY_REFERENCE && type != ListType.ONEOF_REFERENCE){
+			list.revalidate();
+			list.repaint();
+			return;
+		}
+
+		reloadFromParent();
 	}
 
 	private void reloadFromParent(){
@@ -661,6 +704,9 @@ public class EntityListPanel extends AbstractListPanel<FLEFRecord>{
 
 		final FLEFRecord citation = listModel.get(index);
 		final RecordTypeHandler<?> citationHandler = findHandler(citation);
+		if(citationHandler == null)
+			return;
+
 		final String targetId = FLEFRecordHelper.getChildValue(citation, citationHandler.getCitedType());
 		final FLEFRecord target = model.getRecordById(targetId);
 		if(target == null)

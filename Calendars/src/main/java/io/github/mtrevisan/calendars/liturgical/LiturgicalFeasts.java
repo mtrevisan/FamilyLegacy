@@ -278,7 +278,45 @@ public final class LiturgicalFeasts{
 	}
 
 
+	/** A bare name that stands for one feast in the documents, with the other feasts that the same name can mean. */
+	private static final Map<String, List<String>> BARE_NAME_ALTERNATIVES = new HashMap<>();
+	static{
+		for(final String name : new String[]{"John", "Giovanni", "Johannes", "Jean"})
+			BARE_NAME_ALTERNATIVES.put(key(name, false), List.of("john_the_evangelist", "beheading_of_john"));
+		for(final String name : new String[]{"Thomas", "Tommaso"})
+			BARE_NAME_ALTERNATIVES.put(key(name, false), List.of("thomas_becket"));
+		for(final String name : new String[]{"Peter", "Pietro", "Pierre"})
+			BARE_NAME_ALTERNATIVES.put(key(name, false), List.of("chair_of_peter"));
+		for(final String name : new String[]{"James", "Giacomo", "Jacques"})
+			BARE_NAME_ALTERNATIVES.put(key(name, false), List.of("philip_and_james"));
+	}
+
 	private LiturgicalFeasts(){}
+
+
+	/**
+	 * The other feasts that a bare name can mean: "John" is taken as the Nativity of Saint John the Baptist (24 June), but a document
+	 * may mean Saint John the Evangelist (27 December) or the beheading of the Baptist (29 August).
+	 *
+	 * @param expression a feast reference, such as "John 1498" (the numbers are ignored)
+	 * @return the other feasts, empty if the name is not a shared bare name
+	 */
+	public static List<Feast> alternatives(final String expression){
+		final List<String> words = new ArrayList<>();
+		for(final String word : TextNormalizer.tokenize(expression))
+			if(!StringUtils.isNumeric(word))
+				words.add(word);
+
+		final List<String> ids = BARE_NAME_ALTERNATIVES.get(key(String.join(StringUtils.SPACE, words), false));
+		if(ids == null)
+			return List.of();
+
+		final List<Feast> result = new ArrayList<>();
+		for(final Feast feast : FEASTS.values())
+			if(ids.contains(feast.id()) && !result.contains(feast))
+				result.add(feast);
+		return result;
+	}
 
 
 	/**

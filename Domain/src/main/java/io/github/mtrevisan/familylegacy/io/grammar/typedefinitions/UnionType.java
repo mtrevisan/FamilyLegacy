@@ -84,12 +84,7 @@ public final class UnionType extends TypeDefinition{
 		}
 
 		// Dereference symbolic types (ScalarType) against the grammar registry
-		if(targetType instanceof ScalarType scalar){
-			final TypeDefinition resolved = grammar.getType(scalar.getName());
-			//an alias of a scalar type is kept, as its name tells the check to make
-			if(resolved != null && !(resolved instanceof ScalarType))
-				targetType = resolved;
-		}
+		targetType = grammar.dereference(targetType);
 
 		// Delegate validation to the underlying choice record
 		targetType.validate(path, targetRecord, model, grammar, errors);

@@ -84,8 +84,7 @@ public class EventParticipationHandler extends AbstractRecordTypeHandler<RecordD
 		final List<FLEFRecord> participants = FLEFRecordHelper.extractRecordsFromOneOfReference(record, EventParticipationReader.TAG_PARTICIPANT, model);
 		final FLEFRecord participant = (participants.isEmpty()? null: participants.getFirst());
 		if(participant != null){
-			final RecordTypeHandler<?> handler = HandlerRegistry.getHandler(participant.getTag());
-			participantText = handler.getDisplayText(participant, model);
+			participantText = HandlerRegistry.displayText(participant, model);
 		}
 		sb.append(StringUtils.isNotEmpty(participantText)? participantText: I18N.t("text.event_participation.unknown_participant"));
 

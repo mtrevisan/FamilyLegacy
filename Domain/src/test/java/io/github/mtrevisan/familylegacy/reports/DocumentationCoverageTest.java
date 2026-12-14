@@ -39,6 +39,7 @@ import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.Locale;
 
 
 /** What the documentation coverage counts as documented, where it finds the gaps and which branch it calls the weakest. */
@@ -120,7 +121,7 @@ class DocumentationCoverageTest{
 		//the source refers to M1, nobody refers to M2
 		model.addRecord(FLEFRecord.createMainRecord("S1", SourceReader.TYPE)
 			.addChild(FLEFRecord.createChildWithTagAndValue(SourceReader.TAG_TITLE, "Parish register"))
-			.addChild(FLEFRecord.createChildWithTagAndValue(MediaReader.TYPE.toLowerCase(), "M1")));
+			.addChild(FLEFRecord.createChildWithTagAndValue(MediaReader.TYPE.toLowerCase(Locale.ROOT), "M1")));
 		model.addRecord(FLEFRecord.createMainRecord("M1", MediaReader.TYPE));
 		model.addRecord(FLEFRecord.createMainRecord("M2", MediaReader.TYPE));
 		return model;

@@ -331,4 +331,17 @@ class ConsanguinityCalculatorTest{
 		Assertions.assertEquals("second cousins 2 times removed", KinshipTerms.describe(3, 5));
 	}
 
+	@Test
+	void aPedigreeThatIsItsOwnAncestorDoesNotHangAndIsReported(){
+		//c is a child of a and b, and a is a child of c and x: an error of the data
+		final ConsanguinityCalculator calculator = new ConsanguinityCalculator(graph("c", "a", "b", "a", "c", "x"));
+
+		Assertions.assertFalse(calculator.cycleDetected());
+		calculator.inbreeding("c");
+		calculator.relationship("a", "b");
+
+		Assertions.assertTrue(calculator.cycleDetected());
+		Assertions.assertFalse(new ConsanguinityCalculator(firstCousins()).cycleDetected());
+	}
+
 }

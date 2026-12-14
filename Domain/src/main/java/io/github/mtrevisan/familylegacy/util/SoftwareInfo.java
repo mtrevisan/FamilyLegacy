@@ -24,6 +24,8 @@
  */
 package io.github.mtrevisan.familylegacy.util;
 
+import org.slf4j.LoggerFactory;
+
 import java.io.InputStream;
 import java.util.Properties;
 
@@ -51,7 +53,10 @@ public final class SoftwareInfo{
 				version = properties.getProperty("software.version", version);
 			}
 		}
-		catch(final Exception ignored){}
+		catch(final Exception e){
+			//(the version stays "unknown")
+			LoggerFactory.getLogger(SoftwareInfo.class).debug("Cannot read the software version", e);
+		}
 
 		VERSION = version;
 	}

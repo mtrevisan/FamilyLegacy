@@ -35,11 +35,13 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -55,7 +57,7 @@ public final class RecordIdReplacer{
 
 	private static final String FLEF_LINK_PREFIX = FLEFModel.FLEF_LINK_PREFIX;
 	/** The link to a record, as in {@code flef:I12}: the id is the longest run of the characters that can belong to an id. */
-	private static final Pattern FLEF_LINK = Pattern.compile(Pattern.quote(FLEF_LINK_PREFIX) + "([A-Za-z0-9_-]+)");
+	private static final Pattern FLEF_LINK = Pattern.compile(Pattern.quote(FLEF_LINK_PREFIX) + "([A-Za-z][A-Za-z0-9_-]*)");
 	private static final String TAG_NOTE_TEXT = NoteReader.TAG_TEXT;
 	private static final String TAG_NOTE_TRANSLATION_TEXT = FLEFRecordHelper.composePath(NoteReader.TAG_TRANSLATION, NoteReader.TAG_TEXT);
 
@@ -83,6 +85,23 @@ public final class RecordIdReplacer{
 	}
 
 	/**
+	 * Gives every id the last one of its chain: with {@code A -> B} and {@code B -> C}, a reference to A must end on C, because B is removed too
+	 * (it would be left dangling). A cycle ({@code A -> B}, {@code B -> A}) ends on the id where it is closed: the one that is not replaced.
+	 */
+	static Map<String, String> resolveChains(final Map<String, String> replacements){
+		final Map<String, String> resolved = new LinkedHashMap<>();
+		for(final Map.Entry<String, String> entry : replacements.entrySet()){
+			String target = entry.getValue();
+			final Set<String> seen = new HashSet<>();
+			seen.add(entry.getKey());
+			while(target != null && replacements.containsKey(target) && seen.add(target))
+				target = replacements.get(target);
+			resolved.put(entry.getKey(), target);
+		}
+		return resolved;
+	}
+
+	/**
 	 * Like {@link #replace(FLEFModel, String, String)} for many records at once: the records of the model are walked once (not once per
 	 * replaced id), which is what merging thousands of duplicates needs.
 	 *
@@ -97,7 +116,7 @@ public final class RecordIdReplacer{
 		//the replacements by the Xref paths of the type of the target (the paths that can hold such a reference)
 		final Map<String, Map<String, String>> byTargetType = new LinkedHashMap<>();
 		final Map<String, String> all = new LinkedHashMap<>();
-		for(final Map.Entry<String, String> entry : replacements.entrySet()){
+		for(final Map.Entry<String, String> entry : resolveChains(replacements).entrySet()){
 			final String oldId = entry.getKey();
 			final String newId = entry.getValue();
 			if(StringUtils.isEmpty(oldId) || oldId.equals(newId))

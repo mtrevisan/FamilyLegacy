@@ -310,9 +310,11 @@ public final class PlaceHistory{
 				StringUtils.defaultString(EventSummary.participantNames(event, model)), event);
 			items.add(item);
 
+			//(a person with two participations in the same event, principal and witness, has the fact once)
+			final Set<String> counted = new HashSet<>();
 			for(final EventHelper.Participation participation : participations.getOrDefault(event.getId(), List.of())){
 				final FLEFRecord participant = (participation.participantId() != null? model.getRecordById(participation.participantId()): null);
-				if(IndividualReader.isOfType(participant) && !PrivacyService.isHidden(model, participant))
+				if(IndividualReader.isOfType(participant) && !PrivacyService.isHidden(model, participant) && counted.add(participant.getId()))
 					factsByIndividual.computeIfAbsent(participant.getId(), k -> new ArrayList<>())
 						.add(new Fact(item, isPrincipal(participation.role())? StringUtils.EMPTY: participation.role()));
 			}

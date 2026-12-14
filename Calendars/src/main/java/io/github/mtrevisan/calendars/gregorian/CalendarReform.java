@@ -39,6 +39,8 @@ package io.github.mtrevisan.calendars.gregorian;
 public record CalendarReform(int lastJulianYear, int lastJulianMonth, int lastJulianDay,
 		int firstGregorianYear, int firstGregorianMonth, int firstGregorianDay){
 
+	private static final String SLASH = "/";
+
 	/** Papal States, the Italian states, Spain, Portugal, Poland: 4 October 1582 was followed by 15 October 1582. */
 	public static final CalendarReform ROME = new CalendarReform(1582, 10, 4, 1582, 10, 15);
 	/** France: 9 December 1582 was followed by 20 December 1582. */
@@ -84,10 +86,12 @@ public record CalendarReform(int lastJulianYear, int lastJulianMonth, int lastJu
 	 * @throws IllegalArgumentException if the day was skipped by the reform, or does not exist in the month
 	 */
 	public long toJdn(final int year, final int month, final int day){
+		if(month < 1 || month > 12)
+			throw new IllegalArgumentException("Month " + month + " does not exist in year " + year);
+
 		final boolean gregorian = isGregorian(year, month, day);
 		if(isSkipped(year, month, day))
-			throw new IllegalArgumentException("The days from " + (lastJulianDay + 1) + "/" + lastJulianMonth + "/"
-				+ lastJulianYear + " to " + (firstGregorianDay - 1) + "/" + firstGregorianMonth + "/" + firstGregorianYear
+			throw new IllegalArgumentException("The days from " + firstSkippedDay() + " to " + lastSkippedDay()
 				+ " were skipped by the Gregorian reform");
 		if(day < 1 || day > monthLength(year, month))
 			throw new IllegalArgumentException("Day " + day + " does not exist in month " + month + " of year " + year);
@@ -158,6 +162,25 @@ public record CalendarReform(int lastJulianYear, int lastJulianMonth, int lastJu
 	 */
 	public int monthLength(final int year, final int month){
 		return GregorianCalendarStrategy.monthLength(month, isLeapYear(year));
+	}
+
+	/** @return the first skipped day as day/month/year, rolling the month (the day after 31 December is 1 January) */
+	private String firstSkippedDay(){
+		if(lastJulianDay < monthLength(lastJulianYear, lastJulianMonth))
+			return (lastJulianDay + 1) + SLASH + lastJulianMonth + SLASH + lastJulianYear;
+		return (lastJulianMonth < 12
+			? "1/" + (lastJulianMonth + 1) + SLASH + lastJulianYear
+			: "1/1/" + (lastJulianYear + 1));
+	}
+
+	/** @return the last skipped day as day/month/year, rolling the month (the day before 1 March is the last of February) */
+	private String lastSkippedDay(){
+		if(firstGregorianDay > 1)
+			return (firstGregorianDay - 1) + SLASH + firstGregorianMonth + SLASH + firstGregorianYear;
+		if(firstGregorianMonth > 1)
+			return monthLength(firstGregorianYear, firstGregorianMonth - 1) + SLASH + (firstGregorianMonth - 1) + SLASH
+				+ firstGregorianYear;
+		return "31/12/" + (firstGregorianYear - 1);
 	}
 
 	private static int compare(final int year1, final int month1, final int day1,

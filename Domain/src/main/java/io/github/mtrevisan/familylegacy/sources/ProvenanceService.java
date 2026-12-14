@@ -30,7 +30,6 @@ import io.github.mtrevisan.familylegacy.io.model.readers.EventParticipationReade
 import io.github.mtrevisan.familylegacy.io.model.readers.EvidenceQualifiersReader;
 import io.github.mtrevisan.familylegacy.io.model.readers.ExtractReader;
 import io.github.mtrevisan.familylegacy.io.model.readers.IndividualAttributeReader;
-import io.github.mtrevisan.familylegacy.io.model.readers.IndividualReader;
 import io.github.mtrevisan.familylegacy.io.model.readers.RelationshipReader;
 import io.github.mtrevisan.familylegacy.io.model.readers.RepositoryReader;
 import io.github.mtrevisan.familylegacy.io.model.readers.SourceCitationReader;
@@ -154,7 +153,7 @@ public final class ProvenanceService{
 		}
 
 		for(final FLEFRecord attribute : PrivacyService.visible(model, model.getRecordsByType(IndividualAttributeReader.TYPE)))
-			if(individualId.equals(FLEFRecordHelper.getChildValue(attribute, IndividualReader.TYPE)))
+			if(individualId.equals(IndividualAttributeReader.extractIndividualId(attribute)))
 				visit(model, attribute, rows, done);
 
 		for(final FLEFRecord relationship : PrivacyService.visible(model, model.getRecordsByType(RelationshipReader.TYPE))){
@@ -212,12 +211,14 @@ public final class ProvenanceService{
 
 	private static Row toRow(final FLEFModel model, final FLEFRecord owner, final FLEFRecord citation){
 		final String sourceId = SourceHelper.extractReferencedId(citation);
+		//a source marked private does not tell its title, nor its repositories, to the rows of a record that is public
 		final FLEFRecord source = (sourceId != null? model.getRecordById(sourceId): null);
+		final boolean sourceHidden = (source != null && PrivacyService.isHidden(model, source));
 
 		final List<String> texts = new ArrayList<>();
 		String extractType = StringUtils.EMPTY;
 		final Map<String, String> documents = new LinkedHashMap<>();
-		for(final FLEFRecord extract : ExtractReader.extractsOf(citation, model)){
+		for(final FLEFRecord extract : PrivacyService.visible(model, ExtractReader.extractsOf(citation, model))){
 			final String text = ExtractReader.extractText(extract);
 			if(StringUtils.isNotBlank(text)){
 				if(texts.isEmpty())
@@ -232,19 +233,19 @@ public final class ProvenanceService{
 		}
 
 		final List<String> repositories = new ArrayList<>();
-		if(source != null)
+		if(source != null && !sourceHidden)
 			for(final FLEFRecord child : source.getChildren())
 				if(RepositoryReader.isOfType(child)){
 					final String repositoryId = FLEFRecordHelper.getChildValue(child, RepositoryReader.TYPE);
 					final FLEFRecord repository = (repositoryId != null? model.getRecordById(repositoryId): null);
-					if(repository != null)
+					if(repository != null && !PrivacyService.isHidden(model, repository))
 						repositories.add(SourceHelper.repositoryName(repository));
 				}
 
 		final FLEFRecord evidence = FLEFRecordHelper.findChild(citation, SourceCitationReader.TAG_EVIDENCE);
 		final String stance = FLEFRecordHelper.getChildValue(citation, SourceCitationReader.TAG_STANCE);
 		return new Row(owner.getId(), owner.getTag(), RecordDisplay.describe(owner, model), sourceId,
-			(source != null? SourceHelper.sourceTitle(source): StringUtils.EMPTY),
+			(source != null && !sourceHidden? SourceHelper.sourceTitle(source): StringUtils.EMPTY),
 			StringUtils.defaultString(FLEFRecordHelper.getChildValue(citation, SourceCitationReader.TAG_LOCATOR)),
 			(stance != null? stance: SourceCitationReader.STANCE_SUPPORTS), String.join(SEPARATOR, texts), extractType,
 			(evidence != null? StringUtils.defaultString(EvidenceQualifiersReader.extractSourceType(evidence)): StringUtils.EMPTY),

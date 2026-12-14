@@ -30,6 +30,7 @@ import io.github.mtrevisan.reports.ReportMarkup;
 import io.github.mtrevisan.reports.ReportRenderer;
 import io.github.mtrevisan.reports.ReportSection;
 import org.apache.commons.lang3.StringUtils;
+import org.apache.commons.lang3.Strings;
 
 import java.io.BufferedWriter;
 import java.io.IOException;
@@ -197,7 +198,7 @@ public final class MarkdownReportRenderer implements ReportRenderer{
 			writePageBreak(w);
 		else if(s instanceof ReportSection.Anchor(String id) && !id.isEmpty()){
 			//(an anchor is inline HTML, as the ones before the headings: the section that follows goes on right under it)
-			w.write("<a id=\"" + id + "\"></a>");
+			w.write("<a id=\"" + ReportMarkup.escape(id) + "\"></a>");
 			w.newLine();
 		}
 	}
@@ -209,7 +210,8 @@ public final class MarkdownReportRenderer implements ReportRenderer{
 
 	private static void writeHeading(final BufferedWriter w, final ReportSection.Heading h)
 		throws IOException{
-		final int level = Math.max(1, h.level());
+		//(a heading goes down to the sixth level: deeper ones are not headings for the viewers of Markdown)
+		final int level = Math.clamp(h.level(), 1, 6);
 
 		// Anchor emission: for level >= 2 headings, extract any [Xxx] record
 		// references from the heading text and emit one HTML anchor per ID on
@@ -218,7 +220,7 @@ public final class MarkdownReportRenderer implements ReportRenderer{
 			final List<String> ids = extractRecordIds(h.text());
 			for(final String id : ids){
 				w.write("<a id=\"");
-				w.write(id);
+				w.write(ReportMarkup.escape(id));
 				w.write("\"></a>");
 			}
 			if(!ids.isEmpty())
@@ -274,7 +276,7 @@ public final class MarkdownReportRenderer implements ReportRenderer{
 
 	private static void writeQuote(final BufferedWriter w, final ReportSection.Quote q) throws IOException{
 		boolean first = true;
-		for(final String paragraph : StringUtils.splitByWholeSeparator(q.text(), "\n\n")){
+		for(final String paragraph : StringUtils.splitByWholeSeparator(Strings.CS.replace(q.text(), "\r\n", "\n"), "\n\n")){
 			if(paragraph.isBlank())
 				continue;
 

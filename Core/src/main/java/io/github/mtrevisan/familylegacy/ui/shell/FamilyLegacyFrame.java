@@ -38,7 +38,6 @@ import io.github.mtrevisan.familylegacy.preferences.TagStore;
 import io.github.mtrevisan.familylegacy.preferences.UxLevel;
 import io.github.mtrevisan.familylegacy.privacy.PrivacyService;
 import io.github.mtrevisan.familylegacy.search.query.QueryNode;
-import io.github.mtrevisan.familylegacy.tree.GenealogyRepository;
 import io.github.mtrevisan.familylegacy.tree.OrderPreferences;
 import io.github.mtrevisan.familylegacy.tree.ProjectionMutator;
 import io.github.mtrevisan.familylegacy.ui.api.RecordDialog;
@@ -143,6 +142,14 @@ public class FamilyLegacyFrame extends JFrame implements QuickViewHost{
 	private final TreeType treeType;
 
 	private FLEFModel model;
+	/** The remembered view waits this long after the last step before it is written. */
+	private static final int VIEW_SAVE_DELAY = 600;
+	private Runnable pendingViewSave;
+	private Runnable menuRefresh = () -> {};
+	private final Timer viewSaveTimer = new Timer(VIEW_SAVE_DELAY, e -> flushViewMemory());
+	{
+		viewSaveTimer.setRepeats(false);
+	}
 	private final ModelHistory history;
 	/** The Research Assistant, if the application has one: it is found as a service, so that the window does not depend on it. */
 	private final ResearchAssistantPort assistant = ResearchAssistantPort.find()
@@ -212,6 +219,7 @@ public class FamilyLegacyFrame extends JFrame implements QuickViewHost{
 		fileController = new FileMenuController(this, this::model, this::replaceModel, history);
 		//there are no unsaved changes: every change of the model is written to the file by itself
 		history.addChangeListener(fileController::documentChanged);
+		history.addChangeListener(() -> menuRefresh.run());
 		//the tags go with the file: they are written when they change, and follow the document when it is saved as another file
 		bindTags(model);
 		fileController.setSameDocumentFileListener(this::documentFileChanged);
@@ -262,7 +270,8 @@ public class FamilyLegacyFrame extends JFrame implements QuickViewHost{
 			},
 			this::openJumpToDialog,
 			() -> editEntity(currentSelectionId()),
-			switcher::setProjection,
+			//(the switcher is replaced when another file is opened: the one that is current when the button is pressed)
+			type -> switcher.setProjection(type),
 			generations -> switcher.setGenerations(generations),
 			dossierManager::setSidebarVisible,
 			dossierManager.isSidebarVisible()
@@ -319,14 +328,13 @@ public class FamilyLegacyFrame extends JFrame implements QuickViewHost{
 
 		GlobalKeyboardController.install(this, () -> switcher);
 
-		final GenealogyRepository repository = switcher.getRepository();
 		final JMenuBar menuBar = new ApplicationMenuBar(this)
-			.build(repository);
+			.build(() -> switcher.getRepository());
 		setJMenuBar(menuBar);
 		//the level of the interface decides which items the menus offer: they are built again when it changes
 		FeatureVisibilityService.shared()
 			.addListener(() -> SwingUtilities.invokeLater(() -> {
-				setJMenuBar(new ApplicationMenuBar(this).build(switcher.getRepository()));
+				setJMenuBar(new ApplicationMenuBar(this).build(() -> switcher.getRepository()));
 				//the tasks panel is part of the research, shown from the standard level
 				applyTasksPanelVisibility();
 				revalidate();
@@ -355,6 +363,7 @@ public class FamilyLegacyFrame extends JFrame implements QuickViewHost{
 			dossierManager.syncDossier(id, model);
 			tasksPanel.selectionChanged();
 			rememberView(id);
+			menuRefresh.run();
 		});
 		switcher.setHistoryListener(() -> toolBarBuilder.updateNavigationState(switcher.canGoBack(), switcher.canGoForward()));
 		toolBarBuilder.updateNavigationState(switcher.canGoBack(), switcher.canGoForward());
@@ -427,6 +436,7 @@ public class FamilyLegacyFrame extends JFrame implements QuickViewHost{
 	 * unsaved changes, and can cancel.
 	 */
 	void exitApplication(){
+		flushViewMemory();
 		if(fileController.exit())
 			terminator.run();
 	}
@@ -438,6 +448,7 @@ public class FamilyLegacyFrame extends JFrame implements QuickViewHost{
 	 * @param beforeExit	The action; returns whether the application can end (if not, it stays open).
 	 */
 	void exitApplicationAndRun(final BooleanSupplier beforeExit){
+		flushViewMemory();
 		if(fileController.exit() && beforeExit.getAsBoolean())
 			terminator.run();
 	}
@@ -478,9 +489,13 @@ public class FamilyLegacyFrame extends JFrame implements QuickViewHost{
 		return history.canRedo();
 	}
 
-	/** Told every time the history changes (a step recorded, an undo, a redo, another model). */
-	void addHistoryListener(final Runnable listener){
-		history.addChangeListener(listener);
+	/**
+	 * What brings the menu items that have a shortcut up to date: it runs at every change of the history (a step recorded, an undo, a redo,
+	 * another model) and of the selection. Only the one of the last menu bar built is kept (the menu is rebuilt when the level of the
+	 * interface changes).
+	 */
+	void setMenuRefresh(final Runnable refresh){
+		menuRefresh = (refresh != null? refresh: () -> {});
 	}
 
 	void redo(){
@@ -488,7 +503,8 @@ public class FamilyLegacyFrame extends JFrame implements QuickViewHost{
 			rebuildViews();
 	}
 
-	private void openJumpToDialog(){
+	/** Jump to an individual: the same from the toolbar, the shortcut and the Navigate menu. */
+	void openJumpToDialog(){
 		final ProjectionType projectionType = switcher.getCurrentProjectionType();
 		final String id = JumpToIndividualDialog.showAndGet(this, model, projectionType == ProjectionType.EGO_NETWORK);
 		if(id == null)
@@ -828,9 +844,7 @@ public class FamilyLegacyFrame extends JFrame implements QuickViewHost{
 
 	/** Shows the start page while the file has no individual, the views otherwise. */
 	private void updateStartPage(){
-		final boolean empty = model.getRecords()
-			.stream()
-			.noneMatch(IndividualHandler::isOfType);
+		final boolean empty = !model.hasRecordsByType(IndividualReader.TYPE);
 		((CardLayout)viewsHost.getLayout()).show(viewsHost, (empty? CARD_START: CARD_VIEWS));
 	}
 
@@ -916,8 +930,24 @@ public class FamilyLegacyFrame extends JFrame implements QuickViewHost{
 
 	/** Remembers the person and the view next to the file, so that it opens there the next time. */
 	private void rememberView(final String rootId){
-		if(model != null && switcher != null)
-			ViewMemory.save(bookmarkFilePath(), rootId, switcher.getCurrentProjectionType(), model);
+		if(model == null || switcher == null)
+			return;
+
+		//written a moment after the last step, not at each one (a walk by the arrow keys is many steps); what is written is what is shown now
+		final String path = bookmarkFilePath();
+		final ProjectionType projection = switcher.getCurrentProjectionType();
+		final FLEFModel current = model;
+		pendingViewSave = () -> ViewMemory.save(path, rootId, projection, current);
+		viewSaveTimer.restart();
+	}
+
+	/** Writes the view that was waiting to be written. */
+	private void flushViewMemory(){
+		viewSaveTimer.stop();
+		final Runnable pending = pendingViewSave;
+		pendingViewSave = null;
+		if(pending != null)
+			pending.run();
 	}
 
 	/** Writes the tags of the open document under the path of its file (a document with no file has none yet: they are written when it has). */
@@ -977,6 +1007,8 @@ public class FamilyLegacyFrame extends JFrame implements QuickViewHost{
 			return;
 
 		SwingUtilities.invokeLater(() -> {
+			//what was waiting to be remembered of the previous file is written before the one of this is read
+			flushViewMemory();
 			model = newModel;
 			history.reset(newModel);
 			bindTags(newModel);
@@ -1041,9 +1073,8 @@ public class FamilyLegacyFrame extends JFrame implements QuickViewHost{
 			}
 		}
 
-		if(StringUtils.isEmpty(rootId)){
+		if(StringUtils.isEmpty(rootId))
 			return null;
-		}
 
 		//the bookmark is of the file it was made in: the identifiers of another file are other records. A document with no file has no
 		//bookmarks: one made here would belong to none, and would never be listed

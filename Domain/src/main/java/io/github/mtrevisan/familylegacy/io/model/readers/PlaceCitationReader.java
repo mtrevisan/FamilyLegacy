@@ -74,7 +74,7 @@ public final class PlaceCitationReader{
 			return (StringUtils.isNotEmpty(originalText)? originalText: null);
 		}
 
-		final FLEFRecord placeRecord = model.getRecordById(placeId);
+		final FLEFRecord placeRecord = (model != null? model.getRecordById(placeId): null);
 		if(placeRecord != null)
 			return PlaceReader.extractPrimaryName(placeRecord);
 		return null;

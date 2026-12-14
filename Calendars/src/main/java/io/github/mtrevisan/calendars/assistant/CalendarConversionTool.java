@@ -25,6 +25,7 @@
 package io.github.mtrevisan.calendars.assistant;
 
 import io.github.mtrevisan.calendars.CalendarType;
+import io.github.mtrevisan.calendars.chinese.ChineseCalendarAstronomicalEngine;
 import io.github.mtrevisan.calendars.gregorian.CalendarReform;
 import io.github.mtrevisan.calendars.islamic.IslamicCalendarAstronomicalEngine;
 import io.github.mtrevisan.calendars.islamic.IslamicCalendarParser;
@@ -68,6 +69,8 @@ public final class CalendarConversionTool{
 		final int islamicYear = approximateIslamicYear(calendarCode, rawDate);
 		if(islamicYear != 0)
 			assumptions.add(Message.of("date_assistant.assumption.islamic_approximate", islamicYear));
+		if(type == CalendarType.CHINESE && ChineseCalendarAstronomicalEngine.isApproximate(jdn))
+			assumptions.add(Message.of("date_assistant.assumption.chinese_pre_shixian"));
 		return fromJdn(jdn, Message.of("date_assistant.meaning.date", calendar, rawDate), assumptions, steps);
 	}
 
@@ -133,13 +136,17 @@ public final class CalendarConversionTool{
 	 *
 	 * @return the suggestion, or {@code null} if the day is not in that period
 	 */
+	/** The first Julian year written with a double year: the Gregorian reform of 1582 made the difference of the usages visible. */
+	private static final int FIRST_DUAL_DATING_YEAR = 1583;
+
 	private static DateSuggestion dualDate(final long jdn){
 		if(jdn >= CalendarReform.BRITAIN.firstGregorianJdn())
 			return null;
 
 		final int[] fields = CivilDates.julianFields(jdn);
 		final boolean beforeLadyDay = (fields[1] < 3 || (fields[1] == 3 && fields[2] < 25));
-		if(fields[0] < 1 || !beforeLadyDay)
+		//the double year is a writing of the period when the countries differed on the start of the year, after the first reforms
+		if(fields[0] < FIRST_DUAL_DATING_YEAR || !beforeLadyDay)
 			return null;
 
 		final String year = (fields[0] - 1) + "/" + String.format(Locale.ROOT, "%02d",Math.floorMod(fields[0], 100));

@@ -31,7 +31,6 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.io.IOException;
-import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
@@ -211,16 +210,9 @@ public final class TagStore{
 		return TAGS_FILE_NAME;
 	}
 
+	/** A file that cannot be read gives no tags, and a copy of it is kept (the next save replaces it): see {@link ProjectMeta#read(Path)}. */
 	private static Properties read(final Path file){
-		final Properties props = new Properties();
-		if(Files.exists(file))
-			try(final InputStream is = Files.newInputStream(file)){
-				props.load(is);
-			}
-			catch(final IOException | IllegalArgumentException e){
-				LOGGER.warn("Could not load the tags from {}: {}", file, e.getMessage());
-			}
-		return props;
+		return ProjectMeta.read(file);
 	}
 
 }
