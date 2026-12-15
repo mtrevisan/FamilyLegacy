@@ -311,6 +311,7 @@ final class ResearchAssistantPalette extends JDialog{
 				if(e.getOppositeWindow() != null && e.getOppositeWindow().getOwner() == ResearchAssistantPalette.this)
 					return;
 
+				service.paletteClosedByFocusLoss();
 				dispose();
 			}
 		});

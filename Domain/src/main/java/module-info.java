@@ -78,6 +78,7 @@ open module io.github.mtrevisan.familylegacy.domain {
 	exports io.github.mtrevisan.familylegacy.tree.chart;
 	exports io.github.mtrevisan.familylegacy.tree.layout;
 	exports io.github.mtrevisan.familylegacy.tree.pedigree;
+	exports io.github.mtrevisan.familylegacy.state;
 	exports io.github.mtrevisan.familylegacy.util;
 	exports io.github.mtrevisan.familylegacy.util.math;
 

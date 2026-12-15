@@ -27,6 +27,7 @@ package io.github.mtrevisan.familylegacy.ui.bindings;
 import io.github.mtrevisan.familylegacy.search.SearchMatcher;
 import io.github.mtrevisan.familylegacy.search.SearchMode;
 import io.github.mtrevisan.familylegacy.util.LocaleHelper;
+import io.github.mtrevisan.familylegacy.ui.helpers.GUIHelper;
 import org.apache.commons.lang3.StringUtils;
 
 import javax.swing.DefaultComboBoxModel;
@@ -35,7 +36,6 @@ import javax.swing.JComboBox;
 import javax.swing.JFrame;
 import javax.swing.JList;
 import javax.swing.SwingUtilities;
-import javax.swing.UIManager;
 import javax.swing.WindowConstants;
 import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
@@ -43,6 +43,7 @@ import javax.swing.text.Document;
 import javax.swing.text.JTextComponent;
 import java.awt.Component;
 import java.awt.FlowLayout;
+import java.awt.event.HierarchyEvent;
 import java.awt.event.KeyAdapter;
 import java.awt.event.KeyEvent;
 import java.util.ArrayList;
@@ -145,6 +146,12 @@ public class FilteredComboBox<E> extends JComboBox<E>{
 	private void setupEditorListener(){
 		this.editorComponent = (JTextComponent)getEditor().getEditorComponent();
 
+		//a task still waiting when the combo goes away is not run on it (as the undo debouncer of an editable combo does)
+		addHierarchyListener(e -> {
+			if((e.getChangeFlags() & HierarchyEvent.DISPLAYABILITY_CHANGED) != 0 && !isDisplayable())
+				filterDebouncer.terminate();
+		});
+
 		// Listen for all text modifications (typing, pasting, backspace, delete)
 		final Document document = this.editorComponent.getDocument();
 		document.addDocumentListener(new DocumentListener(){
@@ -231,10 +238,7 @@ public class FilteredComboBox<E> extends JComboBox<E>{
 
 
 	static void main(final String[] args){
-		try{
-			UIManager.setLookAndFeel(UIManager.getSystemLookAndFeelClassName());
-		}
-		catch(final Exception ignored){}
+		GUIHelper.useSystemLookAndFeel();
 
 		// Extract BCP 47 language tags (e.g. "en-US - English (United States)")
 		final String[] languageCodes = LocaleHelper.getAvailableLanguageTags()

@@ -59,6 +59,7 @@ import io.github.mtrevisan.familylegacy.ui.components.projections.actions.RowTab
 import io.github.mtrevisan.familylegacy.ui.components.projections.actions.ToolDialogs;
 import io.github.mtrevisan.familylegacy.ui.components.projections.chronomap.PlaceMapPickerDialog;
 import io.github.mtrevisan.familylegacy.ui.handlers.EventHandler;
+import io.github.mtrevisan.familylegacy.ui.helpers.BackgroundTask;
 import io.github.mtrevisan.familylegacy.ui.helpers.DateFieldMessage;
 import io.github.mtrevisan.familylegacy.ui.helpers.GUIHelper;
 import io.github.mtrevisan.familylegacy.ui.helpers.ThemeColors;
@@ -213,7 +214,10 @@ public class HistoricalDateAssistantDialog extends JDialog{
 
 		this.applier = applier;
 
-		initComponents(initialTool, calendarCode, dateText, loadEvents(model), loadPlaces(model),
+		//(every event and place of the file is read: the window of the parent stays alive meanwhile)
+		final List<EventChoice> eventChoices = BackgroundTask.compute(parent, () -> loadEvents(model));
+		final List<PlaceChoice> placeChoices = BackgroundTask.compute(parent, () -> loadPlaces(model));
+		initComponents(initialTool, calendarCode, dateText, eventChoices, placeChoices,
 			initialJurisdiction(model, placeId));
 
 		compactCombos(getContentPane());

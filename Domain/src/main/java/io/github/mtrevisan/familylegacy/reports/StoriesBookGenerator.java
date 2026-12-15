@@ -52,6 +52,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
+import java.util.concurrent.CancellationException;
 
 
 /**
@@ -128,7 +129,7 @@ public final class StoriesBookGenerator{
 			int done = 0;
 			for(final Entry entry : entries){
 				if(Thread.currentThread().isInterrupted())
-					throw new RuntimeException("Report generation cancelled");
+					throw new CancellationException("Report generation cancelled");
 
 				sections.add(ReportSection.PageBreak.INSTANCE);
 				if(entry.generated() == null)

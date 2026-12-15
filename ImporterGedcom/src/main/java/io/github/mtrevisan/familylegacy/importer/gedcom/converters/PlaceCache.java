@@ -298,6 +298,9 @@ public class PlaceCache{
 				KeptNotes.keepOtherCoordinates(place, latitude, longitude);
 		}
 		else{
+			//coordinates that cannot be read are kept as they are written, not lost
+			if(coordinates == null && (latitude != null || longitude != null))
+				KeptNotes.keepOtherCoordinates(place, latitude, longitude);
 			if(coordinates != null){
 				final FLEFRecord location = FLEFRecord.createChildWithTag(PlaceReader.TAG_LOCATION)
 					.addChild(FLEFRecord.createChildWithTagAndValue(PlaceReader.TAG_COORDINATES, coordinates));

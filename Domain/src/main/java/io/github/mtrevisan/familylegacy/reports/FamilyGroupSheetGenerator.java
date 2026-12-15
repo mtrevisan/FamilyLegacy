@@ -42,6 +42,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.concurrent.CancellationException;
 
 
 /**
@@ -92,14 +93,25 @@ public final class FamilyGroupSheetGenerator{
 		for(final FLEFRecord spouse : ctx.index.spousesOf(root))
 			if(partners.stream().noneMatch(p -> p.getId().equals(spouse.getId())))
 				partners.add(spouse);
-		for(final String id : childrenByPartner.keySet())
-			if(id != null && partners.stream().noneMatch(p -> p.getId().equals(id)))
-				partners.add(model.getRecordById(id));
+		final List<String> missing = new ArrayList<>();
+		for(final String id : childrenByPartner.keySet()){
+			final FLEFRecord other = (id != null? model.getRecordById(id): null);
+			if(id == null)
+				continue;
+			if(other == null)
+				missing.add(id);
+			else if(partners.stream().noneMatch(p -> p.getId().equals(id)))
+				partners.add(other);
+		}
+		//(an other parent that is not in the file is the same as an unknown one: its children are shown without a partner)
+		for(final String id : missing)
+			childrenByPartner.computeIfAbsent(null, key -> new ArrayList<>())
+				.addAll(childrenByPartner.remove(id));
 
 		int done = 0;
 		for(final FLEFRecord partner : partners){
 			if(Thread.currentThread().isInterrupted())
-				throw new RuntimeException("Report generation cancelled");
+				throw new CancellationException("Report generation cancelled");
 
 			sections.addAll(sheet(ctx, text, partner, childrenByPartner.getOrDefault(partner.getId(), List.of())));
 			done ++;

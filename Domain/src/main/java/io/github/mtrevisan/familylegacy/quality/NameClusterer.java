@@ -27,6 +27,7 @@ package io.github.mtrevisan.familylegacy.quality;
 import org.apache.commons.lang3.StringUtils;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -92,24 +93,30 @@ public final class NameClusterer{
 		});
 
 		final List<Bucket> buckets = new ArrayList<>();
+		//the buckets (of a canonical name of at least three characters) by trigram, and all of them by length
+		final Map<String, List<Bucket>> index = new HashMap<>();
+		final Map<Integer, List<Bucket>> byLength = new HashMap<>();
 		for(final Map.Entry<String, Integer> e : sorted){
 			final String name = e.getKey();
 			final int count = e.getValue();
 
 			//the trigrams of the name are made once, not at every comparison with a bucket
 			final Set<String> nameTrigrams = trigrams(name);
-			Bucket target = null;
-			for(final Bucket b : buckets)
-				if(areVariants(b, name, nameTrigrams)){
-					target = b;
-					break;
-				}
+			//only the buckets that can be variants are compared (the first one created that is, as before): the ones that share a trigram
+			//with the name, and for the short names the ones of a close length
+			final Bucket target = findBucket(name, nameTrigrams, index, byLength);
 
 			if(target == null){
-				final Bucket b = new Bucket(name);
+				final Bucket b = new Bucket(name, buckets.size());
 				b.variants.add(name);
 				b.count = count;
 				buckets.add(b);
+				byLength.computeIfAbsent(b.canonical.length(), k -> new ArrayList<>())
+					.add(b);
+				if(b.canonical.length() >= MIN_LENGTH_FOR_TRIGRAMS)
+					for(final String trigram : b.trigrams())
+						index.computeIfAbsent(trigram, k -> new ArrayList<>())
+							.add(b);
 			}
 			else{
 				if(!target.variants.contains(name))
@@ -124,6 +131,35 @@ public final class NameClusterer{
 		for(final Bucket b : buckets)
 			out.add(new Statistics.NameGroup(b.canonical, List.copyOf(b.variants), b.count));
 		return out;
+	}
+
+
+	/** @return	The first bucket created whose canonical name the name is a variant of, {@code null} if there is none. */
+	private static Bucket findBucket(final String name, final Set<String> nameTrigrams, final Map<String, List<Bucket>> index,
+			final Map<Integer, List<Bucket>> byLength){
+		Bucket target = null;
+		if(name.length() < MIN_LENGTH_FOR_TRIGRAMS){
+			//an edit distance of one at most: the lengths differ by one at most
+			for(int length = Math.max(0, name.length() - 1); length <= name.length() + 1; length ++)
+				target = firstVariant(target, name, nameTrigrams, byLength.get(length));
+			return target;
+		}
+
+		for(final String trigram : nameTrigrams)
+			target = firstVariant(target, name, nameTrigrams, index.get(trigram));
+		//a bucket of two characters is compared by edit distance with a name of three
+		if(name.length() == MIN_LENGTH_FOR_TRIGRAMS)
+			target = firstVariant(target, name, nameTrigrams, byLength.get(MIN_LENGTH_FOR_TRIGRAMS - 1));
+		return target;
+	}
+
+	private static Bucket firstVariant(final Bucket best, final String name, final Set<String> nameTrigrams, final List<Bucket> candidates){
+		Bucket target = best;
+		if(candidates != null)
+			for(final Bucket candidate : candidates)
+				if((target == null || candidate.order < target.order) && areVariants(candidate, name, nameTrigrams))
+					target = candidate;
+		return target;
 	}
 
 
@@ -218,6 +254,8 @@ public final class NameClusterer{
 
 	private static final class Bucket{
 		final String canonical;
+		/** The position of the bucket in the order of creation. */
+		final int order;
 		final List<String> variants = new ArrayList<>();
 		int count;
 		private Set<String> trigrams;
@@ -229,8 +267,9 @@ public final class NameClusterer{
 			return trigrams;
 		}
 
-		Bucket(final String canonical){
+		Bucket(final String canonical, final int order){
 			this.canonical = canonical;
+			this.order = order;
 		}
 	}
 

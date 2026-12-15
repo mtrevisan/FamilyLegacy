@@ -37,6 +37,14 @@ import java.util.Set;
 
 public class Layerer{
 
+	/** The Ahnentafel numbers stop growing here (more than 60 generations, or independent roots without end): they only sort the nodes. */
+	private static final long MAX_AHNENTAFEL = Long.MAX_VALUE / 4;
+	/**
+	 * How many numbers a node keeps (one for each path that reaches it). With pedigree collapse the paths are as many as 2^generations:
+	 * a node that has this many numbers is not walked again unless it is reached from a deeper generation (the layer needs the deepest).
+	 */
+	private static final int MAX_NUMBERS_PER_NODE = 16;
+
 	private Layerer(){}
 
 
@@ -57,7 +65,7 @@ public class Layerer{
 		for(final Graph.Node leaf : leaves){
 			computeAncestorTopology(leaf, 0, baseAhnentafel, heightMap, ahnentafelMap, new HashSet<>());
 			// Shift to avoid collision if multiple independent leaves exist
-			baseAhnentafel <<= 10;
+			baseAhnentafel = Math.min(baseAhnentafel << 10, MAX_AHNENTAFEL);
 		}
 
 		// 3. Invert heights so ancestors occupy top layers (layer 0) and descendants lower layers
@@ -108,13 +116,19 @@ public class Layerer{
 		if(current == null || visiting.contains(current))
 			return;
 
+		final Integer knownHeight = heightMap.get(current);
+		final List<Long> known = ahnentafelMap.get(current);
+		//(already reached by many paths, none of them deeper than this one: nothing new to learn from the nodes above)
+		if(known != null && known.size() >= MAX_NUMBERS_PER_NODE && knownHeight != null && currentHeight <= knownHeight)
+			return;
+
 		visiting.add(current);
 
-		if(!heightMap.containsKey(current) || currentHeight > heightMap.get(current))
+		if(knownHeight == null || currentHeight > knownHeight)
 			heightMap.put(current, currentHeight);
 		// Record Ahnentafel value (support multiple values for consanguineous nodes)
-		final List<Long> ahnentafels = ahnentafelMap.computeIfAbsent(current, k -> new ArrayList<>());
-		if(!ahnentafels.contains(currentAhnentafel))
+		final List<Long> ahnentafels = (known != null? known: ahnentafelMap.computeIfAbsent(current, k -> new ArrayList<>()));
+		if(ahnentafels.size() < MAX_NUMBERS_PER_NODE && !ahnentafels.contains(currentAhnentafel))
 			ahnentafels.add(currentAhnentafel);
 
 		// Recursively navigate incoming edges and assign 2k to Father and 2k+1 to Mother
@@ -122,9 +136,9 @@ public class Layerer{
 		for(final Graph.Node parent : current.getIncoming()){
 			final TreeNode parentTreeNode = parent.getTreeNode();
 			// Default father rule
-			long nextAhnentafel = currentAhnentafel * 2l;
+			long nextAhnentafel = (currentAhnentafel < MAX_AHNENTAFEL? currentAhnentafel * 2l: currentAhnentafel);
 
-			if(treeNode != null && parentTreeNode != null && treeNode.getMother() == parentTreeNode)
+			if(treeNode != null && parentTreeNode != null && treeNode.getMother() == parentTreeNode && currentAhnentafel < MAX_AHNENTAFEL)
 				// Mother rule
 				nextAhnentafel = currentAhnentafel * 2l + 1l;
 

@@ -31,10 +31,14 @@ import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecordHelper;
 import io.github.mtrevisan.familylegacy.io.model.record.RecordLookup;
 import org.apache.commons.lang3.StringUtils;
 
+import java.util.ArrayDeque;
 import java.util.ArrayList;
-import java.util.HashSet;
+import java.util.Comparator;
+import java.util.Deque;
+import java.util.HashMap;
+import java.util.IdentityHashMap;
 import java.util.List;
-import java.util.Set;
+import java.util.Map;
 
 
 /**
@@ -72,9 +76,11 @@ public final class PlaceChain{
 	 *
 	 * @param model	The model.
 	 * @param name	The name.
-	 * @param parentId	The place that has to contain them (a place is part of another through a place relationship, whatever its type),
+	 * @param parentId	The place that has to contain them (a place is part of another through a place relationship, whatever its type; at any
+	 * 	depth: {@code Padova, Italy} finds the Padova that is in a Veneto that is in Italy, a chain can skip a level),
 	 * 	{@code null} for the places that are not required to be part of any (the largest place of a chain).
-	 * @return	The places, in the order of the file.
+	 * @return	The places, the ones that are directly part of the place first, then the ones that are part of those, and so on; in the order of
+	 * 	the file for the same depth.
 	 */
 	public static List<FLEFRecord> candidates(final RecordLookup model, final String name, final String parentId){
 		final String key = NameLookup.fold(name);
@@ -82,30 +88,50 @@ public final class PlaceChain{
 		if(key.isEmpty())
 			return found;
 
-		final Set<String> parts = (parentId != null? partsOf(model, parentId): Set.of());
+		final Map<String, Integer> parts = (parentId != null? partsOf(model, parentId): Map.of());
+		final Map<FLEFRecord, Integer> depths = new IdentityHashMap<>();
 		for(final FLEFRecord place : model.getRecordsByType(PlaceReader.TYPE)){
-			if(parentId != null && !parts.contains(place.getId()))
+			if(parentId != null && !parts.containsKey(place.getId()))
 				continue;
 
 			for(final FLEFRecord placeName : FLEFRecordHelper.findChildren(place, PlaceReader.TAG_NAME))
 				if(key.equals(NameLookup.fold(FLEFRecordHelper.getChildValue(placeName, PlaceReader.TAG_NAME_VALUE)))){
 					found.add(place);
+					depths.put(place, (parentId != null? parts.get(place.getId()): 0));
 
 					break;
 				}
 		}
+		//(a stable sort: the direct parts first, the file order inside each depth)
+		found.sort(Comparator.comparingInt(depths::get));
 		return found;
 	}
 
-	/** @return	The ids of the places that are part of the place (directly). */
-	private static Set<String> partsOf(final RecordLookup model, final String parentId){
-		final Set<String> parts = new HashSet<>();
-		for(final FLEFRecord relationship : model.getRecordsByType(PlaceRelationshipReader.TYPE))
-			if(parentId.equals(relationship.extractReferencedId(PlaceRelationshipReader.TAG_TARGET, PlaceReader.TYPE))){
-				final String subject = relationship.extractReferencedId(PlaceRelationshipReader.TAG_SUBJECT, PlaceReader.TYPE);
-				if(subject != null)
-					parts.add(subject);
-			}
+	/** @return	The ids of the places that are part of the place, with how many levels below it they are (1 = directly), at any depth. */
+	private static Map<String, Integer> partsOf(final RecordLookup model, final String parentId){
+		final Map<String, List<String>> partsOfPlace = new HashMap<>();
+		for(final FLEFRecord relationship : model.getRecordsByType(PlaceRelationshipReader.TYPE)){
+			final String container = relationship.extractReferencedId(PlaceRelationshipReader.TAG_TARGET, PlaceReader.TYPE);
+			final String subject = relationship.extractReferencedId(PlaceRelationshipReader.TAG_SUBJECT, PlaceReader.TYPE);
+			if(container != null && subject != null)
+				partsOfPlace.computeIfAbsent(container, k -> new ArrayList<>())
+					.add(subject);
+		}
+
+		final Map<String, Integer> parts = new HashMap<>();
+		final Deque<String> queue = new ArrayDeque<>();
+		queue.add(parentId);
+		//(the place itself is not one of its parts, and a loop of relationships ends: each place is reached once, at its least depth)
+		parts.put(parentId, 0);
+		while(!queue.isEmpty()){
+			final String container = queue.poll();
+			for(final String subject : partsOfPlace.getOrDefault(container, List.of()))
+				if(!parts.containsKey(subject)){
+					parts.put(subject, parts.get(container) + 1);
+					queue.add(subject);
+				}
+		}
+		parts.remove(parentId);
 		return parts;
 	}
 

@@ -86,10 +86,13 @@ final class SectionBuffer implements Closeable{
 			return;
 		}
 
-		out.write(memory.toString());
-		memory.setLength(0);
-		out.close();
-		out = null;
+		//(a second copy finds the writer already closed: the file holds everything)
+		if(out != null){
+			out.write(memory.toString());
+			memory.setLength(0);
+			out.close();
+			out = null;
+		}
 		try(final BufferedReader in = Files.newBufferedReader(file, StandardCharsets.UTF_8)){
 			final char[] buffer = new char[COPY_BUFFER];
 			int read;

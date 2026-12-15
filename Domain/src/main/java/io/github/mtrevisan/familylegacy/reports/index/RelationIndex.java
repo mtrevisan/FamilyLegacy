@@ -136,6 +136,37 @@ public final class RelationIndex{
 		return out;
 	}
 
+	/**
+	 * Adds, in the order of the generations, the descendants of a person that are not in {@code seen} yet. The descendants of a person that
+	 * was walked by a previous call are all in {@code seen} already, so that person is not walked again (two siblings whose families married
+	 * share a branch: it would be visited once for each of them).
+	 *
+	 * @param root	The person.
+	 * @param seen	The people already collected (and the ones that are added).
+	 * @param expanded	The people whose descendants have been collected by a previous call (and the ones that are walked now).
+	 * @param out	Where the new people are added.
+	 */
+	private void addNewDescendants(final FLEFRecord root, final Set<String> seen, final Set<String> expanded, final List<FLEFRecord> out){
+		final Set<String> visited = new HashSet<>();
+		visited.add(root.getId());
+		List<FLEFRecord> level = List.of(root);
+		while(!level.isEmpty()){
+			final List<FLEFRecord> following = new ArrayList<>();
+			for(final FLEFRecord current : level){
+				if(!expanded.add(current.getId()))
+					continue;
+
+				for(final FLEFRecord child : childrenOf(current))
+					if(visited.add(child.getId())){
+						following.add(child);
+						if(seen.add(child.getId()))
+							out.add(child);
+					}
+			}
+			level = following;
+		}
+	}
+
 	private static List<FLEFRecord> flatten(final List<List<FLEFRecord>> levels){
 		final List<FLEFRecord> out = new ArrayList<>();
 		for(final List<FLEFRecord> level : levels)
@@ -182,13 +213,12 @@ public final class RelationIndex{
 		// Layer 2: descendants of those siblings.
 		if(scope.ordinal() >= CollateralScope.COUSINS.ordinal()){
 			final int snap = out.size();
+			final Set<String> expanded = new HashSet<>();
 			for(int i = 0; i < snap; i ++){
 				final FLEFRecord r = out.get(i);
 				if(directIds.contains(r.getId()))
 					continue;
-				for(final FLEFRecord d : descendantsByGeneration(r))
-					if(seen.add(d.getId()))
-						out.add(d);
+				addNewDescendants(r, seen, expanded, out);
 			}
 		}
 
@@ -273,13 +303,12 @@ public final class RelationIndex{
 		// Layer 3: descendants of step-children.
 		if(scope.ordinal() >= CollateralScope.COUSINS.ordinal()){
 			final int snap = out.size();
+			final Set<String> expanded = new HashSet<>();
 			for(int i = 0; i < snap; i ++){
 				final FLEFRecord r = out.get(i);
 				if(directIds.contains(r.getId()))
 					continue;
-				for(final FLEFRecord d : descendantsByGeneration(r))
-					if(seen.add(d.getId()))
-						out.add(d);
+				addNewDescendants(r, seen, expanded, out);
 			}
 		}
 

@@ -31,6 +31,7 @@ import io.github.mtrevisan.familylegacy.io.model.RecordDisplay;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecord;
 import io.github.mtrevisan.familylegacy.ui.components.projections.actions.RowTableModel;
 import io.github.mtrevisan.familylegacy.ui.components.projections.actions.ToolDialogs;
+import io.github.mtrevisan.familylegacy.ui.helpers.BackgroundTask;
 import io.github.mtrevisan.familylegacy.ui.helpers.MessageDialogs;
 import org.apache.commons.lang3.StringUtils;
 
@@ -142,7 +143,8 @@ final class RelativesDialog extends JDialog{
 	/** Computes the relatives again for the generations in the spinner, keeping the sort order of the table. */
 	private void fill(){
 		final int limit = (Integer)generations.getValue();
-		final RelativesList.Result result = RelativesList.of(model, individualId, limit);
+		//(up to ten generations of a big tree: the window stays alive meanwhile)
+		final RelativesList.Result result = BackgroundTask.compute(this, () -> RelativesList.of(model, individualId, limit));
 		rows = result.rows();
 
 		final List<Object[]> values = new ArrayList<>(rows.size());

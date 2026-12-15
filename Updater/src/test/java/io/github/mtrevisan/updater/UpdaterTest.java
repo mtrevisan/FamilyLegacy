@@ -302,7 +302,7 @@ class UpdaterTest{
 	@Test
 	void aReleaseWithoutInstallerCannotBeDownloaded(@TempDir final Path directory){
 		final ReleaseInfo none = new ReleaseInfo(Version.parse("1.2.0").orElseThrow(), "v1.2.0", "r", "", URI.create("https://example.org"),
-			null, null, -1, null);
+			null, null, -1, (String)null);
 
 		Assertions.assertThrows(IOException.class, () -> new InstallerDownloader(serving(INSTALLER)).download(none, directory, null, null));
 	}

@@ -165,6 +165,11 @@ public final class ChronomapIndex{
 		rebuildListeners.add(listener);
 	}
 
+	/** Stops telling the listener (a view that goes away must not stay reachable from an index that outlives it). */
+	public void removeRebuildListener(final Runnable listener){
+		rebuildListeners.remove(listener);
+	}
+
 	/**
 	 * Computes the global temporal range of the whole FLEF file, walking
 	 * every record and every date-bearing child. Returns {@code null}

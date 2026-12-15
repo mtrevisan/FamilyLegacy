@@ -26,6 +26,7 @@ package io.github.mtrevisan.familylegacy.ui.tools.sources;
 
 import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.Strings;
+import org.apache.commons.lang3.math.NumberUtils;
 
 import java.util.List;
 
@@ -53,8 +54,15 @@ final class CsvFormat{
 		return sb.toString();
 	}
 
+	private static boolean isNumber(final String value){
+		return NumberUtils.isCreatable(value);
+	}
+
 	private static String quote(final String field){
-		final String value = StringUtils.defaultString(field);
+		String value = StringUtils.defaultString(field);
+		//(a spreadsheet runs a field that starts like this as a formula: it is made plain text)
+		if(!value.isEmpty() && "=+-@\t\r".indexOf(value.charAt(0)) >= 0 && !isNumber(value))
+			value = "'" + value;
 		return (StringUtils.containsAny(value, ',', '"', '\n', '\r')
 			? '"' + Strings.CS.replace(value, "\"", "\"\"") + '"'
 			: value);

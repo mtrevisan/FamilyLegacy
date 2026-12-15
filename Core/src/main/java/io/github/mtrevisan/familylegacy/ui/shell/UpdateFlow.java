@@ -26,12 +26,14 @@ package io.github.mtrevisan.familylegacy.ui.shell;
 
 import io.github.mtrevisan.familylegacy.i18n.I18N;
 import io.github.mtrevisan.familylegacy.ui.dialogs.help.UpdateDownloadDialog;
+import io.github.mtrevisan.familylegacy.ui.helpers.BackgroundTask;
 import io.github.mtrevisan.familylegacy.ui.helpers.MessageDialogs;
 import io.github.mtrevisan.familylegacy.ui.helpers.ProjectInfo;
 import io.github.mtrevisan.updater.GitHubReleases;
 import io.github.mtrevisan.updater.InstallerDownloader;
 import io.github.mtrevisan.updater.InstallerLauncher;
 import io.github.mtrevisan.updater.ReleaseInfo;
+import io.github.mtrevisan.updater.SignatureCheck;
 import io.github.mtrevisan.updater.Transport;
 import io.github.mtrevisan.updater.UpdateCheck;
 import io.github.mtrevisan.updater.UpdateChecker;
@@ -67,6 +69,7 @@ final class UpdateFlow{
 
 	private static final Logger LOGGER = LoggerFactory.getLogger(UpdateFlow.class);
 
+	private static final long OLD_DOWNLOAD_MILLIS = 24L * 60 * 60 * 1000;
 	private static final int NOTES_COLUMNS = 60;
 	private static final int NOTES_ROWS = 12;
 
@@ -212,7 +215,27 @@ final class UpdateFlow{
 	}
 
 
+	/**
+	 * The installer that was launched cannot be deleted by the application that is closing (the installer needs it): the folders of the
+	 * downloads of the previous runs are taken away when the next download starts.
+	 */
+	private static void sweepOldDownloads(){
+		final Path temporary = Path.of(System.getProperty("java.io.tmpdir"));
+		final long limit = System.currentTimeMillis() - OLD_DOWNLOAD_MILLIS;
+		try(final var children = Files.list(temporary)){
+			for(final Path child : children.toList())
+				if(child.getFileName().toString().startsWith("familylegacy-update") && Files.isDirectory(child)
+						&& Files.getLastModifiedTime(child).toMillis() < limit)
+					deleteQuietly(child);
+		}
+		catch(final IOException ignored){
+			//a leftover in the temporary folder is harmless
+		}
+	}
+
 	private void downloadAndInstall(final ReleaseInfo release){
+		sweepOldDownloads();
+
 		final Path directory;
 		try{
 			directory = Files.createTempDirectory("familylegacy-update");
@@ -262,20 +285,61 @@ final class UpdateFlow{
 		final int choice = MessageDialogs.option(frame,
 			I18N.tf("menu.help.check.updates.downloaded", release.version().toString()), I18N.t("menu.help.check.updates.title"),
 			JOptionPane.DEFAULT_OPTION, JOptionPane.INFORMATION_MESSAGE, null, options, options[0]);
-		if(choice != 0)
+		if(choice != 0){
+			deleteQuietly(directory);
 			return;
+		}
 
+		//a bad signature blocks the installer, a missing one (or one that cannot be checked) is for the user to accept
+		if(!signatureAccepted(installer)){
+			deleteQuietly(directory);
+			return;
+		}
+
+		//(what the download verified: the file is hashed again right before it starts)
+		final String verified = release.sha256();
 		//the application asks about what is left to do and can be canceled by the user: the installer starts only if it really closes
 		frame.exitApplicationAndRun(() -> {
 			try{
-				InstallerLauncher.launch(installer);
+				InstallerLauncher.launch(installer, verified);
 				return true;
+			}
+			catch(final InstallerLauncher.InstallerChangedException e){
+				error("menu.help.check.updates.changed");
+				deleteQuietly(directory);
+				return false;
 			}
 			catch(final IOException e){
 				error("menu.help.check.updates.launch_failed", e.getMessage(), installer.toString());
 				return false;
 			}
 		});
+	}
+
+	/**
+	 * Checks the digital signature of the installer (Windows, {@code .exe} and {@code .msi}).
+	 *
+	 * @return	Whether the installer may be run: it is signed, or the user accepted the warning of a missing or unverifiable signature; a
+	 * 	bad signature is refused with a message.
+	 */
+	private boolean signatureAccepted(final Path installer){
+		final SignatureCheck.Verdict verdict;
+		//(PowerShell can take seconds: the window stays alive meanwhile)
+		verdict = BackgroundTask.compute(frame, () -> InstallerLauncher.checkSignature(installer, SignatureCheck.application()));
+
+		return switch(verdict.kind()){
+			case VALID, NOT_APPLICABLE -> true;
+			case REJECTED -> {
+				error("menu.help.check.updates.signature.rejected", verdict.detail());
+				yield false;
+			}
+			case NOT_SIGNED -> MessageDialogs.confirm(frame, I18N.t("menu.help.check.updates.signature.unsigned"),
+				I18N.t("menu.help.check.updates.signature.title"), JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE)
+				== JOptionPane.YES_OPTION;
+			case UNVERIFIABLE -> MessageDialogs.confirm(frame, I18N.tf("menu.help.check.updates.signature.unverifiable", verdict.detail()),
+				I18N.t("menu.help.check.updates.signature.title"), JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE)
+				== JOptionPane.YES_OPTION;
+		};
 	}
 
 	private static void deleteQuietly(final Path directory){

@@ -132,6 +132,8 @@ public class ChronomapPanel extends JPanel{
 
 
 	private final ChronomapIndex index;
+	/** Told when the index is rebuilt; taken off the index when the panel leaves the screen (the index may be shared and outlive it). */
+	private final Runnable rebuildListener = () -> SwingUtilities.invokeLater(this::populateEventTypeMenu);
 	private final ChronomapTimeline timeline;
 	private final WorkspaceSelection selection;
 	private final boolean ownsTimeline;
@@ -345,6 +347,22 @@ public class ChronomapPanel extends JPanel{
 						retryGeocodeButton.setEnabled(true);
 					});
 			});
+	}
+
+	@Override
+	public void addNotify(){
+		super.addNotify();
+
+		//(a panel that is shown again is told again; the listener is a set member, so adding it twice does no harm to the count)
+		index.removeRebuildListener(rebuildListener);
+		index.addRebuildListener(rebuildListener);
+	}
+
+	@Override
+	public void removeNotify(){
+		index.removeRebuildListener(rebuildListener);
+
+		super.removeNotify();
 	}
 
 	/** The tile factories recreate their pool of threads when they are needed again, so releasing them is always safe. */
@@ -932,7 +950,7 @@ public class ChronomapPanel extends JPanel{
 
 		populateEventTypeMenu();
 		//the geocoding adds the events of the newly placed places: their types must appear in the menu
-		index.addRebuildListener(() -> SwingUtilities.invokeLater(this::populateEventTypeMenu));
+		index.addRebuildListener(rebuildListener);
 
 		button.addActionListener(e -> eventsMenu.show(button, 0, button.getHeight()));
 		return button;

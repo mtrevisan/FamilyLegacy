@@ -66,7 +66,8 @@ public final class ConsanguinityReportTool implements ToolOperation{
 		if(context == null || context.model() == null)
 			return;
 
-		final FLEFModel model = context.model();
+		//(a copy taken here, on the event thread: the worker must not read the model that the autosave and the edits use)
+		final FLEFModel model = context.readOnlyModel();
 		final ProgressDialog progress = new ProgressDialog(context.owner(), I18N.t("dialog.consanguinity_report.title"),
 			I18N.t("progress.consanguinity.computing"));
 
@@ -88,7 +89,7 @@ public final class ConsanguinityReportTool implements ToolOperation{
 					return;
 				try{
 					final ConsanguinityReport report = get();
-					new ConsanguinityReportDialog(context.owner(), model, report, id -> ConsanguineousUnionDetector.nameOf(model, id))
+					new ConsanguinityReportDialog(context.owner(), context.model(), report, id -> ConsanguineousUnionDetector.nameOf(context.model(), id))
 						.setVisible(true);
 				}
 				catch(final InterruptedException ie){

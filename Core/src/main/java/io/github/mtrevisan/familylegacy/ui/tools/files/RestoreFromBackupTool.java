@@ -22,7 +22,7 @@
  * FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
  * OTHER DEALINGS IN THE SOFTWARE.
  */
-package io.github.mtrevisan.familylegacy.ui.tools.maintenance;
+package io.github.mtrevisan.familylegacy.ui.tools.files;
 
 import io.github.mtrevisan.familylegacy.backup.ProjectArchive;
 import io.github.mtrevisan.familylegacy.i18n.I18N;
@@ -183,12 +183,13 @@ public final class RestoreFromBackupTool implements ToolOperation{
 		final ProgressDialog progress = new ProgressDialog(context.owner(), I18N.t("dialog.restore.title"),
 			I18N.tf("dialog.file.open.progress", file.getName()));
 
+		final FLEFParser parser = new FLEFParser();
 		final SwingWorker<FLEFModel, Void> worker = new SwingWorker<>(){
 			@Override
 			protected FLEFModel doInBackground() throws Exception{
 				progress.update(0, I18N.t("progress.reading_file"));
 
-				return new FLEFParser().parse(file.toPath(), progress::update);
+				return parser.parse(file.toPath(), progress::update);
 			}
 
 			@Override
@@ -199,7 +200,10 @@ public final class RestoreFromBackupTool implements ToolOperation{
 					return;
 
 				try{
-					context.restoreModel(get());
+					final FLEFModel model = get();
+					//(the same checks as File > Open: a backup with an id twice or no header is not restored silently)
+					if(FileOpenAssessment.prepare(parser, model, context.owner()))
+						context.restoreModel(model);
 				}
 				catch(final InterruptedException ex){
 					Thread.currentThread().interrupt();

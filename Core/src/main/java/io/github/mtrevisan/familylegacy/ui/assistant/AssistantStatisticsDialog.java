@@ -44,6 +44,7 @@ import java.awt.Toolkit;
 import java.awt.Window;
 import java.awt.datatransfer.StringSelection;
 import java.util.List;
+import java.util.stream.IntStream;
 
 
 /**
@@ -137,7 +138,7 @@ public final class AssistantStatisticsDialog{
 	static List<String> columnNames(final JPanel panel){
 		final JScrollPane scroll = (JScrollPane)panel.getComponent(1);
 		final JTable table = (JTable)scroll.getViewport().getView();
-		return java.util.stream.IntStream.range(0, table.getColumnCount())
+		return IntStream.range(0, table.getColumnCount())
 			.mapToObj(table::getColumnName)
 			.toList();
 	}

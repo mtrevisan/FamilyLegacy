@@ -30,8 +30,11 @@ import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecord;
 import io.github.mtrevisan.familylegacy.quality.RecordReferences;
 import io.github.mtrevisan.familylegacy.ui.handlers.HandlerRegistry;
 import io.github.mtrevisan.familylegacy.ui.handlers.RecordTypeHandler;
+import io.github.mtrevisan.familylegacy.ui.helpers.BackgroundTask;
 import net.miginfocom.swing.MigLayout;
 import org.apache.commons.lang3.StringUtils;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import javax.swing.DefaultListModel;
 import javax.swing.JComponent;
@@ -45,6 +48,8 @@ import java.awt.Window;
 import java.awt.event.KeyEvent;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
+import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.util.Collections;
 import java.util.List;
 
@@ -55,6 +60,8 @@ import java.util.List;
  * the record; the list stays on the screen. ESC closes it. Nothing changes unless a record is edited and saved in its editor.
  */
 public final class RecordUsageDialog extends JDialog{
+
+	private static final Logger LOGGER = LoggerFactory.getLogger(RecordUsageDialog.class);
 
 	/** A record that points to the record, by the given field. */
 	record Use(FLEFRecord owner, String path){}
@@ -85,7 +92,15 @@ public final class RecordUsageDialog extends JDialog{
 
 		this.model = model;
 
-		for(final RecordReferences.Reference use : RecordReferences.to(model, record.getId()))
+		//(all the references of a record used tens of thousands of times: the model is read away from the event dispatch thread)
+		final List<RecordReferences.Reference> uses;
+		try{
+			uses = BackgroundTask.run(owner, () -> RecordReferences.to(model, record.getId()));
+		}
+		catch(final IOException ioe){
+			throw new UncheckedIOException(ioe);
+		}
+		for(final RecordReferences.Reference use : uses)
 			usesModel.addElement(new Use(use.owner(), use.path()));
 		initComponents();
 
@@ -96,6 +111,8 @@ public final class RecordUsageDialog extends JDialog{
 
 	private void initComponents(){
 		usesList.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+		//(all the rows are as high as a line of text: the list does not measure each of tens of thousands of rows to lay itself out)
+		usesList.setFixedCellHeight(new JLabel("X").getPreferredSize().height);
 		//the text is computed when painted, so that it shows what an editor has just changed
 		usesList.setCellRenderer((list, value, index, selected, focus) -> {
 			final JLabel label = new JLabel(I18N.tf("dialog.usage.use", describe(value.owner()), value.path()));
@@ -136,8 +153,9 @@ public final class RecordUsageDialog extends JDialog{
 		try{
 			text = (handler != null? handler.getDisplayText(record, model): null);
 		}
-		catch(final RuntimeException ignored){
+		catch(final RuntimeException re){
 			//a record with an unexpected shape is still listed, by its identifier
+			LOGGER.debug("Cannot describe the record {}", record.getId(), re);
 		}
 		final String type = (handler != null? handler.getLabel(): record.getTag());
 		//the text of some records already ends with the identifier: it is not written twice

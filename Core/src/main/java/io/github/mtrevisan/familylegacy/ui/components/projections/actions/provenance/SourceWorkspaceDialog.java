@@ -33,6 +33,7 @@ import io.github.mtrevisan.familylegacy.sources.SourceHelper;
 import io.github.mtrevisan.familylegacy.sources.SourceWorkspace;
 import io.github.mtrevisan.familylegacy.ui.components.projections.actions.RowTableModel;
 import io.github.mtrevisan.familylegacy.ui.components.projections.actions.ToolDialogs;
+import io.github.mtrevisan.familylegacy.ui.helpers.BackgroundTask;
 import io.github.mtrevisan.familylegacy.ui.helpers.GUIHelper;
 
 import javax.swing.BorderFactory;
@@ -267,7 +268,8 @@ public final class SourceWorkspaceDialog extends JDialog{
 		peopleTable = null;
 		extractAssertionsTable = null;
 
-		workspace = SourceWorkspace.of(model, selectedSourceId);
+		final String sourceId = selectedSourceId;
+		workspace = BackgroundTask.compute(this, () -> SourceWorkspace.of(model, sourceId));
 		if(workspace == null){
 			summary.setText(I18N.t("text.source_workspace.select"));
 			return;

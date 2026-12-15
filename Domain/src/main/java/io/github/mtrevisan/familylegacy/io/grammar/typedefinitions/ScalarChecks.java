@@ -33,6 +33,7 @@ import java.time.OffsetDateTime;
 import java.time.format.DateTimeParseException;
 import java.util.IllformedLocaleException;
 import java.util.Locale;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 
@@ -185,12 +186,12 @@ public final class ScalarChecks{
 
 	private static boolean isCoordinates(final String value){
 		final String text = value.strip();
-		final java.util.regex.Matcher iso = COORD_ISO_6709.matcher(text);
+		final Matcher iso = COORD_ISO_6709.matcher(text);
 		if(iso.matches())
 			return (isValidAngle(iso.group(2), iso.group(3), iso.group(4), iso.group(5), MAX_LATITUDE)
 				&& isValidAngle(iso.group(7), iso.group(8), iso.group(9), iso.group(10), MAX_LONGITUDE));
 
-		final java.util.regex.Matcher decimal = COORD_DECIMAL.matcher(text);
+		final Matcher decimal = COORD_DECIMAL.matcher(text);
 		if(!decimal.matches())
 			return false;
 

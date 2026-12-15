@@ -49,6 +49,8 @@ class NepaliCalendarConverterTest{
 		Assertions.assertThrows(IllegalArgumentException.class, () -> CalendarType.NEPALI.parseToJdn("1 Baisakh 1950"));
 		Assertions.assertThrows(IllegalArgumentException.class, () -> CalendarType.NEPALI.parseToJdn("1 Baisakh 2200"));
 		Assertions.assertThrows(IllegalArgumentException.class, () -> CalendarType.NEPALI.parseToJdn("32 Baisakh 2080"));
+		//a day written as 0 is not the first
+		Assertions.assertThrows(IllegalArgumentException.class, () -> CalendarType.NEPALI.parseToJdn("0 Baisakh 2080"));
 	}
 
 }

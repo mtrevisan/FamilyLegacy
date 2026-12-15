@@ -59,6 +59,7 @@ import javax.swing.AbstractAction;
 import javax.swing.DefaultListCellRenderer;
 import javax.swing.JComboBox;
 import javax.swing.JComponent;
+import javax.swing.JDialog;
 import javax.swing.JLabel;
 import javax.swing.JList;
 import javax.swing.JOptionPane;
@@ -75,6 +76,8 @@ import java.awt.Container;
 import java.awt.Window;
 import java.awt.event.ActionEvent;
 import java.awt.event.KeyEvent;
+import java.awt.event.WindowAdapter;
+import java.awt.event.WindowEvent;
 import java.lang.reflect.InvocationTargetException;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -133,6 +136,7 @@ public final class LifeFactRow{
 	/** The place chosen with the button, and the text it put in the field (the choice holds while the text is the same). */
 	private String pickedId;
 	private String pickedText;
+	private final PickerCreations creations;
 	/** The place decided by {@link #prepare()}, and the text it was decided for. */
 	private QuickEntryService.PlaceRef place = QuickEntryService.PlaceRef.NONE;
 	private String placeDecidedFor = StringUtils.EMPTY;
@@ -176,6 +180,16 @@ public final class LifeFactRow{
 	private LifeFactRow(final Window owner, final FLEFModel model, final JLabel titleLabel){
 		this.owner = owner;
 		this.model = model;
+		this.creations = new PickerCreations(model);
+		//a place that the picker made and that nothing uses when the dialog is closed (it was cancelled, or another place was chosen) is not
+		//left in the file; later than the caller that reads the dialog, so that what it makes with the place is there when it is looked at
+		if(owner instanceof JDialog dialog && dialog.isModal())
+			dialog.addWindowListener(new WindowAdapter(){
+				@Override
+				public void windowClosed(final WindowEvent event){
+					SwingUtilities.invokeLater(() -> creations.discardExcept(List.of()));
+				}
+			});
 
 		this.titleLabel = titleLabel;
 		titleLabel.setLabelFor(dateField);
@@ -637,10 +651,12 @@ public final class LifeFactRow{
 
 	private void pickPlace(){
 		final FLEFRecord[] picked = {null};
-		@SuppressWarnings("unchecked")
-		final RecordSelectionDialog dialog = RecordSelectionDialog.createWithAllowRecordCreation(owner, model,
-			(record, handler) -> picked[0] = record, PlaceHandler.class);
-		dialog.setVisible(true);
+		creations.watch(() -> {
+			@SuppressWarnings("unchecked")
+			final RecordSelectionDialog dialog = RecordSelectionDialog.createWithAllowRecordCreation(owner, model,
+				(record, handler) -> picked[0] = record, PlaceHandler.class);
+			dialog.setVisible(true);
+		});
 
 		if(picked[0] == null || !PlaceHandler.isOfType(picked[0]))
 			return;

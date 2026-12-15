@@ -74,9 +74,12 @@ public final class CoupleGrouper{
 			return couples;
 
 		final List<TreeNode> treeNodesInLayer = new ArrayList<>();
+		//(the same nodes, to ask whether one is in the layer without scanning the list for each node)
+		final Set<TreeNode> layerMembers = new java.util.HashSet<>();
 		for(final Graph.Node n : layerNodes)
 			if(!n.isDummy() && n.getTreeNode() != null)
-				treeNodesInLayer.add(n.getTreeNode());
+				if(layerMembers.add(n.getTreeNode()))
+					treeNodesInLayer.add(n.getTreeNode());
 		if(treeNodesInLayer.isEmpty())
 			return couples;
 
@@ -87,7 +90,7 @@ public final class CoupleGrouper{
 
 			paired.add(tn);
 
-			final TreeNode partner = findPartner(tn, treeNodesInLayer, treeNodeById, paired, genealogyRepository);
+			final TreeNode partner = findPartner(tn, layerMembers, treeNodeById, paired, genealogyRepository);
 			if(partner != null){
 				paired.add(partner);
 				couples.add(orderCouple(tn, partner));
@@ -116,7 +119,7 @@ public final class CoupleGrouper{
 	 *                          Internal
 	 * ====================================================================== */
 
-	private static TreeNode findPartner(final TreeNode tn, final List<TreeNode> treeNodesInLayer,
+	private static TreeNode findPartner(final TreeNode tn, final Set<TreeNode> treeNodesInLayer,
 			final Map<String, TreeNode> treeNodeById, final Set<TreeNode> paired,
 			final GenealogyRepository genealogyRepository){
 		// 1) Preferred: the partner data already computed by TreeService

@@ -51,7 +51,6 @@ import java.awt.Rectangle;
 import java.awt.Window;
 import java.io.IOException;
 import java.util.List;
-import java.util.Locale;
 
 
 /**
@@ -221,7 +220,8 @@ public class MediaPartListPanel extends AbstractListPanel<FLEFRecord>{
 					if(page != null)
 						text += " [" + I18N.t("dialog.preferred.page.input.label") + ": " + page + "]";
 					if(startTime != null || endTime != null)
-						text += " [" + (startTime != null? startTime: "0") + " - " + (endTime != null? endTime: "∞") + "]";
+						text += StringUtils.SPACE + I18N.tf("text.tip.time_range", (startTime != null? startTime: I18N.t("text.tip.time_range.open_start")),
+							(endTime != null? endTime: I18N.t("text.tip.time_range.open_end")));
 
 					return text;
 				}
@@ -300,9 +300,8 @@ public class MediaPartListPanel extends AbstractListPanel<FLEFRecord>{
 		if(uri == null)
 			return false;
 
-		final String lowerUri = uri.toLowerCase(Locale.ROOT);
-		return (lowerUri.endsWith(".mp3") || lowerUri.endsWith(".wav") || lowerUri.endsWith(".mp4")
-			|| lowerUri.endsWith(".avi") || lowerUri.endsWith(".mov"));
+		final String kind = MediaReader.inferKind(uri);
+		return (MediaReader.ENUM_KIND_AUDIO.equals(kind) || MediaReader.ENUM_KIND_VIDEO.equals(kind));
 	}
 
 	/** Edits the caption of the selected citation: what the media shows in the context of the record, not a property of the media. */

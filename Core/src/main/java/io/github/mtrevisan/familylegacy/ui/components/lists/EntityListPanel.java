@@ -50,6 +50,7 @@ import io.github.mtrevisan.familylegacy.ui.handlers.SourceCitationHandler;
 import io.github.mtrevisan.familylegacy.ui.helpers.GUIHelper;
 import io.github.mtrevisan.familylegacy.ui.helpers.MessageDialogs;
 import io.github.mtrevisan.familylegacy.ui.helpers.ThemedColor;
+import io.github.mtrevisan.familylegacy.ui.helpers.UiFonts;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.Strings;
 
@@ -1182,7 +1183,7 @@ public class EntityListPanel extends AbstractListPanel<FLEFRecord>{
 				g2.setColor(ThemedColor.of(150, 150, 150));
 			}
 
-			g2.setFont(new Font("SansSerif", Font.BOLD, 10));
+			g2.setFont(UiFonts.of(Font.BOLD, 10));
 			final FontMetrics fm = g2.getFontMetrics();
 			final int stringWidth = fm.stringWidth("C");
 			g2.drawString("C", x + (size - stringWidth) / 2, y + (size + fm.getAscent()) / 2 - 1);

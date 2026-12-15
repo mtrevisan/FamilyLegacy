@@ -520,7 +520,7 @@ public final class CitationRenderer{
 				if(target != null && !ctx.isVisible(target))
 					replacement = OMITTED;
 				else if(number > 0)
-					replacement = matcher.group(1) + " " + CitedBibliography.markerOf(ctx.config.citationStyle(), number, target);
+					replacement = matcher.group(1) + " " + CitedBibliography.markerOf(ctx.config.citationStyle(), number, target, ctx.labels);
 				else
 					replacement = "[" + matcher.group(1) + "](@" + id + "@)";
 			}

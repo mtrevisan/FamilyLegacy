@@ -27,11 +27,11 @@ package io.github.mtrevisan.familylegacy.ui.components.dates;
 import io.github.mtrevisan.familylegacy.i18n.I18N;
 import io.github.mtrevisan.familylegacy.io.model.FLEFModel;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecord;
+import io.github.mtrevisan.familylegacy.ui.helpers.GUIHelper;
 
 import javax.swing.JButton;
 import javax.swing.JFrame;
 import javax.swing.SwingUtilities;
-import javax.swing.UIManager;
 import java.awt.BorderLayout;
 
 
@@ -42,10 +42,7 @@ public final class DateStructurePanelDemo{
 
 
 	public static void main(final String[] args){
-		try{
-			UIManager.setLookAndFeel(UIManager.getSystemLookAndFeelClassName());
-		}
-		catch(final Exception ignored){}
+		GUIHelper.useSystemLookAndFeel();
 
 		final FLEFModel model = new FLEFModel();
 

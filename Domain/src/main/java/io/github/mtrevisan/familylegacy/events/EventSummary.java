@@ -54,14 +54,13 @@ import java.util.StringJoiner;
  */
 public final class EventSummary{
 
-	private static final long CACHE_MILLIS = 2_000L;
 	private static final int MAX_PARTICIPANTS = 3;
 	private static final int MAX_DESCRIPTION_LENGTH = 60;
 	private static final String SEPARATOR = " – ";
 	private static final String ELLIPSIS = I18N.t("dialog.ellipsis");
 
 
-	private record Index(WeakReference<FLEFModel> model, int recordCount, long builtAt, PlaceNameResolver places,
+	private record Index(WeakReference<FLEFModel> model, long stamp, PlaceNameResolver places,
 		Map<String, List<EventHelper.Participation>> participations){}
 
 
@@ -195,13 +194,13 @@ public final class EventSummary{
 	}
 
 	private static Index indexOf(final FLEFModel model){
-		final long now = System.currentTimeMillis();
+		//(the index is exact: it is the one of this model as long as nothing in it changed, not for a while)
+		final long stamp = model.modificationStamp();
 		final Index current = cache;
-		if(current != null && current.model().get() == model && current.recordCount() == model.getRecordCount()
-				&& now - current.builtAt() < CACHE_MILLIS)
+		if(current != null && current.model().get() == model && current.stamp() == stamp)
 			return current;
 
-		final Index index = new Index(new WeakReference<>(model), model.getRecordCount(), now, new PlaceNameResolver(model),
+		final Index index = new Index(new WeakReference<>(model), stamp, new PlaceNameResolver(model),
 			EventHelper.participationsByEvent(model));
 		cache = index;
 		return index;

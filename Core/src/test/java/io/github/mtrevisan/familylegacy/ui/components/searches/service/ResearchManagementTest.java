@@ -44,6 +44,8 @@ import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import io.github.mtrevisan.familylegacy.ui.preferences.StaticStateExtension;
 
 import javax.swing.AbstractButton;
 import javax.swing.SwingUtilities;
@@ -57,6 +59,7 @@ import java.util.List;
 
 
 /** The lists of the Research menu are the dialog of the other Manage commands, and each line says what the old tables did. */
+@ExtendWith(StaticStateExtension.class)
 class ResearchManagementTest{
 
 	private FLEFModel model;

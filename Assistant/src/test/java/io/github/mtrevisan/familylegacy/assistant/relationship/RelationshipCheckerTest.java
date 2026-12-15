@@ -27,6 +27,7 @@ package io.github.mtrevisan.familylegacy.assistant.relationship;
 import io.github.mtrevisan.calendars.CalendarType;
 import io.github.mtrevisan.familylegacy.assistant.AssistantCategory;
 import io.github.mtrevisan.familylegacy.assistant.Diagnostic;
+import io.github.mtrevisan.familylegacy.i18n.I18N;
 import io.github.mtrevisan.familylegacy.io.model.readers.EventParticipationReader;
 import io.github.mtrevisan.familylegacy.io.model.readers.EventReader;
 import io.github.mtrevisan.familylegacy.io.model.readers.RelationshipReader;
@@ -914,7 +915,7 @@ public class RelationshipCheckerTest{
 
 	/** @return the type as the user sees it */
 	private static String label(final String type){
-		return io.github.mtrevisan.familylegacy.i18n.I18N.t("enum.relationship.type." + type);
+		return I18N.t("enum.relationship.type." + type);
 	}
 
 }

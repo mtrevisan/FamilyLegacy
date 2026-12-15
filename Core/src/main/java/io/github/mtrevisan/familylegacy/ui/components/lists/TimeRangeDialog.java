@@ -25,6 +25,7 @@
 package io.github.mtrevisan.familylegacy.ui.components.lists;
 
 import io.github.mtrevisan.familylegacy.i18n.I18N;
+import io.github.mtrevisan.familylegacy.ui.components.markdown.Timecode;
 import io.github.mtrevisan.familylegacy.ui.helpers.CancellableTask;
 import io.github.mtrevisan.familylegacy.ui.helpers.DialogChangeGuard;
 import io.github.mtrevisan.familylegacy.ui.helpers.GUIHelper;
@@ -39,6 +40,7 @@ import org.slf4j.LoggerFactory;
 import javax.sound.sampled.AudioFormat;
 import javax.sound.sampled.AudioInputStream;
 import javax.sound.sampled.AudioSystem;
+import javax.sound.sampled.UnsupportedAudioFileException;
 import javax.swing.BorderFactory;
 import javax.swing.JDialog;
 import javax.swing.JOptionPane;
@@ -59,6 +61,7 @@ import java.io.File;
 import java.io.IOException;
 import java.util.Arrays;
 import java.util.concurrent.ExecutionException;
+import java.util.function.BiConsumer;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -115,6 +118,10 @@ public class TimeRangeDialog extends JDialog{
 		endField = new JTextField(10);
 
 		waveformPanel = new WaveformPanel();
+		waveformPanel.onSelection((from, to) -> {
+			startField.setText(Timecode.format(from));
+			endField.setText(Timecode.format(to));
+		});
 		waveformScrollPane = new JScrollPane(waveformPanel);
 		waveformScrollPane.setBorder(BorderFactory.createEtchedBorder());
 		waveformScrollPane.getHorizontalScrollBar().setUnitIncrement(20);
@@ -163,6 +170,9 @@ public class TimeRangeDialog extends JDialog{
 
 				try(final AudioInputStream source = AudioSystem.getAudioInputStream(file)){
 					final AudioFormat sourceFormat = source.getFormat();
+					//(what the selection on the waveform is measured against; unknown when the stream does not say)
+					waveformPanel.setDuration(source.getFrameLength() > 0 && sourceFormat.getFrameRate() > 0
+						? source.getFrameLength() / (double)sourceFormat.getFrameRate(): 0.);
 					//the waveform is drawn from 16-bit signed little-endian samples, whatever the format of the file
 					final AudioFormat target = new AudioFormat(AudioFormat.Encoding.PCM_SIGNED, sourceFormat.getSampleRate(), 16,
 						sourceFormat.getChannels(), 2 * sourceFormat.getChannels(), sourceFormat.getSampleRate(), false);
@@ -187,7 +197,11 @@ public class TimeRangeDialog extends JDialog{
 					Thread.currentThread().interrupt();
 				}
 				catch(final ExecutionException ee){
-					LOGGER.error("Error loading audio waveform", ee.getCause());
+					//a format that the platform cannot decode (mp3, mp4, ...) is normal: no waveform, no error
+					if(ee.getCause() instanceof UnsupportedAudioFileException)
+						LOGGER.debug("No waveform for {}: {}", uri, ee.getCause().getMessage());
+					else
+						LOGGER.error("Error loading audio waveform", ee.getCause());
 					waveformPanel.setPeaks(null);
 				}
 			}
@@ -361,6 +375,18 @@ public class TimeRangeDialog extends JDialog{
 		private int[] peaks;
 		private Point startDrag;
 		private Point endDrag;
+		/** The length of the audio in seconds, 0 if it is not known. */
+		private volatile double durationSeconds;
+		/** Told the start and the end (in seconds) of the region that the user dragged on the waveform. */
+		private java.util.function.BiConsumer<Double, Double> selectionListener;
+
+		void setDuration(final double seconds){
+			durationSeconds = seconds;
+		}
+
+		void onSelection(final BiConsumer<Double, Double> listener){
+			selectionListener = listener;
+		}
 
 		/** The background follows the theme, also when it is changed while the window is open. */
 		@Override
@@ -384,6 +410,20 @@ public class TimeRangeDialog extends JDialog{
 				public void mouseDragged(final MouseEvent e){
 					endDrag = e.getPoint();
 					repaint();
+				}
+
+				@Override
+				public void mouseReleased(final MouseEvent e){
+					endDrag = e.getPoint();
+					repaint();
+					if(startDrag == null || selectionListener == null || durationSeconds <= 0. || getWidth() <= 0
+							|| Math.abs(endDrag.x - startDrag.x) < 3)
+						return;
+
+					//the region as seconds of the audio: the whole width is the whole length
+					final double from = Math.clamp(Math.min(startDrag.x, endDrag.x) / (double)getWidth(), 0., 1.) * durationSeconds;
+					final double to = Math.clamp(Math.max(startDrag.x, endDrag.x) / (double)getWidth(), 0., 1.) * durationSeconds;
+					selectionListener.accept(from, to);
 				}
 			};
 			addMouseListener(mouseAdapter);

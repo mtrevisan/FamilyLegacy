@@ -207,8 +207,12 @@ public final class Computus{
 
 		for(final Map.Entry<String, Map<Integer, MonthDay>> entry : ASTRONOMICAL_EASTERS.entrySet()){
 			final String prefix = entry.getKey();
-			if(path.equals(prefix) || path.startsWith(prefix + "/"))
-				return entry.getValue().get(year);
+			if(path.equals(prefix) || path.startsWith(prefix + "/")){
+				//a year that this table does not have is looked for in the others (a longer prefix may have it)
+				final MonthDay easter = entry.getValue().get(year);
+				if(easter != null)
+					return easter;
+			}
 		}
 		return null;
 	}

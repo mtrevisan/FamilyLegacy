@@ -24,6 +24,8 @@
  */
 package io.github.mtrevisan.familylegacy.importer.gedcom.converters;
 
+import io.github.mtrevisan.familylegacy.importer.ImportReasons;
+import io.github.mtrevisan.familylegacy.importer.gedcom.GEDCOMImportContext;
 import io.github.mtrevisan.familylegacy.io.model.FLEFModel;
 import io.github.mtrevisan.familylegacy.io.model.readers.AuditReader;
 import io.github.mtrevisan.familylegacy.io.model.readers.SourceCitationReader;
@@ -115,8 +117,13 @@ final class SourceMerger{
 				continue;
 			//a field that can be only one stays the one of the survivor
 			final boolean repeatable = (SourceReader.TAG_MEDIA.equals(tag) || SourceReader.TAG_TITLE.equals(tag) || "note".equals(tag));
-			if(!repeatable && knownTags.contains(tag))
+			if(!repeatable && knownTags.contains(tag)){
+				//(not lost silently: the import report says that the duplicate had another value for it)
+				final String value = StringUtils.defaultString(child.getValue());
+				GEDCOMImportContext.discard(ImportReasons.OTHER, (value.isEmpty()? tag: tag + StringUtils.SPACE + value),
+					survivor.getId() + " (merged with " + duplicate.getId() + ")");
 				continue;
+			}
 
 			//the audit is the last field of a record
 			final List<FLEFRecord> children = survivor.getChildren();

@@ -348,19 +348,31 @@ public class SingleDatePanel extends JPanel{
 		if(!hasData())
 			return null;
 
-		// Clear non-selected fields automatically using the Map
+		// The fields of the types that are not selected are not written; their texts are put back afterwards (the caller may abort
+		// after this, and what the user typed must not be lost)
+		final Map<BoundTextField, String> typed = new java.util.LinkedHashMap<>();
 		fieldMap.forEach((type, field) -> {
-			if(type != singleDateTypeCombo.getSelectedItem())
+			if(type != singleDateTypeCombo.getSelectedItem()){
+				typed.put(field, field.getText());
 				field.setText(StringUtils.EMPTY);
+			}
 		});
 
 		final DateType singleDateType = (DateType)singleDateTypeCombo.getSelectedItem();
+		final String typedPart = centuryPartCombo.getText();
 		if(singleDateType != DateType.CENTURY)
 			centuryPartCombo.setText(StringUtils.EMPTY);
 
 		// Build the root SingleDate struct record: the bindings write their own paths (value.full_date, calendar, ...)
 		final FLEFRecord record = FLEFRecord.createEmpty();
-		bindingManager.save(record);
+		try{
+			bindingManager.save(record);
+		}
+		finally{
+			typed.forEach(BoundTextField::setText);
+			if(singleDateType != DateType.CENTURY)
+				centuryPartCombo.setText(typedPart);
+		}
 
 		approxPanel.saveToRecord(record);
 
@@ -386,6 +398,15 @@ public class SingleDatePanel extends JPanel{
 		return activeField != null && !activeField.isEmpty();
 	}
 
+	private static boolean isPositiveInteger(final String text){
+		try{
+			return (Integer.parseInt(StringUtils.trim(text)) > 0);
+		}
+		catch(final NumberFormatException nfe){
+			return false;
+		}
+	}
+
 	public boolean validateData(){
 		final DateType selected = (DateType)singleDateTypeCombo.getSelectedItem();
 		if(selected != null){
@@ -397,6 +418,14 @@ public class SingleDatePanel extends JPanel{
 
 				return false;
 			}
+		}
+
+		if((selected == DateType.DECADE && !isPositiveInteger(decadeStartYearField.getText()))
+				|| (selected == DateType.CENTURY && !isPositiveInteger(centuryOrdinalField.getText()))){
+			MessageDialogs.show(this, I18N.tf("validation.date.number", I18N.t(selected == DateType.DECADE? "dialog.date.decade": "dialog.date.century")),
+				I18N.t("validation.title"), JOptionPane.ERROR_MESSAGE);
+
+			return false;
 		}
 
 		final String calendar = (String)calendarCombo.getSelectedItem();

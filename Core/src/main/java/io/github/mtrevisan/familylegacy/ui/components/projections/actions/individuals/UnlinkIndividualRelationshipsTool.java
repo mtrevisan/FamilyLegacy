@@ -77,8 +77,23 @@ public final class UnlinkIndividualRelationshipsTool implements ToolOperation{
 	 * are enabled together.
 	 */
 	public static boolean hasLinks(final FLEFModel model, final String individualId){
-		return (model != null && individualId != null
-			&& !HandlerRegistry.getReferencingRecords(model, individualId).isEmpty());
+		if(model == null || individualId == null)
+			return false;
+
+		//(asked at every menu build and selection change, and the search goes through the whole file: it is repeated only when the file or the
+		//individual changes)
+		final long stamp = model.modificationStamp();
+		final Last last = lastAnswer;
+		if(last != null && last.model().get() == model && last.stamp() == stamp && last.individualId().equals(individualId))
+			return last.linked();
+
+		final boolean linked = !HandlerRegistry.getReferencingRecords(model, individualId).isEmpty();
+		lastAnswer = new Last(new java.lang.ref.WeakReference<>(model), stamp, individualId, linked);
+		return linked;
 	}
+
+	private record Last(java.lang.ref.WeakReference<FLEFModel> model, long stamp, String individualId, boolean linked){}
+
+	private static volatile Last lastAnswer;
 
 }

@@ -65,7 +65,7 @@ public final class ColorPalette{
 
 	/** @return	The colour as it is written in HTML, SVG and CSS ({@code #rrggbb}). */
 	public static String hex(final int rgb){
-		return String.format("#%06x", rgb & 0xFFFFFF);
+		return String.format(java.util.Locale.ROOT, "#%06x", rgb & 0xFFFFFF);
 	}
 
 	/** @return	The colour of a free label, see {@link ColorTheme#categorical(int)}. */

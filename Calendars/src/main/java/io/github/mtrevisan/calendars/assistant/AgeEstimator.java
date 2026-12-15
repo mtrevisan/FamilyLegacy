@@ -76,9 +76,7 @@ public final class AgeEstimator{
 	public static List<DateSuggestion> birthFromAge(final long minJdn, final long maxJdn, final String countingCalendar,
 			final Message eventLabel, final int years, final Integer months, final Integer days, final boolean ordinalYear,
 			final String eventName){
-		if(years < 0 || (ordinalYear && years < 1) || (months != null && (months < 0 || months >= MONTHS_IN_YEAR))
-				|| (days != null && days < 0))
-			throw new AssistantInputException("date_assistant.error.invalid_age");
+		requireValidAge(years, months, days, ordinalYear);
 
 		final int completedYears = (ordinalYear? years - 1: years);
 		final Message.Calendar calendar = Message.calendar(countingCalendar);
@@ -131,6 +129,12 @@ public final class AgeEstimator{
 	}
 
 
+	private static void requireValidAge(final int years, final Integer months, final Integer days, final boolean ordinalYear){
+		if(years < 0 || (ordinalYear && years < 1) || (months != null && (months < 0 || months >= MONTHS_IN_YEAR))
+				|| (days != null && days < 0))
+			throw new AssistantInputException("date_assistant.error.invalid_age");
+	}
+
 	/**
 	 * The days the birth can fall in.
 	 *
@@ -139,9 +143,7 @@ public final class AgeEstimator{
 	 */
 	public static long[] birthWindow(final long minJdn, final long maxJdn, final String countingCalendar, final int years,
 			final Integer months, final Integer days, final boolean ordinalYear){
-		if(years < 0 || (ordinalYear && years < 1) || (months != null && (months < 0 || months >= MONTHS_IN_YEAR))
-				|| (days != null && days < 0))
-			throw new AssistantInputException("date_assistant.error.invalid_age");
+		requireValidAge(years, months, days, ordinalYear);
 
 		final int completedYears = (ordinalYear? years - 1: years);
 		final int completedMonths = (months != null? months: 0);

@@ -42,6 +42,7 @@ import java.awt.Window;
 import java.time.Instant;
 import java.time.format.DateTimeFormatter;
 import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
 import java.util.List;
 
 
@@ -93,7 +94,7 @@ public class BasicNoteListPanel extends AbstractListPanel<FLEFRecord>{
 	protected String getDisplayText(final FLEFRecord record){
 		final String date = NoteReader.extractDate(record);
 		final String comment = FLEFRecordHelper.getChildValue(record, recordTag);
-		return "(" + date + ") " + comment;
+		return (StringUtils.isBlank(date)? StringUtils.defaultString(comment): "(" + date + ") " + comment);
 	}
 
 	@Override
@@ -185,7 +186,13 @@ public class BasicNoteListPanel extends AbstractListPanel<FLEFRecord>{
 		if(record == null || record.isEmpty())
 			return;
 
-		final List<FLEFRecord> notes = FLEFRecordHelper.extractStructures(record, path);
+		//copies, as the other list panels do: an edit of a note must not reach the record until the editor is saved (ESC discards)
+		final List<FLEFRecord> notes = new ArrayList<>();
+		for(final FLEFRecord note : FLEFRecordHelper.extractStructures(record, path)){
+			final FLEFRecord copy = FLEFRecord.createEmpty();
+			note.deepCopyTo(copy);
+			notes.add(copy);
+		}
 		setItems(notes);
 	}
 

@@ -35,6 +35,7 @@ import org.apache.commons.lang3.StringUtils;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.CancellationException;
 
 
 /**
@@ -157,12 +158,12 @@ public final class MultiPersonReportGenerator{
 
 		// Reserve a small slice for the cover, give the rest to the persons.
 		final int coverPercent = 5;
-		final int perPerson = (100 - coverPercent) / (persons.size() + groups.size());
+		final int subjectCount = persons.size() + groups.size();
 		listener.onProgress(coverPercent, null);
 
 		for(int i = 0; i < persons.size(); i ++){
 			if(Thread.currentThread().isInterrupted())
-				throw new RuntimeException("Report generation cancelled");
+				throw new CancellationException("Report generation cancelled");
 
 			final FLEFRecord person = persons.get(i);
 			final ReportContext ctx = first.withRoot(person);
@@ -172,13 +173,13 @@ public final class MultiPersonReportGenerator{
 			sections.addAll(demoted(new IntroductionSection(ctx).build()));
 			sections.addAll(demoted(new IndividualLifeStorySection(ctx).build()));
 
-			listener.onProgress(coverPercent + (i + 1) * perPerson,
+			listener.onProgress(coverPercent + (int)((100L - coverPercent) * (i + 1) / subjectCount),
 				ctx.displayText(person));
 		}
 
 		for(int i = 0; i < groups.size(); i ++){
 			if(Thread.currentThread().isInterrupted())
-				throw new RuntimeException("Report generation cancelled");
+				throw new CancellationException("Report generation cancelled");
 
 			final FLEFRecord group = groups.get(i);
 			final ReportContext ctx = first.withRoot(group);
@@ -187,7 +188,7 @@ public final class MultiPersonReportGenerator{
 			sections.addAll(demoted(new GroupIntroductionSection(ctx).build()));
 			sections.addAll(demoted(new GroupStorySection(ctx).build()));
 
-			listener.onProgress(coverPercent + (persons.size() + i + 1) * perPerson, ctx.displayText(group));
+			listener.onProgress(coverPercent + (int)((100L - coverPercent) * (persons.size() + i + 1) / subjectCount), ctx.displayText(group));
 		}
 
 		//what the persons and the groups cite together, once: the repositories, the sources, the media, the places and their index (the

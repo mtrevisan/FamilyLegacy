@@ -27,12 +27,15 @@ package io.github.mtrevisan.familylegacy.colors;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import io.github.mtrevisan.familylegacy.StaticStateExtension;
 
 import java.util.List;
 import java.util.Set;
 
 
 /** The set of colours that the user makes: where it starts from, how it is kept, how it is checked. */
+@ExtendWith(StaticStateExtension.class)
 class CustomColorsTest{
 
 	@AfterEach

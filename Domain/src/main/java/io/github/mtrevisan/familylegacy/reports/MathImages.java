@@ -24,6 +24,7 @@
  */
 package io.github.mtrevisan.familylegacy.reports;
 
+import io.github.mtrevisan.familylegacy.util.TempDirectory;
 import io.github.mtrevisan.reports.ReportSection;
 import org.apache.commons.lang3.StringUtils;
 import org.scilab.forge.jlatexmath.TeXConstants;
@@ -100,14 +101,19 @@ final class MathImages{
 			}
 
 			if(directory == null){
-				directory = Files.createTempDirectory("flef-math");
-				directory.toFile().deleteOnExit();
+				directory = TempDirectory.create("flef-math");
 			}
 			final Path file = directory.resolve("formula-" + (counter ++) + ".png");
-			file.toFile().deleteOnExit();
-			if(!ImageIO.write(image, "png", file.toFile()))
-				return null;
-			return file;
+			try{
+				if(ImageIO.write(image, "png", file.toFile()))
+					return file;
+			}
+			catch(final IOException | RuntimeException e){
+				Files.deleteIfExists(file);
+				throw e;
+			}
+			Files.deleteIfExists(file);
+			return null;
 		}
 		catch(final IOException | RuntimeException e){
 			//(a formula that is not valid LaTeX stays as code)

@@ -24,6 +24,8 @@
  */
 package io.github.mtrevisan.ephemeris.helpers;
 
+import io.github.mtrevisan.calendars.astronomy.JulianDates;
+
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
@@ -50,13 +52,13 @@ public final class JulianDate{
 	/** Last day of the Julian calendar, that is October 4, 1582, after which 10 day were added [day]. */
 	private static final double JULIAN_CALENDAR_END = 2_299_160.;
 	/** The Julian Day Number of the day that starts at noon of 1970-01-01 (the Unix epoch day 0 starts at the previous midnight). */
-	private static final long UNIX_EPOCH_JDN = 2_440_588L;
+	private static final long UNIX_EPOCH_JDN = JulianDates.UNIX_EPOCH_JDN;
 
 	/** The first year of the Julian Day count (4713 BC). */
 	private static final int FIRST_YEAR = -4712;
 
 	/** 1.5 Jan 2000 UT - Julian epoch. */
-	public static final double J2000 = 2_451_545.;
+	public static final double J2000 = JulianDates.J2000;
 
 	//[day]
 	public static final double CIVIL_SAECULUM = 36_525.;
@@ -93,9 +95,9 @@ public final class JulianDate{
 	}
 
 	/**
-	 * Calculate Julian Date at 0 UTC.
+	 * Calculate Julian Date of an instant, expressed in UTC (the time of the day is included).
 	 *
-	 * @param date	The date.
+	 * @param date	The date and time.
 	 * @return	The Julian Date [day].
 	 */
 	public static double of(final ZonedDateTime date){
@@ -171,6 +173,8 @@ public final class JulianDate{
 	 * @param jd	The Julian Date [day].
 	 * @return	The date and time in the proleptic Gregorian calendar (ISO), also before the Gregorian reform (a Julian date, such as
 	 * 	29 February 1500, is not representable in it: use the calendar converters for that).
+	 * @throws IllegalArgumentException	If the Julian Date is not a finite number.
+	 * @throws java.time.DateTimeException	If the Julian Date is finite but so large that the date is out of the range of {@link LocalDate}.
 	 */
 	public static LocalDateTime dateTimeOf(final double jd){
 		if(!Double.isFinite(jd))

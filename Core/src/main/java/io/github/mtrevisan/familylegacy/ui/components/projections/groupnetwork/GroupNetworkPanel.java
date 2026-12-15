@@ -30,6 +30,7 @@ import io.github.mtrevisan.familylegacy.i18n.I18N;
 import io.github.mtrevisan.familylegacy.io.model.FLEFModel;
 import io.github.mtrevisan.familylegacy.ui.components.projections.grouptimeline.GroupYearControl;
 import io.github.mtrevisan.familylegacy.ui.helpers.GUIHelper;
+import io.github.mtrevisan.familylegacy.ui.helpers.TextTruncation;
 import io.github.mtrevisan.familylegacy.ui.helpers.ThemedColor;
 import io.github.mtrevisan.familylegacy.ui.helpers.ViewportPanSupport;
 import org.apache.commons.lang3.StringUtils;
@@ -537,10 +538,7 @@ public final class GroupNetworkPanel extends JPanel{
 		if(metrics.stringWidth(text) <= maxWidth)
 			return text;
 
-		int end = text.length();
-		while(end > 0 && metrics.stringWidth(text.substring(0, end) + "…") > maxWidth)
-			end --;
-		return (end > 0? text.substring(0, end) + "…": "…");
+		return TextTruncation.fit(metrics, text, maxWidth, "…");
 	}
 
 	private static void drawBadge(final Graphics2D g, final int centerX, final int centerY, final String text){

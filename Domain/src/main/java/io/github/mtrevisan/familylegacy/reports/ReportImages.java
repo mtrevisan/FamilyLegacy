@@ -27,6 +27,8 @@ package io.github.mtrevisan.familylegacy.reports;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import io.github.mtrevisan.familylegacy.util.TempDirectory;
+
 import javax.imageio.ImageIO;
 import javax.imageio.ImageReadParam;
 import javax.imageio.ImageReader;
@@ -146,9 +148,14 @@ final class ReportImages{
 				final boolean opaque = !result.getColorModel().hasAlpha();
 				final String format = (opaque? "jpg": "png");
 				final Path out = Files.createTempFile(directory(), "image-" + Integer.toHexString(key.hashCode()) + "-", "." + format);
-				out.toFile().deleteOnExit();
-				if(!ImageIO.write(opaque? opaque(result): result, format, out.toFile()))
-					throw new IOException("No writer for " + format);
+				try{
+					if(!ImageIO.write(opaque? opaque(result): result, format, out.toFile()))
+						throw new IOException("No writer for " + format);
+				}
+				catch(final IOException | RuntimeException e){
+					Files.deleteIfExists(out);
+					throw e;
+				}
 				return out;
 			}
 			finally{
@@ -210,8 +217,7 @@ final class ReportImages{
 			synchronized(ReportImages.class){
 				result = directory;
 				if(result == null){
-					result = Files.createTempDirectory("flef-report-images-");
-					result.toFile().deleteOnExit();
+					result = TempDirectory.create("flef-report-images-");
 					directory = result;
 				}
 			}

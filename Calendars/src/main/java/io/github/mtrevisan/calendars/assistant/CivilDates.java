@@ -61,10 +61,12 @@ final class CivilDates{
 	/** @return the year, month and day of the Julian calendar */
 	static int[] julianFields(final long jdn){
 		final long b = jdn + 1524;
-		final long c = (long)Math.floor((b - 122.1) / 365.25);
-		final long d = (long)Math.floor(365.25 * c);
-		final long e = (long)Math.floor((b - d) / 30.6001);
-		final int day = (int)(b - d - (long)Math.floor(30.6001 * e));
+		//integer arithmetic with floor division (Meeus 7.1 with 365.25 = 1461/4 and 30.6001 = 306001/10000): exact also for negative
+		//Julian Day Numbers, where the double arithmetic is not
+		final long c = Math.floorDiv(20 * b - 2442, 7305L);
+		final long d = Math.floorDiv(1461 * c, 4L);
+		final long e = Math.floorDiv(10_000 * (b - d), 306_001L);
+		final int day = (int)(b - d - Math.floorDiv(306_001 * e, 10_000L));
 		final int month = (int)(e < 14? e - 1: e - 13);
 		final int year = (int)(month > 2? c - 4716: c - 4715);
 		return new int[]{year, month, day};

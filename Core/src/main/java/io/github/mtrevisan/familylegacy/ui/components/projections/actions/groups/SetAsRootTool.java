@@ -40,7 +40,8 @@ public final class SetAsRootTool implements ToolOperation{
 	@Override
 	public void run(final ToolContext context){
 		final String id = context.selectedEntityId();
-		context.loadRoot(id);
+		if(id != null)
+			context.loadRoot(id);
 	}
 
 	@Override

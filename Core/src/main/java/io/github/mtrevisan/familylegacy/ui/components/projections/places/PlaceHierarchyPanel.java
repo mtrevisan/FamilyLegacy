@@ -49,6 +49,7 @@ import io.github.mtrevisan.familylegacy.ui.handlers.PlaceRelationshipHandler;
 import io.github.mtrevisan.familylegacy.ui.handlers.RecordTypeHandler;
 import io.github.mtrevisan.familylegacy.ui.helpers.MessageDialogs;
 import io.github.mtrevisan.familylegacy.ui.helpers.ThemeColors;
+import io.github.mtrevisan.familylegacy.ui.helpers.GUIHelper;
 import org.apache.commons.lang3.StringUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -64,7 +65,6 @@ import javax.swing.JTextPane;
 import javax.swing.JTree;
 import javax.swing.SwingUtilities;
 import javax.swing.SwingWorker;
-import javax.swing.UIManager;
 import javax.swing.event.HyperlinkEvent;
 import javax.swing.tree.DefaultMutableTreeNode;
 import javax.swing.tree.DefaultTreeCellRenderer;
@@ -661,15 +661,16 @@ public final class PlaceHierarchyPanel extends JPanel implements PlaceHierarchyV
 				return StringUtils.EMPTY;
 			if(choice != JOptionPane.YES_OPTION){
 				// the judgment is kept in the file: an identity hypothesis disproven by a conclusion
-				absorber.rejectIdentity(model, placeId, other.getId(), String.format(Locale.ROOT,
-						"Proposed in the place hierarchy (match probability %.3f): %s", candidate.probability(), candidate.rationale()),
-					"Judged different places by the researcher in the place hierarchy");
+				//(these notes are written in the file: in the language of the user who made the judgment)
+				absorber.rejectIdentity(model, placeId, other.getId(), I18N.tf("dialog.merge.places.note.proposed",
+						String.format(Locale.ROOT, "%.3f", candidate.probability()), candidate.rationale()),
+					I18N.t("dialog.merge.places.note.different"));
 				continue;
 			}
 
 			final List<String> conflicts = absorber.mergeFields(other, place);
-			absorber.absorb(model, placeId, other.getId(), String.format(Locale.ROOT,
-				"confirmed in the place hierarchy (match probability %.3f: %s)", candidate.probability(), candidate.rationale()));
+			absorber.absorb(model, placeId, other.getId(), I18N.tf("dialog.merge.places.note.confirmed",
+				String.format(Locale.ROOT, "%.3f", candidate.probability()), candidate.rationale()));
 			if(!conflicts.isEmpty())
 				MessageDialogs.show(owner, I18N.al(I18N.tf("dialog.merge.places.conflicts", placeId)) + StringUtils.LF
 					+ String.join(StringUtils.LF, conflicts), I18N.t("dialog.merge.places.title"), JOptionPane.INFORMATION_MESSAGE);
@@ -1067,10 +1068,7 @@ public final class PlaceHierarchyPanel extends JPanel implements PlaceHierarchyV
 	 * ====================================================================== */
 
 	static void main(final String[] args) throws IOException{
-		try{
-			UIManager.setLookAndFeel(UIManager.getSystemLookAndFeelClassName());
-		}
-		catch(final Exception ignored){}
+		GUIHelper.useSystemLookAndFeel();
 
 		final String modelUri = "/tests/TGMZ.flef";
 

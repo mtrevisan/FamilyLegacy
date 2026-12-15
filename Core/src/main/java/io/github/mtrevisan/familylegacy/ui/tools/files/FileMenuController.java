@@ -28,9 +28,6 @@ import io.github.mtrevisan.familylegacy.i18n.I18N;
 import io.github.mtrevisan.familylegacy.io.FLEFParser;
 import io.github.mtrevisan.familylegacy.io.FLEFWriter;
 import io.github.mtrevisan.familylegacy.io.FlefFiles;
-import io.github.mtrevisan.familylegacy.io.grammar.DateTimeNormalizer;
-import io.github.mtrevisan.familylegacy.io.grammar.EnumCaseNormalizer;
-import io.github.mtrevisan.familylegacy.io.merger.manual.MergeGrammar;
 import io.github.mtrevisan.familylegacy.io.model.FLEFModel;
 import io.github.mtrevisan.familylegacy.io.model.ModelHistory;
 import io.github.mtrevisan.familylegacy.io.model.readers.HeaderReader;
@@ -266,7 +263,9 @@ public final class FileMenuController{
 					}
 				});
 			}
-			catch(final IOException | RuntimeException e){
+			catch(final Exception | Error t){
+				//(an Error too, e.g. out of memory while the copy is made: the state must not stay "saving")
+				final Exception e = (t instanceof Exception ex? ex: new IllegalStateException(t));
 				SwingUtilities.invokeLater(() -> reportAutosaveFailure(e));
 			}
 		});
@@ -358,7 +357,8 @@ public final class FileMenuController{
 						progress.close();
 					});
 				}
-				catch(final IOException | RuntimeException e){
+				catch(final Exception | Error t){
+					final Exception e = (t instanceof Exception ex? ex: new IllegalStateException(t));
 					SwingUtilities.invokeLater(() -> {
 						if(gaveUp[0])
 							reportAutosaveFailure(e);
@@ -504,15 +504,8 @@ public final class FileMenuController{
 				try{
 					final FLEFModel model = get();
 
-					//the enum tokens read in another case are written in lowercase, as the protocol wants, and the date-times that lack the
-					//time or the offset are completed (the user is told about the latter, with the other things found in the file)
-					EnumCaseNormalizer.normalize(model, MergeGrammar.instance());
-					final int completedDateTimes = DateTimeNormalizer.normalize(model, MergeGrammar.instance());
-
-					final FileOpenAssessment assessment = FileOpenAssessment.of(parser, model, completedDateTimes);
-					if(!confirmOpening(assessment))
+					if(!FileOpenAssessment.prepare(parser, model, owner))
 						return;
-					assessment.repairHeader(model);
 
 					modelReplacer.accept(model);
 					setCurrentFile(file);
@@ -542,29 +535,6 @@ public final class FileMenuController{
 		worker.execute();
 		// Modal: blocks the caller until done() disposes the dialog.
 		progress.setVisible(true);
-	}
-
-	/**
-	 * Tells the user the problems found in the file (all in one dialog). If an id is found twice, the user chooses whether to open the
-	 * file anyway or not (the default is not).
-	 *
-	 * @return	Whether the file is to be opened.
-	 */
-	private boolean confirmOpening(final FileOpenAssessment assessment){
-		if(!assessment.hasProblems())
-			return true;
-
-		final String title = I18N.t("open.warnings.title");
-		if(!assessment.mustAskToContinue()){
-			MessageDialogs.show(owner, assessment.message(), title, JOptionPane.WARNING_MESSAGE);
-
-			return true;
-		}
-
-		final String openAnyway = I18N.t("open.warnings.open_anyway");
-		final String cancel = I18N.t("open.warnings.cancel");
-		return (JOptionPane.showOptionDialog(owner, assessment.message(), title, JOptionPane.DEFAULT_OPTION, JOptionPane.WARNING_MESSAGE,
-			null, new Object[]{openAnyway, cancel}, cancel) == 0);
 	}
 
 	/**
@@ -758,6 +728,9 @@ public final class FileMenuController{
 		final boolean[] success = { false };
 		final Path path = file.toPath().toAbsolutePath().normalize();
 		final boolean[] firstWrite = { false };
+		//the open model is written from the copy that the history gives (a worker reads it, nobody changes it); another one (an import) is
+		//not edited by anybody
+		final FLEFModel source = (model == currentModel.get()? history.readOnlyView(): model);
 
 		final SwingWorker<Void, Void> worker = new SwingWorker<>(){
 			@Override
@@ -767,7 +740,7 @@ public final class FileMenuController{
 				//a file that is explicitly written (new, save as, import) is not backed up: the user chose it
 				firstWrite[0] = backedUp.add(path);
 				FlefFiles.write(file.toPath(),
-					writer -> FLEFWriter.createCompact().write(model, writer, (percent, text) -> {
+					writer -> FLEFWriter.createCompact().write(source, writer, (percent, text) -> {
 						progress.checkCancelled();
 						progress.update(percent, text);
 					}));

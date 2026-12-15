@@ -70,7 +70,6 @@ import javax.swing.JScrollPane;
 import javax.swing.JViewport;
 import javax.swing.ScrollPaneConstants;
 import javax.swing.SwingUtilities;
-import javax.swing.UIManager;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Component;
@@ -485,6 +484,11 @@ public class IndividualTreeGraphPanel extends JPanel implements TreeChangeListen
 	 *                          Tree lifecycle
 	 * ====================================================================== */
 
+	/**
+	 * Builds the tree on the event dispatch thread (decided): the work is bounded by the generations shown, the repository and the model are
+	 * edited on this thread (a worker would need a second set of indices over a frozen copy of the model for each change), and a tree that
+	 * appears late is worse than a few milliseconds of build.
+	 */
 	private void refreshTree(){
 		if(!SwingUtilities.isEventDispatchThread()){
 			SwingUtilities.invokeLater(this::refreshTree);
@@ -767,10 +771,7 @@ public class IndividualTreeGraphPanel extends JPanel implements TreeChangeListen
 
 
 	static void main(final String[] args) throws IOException{
-		try{
-			UIManager.setLookAndFeel(UIManager.getSystemLookAndFeelClassName());
-		}
-		catch(final Exception ignored){}
+		GUIHelper.useSystemLookAndFeel();
 
 //		final String modelUri = "/tests/TGMZ.flef";
 //		final String rootIndividualId = "I1";

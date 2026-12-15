@@ -38,10 +38,13 @@ import io.github.mtrevisan.familylegacy.search.strategies.EventSearchStrategy;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import io.github.mtrevisan.familylegacy.StaticStateExtension;
 
 import java.util.EnumSet;
 
 
+@ExtendWith(StaticStateExtension.class)
 class EventSummaryTest{
 
 	private FLEFModel model;

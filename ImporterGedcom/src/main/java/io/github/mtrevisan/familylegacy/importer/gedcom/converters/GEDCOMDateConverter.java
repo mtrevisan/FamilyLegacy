@@ -72,7 +72,7 @@ import java.util.regex.Pattern;
  */
 public final class GEDCOMDateConverter{
 
-	private static final Pattern ESCAPE_PATTERN = Pattern.compile("^@#D([A-Z ]+)@\\s*(.*)$", Pattern.CASE_INSENSITIVE);
+	private static final Pattern ESCAPE_PATTERN = Pattern.compile("^(?:@#D([A-Z ]+)@|(GREGORIAN|JULIAN|HEBREW|FRENCH_R)\\b)\\s*(.*)$", Pattern.CASE_INSENSITIVE);
 	private static final Pattern GREGORIAN_DATE_PATTERN = Pattern.compile(
 		"^(?:(?:(\\d{1,2})\\s+)?(JAN|FEB|MAR|APR|MAY|JUN|JUL|AUG|SEP|OCT|NOV|DEC)\\s+)?(\\d{1,4})(/\\d{1,2})?( BCE)?$");
 	/** Era before Christ (GEDCOM 5.5.1 "B.C.", GEDCOM 7 "BCE", and their variants). */
@@ -467,8 +467,11 @@ public final class GEDCOMDateConverter{
 			return null;
 
 		final String[] tokens = StringUtils.split(eventDate.date());
+		if(tokens == null || tokens.length == 0)
+			return null;
 		final String yearToken = StringUtils.substringBefore(tokens[tokens.length - 1], "/");
-		if(!StringUtils.isNumeric(yearToken))
+		//(more than 9 digits would overflow)
+		if(!StringUtils.isNumeric(yearToken) || yearToken.length() > 9)
 			return null;
 
 		final int eventYear = Integer.parseInt(yearToken);
@@ -523,7 +526,9 @@ public final class GEDCOMDateConverter{
 		String calendar = null;
 		final Matcher escapeMatcher = ESCAPE_PATTERN.matcher(date);
 		if(escapeMatcher.matches()){
-			calendar = switch(escapeMatcher.group(1).trim().toUpperCase(Locale.ROOT)){
+			//(GEDCOM 5.5.1 writes the calendar between @#D and @, GEDCOM 7 as a word: FRENCH_R for FRENCH R)
+			final String name = (escapeMatcher.group(1) != null? escapeMatcher.group(1): escapeMatcher.group(2).replace('_', ' '));
+			calendar = switch(name.trim().toUpperCase(Locale.ROOT)){
 				case "GREGORIAN" -> DateReader.ENUM_CALENDAR_GREGORIAN;
 				case "JULIAN" -> DateReader.ENUM_CALENDAR_JULIAN;
 				case "HEBREW" -> DateReader.ENUM_CALENDAR_HEBREW;
@@ -534,7 +539,7 @@ public final class GEDCOMDateConverter{
 			if(calendar == null)
 				return null;
 
-			date = escapeMatcher.group(2)
+			date = escapeMatcher.group(3)
 				.trim();
 		}
 		date = StringUtils.normalizeSpace(date)

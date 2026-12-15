@@ -38,6 +38,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.TreeMap;
+import java.util.concurrent.CancellationException;
 
 
 /**
@@ -103,7 +104,7 @@ public final class TaggedRecordsGenerator{
 			sections.add(summary(ctx, byTag));
 			for(final Map.Entry<String, List<FLEFRecord>> entry : byTag.entrySet()){
 				if(Thread.currentThread().isInterrupted())
-					throw new RuntimeException("Report generation cancelled");
+					throw new CancellationException("Report generation cancelled");
 
 				sections.add(new ReportSection.Heading(2, ReportFormatters.escape(entry.getKey()) + " (" + ctx.formatInt(entry.getValue().size()) + ")"));
 				sections.add(table(ctx, entry.getValue()));

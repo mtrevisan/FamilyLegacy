@@ -32,6 +32,8 @@ import io.github.mtrevisan.familylegacy.io.model.readers.SexType;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecord;
 import io.github.mtrevisan.familylegacy.privacy.PrivacyService;
 import org.apache.commons.lang3.StringUtils;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -78,6 +80,8 @@ import java.util.Set;
  * re-walk the graph.</p>
  */
 public final class KinshipCalculator{
+
+	private static final Logger LOGGER = LoggerFactory.getLogger(KinshipCalculator.class);
 
 	/**
 	 * Supplies the parents of a given individual by its ID.
@@ -573,7 +577,8 @@ public final class KinshipCalculator{
 			final String text = IndividualReader.displayText(record);
 			return (text != null && !text.isBlank()? text: id);
 		}
-		catch(final RuntimeException ignored){
+		catch(final RuntimeException e){
+			LOGGER.debug("Cannot compose the display text of {}", id, e);
 			return id;
 		}
 	}

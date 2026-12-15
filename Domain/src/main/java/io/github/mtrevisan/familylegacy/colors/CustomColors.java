@@ -193,7 +193,7 @@ public final class CustomColors{
 	}
 
 	private static String hex(final int rgb){
-		return String.format("%06X", rgb & 0xFFFFFF);
+		return String.format(java.util.Locale.ROOT, "%06X", rgb & 0xFFFFFF);
 	}
 
 	private static int parse(final String hex, final int fallback){

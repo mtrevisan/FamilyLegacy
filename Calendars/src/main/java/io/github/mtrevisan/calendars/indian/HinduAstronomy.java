@@ -48,12 +48,12 @@ final class HinduAstronomy{
 	private static final double AYANAMSA_EPOCH_VALUE = 23. + 15. / 60. + 0.658 / 3600.;
 	/** 21 March 1956, 0h TT. */
 	private static final double AYANAMSA_EPOCH_JD = 2_435_553.5;
-	private static final double J2000 = 2_451_545.;
-	private static final double DAYS_PER_CENTURY = 36_525.;
+	private static final double J2000 = JulianDates.J2000;
+	private static final double DAYS_PER_CENTURY = JulianDates.DAYS_PER_CENTURY;
 	private static final double ARCSECONDS_PER_DEGREE = 3600.;
 	private static final double DEGREES_PER_SIGN = 30.;
 	/** Mean daily motion of the Moon from the Sun [degrees/day]. */
-	private static final double MEAN_ELONGATION_RATE = 360. / 29.530588853;
+	private static final double MEAN_ELONGATION_RATE = 360. / JulianDates.MEAN_SYNODIC_MONTH;
 	/** About 0.1 seconds of time. */
 	private static final double ELONGATION_ACCURACY = 1.e-5;
 	private static final int MAX_ITERATIONS = 30;
@@ -194,7 +194,9 @@ final class HinduAstronomy{
 
 	static double normalize(final double degrees){
 		final double value = degrees % 360.;
-		return (value < 0.? value + 360.: value);
+		final double shifted = (value < 0.? value + 360.: value);
+		//a tiny negative value rounds up to exactly 360
+		return (shifted >= 360.? 0.: shifted);
 	}
 
 }

@@ -24,6 +24,9 @@
  */
 package io.github.mtrevisan.familylegacy.quality;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.HashMap;
@@ -41,6 +44,23 @@ import java.util.TreeSet;
  * sex), and only the profiles of a block are compared, so that the comparisons do not grow with the square of the file.
  */
 final class DuplicateBlocking{
+
+	private static final Logger LOGGER = LoggerFactory.getLogger(DuplicateBlocking.class);
+
+	/**
+	 * A block of profiles to compare with one another.
+	 *
+	 * @param members	The profiles of the block.
+	 * @param guests	The ones that are in the block only to be compared with the others: two guests are not compared here (a profile with no
+	 * 	birth year is a guest of every decade of a split block; two of them are compared once, in the block of the undated).
+	 */
+	record Block(Set<DuplicateFinderService.Profile> members, Set<DuplicateFinderService.Profile> guests){
+
+		Block(final Set<DuplicateFinderService.Profile> members){
+			this(members, Set.of());
+		}
+
+	}
 
 	/** The size over which a block of profiles is split by the decade of birth. */
 	private static final int MAX_BLOCK_SIZE = 2_000;
@@ -63,7 +83,7 @@ final class DuplicateBlocking{
 	 * comparison loop never sees the same individual twice in the same
 	 * block.
 	 */
-	static Map<String, Set<DuplicateFinderService.Profile>> build(
+	static Map<String, Block> build(
 		final Collection<DuplicateFinderService.Profile> profiles, final boolean separateBySex){
 		final Map<String, Set<DuplicateFinderService.Profile>> blocks = new LinkedHashMap<>();
 		//the sexes known in the file: a profile of unknown sex goes in the block of each of them, so it is compared with all of the
@@ -83,18 +103,26 @@ final class DuplicateBlocking{
 		return splitLargeBlocks(blocks);
 	}
 
+	/** @return	How many pairs the block has to compare (the pairs of two guests are not compared). */
+	static long pairsOf(final Block block){
+		final long size = block.members().size();
+		final long guests = block.guests().size();
+		return size * (size - 1) / 2 - guests * (guests - 1) / 2;
+	}
+
 	/**
 	 * A block that holds too many profiles (a common name prefix on a big file) is split by the decade of birth, so that the pairs to
 	 * compare do not grow with the square of the file. A profile is in the decade of its birth and, if it is born in the first two or the
-	 * last two years of it, in the neighbour too (a birth in 1899 and one in 1901 must still meet); a profile with no birth year is in
-	 * all of the decades of the block (it can be of any of them).
+	 * last two years of it, in the neighbour too (a birth in 1899 and one in 1901 must still meet); a profile with no birth year is a guest
+	 * of all of the decades of the block (it can be of any of them: it is compared with the ones born in each, but not with the other
+	 * undated ones, which have a block of their own: the pairs of undated profiles would be compared once for each decade).
 	 */
-	private static Map<String, Set<DuplicateFinderService.Profile>> splitLargeBlocks(final Map<String, Set<DuplicateFinderService.Profile>> blocks){
-		final Map<String, Set<DuplicateFinderService.Profile>> result = new LinkedHashMap<>(blocks.size() * 2);
+	private static Map<String, Block> splitLargeBlocks(final Map<String, Set<DuplicateFinderService.Profile>> blocks){
+		final Map<String, Block> result = new LinkedHashMap<>(blocks.size() * 2);
 		for(final Map.Entry<String, Set<DuplicateFinderService.Profile>> entry : blocks.entrySet()){
 			final Set<DuplicateFinderService.Profile> block = entry.getValue();
 			if(block.size() <= MAX_BLOCK_SIZE){
-				result.put(entry.getKey(), block);
+				result.put(entry.getKey(), new Block(block));
 				continue;
 			}
 
@@ -103,44 +131,59 @@ final class DuplicateBlocking{
 				if(profile.birthYear() != null)
 					decades.add(Math.floorDiv(profile.birthYear(), 10));
 			if(decades.size() < 2){
-				//there is nothing to split by
-				result.put(entry.getKey(), block);
+				//there is nothing to split by (decided: a block of people nearly all without a birth year stays whole, however big it is; a longer prefix
+				//would stop the spellings that differ in the third letter from meeting, and a cap would leave pairs out without the user knowing)
+				LOGGER.warn("The block '{}' has {} profiles and no birth years to split it by: {} pairs are compared", entry.getKey(), block.size(),
+					(long)block.size() * (block.size() - 1) / 2);
+				result.put(entry.getKey(), new Block(block));
 				continue;
 			}
 
+			final Map<Integer, Set<DuplicateFinderService.Profile>> members = new LinkedHashMap<>();
+			final Set<DuplicateFinderService.Profile> undated = new LinkedHashSet<>();
 			for(final int decade : decades)
-				result.put(entry.getKey() + "#" + decade, new LinkedHashSet<>());
+				members.put(decade, new LinkedHashSet<>());
 			for(final DuplicateFinderService.Profile profile : block){
 				if(profile.birthYear() == null){
-					for(final int decade : decades)
-						result.get(entry.getKey() + "#" + decade).add(profile);
+					undated.add(profile);
 					continue;
 				}
 
 				final int decade = Math.floorDiv(profile.birthYear(), 10);
 				final int digit = Math.floorMod(profile.birthYear(), 10);
-				result.get(entry.getKey() + "#" + decade).add(profile);
+				members.get(decade).add(profile);
 				if(digit <= 1 && decades.contains(decade - 1))
-					result.get(entry.getKey() + "#" + (decade - 1)).add(profile);
+					members.get(decade - 1).add(profile);
 				if(digit >= 8 && decades.contains(decade + 1))
-					result.get(entry.getKey() + "#" + (decade + 1)).add(profile);
+					members.get(decade + 1).add(profile);
 			}
+			for(final Map.Entry<Integer, Set<DuplicateFinderService.Profile>> decade : members.entrySet()){
+				final Set<DuplicateFinderService.Profile> all = decade.getValue();
+				all.addAll(undated);
+				result.put(entry.getKey() + "#" + decade.getKey(), new Block(all, undated));
+			}
+			if(undated.size() > 1)
+				result.put(entry.getKey() + "#undated", new Block(undated));
 		}
 		return result;
 	}
 
-	/** @return	For each individual, the positions (in the order of the blocks, ascending) of the blocks it is in. */
-	static Map<String, int[]> blocksOfEachProfile(final Map<String, Set<DuplicateFinderService.Profile>> blocks){
+	/**
+	 * @return	For each individual, the positions (in the order of the blocks, ascending) of the blocks it is in, each as the position times two,
+	 * 	plus one if it is there as a guest.
+	 */
+	static Map<String, int[]> blocksOfEachProfile(final Map<String, Block> blocks){
 		final Map<String, int[]> blocksOf = new HashMap<>();
 		int index = 0;
-		for(final Set<DuplicateFinderService.Profile> block : blocks.values()){
-			for(final DuplicateFinderService.Profile profile : block){
+		for(final Block block : blocks.values()){
+			for(final DuplicateFinderService.Profile profile : block.members()){
+				final int entry = (index << 1) | (block.guests().contains(profile)? 1: 0);
 				final int[] current = blocksOf.get(profile.id());
 				if(current == null)
-					blocksOf.put(profile.id(), new int[]{index});
+					blocksOf.put(profile.id(), new int[]{entry});
 				else{
 					final int[] grown = Arrays.copyOf(current, current.length + 1);
-					grown[current.length] = index;
+					grown[current.length] = entry;
 					blocksOf.put(profile.id(), grown);
 				}
 			}
@@ -149,14 +192,20 @@ final class DuplicateBlocking{
 		return blocksOf;
 	}
 
-	/** @return	The first block that two ascending lists of blocks have in common ({@code -1} if none). */
+	/** @return	The first block that two ascending lists of blocks (see {@link #blocksOfEachProfile}) have in common, where the two are not both guests ({@code -1} if none). */
 	static int firstCommonBlock(final int[] first, final int[] second){
 		int i = 0;
 		int j = 0;
 		while(i < first.length && j < second.length){
-			if(first[i] == second[j])
-				return first[i];
-			if(first[i] < second[j])
+			final int a = first[i] >> 1;
+			final int b = second[j] >> 1;
+			if(a == b){
+				if(((first[i] & second[j]) & 1) == 0)
+					return a;
+				i ++;
+				j ++;
+			}
+			else if(a < b)
 				i ++;
 			else
 				j ++;

@@ -191,7 +191,7 @@ public final class ThemeColors{
 
 	/** @return	The colour as it is written in HTML ({@code #rrggbb}). */
 	public static String hex(final Color color){
-		return String.format("#%02x%02x%02x", color.getRed(), color.getGreen(), color.getBlue());
+		return String.format(java.util.Locale.ROOT, "#%02x%02x%02x", color.getRed(), color.getGreen(), color.getBlue());
 	}
 
 	/** @return	The font underlined: a link is not told by its colour alone. */

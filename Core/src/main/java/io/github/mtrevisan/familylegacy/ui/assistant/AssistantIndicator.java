@@ -259,8 +259,8 @@ public final class AssistantIndicator{
 			try{
 				found = FindingLevels.visible(service.diagnose(reading, progress, ResearchAssistantService.Audience.INDICATOR));
 			}
-			catch(final RuntimeException re){
-				//without this the indicator would stay "checking" forever
+			catch(final RuntimeException | Error re){
+				//without this the indicator would stay "checking" forever (an Error, e.g. out of memory on a huge file, included)
 				LOGGER.warn("Cannot compute the findings: {}", re.toString());
 				LOGGER.debug("Findings failure", re);
 				onEventThread.accept(() -> finish(findings != null? findings: List.of(), MIN_INTERVAL_MILLIS));

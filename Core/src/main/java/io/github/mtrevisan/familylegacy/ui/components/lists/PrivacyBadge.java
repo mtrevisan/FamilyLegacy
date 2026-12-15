@@ -48,6 +48,11 @@ import java.util.Locale;
  */
 public final class PrivacyBadge implements Icon{
 
+	private static final BasicStroke STROKE_1 = new BasicStroke(1f);
+	private static final BasicStroke STROKE_15 = new BasicStroke(1.5f);
+	private static final BasicStroke STROKE_2 = new BasicStroke(2f);
+
+
 	private static final int WIDTH = 10;
 	private static final int HEIGHT = 12;
 	private static final Color RESTRICTED_COLOR = ThemedColor.of(ColorPalette.rgb(ColorRole.PRIVACY_RESTRICTED));
@@ -95,13 +100,13 @@ public final class PrivacyBadge implements Icon{
 		try{
 			g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
 			g2.setColor(privacy.level() == PrivacyLevel.CONFIDENTIAL? CONFIDENTIAL_COLOR: RESTRICTED_COLOR);
-			g2.setStroke(new BasicStroke(2f));
+			g2.setStroke(STROKE_2);
 			final int ringRadius = radius + 2;
 			g2.drawOval(centerX - ringRadius, centerY - ringRadius, 2 * ringRadius, 2 * ringRadius);
 			//confidential: a second ring (the colour is not the only sign of the level)
 			if(privacy.level() == PrivacyLevel.CONFIDENTIAL){
 				final int outer = ringRadius + 3;
-				g2.setStroke(new BasicStroke(1f));
+				g2.setStroke(STROKE_1);
 				g2.drawOval(centerX - outer, centerY - outer, 2 * outer, 2 * outer);
 			}
 		}
@@ -138,7 +143,7 @@ public final class PrivacyBadge implements Icon{
 		try{
 			g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
 			g2.setColor(level == PrivacyLevel.CONFIDENTIAL? CONFIDENTIAL_COLOR: RESTRICTED_COLOR);
-			g2.setStroke(new BasicStroke(1.5f));
+			g2.setStroke(STROKE_15);
 
 			//shackle
 			g2.drawArc(x + 2, y, WIDTH - 4, 8, 0, 180);
@@ -156,7 +161,7 @@ public final class PrivacyBadge implements Icon{
 			if(level == PrivacyLevel.CONFIDENTIAL){
 				if(declared)
 					g2.setColor((c != null && c.getBackground() != null)? c.getBackground(): Color.WHITE);
-				g2.setStroke(new BasicStroke(1.f));
+				g2.setStroke(STROKE_1);
 				final int cx = x + (WIDTH >> 1);
 				g2.fillOval(cx - 1, y + 7, 3, 3);
 				g2.drawLine(cx, y + 9, cx, y + HEIGHT - 2);

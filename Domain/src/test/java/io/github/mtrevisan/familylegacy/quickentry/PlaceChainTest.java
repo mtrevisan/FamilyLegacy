@@ -105,4 +105,31 @@ class PlaceChainTest{
 		Assertions.assertTrue(PlaceChain.candidates(model, "Padova", "P1").isEmpty());
 	}
 
+	@Test
+	void aChainThatSkipsALevelFindsThePlaceAtAnyDepth(){
+		//Padova is in Veneto, that is in Italy: "Padova, Italy" skips Veneto
+		place("P1", "Padova");
+		place("P2", "Padova");
+		place("P3", "Veneto");
+		place("P4", "Italy");
+		place("P5", "Padova");
+		partOf("PR1", "P1", "P3");
+		partOf("PR2", "P3", "P4");
+		partOf("PR3", "P5", "P4");
+
+		//the direct part first, then the one one level below
+		Assertions.assertEquals(List.of("P5", "P1"), ids(PlaceChain.candidates(model, "Padova", "P4")));
+		Assertions.assertEquals(List.of("P1"), ids(PlaceChain.candidates(model, "Padova", "P3")));
+	}
+
+	@Test
+	void aLoopOfPlaceRelationshipsEnds(){
+		place("P1", "Padova");
+		place("P2", "Veneto");
+		partOf("PR1", "P1", "P2");
+		partOf("PR2", "P2", "P1");
+
+		Assertions.assertEquals(List.of("P1"), ids(PlaceChain.candidates(model, "Padova", "P2")));
+	}
+
 }

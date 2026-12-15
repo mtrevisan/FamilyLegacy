@@ -28,6 +28,7 @@ import io.github.mtrevisan.familylegacy.io.model.FLEFModel;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Comparator;
 import java.util.Deque;
 import java.util.HashMap;
@@ -104,11 +105,11 @@ public final class RelativesList{
 		}
 
 		//everybody that descends from one of them, up to the limit
-		final Set<String> relatives = new LinkedHashSet<>();
-		for(final String ancestor : ancestors.keySet())
-			collectDescendants(graph, ancestor, maxGenerations, relatives);
+		final Set<String> relatives = collectDescendants(graph, ancestors.keySet(), maxGenerations);
 		relatives.remove(individualId);
 
+		//(decided: the kinship of every relative is worked out, and only then the first MAX_ROWS are kept, so that the cut is exact: ordering by the
+		//generations first would give a different cut when the pedigree collapses)
 		final KinshipCalculator calculator = KinshipCalculator.forModel(model);
 		final List<Row> rows = new ArrayList<>(relatives.size());
 		for(final String id : relatives){
@@ -138,15 +139,22 @@ public final class RelativesList{
 			.count();
 	}
 
-	private static void collectDescendants(final AncestryGraph graph, final String ancestor, final int maxGenerations,
-			final Set<String> collected){
+	/**
+	 * @return	Everybody that is at most {@code maxGenerations} generations below one of the ancestors (themselves included). It is one walk
+	 * 	that starts from all of them: a person is as deep as the nearest ancestor makes it, and is in the result if that is not more than the
+	 * 	limit, which is the same as being in the walk of any one ancestor, without walking the descendants that two ancestors share once for
+	 * 	each of them.
+	 */
+	private static Set<String> collectDescendants(final AncestryGraph graph, final Collection<String> ancestors, final int maxGenerations){
+		final Set<String> collected = new LinkedHashSet<>();
 		final Deque<String> ids = new ArrayDeque<>();
 		final Deque<Integer> depths = new ArrayDeque<>();
 		//the first visit (breadth first) is the shallowest: a person met again through another path is not expanded again
-		final Set<String> visited = new HashSet<>();
-		visited.add(ancestor);
-		ids.add(ancestor);
-		depths.add(0);
+		final Set<String> visited = new HashSet<>(ancestors);
+		for(final String ancestor : ancestors){
+			ids.add(ancestor);
+			depths.add(0);
+		}
 		while(!ids.isEmpty()){
 			final String id = ids.poll();
 			final int depth = depths.poll();
@@ -160,6 +168,7 @@ public final class RelativesList{
 					depths.add(depth + 1);
 				}
 		}
+		return collected;
 	}
 
 }

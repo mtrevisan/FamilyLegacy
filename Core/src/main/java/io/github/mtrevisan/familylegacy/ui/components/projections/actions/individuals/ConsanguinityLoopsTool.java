@@ -28,8 +28,10 @@ import io.github.mtrevisan.familylegacy.consanguinity.AncestryGraph;
 import io.github.mtrevisan.familylegacy.consanguinity.ConsanguinityCalculator;
 import io.github.mtrevisan.familylegacy.consanguinity.ConsanguinityLoops;
 import io.github.mtrevisan.familylegacy.i18n.I18N;
+import io.github.mtrevisan.familylegacy.io.model.FLEFModel;
 import io.github.mtrevisan.familylegacy.ui.components.projections.actions.ToolContext;
 import io.github.mtrevisan.familylegacy.ui.components.projections.actions.ToolOperation;
+import io.github.mtrevisan.familylegacy.ui.helpers.BackgroundTask;
 
 
 /**
@@ -49,9 +51,13 @@ public final class ConsanguinityLoopsTool implements ToolOperation{
 		if(id == null)
 			return;
 
-		final AncestryGraph graph = AncestryGraph.of(context.model());
-		final ConsanguinityLoops.Result result = new ConsanguinityLoops(graph, new ConsanguinityCalculator(graph))
-			.of(id);
+		//(the graph of a big file takes time to build: not on the event dispatch thread)
+		final FLEFModel model = context.model();
+		final ConsanguinityLoops.Result result = BackgroundTask.compute(context.owner(), () -> {
+			final AncestryGraph graph = AncestryGraph.of(model);
+			return new ConsanguinityLoops(graph, new ConsanguinityCalculator(graph))
+				.of(id);
+		});
 		new ConsanguinityLoopsDialog(context.owner(), context.model(), result)
 			.setVisible(true);
 	}

@@ -31,10 +31,13 @@ import io.github.mtrevisan.familylegacy.io.model.FLEFModel;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecord;
 import org.apache.commons.lang3.Strings;
 
-import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.PushbackInputStream;
+import java.nio.ByteBuffer;
+import java.nio.channels.SeekableByteChannel;
+import java.nio.charset.CharacterCodingException;
+import java.nio.charset.CodingErrorAction;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -117,29 +120,44 @@ public class FLEFParser{
 	 * {@link InputStream#readAllBytes()} joins in a second array.
 	 */
 	private static String readContent(final Path path, final ProgressListener listener) throws IOException{
-		byte[] data = Files.readAllBytes(path);
-		if(!isGzipCompressed(data))
-			return new String(data, StandardCharsets.UTF_8);
+		//only the first two and the last four bytes are looked at: the compressed file is not kept in memory, it is streamed
+		final long fileSize = Files.size(path);
+		final byte[] header = new byte[2];
+		final byte[] tail = new byte[4];
+		boolean gzip = false;
+		boolean hasTail = false;
+		try(final SeekableByteChannel channel = Files.newByteChannel(path)){
+			final ByteBuffer headerBuffer = ByteBuffer.wrap(header);
+			while(headerBuffer.hasRemaining() && channel.read(headerBuffer) >= 0){}
+			gzip = (!headerBuffer.hasRemaining() && isGzipMagic(header));
+			if(gzip && fileSize >= 18){
+				channel.position(fileSize - 4);
+				final ByteBuffer tailBuffer = ByteBuffer.wrap(tail);
+				while(tailBuffer.hasRemaining() && channel.read(tailBuffer) >= 0){}
+				hasTail = !tailBuffer.hasRemaining();
+			}
+		}
+		if(!gzip)
+			return decodeStrict(Files.readAllBytes(path));
 
 		listener.onProgress(-1, I18N.t("parser.decompressing"));
 
 		//the uncompressed size modulo 2^32 is in the last four bytes (little endian)
-		final int trailer = (data.length >= 18
-			? (data[data.length - 4] & 0xFF) | (data[data.length - 3] & 0xFF) << 8 | (data[data.length - 2] & 0xFF) << 16
-				| (data[data.length - 1] & 0xFF) << 24
+		final int trailer = (hasTail
+			? (tail[0] & 0xFF) | (tail[1] & 0xFF) << 8 | (tail[2] & 0xFF) << 16 | (tail[3] & 0xFF) << 24
 			: -1);
 		//a size that cannot be (deflate does not compress more than about 1000 times) or that is too big is not trusted: a damaged
 		//file must not ask for a huge array (the content is then read as a stream)
-		final int declaredSize = (trailer > 0 && trailer <= Math.min(data.length * 1100L, MAX_TRUSTED_SIZE)? trailer: -1);
-		try(final ByteArrayInputStream bais = new ByteArrayInputStream(data);
-			 final GZIPInputStream gis = new GZIPInputStream(bais)){
+		final int declaredSize = (trailer > 0 && trailer <= Math.min(fileSize * 1100L, MAX_TRUSTED_SIZE)? trailer: -1);
+		try(final InputStream fis = Files.newInputStream(path);
+			 final GZIPInputStream gis = new GZIPInputStream(fis, 64 << 10)){
 			if(declaredSize > 0){
 				final byte[] expanded = new byte[declaredSize];
 				final int read = gis.readNBytes(expanded, 0, declaredSize);
 				//a size that does not match (e.g. a file with more than one member) is not trusted
 				final int next = (read == declaredSize? gis.read(): -1);
 				if(read == declaredSize && next < 0)
-					return new String(expanded, StandardCharsets.UTF_8);
+					return decodeStrict(expanded);
 
 				final byte[] rest = gis.readAllBytes();
 				final int nextLength = (next >= 0? 1: 0);
@@ -148,10 +166,34 @@ public class FLEFParser{
 				if(nextLength == 1)
 					all[read] = (byte)next;
 				System.arraycopy(rest, 0, all, read + nextLength, rest.length);
-				return new String(all, StandardCharsets.UTF_8);
+				return decodeStrict(all);
 			}
 
-			return new String(gis.readAllBytes(), StandardCharsets.UTF_8);
+			return decodeStrict(gis.readAllBytes());
+		}
+	}
+
+	/**
+	 * Decodes UTF-8 refusing malformed bytes: a file in another encoding (e.g. Latin-1/CP1252) would otherwise open with its
+	 * characters silently replaced by U+FFFD, and the next autosave would make the damage permanent.
+	 */
+	private static String decodeStrict(final byte[] bytes) throws IOException{
+		//(the usual decoding, which keeps the peak at the bytes and the text: a replacement character in the text is the only sign
+		//that something was malformed, and only then the strict decoder, which costs a second copy, tells whether it was in the file)
+		final String text = new String(bytes, StandardCharsets.UTF_8);
+		if(text.indexOf('\uFFFD') < 0)
+			return text;
+
+		try{
+			StandardCharsets.UTF_8.newDecoder()
+				.onMalformedInput(CodingErrorAction.REPORT)
+				.onUnmappableCharacter(CodingErrorAction.REPORT)
+				.decode(ByteBuffer.wrap(bytes));
+			//(a real U+FFFD, written in the file)
+			return text;
+		}
+		catch(final CharacterCodingException cce){
+			throw new IOException("The file is not valid UTF-8 (perhaps saved in another encoding, e.g. Latin-1): " + cce.getMessage(), cce);
 		}
 	}
 
@@ -184,22 +226,15 @@ public class FLEFParser{
 			l.onProgress(-1, I18N.t("parser.decompressing"));
 
 			try(final GZIPInputStream gis = new GZIPInputStream(pushback)){
-				content = new String(gis.readAllBytes(), StandardCharsets.UTF_8);
+				content = decodeStrict(gis.readAllBytes());
 			}
 		}
 		else{
 			pushback.unread(header, 0, read);
-			content = new String(pushback.readAllBytes(), StandardCharsets.UTF_8);
+			content = decodeStrict(pushback.readAllBytes());
 		}
 
 		return parse(content, l);
-	}
-
-	/**
-	 * Checks if the given byte array starts with the GZIP magic header (1F 8B).
-	 */
-	private static boolean isGzipCompressed(final byte[] data){
-		return (data.length >= 2 && isGzipMagic(data));
 	}
 
 	private static boolean isGzipMagic(final byte[] header){

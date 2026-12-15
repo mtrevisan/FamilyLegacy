@@ -1,37 +1,67 @@
-/**
- * Copyright (c) 2026 Mauro Trevisan
- * <p>
- * Permission is hereby granted, free of charge, to any person
- * obtaining a copy of this software and associated documentation
- * files (the "Software"), to deal in the Software without
- * restriction, including without limitation the rights to use,
- * copy, modify, merge, publish, distribute, sublicense, and/or sell
- * copies of the Software, and to permit persons to whom the
- * Software is furnished to do so, subject to the following
- * conditions:
- * <p>
- * The above copyright notice and this permission notice shall be
- * included in all copies or substantial portions of the Software.
- * <p>
- * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
- * EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES
- * OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
- * NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT
- * HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
- * WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
- * FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
- * OTHER DEALINGS IN THE SOFTWARE.
- */
+/**
+
+ * Copyright (c) 2026 Mauro Trevisan
+
+ * <p>
+
+ * Permission is hereby granted, free of charge, to any person
+
+ * obtaining a copy of this software and associated documentation
+
+ * files (the "Software"), to deal in the Software without
+
+ * restriction, including without limitation the rights to use,
+
+ * copy, modify, merge, publish, distribute, sublicense, and/or sell
+
+ * copies of the Software, and to permit persons to whom the
+
+ * Software is furnished to do so, subject to the following
+
+ * conditions:
+
+ * <p>
+
+ * The above copyright notice and this permission notice shall be
+
+ * included in all copies or substantial portions of the Software.
+
+ * <p>
+
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+
+ * EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES
+
+ * OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
+
+ * NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT
+
+ * HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+
+ * WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+
+ * FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
+
+ * OTHER DEALINGS IN THE SOFTWARE.
+
+ */
+
 package io.github.mtrevisan.familylegacy.ui.tools.files;
 
 import io.github.mtrevisan.familylegacy.i18n.I18N;
 import io.github.mtrevisan.familylegacy.io.FLEFParser;
+import io.github.mtrevisan.familylegacy.io.grammar.DateTimeNormalizer;
+import io.github.mtrevisan.familylegacy.io.grammar.EnumCaseNormalizer;
+import io.github.mtrevisan.familylegacy.io.merger.manual.MergeGrammar;
 import io.github.mtrevisan.familylegacy.io.model.FLEFModel;
 import io.github.mtrevisan.familylegacy.io.model.readers.HeaderReader;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecord;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecordHelper;
+import io.github.mtrevisan.familylegacy.ui.helpers.MessageDialogs;
 import org.apache.commons.lang3.StringUtils;
 
+import javax.swing.JOptionPane;
+import java.awt.Component;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -61,6 +91,50 @@ public final class FileOpenAssessment{
 	 * @param model	The model read.
 	 * @return	The assessment.
 	 */
+	/**
+	 * What every way of loading a file into the application does before the model is taken: normalises the enum tokens and the
+	 * date-times, tells the user the problems found (asking whether to go on if an id is found twice), repairs the header.
+	 * To be called on the event dispatch thread.
+	 *
+	 * @return	Whether the model is to be used ({@code false}: the user gave up).
+	 */
+	public static boolean prepare(final FLEFParser parser, final FLEFModel model, final Component owner){
+		//the enum tokens read in another case are written in lowercase, as the protocol wants, and the date-times that lack the
+		//time or the offset are completed (the user is told about the latter, with the other things found in the file)
+		EnumCaseNormalizer.normalize(model, MergeGrammar.instance());
+		final int completedDateTimes = DateTimeNormalizer.normalize(model, MergeGrammar.instance());
+
+		final FileOpenAssessment assessment = of(parser, model, completedDateTimes);
+		if(!assessment.confirm(owner))
+			return false;
+
+		assessment.repairHeader(model);
+		return true;
+	}
+
+	/**
+	 * Tells the user the problems found in the file (all in one dialog). If an id is found twice, the user chooses whether to open the
+	 * file anyway or not (the default is not).
+	 *
+	 * @return	Whether the file is to be opened.
+	 */
+	private boolean confirm(final Component owner){
+		if(!hasProblems())
+			return true;
+
+		final String title = I18N.t("open.warnings.title");
+		if(!mustAskToContinue()){
+			MessageDialogs.show(owner, message(), title, JOptionPane.WARNING_MESSAGE);
+
+			return true;
+		}
+
+		final String openAnyway = I18N.t("open.warnings.open_anyway");
+		final String cancel = I18N.t("open.warnings.cancel");
+		return (JOptionPane.showOptionDialog(owner, message(), title, JOptionPane.DEFAULT_OPTION, JOptionPane.WARNING_MESSAGE,
+			null, new Object[]{openAnyway, cancel}, cancel) == 0);
+	}
+
 	public static FileOpenAssessment of(final FLEFParser parser, final FLEFModel model){
 		return of(parser, model, 0);
 	}

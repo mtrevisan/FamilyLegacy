@@ -33,6 +33,7 @@ import io.github.mtrevisan.familylegacy.ui.components.projections.actions.RowTab
 import io.github.mtrevisan.familylegacy.ui.components.projections.actions.ToolDialogs;
 import io.github.mtrevisan.familylegacy.ui.components.searches.service.RecordSelectionDialog;
 import io.github.mtrevisan.familylegacy.ui.handlers.PlaceHandler;
+import io.github.mtrevisan.familylegacy.ui.helpers.BackgroundTask;
 import io.github.mtrevisan.familylegacy.ui.helpers.GUIHelper;
 import io.github.mtrevisan.familylegacy.ui.helpers.HintTextField;
 import io.github.mtrevisan.familylegacy.ui.helpers.PickMenu;
@@ -210,7 +211,9 @@ final class PlaceHistoryDialog extends JDialog{
 	private void reload(){
 		loading = true;
 		try{
-			result = (placeId != null? PlaceHistory.build(model, placeId, insideBox.isSelected()): PlaceHistory.Result.empty());
+			final String id = placeId;
+			final boolean inside = insideBox.isSelected();
+			result = (id != null? BackgroundTask.compute(this, () -> PlaceHistory.build(model, id, inside)): PlaceHistory.Result.empty());
 			final FLEFRecord place = result.place();
 			placeField.setText(place != null? RecordDisplay.describe(place, model): StringUtils.EMPTY);
 

@@ -31,6 +31,8 @@ import io.github.mtrevisan.familylegacy.io.model.readers.date.TemporalSpan;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecord;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecordHelper;
 import org.apache.commons.lang3.StringUtils;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -48,6 +50,8 @@ import java.util.Map;
  * The events with no usable date come last, in the order of the file.
  */
 public final class EventTimeline{
+
+	private static final Logger LOGGER = LoggerFactory.getLogger(EventTimeline.class);
 
 	/** The Julian Day Number of 1 January 1970, at noon: the day number of a {@link LocalDate} is its epoch day plus this offset. */
 	private static final long EPOCH_DAY_TO_JDN = 2_440_588L;
@@ -116,7 +120,8 @@ public final class EventTimeline{
 		try{
 			span = DateReader.extractTemporalSpan(dateStructure);
 		}
-		catch(final RuntimeException ignored){
+		catch(final RuntimeException e){
+			LOGGER.debug("Cannot extract the time span of a date", e);
 			return null;
 		}
 		if(span == null)

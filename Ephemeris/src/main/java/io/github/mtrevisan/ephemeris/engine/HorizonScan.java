@@ -49,6 +49,34 @@ final class HorizonScan{
 
 
 	/**
+	 * Looks for the rise and the set that fall between two samples of the scan of a civil day: the samples are extended by one
+	 * step before the start and one after the end of the day, then {@link #hiddenCrossings} is applied.
+	 *
+	 * @param times         the instants of the samples of the day, equally spaced from its start to its end [Julian Date]
+	 * @param heights       the heights of the body at the samples, relative to the horizon [rad]
+	 * @param height        the height of the body at a given instant, relative to the horizon [rad]
+	 * @param step          the distance between the samples [day]
+	 * @param accuracy      the precision of the crossings [day]
+	 * @param maxIterations the maximum number of iterations of the solver
+	 * @return the rise and the set, in this order: each one is Double.NaN if there is no such pair
+	 */
+	static double[] hiddenCrossingsOfDay(final double[] times, final double[] heights, final DoubleUnaryOperator height,
+			final double step, final double accuracy, final int maxIterations){
+		final int samples = times.length;
+		final double from = times[0];
+		final double to = times[samples - 1];
+		final double[] extendedTimes = new double[samples + 2];
+		final double[] extendedHeights = new double[samples + 2];
+		System.arraycopy(times, 0, extendedTimes, 1, samples);
+		System.arraycopy(heights, 0, extendedHeights, 1, samples);
+		extendedTimes[0] = from - step;
+		extendedHeights[0] = height.applyAsDouble(extendedTimes[0]);
+		extendedTimes[samples + 1] = to + step;
+		extendedHeights[samples + 1] = height.applyAsDouble(extendedTimes[samples + 1]);
+		return hiddenCrossings(extendedTimes, extendedHeights, height, accuracy, maxIterations, from, to);
+	}
+
+	/**
 	 * Looks for a rise and a set between the samples around a local extremum of the height whose neighbours are on the same
 	 * side of the horizon, but the extremum is on the other one. The samples extend beyond the day (one before its start and one
 	 * after its end, so that a pair of crossings in the first or last interval of the day has the neighbours it needs): a crossing

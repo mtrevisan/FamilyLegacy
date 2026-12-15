@@ -180,7 +180,10 @@ public final class PlaceChecker{
 		final List<PlaceFinding> findings = new ArrayList<>();
 		final Set<String> seen = new HashSet<>();
 		for(final Map.Entry<String, List<PlaceData.Place>> entry : byName.entrySet()){
-			final List<PlaceData.Place> group = entry.getValue();
+			//a name shared by thousands of places (a common street) is a family of different places: comparing every pair would cost k^2 graph
+			//walks, and the first ones are enough to show that the name needs a look
+			final List<PlaceData.Place> group = (entry.getValue().size() > MAX_GROUP_COMPARED? entry.getValue().subList(0, MAX_GROUP_COMPARED):
+				entry.getValue());
 			for(int i = 0; i < group.size() - 1; i ++)
 				for(int j = i + 1; j < group.size(); j ++){
 					final PlaceData.Place left = group.get(i);
@@ -196,6 +199,9 @@ public final class PlaceChecker{
 		}
 		return findings;
 	}
+
+	/** The most places of a same name that are compared with each other. */
+	private static final int MAX_GROUP_COMPARED = 200;
 
 	/** @return the ordered pair of identifiers, as a key. */
 	private static String pairKey(final String first, final String second){

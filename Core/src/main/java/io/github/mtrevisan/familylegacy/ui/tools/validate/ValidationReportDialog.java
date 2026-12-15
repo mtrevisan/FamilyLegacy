@@ -78,6 +78,7 @@ import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -265,6 +266,10 @@ public final class ValidationReportDialog extends JDialog{
 		detail.setBorder(BorderFactory.createEmptyBorder(4, 6, 4, 6));
 
 		filter.addActionListener(e -> {
+			//(a searchable combo can have nothing selected while the text is being typed: the filter stays as it was)
+			if(filter.getSelectedItem() == null)
+				return;
+
 			tableModel.setFilter((Filter)filter.getSelectedItem());
 			detail.setText(StringUtils.EMPTY);
 		});
@@ -353,7 +358,7 @@ public final class ValidationReportDialog extends JDialog{
 				}
 				catch(final ExecutionException ex){
 					final Throwable cause = (ex.getCause() != null? ex.getCause(): ex);
-					summary.setText(I18N.l("dialog.validate.error") + StringUtils.SPACE + cause.getMessage());
+					summary.setText(I18N.l("dialog.validate.error") + StringUtils.SPACE + StringUtils.defaultString(cause.getMessage(), cause.toString()));
 				}
 			}
 		};
@@ -662,11 +667,15 @@ public final class ValidationReportDialog extends JDialog{
 			return (row >= 0 && row < rows.size()? rows.get(row).error(): null);
 		}
 
+		/** The labels of the records, by identifier; emptied when the rows are rebuilt. */
+		private final Map<String, String> labels = new HashMap<>();
+
 		private void rebuild(){
 			final List<FLEFValidator.ValidationError> shown = errors.stream()
 				.filter(filter::accepts)
 				.toList();
 			groups = groupsOf(shown, model);
+			labels.clear();
 			rows.clear();
 			for(int index = 0; index < groups.size(); index ++){
 				final Group group = groups.get(index);
@@ -681,8 +690,11 @@ public final class ValidationReportDialog extends JDialog{
 
 		/** The record by what it is called (a person by name), not only by its identifier. */
 		private String recordLabel(final String id){
-			final FLEFRecord record = model.getRecordById(id);
-			return (record != null? RecordDisplay.describe(record, model): id);
+			//(the sorter and the renderer ask again and again: one description per record until the next rebuild)
+			return labels.computeIfAbsent(id, key -> {
+				final FLEFRecord record = model.getRecordById(key);
+				return (record != null? RecordDisplay.describe(record, model): key);
+			});
 		}
 
 		@Override

@@ -251,12 +251,17 @@ public final class SurnameDistribution{
 
 		final Map<String, String> parent = new HashMap<>();
 		for(final List<String> block : blocks.values())
-			for(int i = 0; i < block.size(); i ++)
+			for(int i = 0; i < block.size(); i ++){
+				//a block of thousands of surnames takes long: the report that is cancelled (its thread interrupted) stops here
+				if(Thread.currentThread().isInterrupted())
+					throw new java.util.concurrent.CancellationException("Report generation cancelled");
+
 				for(int j = i + 1; j < block.size(); j ++){
 					final NameSimilarity.Level level = NameSimilarity.level(normalized.get(block.get(i)), normalized.get(block.get(j)));
 					if(level == NameSimilarity.Level.SIMILAR || level == NameSimilarity.Level.EXACT)
 						parent.put(root(parent, block.get(i)), root(parent, block.get(j)));
 				}
+			}
 
 		final Map<String, List<Spelling>> byRoot = new TreeMap<>();
 		for(final Map.Entry<String, Spelling> entry : result.spellings().entrySet())

@@ -27,6 +27,7 @@ package io.github.mtrevisan.familylegacy.ui.tools.files.importation;
 import io.github.mtrevisan.familylegacy.i18n.I18N;
 import io.github.mtrevisan.familylegacy.ui.components.projections.actions.ToolContext;
 import io.github.mtrevisan.familylegacy.ui.components.projections.actions.ToolOperation;
+import io.github.mtrevisan.familylegacy.ui.helpers.ExistenceCache;
 import io.github.mtrevisan.familylegacy.ui.helpers.MessageDialogs;
 import io.github.mtrevisan.familylegacy.ui.tools.maintenance.DetectDuplicatesTool;
 
@@ -44,7 +45,8 @@ public final class LastImportReportTool implements ToolOperation{
 
 	@Override
 	public boolean isEnabled(final ToolContext context){
-		return (context != null && ImportReportStore.exists(context.documentPath()));
+		return (context != null && context.documentPath() != null
+			&& ExistenceCache.exists("import-report|" + context.documentPath(), () -> ImportReportStore.exists(context.documentPath())));
 	}
 
 	@Override

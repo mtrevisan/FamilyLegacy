@@ -25,9 +25,15 @@
 package io.github.mtrevisan.updater;
 
 import java.io.IOException;
+import java.io.InputStream;
+import java.nio.file.Files;
 import java.nio.file.Path;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.util.HexFormat;
 import java.util.List;
 import java.util.Locale;
+import java.util.function.Consumer;
 
 
 /**
@@ -83,17 +89,90 @@ public final class InstallerLauncher{
 		return List.of("rundll32", "url.dll,FileProtocolHandler", path);
 	}
 
+	/** The installer on the disk is not the one that was verified. */
+	public static final class InstallerChangedException extends IOException{
+
+		public InstallerChangedException(){
+			super("The installer changed after it was verified");
+		}
+
+	}
+
+
 	/**
-	 * Starts the installer; it goes on after the application ends.
+	 * Judges the digital signature of the installer (on Windows, for an {@code .exe} or {@code .msi}). A check that cannot be done is
+	 * {@link SignatureCheck.Kind#UNVERIFIABLE}, not an error.
 	 *
 	 * @param installer	The downloaded installer.
-	 * @throws IOException	If the installer cannot be started.
+	 * @param check	How to check the signature.
+	 * @return	The verdict: the caller blocks on {@link SignatureCheck.Kind#REJECTED} and asks the user on
+	 * 	{@link SignatureCheck.Kind#NOT_SIGNED} and {@link SignatureCheck.Kind#UNVERIFIABLE}.
 	 */
-	public static void launch(final Path installer) throws IOException{
-		new ProcessBuilder(command(installer))
-			.redirectErrorStream(true)
-			.redirectOutput(ProcessBuilder.Redirect.DISCARD)
-			.start();
+	public static SignatureCheck.Verdict checkSignature(final Path installer, final SignatureCheck check){
+		try{
+			return check.check(installer);
+		}
+		catch(final IOException | RuntimeException e){
+			return new SignatureCheck.Verdict(SignatureCheck.Kind.UNVERIFIABLE, String.valueOf(e.getMessage()));
+		}
+	}
+
+	/**
+	 * @param file	A file.
+	 * @return	Its SHA-256, in hexadecimal lower case.
+	 * @throws IOException	If it cannot be read.
+	 */
+	public static String sha256Of(final Path file) throws IOException{
+		final MessageDigest digest;
+		try{
+			digest = MessageDigest.getInstance("SHA-256");
+		}
+		catch(final NoSuchAlgorithmException e){
+			//(every Java platform has it)
+			throw new IllegalStateException(e);
+		}
+		try(final InputStream in = Files.newInputStream(file)){
+			final byte[] buffer = new byte[64 * 1024];
+			int read;
+			while((read = in.read(buffer)) >= 0)
+				digest.update(buffer, 0, read);
+		}
+		return HexFormat.of().formatHex(digest.digest());
+	}
+
+	/**
+	 * Starts the installer; it goes on after the application ends. Right before starting it, the file is hashed again and compared with
+	 * the SHA-256 that was verified when it was downloaded: whatever replaced it in the meantime (the user took time to answer) is refused.
+	 *
+	 * @param installer	The downloaded installer.
+	 * @param verifiedSha256	The SHA-256 the installer had when it was verified.
+	 * @throws InstallerChangedException	If the file is no longer the verified one.
+	 * @throws IOException	If the installer cannot be read or started.
+	 */
+	public static void launch(final Path installer, final String verifiedSha256) throws IOException{
+		launch(installer, verifiedSha256, path -> {
+			try{
+				new ProcessBuilder(command(path))
+					.redirectErrorStream(true)
+					.redirectOutput(ProcessBuilder.Redirect.DISCARD)
+					.start();
+			}
+			catch(final IOException e){
+				throw new java.io.UncheckedIOException(e);
+			}
+		});
+	}
+
+	static void launch(final Path installer, final String verifiedSha256, final Consumer<Path> starter) throws IOException{
+		if(verifiedSha256 == null || !verifiedSha256.equalsIgnoreCase(sha256Of(installer)))
+			throw new InstallerChangedException();
+
+		try{
+			starter.accept(installer);
+		}
+		catch(final java.io.UncheckedIOException e){
+			throw e.getCause();
+		}
 	}
 
 }

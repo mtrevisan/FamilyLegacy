@@ -33,7 +33,6 @@ import io.github.mtrevisan.familylegacy.ui.helpers.MessageDialogs;
 import javax.swing.JDialog;
 import javax.swing.JPanel;
 import javax.swing.SwingUtilities;
-import javax.swing.UIManager;
 import java.awt.BorderLayout;
 import java.awt.Window;
 import java.util.Objects;
@@ -166,10 +165,7 @@ public class DateStructureDialog extends JDialog{
 
 
 	static void main(final String[] args){
-		try{
-			UIManager.setLookAndFeel(UIManager.getSystemLookAndFeelClassName());
-		}
-		catch(final Exception ignored){}
+		GUIHelper.useSystemLookAndFeel();
 
 		final FLEFModel model = new FLEFModel();
 

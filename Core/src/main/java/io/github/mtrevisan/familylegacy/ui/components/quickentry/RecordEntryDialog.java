@@ -70,9 +70,12 @@ import java.awt.LayoutManager;
 import java.awt.Rectangle;
 import java.awt.Window;
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.Function;
 
 
@@ -154,6 +157,9 @@ public final class RecordEntryDialog extends JDialog{
 
 	/** The records chosen with the right button of the mouse, and the text they put in the field (the choice holds while the text is the same). */
 	private String pickedSourceId;
+	private final PickerCreations creations;
+	/** The records of the file that the entered records use (a record that a picker made and that is not one of these is taken away at the end). */
+	private final Set<String> usedIds = new HashSet<>();
 	private String pickedSourceText;
 	private String pickedRepositoryId;
 	private String pickedRepositoryText;
@@ -161,8 +167,15 @@ public final class RecordEntryDialog extends JDialog{
 	private String pickedMediaText;
 
 	private LifeFactRow.Asker asker = (parent, message, title, options) -> {
-		final Object choice = MessageDialogs.choose(parent, message, title, options.toArray(), options.getFirst());
-		return (choice instanceof String picked? options.indexOf(picked): -1);
+		//(two candidates can be written the same: they are numbered, or the second could never be chosen)
+		final List<String> shown = new ArrayList<>(options.size());
+		final Map<String, Integer> seen = new HashMap<>();
+		for(final String option : options){
+			final int times = seen.merge(option, 1, Integer::sum);
+			shown.add(java.util.Collections.frequency(options, option) > 1? option + " (" + times + ")": option);
+		}
+		final Object choice = MessageDialogs.choose(parent, message, title, shown.toArray(), shown.getFirst());
+		return (choice instanceof String picked? shown.indexOf(picked): -1);
 	};
 	private LifeFactRow.Reporter reporter = (parent, message) -> MessageDialogs.show(parent, message, I18N.t("validation.title"),
 		JOptionPane.ERROR_MESSAGE);
@@ -185,6 +198,7 @@ public final class RecordEntryDialog extends JDialog{
 		super(owner, I18N.t("dialog.record_entry.title"), ModalityType.APPLICATION_MODAL);
 
 		this.model = model;
+		this.creations = new PickerCreations(model);
 		this.committer = committer;
 		eventRow = new LifeFactRow(this, model, "dialog.record_entry.date");
 
@@ -483,6 +497,9 @@ public final class RecordEntryDialog extends JDialog{
 			return;
 		}
 
+		usedIds.add(StringUtils.defaultString(source.existingId()));
+		usedIds.add(StringUtils.defaultString(repository.existingId()));
+		usedIds.add(StringUtils.defaultString(mediaId));
 		lastKindId = template.id();
 		lastSeries = seriesCheck.isSelected();
 		if(!seriesCheck.isSelected()){
@@ -596,11 +613,20 @@ public final class RecordEntryDialog extends JDialog{
 	@SuppressWarnings("unchecked")
 	private FLEFRecord pick(final Class<? extends RecordTypeHandler<?>> handlerType){
 		final FLEFRecord[] picked = {null};
-		final RecordSelectionDialog dialog = RecordSelectionDialog.createWithAllowRecordCreation(this, model,
-			(record, handler) -> picked[0] = record, handlerType);
-		dialog.setVisible(true);
+		creations.watch(() -> {
+			final RecordSelectionDialog dialog = RecordSelectionDialog.createWithAllowRecordCreation(this, model,
+				(record, handler) -> picked[0] = record, handlerType);
+			dialog.setVisible(true);
+		});
 
 		return picked[0];
+	}
+
+	/** The records that a picker made and that no entered record uses (the dialog was cancelled, or another one was chosen) are not left in the file. */
+	@Override
+	public void dispose(){
+		creations.discardExcept(usedIds);
+		super.dispose();
 	}
 
 	/** A panel that is as wide as the viewport of the scroll pane that holds it. */

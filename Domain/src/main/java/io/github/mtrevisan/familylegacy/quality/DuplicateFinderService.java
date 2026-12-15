@@ -49,9 +49,9 @@ import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecord;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecordHelper;
 import io.github.mtrevisan.familylegacy.privacy.PrivacyService;
 import io.github.mtrevisan.familylegacy.sources.SourceHelper;
+import io.github.mtrevisan.familylegacy.util.TextNormalizer;
 import org.apache.commons.lang3.StringUtils;
 
-import java.text.Normalizer;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
@@ -97,7 +97,6 @@ import java.util.regex.Pattern;
 public final class DuplicateFinderService{
 
 	private static final Pattern PUNCTUATION_RUN = Pattern.compile("[\\p{Punct}]+");
-	private static final Pattern COMBINING_MARKS = Pattern.compile("\\p{M}+");
 	private static final Pattern YEAR = Pattern.compile("(?<!\\d)(\\d{3,4})(?!\\d)");
 	public static final int DEFAULT_THRESHOLD = 55;
 	public static final int DEFAULT_MAX_RESULTS = 500;
@@ -307,7 +306,7 @@ public final class DuplicateFinderService{
 
 		final Frequencies frequencies = Frequencies.of(profiles.values());
 		final Connectivity connectivity = Connectivity.of(profiles);
-		final Map<String, Set<Profile>> blocks = DuplicateBlocking.build(profiles.values(), options.requireSameSex);
+		final Map<String, DuplicateBlocking.Block> blocks = DuplicateBlocking.build(profiles.values(), options.requireSameSex);
 		//the blocks of each individual, in order: a pair that shares several is compared in the first of them only (no set of the pairs
 		//already compared, that is millions of strings on a big file)
 		final Map<String, int[]> blocksOf = DuplicateBlocking.blocksOfEachProfile(blocks);
@@ -316,14 +315,14 @@ public final class DuplicateFinderService{
 		final PriorityQueue<Scored> candidates = new PriorityQueue<>(Math.min(limit, 1_024) + 1, BEST_FIRST.reversed());
 
 		long totalPairs = 0L;
-		for(final Set<Profile> blockSet : blocks.values())
-			totalPairs += (long)blockSet.size() * (blockSet.size() - 1) / 2;
+		for(final DuplicateBlocking.Block block : blocks.values())
+			totalPairs += DuplicateBlocking.pairsOf(block);
 		long donePairs = 0L;
 		long reportedPairs = 0L;
 		progress.accept(PROFILES_SHARE);
 
 		int blockIndex = -1;
-		for(final Set<Profile> blockSet : blocks.values()){
+		for(final DuplicateBlocking.Block blockOfProfiles : blocks.values()){
 			blockIndex ++;
 			throwIfInterrupted();
 
@@ -332,12 +331,20 @@ public final class DuplicateFinderService{
 			// the explicit identity guard below is kept as a second line of
 			// defense: no code path in this method should ever compare an
 			// individual with itself.
-			final List<Profile> block = new ArrayList<>(blockSet);
+			//(the guests last: a row is a profile that is not a guest, compared with all the ones after it, so two guests are never looked at)
+			final List<Profile> block = new ArrayList<>(blockOfProfiles.members().size());
+			for(final Profile profile : blockOfProfiles.members())
+				if(!blockOfProfiles.guests().contains(profile))
+					block.add(profile);
+			final int rows = block.size();
+			for(final Profile profile : blockOfProfiles.members())
+				if(blockOfProfiles.guests().contains(profile))
+					block.add(profile);
 			final int size = block.size();
 			final int[][] blockIds = new int[size][];
 			for(int i = 0; i < size; i ++)
 				blockIds[i] = blocksOf.get(block.get(i).id());
-			for(int i = 0; i < size; i ++){
+			for(int i = 0; i < rows; i ++){
 				for(int j = i + 1; j < size; j ++){
 					final Profile a = block.get(i);
 					final Profile b = block.get(j);
@@ -349,7 +356,7 @@ public final class DuplicateFinderService{
 					if(a.id().equals(b.id()))
 						continue;
 
-					//the pair was compared in the first block they share
+					//the pair was compared in the first block they share, where they are not both guests
 					if(DuplicateBlocking.firstCommonBlock(blockIds[i], blockIds[j]) != blockIndex)
 						continue;
 					if(!existingHypotheses.isEmpty() && (inHypotheses.contains(a.id()) && inHypotheses.contains(b.id()))
@@ -365,7 +372,7 @@ public final class DuplicateFinderService{
 
 				//the pairs of this row are done
 				donePairs += size - 1 - i;
-				if(donePairs - reportedPairs >= PROGRESS_PAIRS || i == size - 1){
+				if(donePairs - reportedPairs >= PROGRESS_PAIRS || i == rows - 1){
 					reportedPairs = donePairs;
 					progress.accept(PROFILES_SHARE + (1. - PROFILES_SHARE) * donePairs / Math.max(1L, totalPairs));
 				}
@@ -748,9 +755,7 @@ public final class DuplicateFinderService{
 		if(text == null)
 			return StringUtils.EMPTY;
 
-		String s = text.toLowerCase(Locale.ROOT);
-		s = Normalizer.normalize(s, Normalizer.Form.NFD);
-		s = COMBINING_MARKS.matcher(s).replaceAll(StringUtils.EMPTY);
+		String s = TextNormalizer.foldDiacriticsLower(text);
 		s = PUNCTUATION_RUN.matcher(s).replaceAll(StringUtils.SPACE);
 		s = StringUtils.normalizeSpace(s);
 		return s;
@@ -1085,7 +1090,7 @@ public final class DuplicateFinderService{
 			return null;
 
 		// Hard filter: an ancestor and a descendant (a grandfather and the grandson of the same name are two people).
-		if(Connectivity.descends(profiles, a, b.id()) || Connectivity.descends(profiles, b, a.id()))
+		if(connectivity.descends(profiles, a, b.id()) || connectivity.descends(profiles, b, a.id()))
 			return null;
 
 		// Relatives of the same tree that are close: not if they share a parent, a child or a spouse, that is the evidence of one person

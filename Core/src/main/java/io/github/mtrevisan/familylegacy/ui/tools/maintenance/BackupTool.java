@@ -176,6 +176,8 @@ public final class BackupTool implements ToolOperation{
 			final boolean zip, final boolean withMedia){
 		final ProgressDialog progress = new ProgressDialog(context.owner(), I18N.t("dialog.backup.title"),
 			I18N.tf("dialog.file.save.progress", target.getName()));
+		//what the worker reads is the copy that nobody changes, not the model that the user edits
+		final FLEFModel reading = context.readOnlyModel();
 
 		//what the user is told besides where the backup is
 		final SwingWorker<String, Void> worker = new SwingWorker<>(){
@@ -183,7 +185,7 @@ public final class BackupTool implements ToolOperation{
 			protected String doInBackground() throws Exception{
 				progress.update(0, I18N.t("progress.serializing"));
 				if(zip){
-					final ProjectArchive.WriteResult result = ProjectArchive.write(target.toPath(), model, documentPath, withMedia,
+					final ProjectArchive.WriteResult result = ProjectArchive.write(target.toPath(), reading, documentPath, withMedia,
 						(percent, text) -> {
 						progress.checkCancelled();
 						progress.update(percent, text);
@@ -192,7 +194,7 @@ public final class BackupTool implements ToolOperation{
 				}
 
 				AtomicFileWriter.write(target.toPath(), StandardCharsets.UTF_8,
-					writer -> FLEFWriter.createCompact().write(model, writer, (percent, text) -> {
+					writer -> FLEFWriter.createCompact().write(reading, writer, (percent, text) -> {
 						progress.checkCancelled();
 						progress.update(percent, text);
 					}));
@@ -200,7 +202,7 @@ public final class BackupTool implements ToolOperation{
 				if(documentPath != null)
 					TagStore.copyMetaDirectory(documentPath, target.getAbsolutePath());
 				//...and so do the tags: the model carries them
-				new TagStore().save(target.getAbsolutePath(), model.tags());
+				new TagStore().save(target.getAbsolutePath(), reading.tags());
 				return I18N.t("dialog.backup.single_file_note");
 			}
 

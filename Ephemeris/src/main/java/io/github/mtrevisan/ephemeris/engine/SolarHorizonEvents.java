@@ -133,17 +133,8 @@ public final class SolarHorizonEvents{
 
 		// 3. At high latitudes a rise and a set can both fall between two samples (same sign of the height at both)
 		if(Double.isNaN(rise) || Double.isNaN(set)){
-			// one sample beyond each midnight, for a pair of crossings in the first or last interval of the day
-			final double[] extendedTimes = new double[SAMPLES + 2];
-			final double[] extendedHeights = new double[SAMPLES + 2];
-			System.arraycopy(times, 0, extendedTimes, 1, SAMPLES);
-			System.arraycopy(heights, 0, extendedHeights, 1, SAMPLES);
-			extendedTimes[0] = midnightUtJd - SCAN_STEP;
-			extendedHeights[0] = track.altitude(extendedTimes[0]) - targetAltitude;
-			extendedTimes[SAMPLES + 1] = midnightUtJd + 1. + SCAN_STEP;
-			extendedHeights[SAMPLES + 1] = track.altitude(extendedTimes[SAMPLES + 1]) - targetAltitude;
-			final double[] hidden = HorizonScan.hiddenCrossings(extendedTimes, extendedHeights,
-				jd -> track.altitude(jd) - targetAltitude, ACCURACY, MAX_ITERATIONS, midnightUtJd, midnightUtJd + 1.);
+			final double[] hidden = HorizonScan.hiddenCrossingsOfDay(times, heights,
+				jd -> track.altitude(jd) - targetAltitude, SCAN_STEP, ACCURACY, MAX_ITERATIONS);
 			if(Double.isNaN(rise))
 				rise = hidden[0];
 			if(Double.isNaN(set))
@@ -203,8 +194,9 @@ public final class SolarHorizonEvents{
 				final double ttJc = ttCenturyFunction.applyAsDouble(midnightUtJd + i * 0.5);
 				final NutationCorrections nutation = NutationCorrections.calculate(ttJc);
 				final double[] moonJ2000Km = MoonPosition.getInstanceLLR().rectangular(ttJc);
-				final double lambda = SunPosition.apparentSunLongitude(ttJc, nutation.getDeltaPsi(), moonJ2000Km);
-				final double beta = SunPosition.sunLatitude(ttJc, moonJ2000Km);
+				final double[] sun = SunPosition.apparentSunLongitudeLatitude(ttJc, nutation.getDeltaPsi(), moonJ2000Km);
+				final double lambda = sun[0];
+				final double beta = sun[1];
 				final double obliquity = NutationCorrections.meanObliquity(ttJc) + nutation.getDeltaEpsilon();
 
 				// ecliptic to equatorial coordinates (Meeus, Astronomical Algorithms, eqs. 13.3 and 13.4): the latitude of the Sun is

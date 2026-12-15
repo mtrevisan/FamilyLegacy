@@ -418,10 +418,10 @@ public final class GrampsXMLToFLEFConverter{
 			document = GrampsXML.parse(xml);
 		}
 		catch(final SAXException | ParserConfigurationException e){
-			throw new IOException("Not a valid XML document: " + e.getMessage(), e);
+			throw new IOException(I18N.tf("error.import.gramps.invalid_xml", e.getMessage()), e);
 		}
 		if(!"database".equals(GrampsXML.name(document.getDocumentElement())))
-			throw new IOException("Not a Gramps XML document");
+			throw new IOException(I18N.t("error.import.gramps.not_gramps"));
 
 		return document;
 	}
@@ -1152,8 +1152,10 @@ public final class GrampsXMLToFLEFConverter{
 
 	/** @return	The start and the length in pixels of a span between two percentages of a size, within the size (length at least 1). */
 	private static int[] span(final double first, final double second, final int size){
-		final int start = (int)Math.clamp(size - 1, 0, Math.round(Math.min(first, second) * size / 100.));
-		final int end = (int)Math.clamp(size, start + 1, Math.round(Math.max(first, second) * size / 100.));
+		final int length = Math.max(size, 1);
+		//(clamp(value, min, max): a region of no width, or a percentage outside 0..100, gives a span of one pixel at the border, it does not throw)
+		final int start = (int)Math.clamp(Math.round(Math.min(first, second) * length / 100.), 0, length - 1);
+		final int end = (int)Math.clamp(Math.round(Math.max(first, second) * length / 100.), start + 1, length);
 		return new int[]{start, end - start};
 	}
 

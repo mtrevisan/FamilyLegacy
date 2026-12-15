@@ -43,6 +43,9 @@ import javax.swing.JPanel;
 import javax.swing.JTextField;
 import javax.swing.SwingUtilities;
 import java.awt.Window;
+import java.time.Duration;
+import java.time.Period;
+import java.time.format.DateTimeParseException;
 
 
 /**
@@ -241,9 +244,33 @@ public class ApproximatePanel extends JPanel{
 
 				return false;
 			}
+
+			final String margin = marginField.getText().trim();
+			if(!margin.isEmpty() && !isDuration(margin)){
+				GUIHelper.showValidationErrorAndFocus(this, I18N.tf("validation.date.margin", margin), null, null, marginField);
+
+				return false;
+			}
 		}
 
 		return true;
+	}
+
+	/** @return	Whether the text is an ISO 8601 duration (P5Y, P6M, P1Y6M, P10D, PT12H...). */
+	private static boolean isDuration(final String text){
+		try{
+			Period.parse(text);
+			return true;
+		}
+		catch(final DateTimeParseException ignored){
+			try{
+				Duration.parse(text);
+				return true;
+			}
+			catch(final DateTimeParseException ignoredToo){
+				return false;
+			}
+		}
 	}
 
 }

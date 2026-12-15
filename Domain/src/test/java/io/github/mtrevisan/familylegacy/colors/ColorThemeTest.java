@@ -27,6 +27,8 @@ package io.github.mtrevisan.familylegacy.colors;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import io.github.mtrevisan.familylegacy.StaticStateExtension;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -36,6 +38,7 @@ import java.util.List;
  * The sets of colours for a colour deficiency must keep the colours of the same kind apart for who has it: this is checked with a
  * simulation of the deficiency, not by looking at the numbers.
  */
+@ExtendWith(StaticStateExtension.class)
 class ColorThemeTest{
 
 	/** The backgrounds of the light look and of the dark one (the panels of the dark theme of the application). */

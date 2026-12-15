@@ -36,6 +36,7 @@ import io.github.mtrevisan.familylegacy.temporal.TemporalProjectionRef;
 import io.github.mtrevisan.familylegacy.temporal.TemporalRow;
 import io.github.mtrevisan.familylegacy.tree.TreeChangeListener;
 import io.github.mtrevisan.familylegacy.ui.api.RecordDialog;
+import io.github.mtrevisan.familylegacy.ui.components.projections.common.RowRanges;
 import io.github.mtrevisan.familylegacy.ui.handlers.HandlerRegistry;
 import io.github.mtrevisan.familylegacy.ui.handlers.RecordTypeHandler;
 import io.github.mtrevisan.familylegacy.ui.helpers.GUIHelper;
@@ -57,6 +58,7 @@ import java.awt.event.ComponentEvent;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
@@ -340,9 +342,11 @@ public final class TemporalProjectionPanel extends JPanel implements TreeChangeL
 	 * canvas (both are inside the same scroll pane).
 	 */
 	private TemporalEntityRef findRowEntityAt(final int y){
-		for(final TemporalProjectionLayout.RowLayout rowLayout : layout.rows())
-			if(y >= rowLayout.y() && y < rowLayout.bottom())
-				return rowLayout.entity();
+		//the first row that ends below the point is the only one that can contain it
+		final List<TemporalProjectionLayout.RowLayout> layoutRows = layout.rows();
+		final int i = RowRanges.lowerBound(layoutRows.size(), k -> layoutRows.get(k).bottom(), y + 1);
+		if(i < layoutRows.size() && y >= layoutRows.get(i).y())
+			return layoutRows.get(i).entity();
 		return null;
 	}
 
@@ -490,9 +494,11 @@ public final class TemporalProjectionPanel extends JPanel implements TreeChangeL
 
 			// Entries per row: only the rows that the clip shows (a scroll repaints the viewport at every step)
 			final Rectangle clip = g2.getClipBounds();
-			for(final TemporalProjectionLayout.RowLayout rowLayout : layout.rows()){
-				if(clip != null && (rowLayout.bottom() < clip.y || rowLayout.y() > clip.y + clip.height))
-					continue;
+			final List<TemporalProjectionLayout.RowLayout> layoutRows = layout.rows();
+			for(int i = firstRowAtOrBelow(layoutRows, clip); i < layoutRows.size(); i ++){
+				final TemporalProjectionLayout.RowLayout rowLayout = layoutRows.get(i);
+				if(clip != null && rowLayout.y() > clip.y + clip.height)
+					break;
 
 				final TemporalRow row = findRow(rowLayout.entity());
 				if(row == null || row.collapsed())
@@ -529,9 +535,11 @@ public final class TemporalProjectionPanel extends JPanel implements TreeChangeL
 
 			final Rectangle bounds = new Rectangle(0, 0, getWidth(), getHeight());
 			final Rectangle clip = g2.getClipBounds();
-			for(final TemporalProjectionLayout.RowLayout rowLayout : layout.rows()){
-				if(clip != null && (rowLayout.bottom() < clip.y || rowLayout.y() > clip.y + clip.height))
-					continue;
+			final List<TemporalProjectionLayout.RowLayout> layoutRows = layout.rows();
+			for(int i = firstRowAtOrBelow(layoutRows, clip); i < layoutRows.size(); i ++){
+				final TemporalProjectionLayout.RowLayout rowLayout = layoutRows.get(i);
+				if(clip != null && rowLayout.y() > clip.y + clip.height)
+					break;
 
 				final TemporalRow row = findRow(rowLayout.entity());
 				if(row == null)
@@ -568,6 +576,11 @@ public final class TemporalProjectionPanel extends JPanel implements TreeChangeL
 
 	private TemporalRow findRow(final TemporalEntityRef entity){
 		return rowsByEntity.get(entity);
+	}
+
+	/** @return	The index of the first row (the rows are stacked top to bottom) that is not wholly above the clip, 0 without a clip. */
+	private static int firstRowAtOrBelow(final List<TemporalProjectionLayout.RowLayout> layoutRows, final Rectangle clip){
+		return (clip != null? RowRanges.lowerBound(layoutRows.size(), i -> layoutRows.get(i).bottom(), clip.y): 0);
 	}
 
 

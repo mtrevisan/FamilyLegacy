@@ -33,7 +33,9 @@ import io.github.mtrevisan.familylegacy.temporal.TemporalEntry;
 import io.github.mtrevisan.familylegacy.temporal.TemporalProjectionLayout;
 import io.github.mtrevisan.familylegacy.temporal.TemporalRow;
 import io.github.mtrevisan.familylegacy.temporal.TemporalTrackType;
+import io.github.mtrevisan.familylegacy.ui.helpers.TextTruncation;
 import io.github.mtrevisan.familylegacy.ui.helpers.ThemedColor;
+import io.github.mtrevisan.familylegacy.ui.helpers.UiFonts;
 import org.apache.commons.lang3.StringUtils;
 
 import java.awt.BasicStroke;
@@ -85,7 +87,7 @@ public final class TemporalRowRenderer{
 	public static final Color COLOR_CONTENT_SELECTED = ThemedColor.of(238, 230, 214);
 
 	/** Font for the row labels. */
-	private static final Font FONT_LABEL = new Font("Tahoma", Font.PLAIN, 13);
+	private static final Font FONT_LABEL = UiFonts.of(Font.PLAIN, 13);
 
 
 	private static final int LABEL_PADDING = 6;
@@ -182,11 +184,7 @@ public final class TemporalRowRenderer{
 		if(fm.stringWidth(text) <= maxWidth)
 			return text;
 
-		final int suffixWidth = fm.stringWidth(TRUNCATION_SUFFIX);
-		int end = text.length();
-		while(end > 0 && fm.stringWidth(text.substring(0, end)) + suffixWidth > maxWidth)
-			end --;
-		return (end > 0? text.substring(0, end) + TRUNCATION_SUFFIX: TRUNCATION_SUFFIX);
+		return TextTruncation.fit(fm, text, maxWidth, TRUNCATION_SUFFIX);
 	}
 
 

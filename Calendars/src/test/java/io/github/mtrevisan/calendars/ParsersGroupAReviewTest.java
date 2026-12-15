@@ -93,4 +93,30 @@ class ParsersGroupAReviewTest{
 		Assertions.assertEquals(List.of(), CalendarType.EASTER_STYLE.getInterpretations(null, Locale.ENGLISH));
 	}
 
+
+	@Test
+	void isoDateWithAYearUnderOneThousandIsYearFirst(){
+		final long expected = CalendarType.JULIAN.parseToJdn("22 January 800");
+		Assertions.assertEquals(expected, CalendarType.JULIAN.parseToJdn("800-01-22"));
+		Assertions.assertEquals(expected, CalendarType.JULIAN.parseToJdn("0800-01-22"));
+	}
+
+
+	@Test
+	void doubleYearBeforeChristIsRejected(){
+		Assertions.assertThrows(IllegalArgumentException.class, () -> CalendarType.GREGORIAN.parseToJdn("5 March 44/3 BC"));
+		Assertions.assertThrows(IllegalArgumentException.class, () -> CalendarType.JULIAN.parseToJdn("5 February 44/43 BC"));
+		//after Christ it is a valid double year
+		Assertions.assertDoesNotThrow(() -> CalendarType.JULIAN.parseToJdn("5 February 1704/5"));
+	}
+
+	@Test
+	void numbersOverNineDigitsAreRejected(){
+		Assertions.assertThrows(IllegalArgumentException.class, () -> CalendarType.GREGORIAN.parseToJdn("5 March 1234567890"));
+		Assertions.assertThrows(IllegalArgumentException.class, () -> CalendarType.GREGORIAN.parseToJdn("1234567890 March 2000"));
+		Assertions.assertThrows(IllegalArgumentException.class, () -> CalendarType.GREGORIAN.parseToJdn("12345678901234567890"));
+		//nine digits still fit
+		Assertions.assertDoesNotThrow(() -> CalendarType.GREGORIAN.parseToJdn("5 March 123456789"));
+	}
+
 }

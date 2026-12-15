@@ -306,6 +306,15 @@ public final class DeltaT{
 		return 120. + 0.02 * sq(decimalYear + 720.);
 	}
 
+	/**
+	 * @param jdUt the Julian Date (UT)
+	 * @return the approximate uncertainty (one standard deviation) of ΔT [seconds]
+	 * @see #deltaTUncertaintySeconds(double)
+	 */
+	public static double deltaTUncertaintySecondsFromJd(final double jdUt){
+		return deltaTUncertaintySeconds(jdToDecimalYear(jdUt));
+	}
+
 
 	/* ======================================================================
 	 *                          Blending
@@ -412,7 +421,10 @@ public final class DeltaT{
 					final double dt = Double.parseDouble(tokens[3]);
 
 					//the same convention of the queries (a mean Julian year of 365.25 days from J2000.0)
-					out.add(new IersSample(jdToDecimalYear(JulianDate.ofHistorical(year, month, day)), dt));
+					final double decimalYear = jdToDecimalYear(JulianDate.ofHistorical(year, month, day));
+					if(!out.isEmpty() && decimalYear <= out.getLast().decimalYear())
+						throw new IOException("Delta T row '" + trimmed + "' is not after the previous one");
+					out.add(new IersSample(decimalYear, dt));
 				}
 				catch(final IllegalArgumentException iae){
 					// a line that starts like a data row but does not parse: the file is corrupted, not a header
@@ -535,9 +547,16 @@ public final class DeltaT{
 	// Note: the USNO table (deltat.data) does not tell the observed rows from the predicted ones (the last ones, a few months at
 	// most, differ from the separate predictions file by about 0.1 s): the anchor is its last row, and the fade hides the rest.
 	private static double anchoredExtrapolation(final double y){
-		final double offset = iersValue(IERS_END) - polynomialValueCorrected(IERS_END);
 		final double weight = Math.max(0., 1. - (y - IERS_END) / EXTRAPOLATION_FADE_YEARS);
-		return polynomialValueCorrected(y) + offset * weight;
+		return polynomialValueCorrected(y) + AnchorOffset.VALUE * weight;
+	}
+
+	/**
+	 * The shift between the last IERS value and the polynomial at the same instant: a constant, computed once on first use
+	 * (not in the static initializer of the class, that runs before the coefficients of the polynomials are set).
+	 */
+	private static final class AnchorOffset{
+		private static final double VALUE = iersValue(IERS_END) - polynomialValueCorrected(IERS_END);
 	}
 
 

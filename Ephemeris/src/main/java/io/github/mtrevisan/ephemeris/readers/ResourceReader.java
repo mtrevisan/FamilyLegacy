@@ -116,12 +116,9 @@ public final class ResourceReader{
 	 */
 	public static Map<VariableIndex, List<VSOP2013Data>> readData(final String filename) throws IOException{
 		final ClassLoader classLoader = ResourceReader.class.getClassLoader();
-		final InputStream is = classLoader.getResourceAsStream(filename);
-		if(is == null)
-			throw new IllegalArgumentException("file not found! " + filename);
-
 		final Map<VariableIndex, List<VSOP2013Data>> datas = new EnumMap<>(VariableIndex.class);
 		try(
+			final InputStream is = openResource(classLoader, filename);
 			final InputStreamReader sr = new InputStreamReader(is, StandardCharsets.UTF_8);
 			final BufferedReader reader = new BufferedReader(sr)){
 			String line;
@@ -139,6 +136,8 @@ public final class ResourceReader{
 					throw new IOException("Unknown VSOP2013 variable in " + filename + ": " + header[2]);
 				data.timePower = headerInt(header[3], filename, line);
 				final int count = headerInt(header[4], filename, line);
+				if(count < 0)
+					throw new IOException("Malformed VSOP2013 header in " + filename + ": negative number of terms in '" + line + "'");
 				data.sines = new double[count];
 				data.cosines = new double[count];
 				data.argumentStart = new int[count + 1];
@@ -183,6 +182,14 @@ public final class ResourceReader{
 
 			return datas;
 		}
+	}
+
+	private static InputStream openResource(final ClassLoader classLoader, final String filename){
+		final InputStream is = classLoader.getResourceAsStream(filename);
+		if(is == null)
+			throw new IllegalArgumentException("file not found! " + filename);
+
+		return is;
 	}
 
 	private static int headerInt(final String field, final String filename, final String line) throws IOException{

@@ -106,6 +106,16 @@ public class FaceDetector implements io.github.mtrevisan.familylegacy.imaging.Fa
 			detector.deallocate();
 			detector = null;
 		}
+		//(the model is not needed once the network is released: it is copied again if the detector is used again)
+		if(modelFile != null){
+			try{
+				Files.deleteIfExists(modelFile);
+			}
+			catch(final IOException ignored){
+				//(it is deleted when the program ends)
+			}
+			modelFile = null;
+		}
 	}
 
 	private List<Rectangle> detect(final BufferedImage image) throws IOException{
@@ -186,7 +196,13 @@ public class FaceDetector implements io.github.mtrevisan.familylegacy.imaging.Fa
 
 				final Path file = Files.createTempFile("familylegacy-yunet", ".onnx");
 				file.toFile().deleteOnExit();
-				Files.copy(in, file, StandardCopyOption.REPLACE_EXISTING);
+				try{
+					Files.copy(in, file, StandardCopyOption.REPLACE_EXISTING);
+				}
+				catch(final IOException | RuntimeException e){
+					Files.deleteIfExists(file);
+					throw e;
+				}
 				modelFile = file;
 			}
 		}

@@ -34,8 +34,9 @@ import java.util.Optional;
 /**
  * A version number as it appears in the pom and in the tag of a release: {@code 1.2.3}, {@code v1.2.3}, {@code 1.2.3-rc1}.
  * <p>
- * The numbers are compared one by one (a missing one is zero); a version with a qualifier introduced by a hyphen
- * ({@code -rc1}, {@code -SNAPSHOT}) comes before the same version without it. Anything after a space, such as the
+ * The numbers are compared one by one (a missing one is zero); a version with a qualifier ({@code -rc1}, {@code -SNAPSHOT}, and also
+ * {@code 1.0rc1}, {@code 1.0.0.RC1}, where a letter follows the numbers) comes before the same version without it, except a
+ * post-release one ({@code -sp1}, {@code -patch1}, {@code -post1}), which comes after. Anything after a space, such as the
  * {@code (development)} of the old "2.0.0 (development)", is ignored.
  * </p>
  */
@@ -80,11 +81,13 @@ public final class Version implements Comparable<Version>{
 			return Optional.empty();
 
 		String qualifier = "";
-		if(index < trimmed.length() && trimmed.charAt(index) == '-'){
-			int end = index + 1;
+		if(index < trimmed.length() && startsQualifier(trimmed, index)){
+			//(the separator, if any, is not part of the qualifier)
+			final int begin = (Character.isLetter(trimmed.charAt(index))? index: index + 1);
+			int end = begin;
 			while(end < trimmed.length() && !Character.isWhitespace(trimmed.charAt(end)))
 				end ++;
-			qualifier = trimmed.substring(index + 1, end).toLowerCase(Locale.ROOT);
+			qualifier = trimmed.substring(begin, end).toLowerCase(Locale.ROOT);
 			//(these say that it is the final version)
 			if(qualifier.equals("final") || qualifier.equals("release") || qualifier.equals("ga"))
 				qualifier = "";
@@ -92,9 +95,27 @@ public final class Version implements Comparable<Version>{
 		return Optional.of(new Version(List.copyOf(numbers), qualifier));
 	}
 
+	/** A qualifier starts with a hyphen, or with a letter that follows the numbers (directly, or after a dot or an underscore). */
+	private static boolean startsQualifier(final String text, final int index){
+		final char c = text.charAt(index);
+		if(Character.isLetter(c) || c == '-')
+			return true;
+		return ((c == '.' || c == '_') && index + 1 < text.length() && Character.isLetter(text.charAt(index + 1)));
+	}
+
 	/** @return	Whether this is a version that precedes the final one ({@code -rc1}, {@code -SNAPSHOT}, ...). */
 	public boolean isPreRelease(){
-		return !qualifier.isEmpty();
+		return (rank() < 0);
+	}
+
+	/** @return	-1 for a pre-release, 0 for a final version, 1 for a post-release ({@code -sp1}, {@code -patch1}, {@code -post1}). */
+	private int rank(){
+		final List<String> words = tokens(qualifier);
+		if(words.isEmpty())
+			return 0;
+
+		final String word = words.get(0);
+		return (word.equals("sp") || word.equals("patch") || word.equals("post")? 1: -1);
 	}
 
 	@Override
@@ -106,12 +127,12 @@ public final class Version implements Comparable<Version>{
 			if(a != b)
 				return Integer.compare(a, b);
 		}
-		if(qualifier.equals(other.qualifier))
+		if(tokens(qualifier).equals(tokens(other.qualifier)))
 			return 0;
-		if(qualifier.isEmpty())
-			return 1;
-		if(other.qualifier.isEmpty())
-			return -1;
+		final int rank = rank();
+		final int otherRank = other.rank();
+		if(rank != otherRank)
+			return Integer.compare(rank, otherRank);
 		return compareQualifiers(qualifier, other.qualifier);
 	}
 

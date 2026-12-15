@@ -39,6 +39,7 @@ import java.util.EnumMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.concurrent.CancellationException;
 
 
 /**
@@ -114,7 +115,7 @@ public final class ToVerifyGenerator{
 			sections.add(summary(ctx, byKind));
 			for(final Map.Entry<ToVerifyFinder.Kind, List<ToVerifyFinder.Finding>> entry : byKind.entrySet()){
 				if(Thread.currentThread().isInterrupted())
-					throw new RuntimeException("Report generation cancelled");
+					throw new CancellationException("Report generation cancelled");
 
 				sections.add(new ReportSection.Heading(2, ctx.labels.sections().toVerifyKind(entry.getKey().key())
 					+ " (" + ctx.formatInt(entry.getValue().size()) + ")"));

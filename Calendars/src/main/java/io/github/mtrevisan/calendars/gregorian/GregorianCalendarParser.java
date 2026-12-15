@@ -41,7 +41,8 @@ import java.util.regex.Matcher;
  * Natively parses historical English dual-dating expressions (e.g., "1704/5") and maps them to historical timelines.
  */
 public final class GregorianCalendarParser{
-
+	/** The most digits of a day or a year (more would not fit an int). */
+	private static final int MAX_DIGITS = 9;
 	/** First day of March that belongs to the new year (25 March, the start of the year in the Incarnation styles). */
 	private static final int DUAL_YEAR_END_DAY = 25;
 
@@ -111,6 +112,10 @@ public final class GregorianCalendarParser{
 		final String monthName = matcher.group(2)
 			.toLowerCase(Locale.ROOT)
 			.trim();
+		//a number with that many digits is not a year or a day (and it would not fit an int)
+		if(matcher.group(3).length() > MAX_DIGITS || (dayGroup != null && dayGroup.length() > MAX_DIGITS))
+			throw new IllegalArgumentException("Invalid Gregorian date format: " + rawDate);
+
 		final int civilYear = Integer.parseInt(matcher.group(3));
 		final String dualYearFraction = matcher.group(4);
 
@@ -158,6 +163,10 @@ public final class GregorianCalendarParser{
 		int finalHistoricalYear = civilYear;
 		final boolean dualYear = (dualYearFraction != null);
 		if(dualYear){
+			//two years of the civil and the historical reckoning exist only after Christ (the year began in March or at Christmas then)
+			if(beforeChrist)
+				throw new IllegalArgumentException("A double year cannot be before Christ: " + rawDate);
+
 			validateDualYear(rawDate, civilYear, dualYearFraction, month, day);
 			// the historical year is the one after the civil year (e.g. "1709/10" -> 1710, "1699/00" -> 1700)
 			finalHistoricalYear = civilYear + 1;

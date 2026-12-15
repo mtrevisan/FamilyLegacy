@@ -31,6 +31,8 @@ import java.time.YearMonth;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 import java.util.Locale;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 
 /**
@@ -73,18 +75,15 @@ public enum ReportDateFormat{
 		try{
 			final LocalDate day = parseDay(value);
 			if(day != null)
-				return DateTimeFormatter.ofPattern(dayPattern, locale)
-					.format(day);
+				return formatter(dayPattern, locale).format(day);
 
 			final YearMonth month = parseMonth(value);
 			if(month != null)
-				return DateTimeFormatter.ofPattern(monthPattern, locale)
-					.format(month);
+				return formatter(monthPattern, locale).format(month);
 
 			final int year = parseYear(value);
 			if(year > 0)
-				return DateTimeFormatter.ofPattern(yearPattern, locale)
-					.format(Year.of(year));
+				return formatter(yearPattern, locale).format(Year.of(year));
 		}
 		catch(final DateTimeException ignored){
 			//not a date this format can write
@@ -92,7 +91,27 @@ public enum ReportDateFormat{
 		return value;
 	}
 
+	/** A formatter is made once for each pattern and language (the same few are used for every date of a report). */
+	private static final Map<Map.Entry<String, Locale>, DateTimeFormatter> FORMATTERS = new ConcurrentHashMap<>();
+
+	private static DateTimeFormatter formatter(final String pattern, final Locale locale){
+		return FORMATTERS.computeIfAbsent(Map.entry(pattern, locale), key -> DateTimeFormatter.ofPattern(key.getKey(), key.getValue()));
+	}
+
+	/** @return	Whether the text has the shape of {@code yyyy-MM-dd} (or {@code yyyy-MM}, by length): a text that has not is not parsed. */
+	private static boolean hasIsoShape(final String text, final int length){
+		if(text.length() != length || text.charAt(4) != '-')
+			return false;
+		for(int i = 0; i < length; i ++)
+			if(i != 4 && i != 7 && !Character.isDigit(text.charAt(i)))
+				return false;
+		return (length == 7 || text.charAt(7) == '-');
+	}
+
 	private static LocalDate parseDay(final String value){
+		if(!hasIsoShape(value.strip(), 10))
+			return null;
+
 		try{
 			final LocalDate date = LocalDate.parse(value.strip());
 			return (date.getYear() > 0? date: null);
@@ -103,6 +122,9 @@ public enum ReportDateFormat{
 	}
 
 	private static YearMonth parseMonth(final String value){
+		if(!hasIsoShape(value.strip(), 7))
+			return null;
+
 		try{
 			final YearMonth month = YearMonth.parse(value.strip());
 			return (month.getYear() > 0? month: null);

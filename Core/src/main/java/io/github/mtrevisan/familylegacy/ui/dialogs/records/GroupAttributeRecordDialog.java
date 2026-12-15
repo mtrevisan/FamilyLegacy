@@ -284,6 +284,13 @@ public class GroupAttributeRecordDialog extends BaseRecordDialog{
 			return false;
 		}
 
+		final String validityProblem = ValidityDates.problem(validFromField.getRecord(), validToField.getRecord());
+		if(validityProblem != null){
+			GUIHelper.showValidationErrorAndFocus(this, validityProblem, tabbedPane, propertiesPanel, validToField);
+
+			return false;
+		}
+
 		return true;
 	}
 

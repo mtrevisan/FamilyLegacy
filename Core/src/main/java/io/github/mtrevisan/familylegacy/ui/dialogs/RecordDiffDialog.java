@@ -53,7 +53,6 @@ import javax.swing.JTextArea;
 import javax.swing.KeyStroke;
 import javax.swing.SwingConstants;
 import javax.swing.SwingUtilities;
-import javax.swing.UIManager;
 import javax.swing.text.BadLocationException;
 import java.awt.BorderLayout;
 import java.awt.Cursor;
@@ -734,10 +733,7 @@ public class RecordDiffDialog extends JDialog{
 	 * ====================================================================== */
 
 	static void main(final String[] args){
-		try{
-			UIManager.setLookAndFeel(UIManager.getSystemLookAndFeelClassName());
-		}
-		catch(final Exception ignored){}
+		GUIHelper.useSystemLookAndFeel();
 
 		SwingUtilities.invokeLater(() -> {
 			final JFrame frame = new JFrame("Test Record Diff");

@@ -114,15 +114,18 @@ public final class FamilyChartDrawing{
 			final List<Span> row = gap.getValue();
 			row.sort(Comparator.comparingDouble(Span::min));
 			//the first level where the segment does not meet the ones already there
-			final List<List<Span>> levels = new ArrayList<>();
+			//(the spans come by their start: one meets the ones of a level only if it starts before the farthest end of that level, so the end
+			//is all that is kept of a level)
+			final List<Double> levels = new ArrayList<>();
 			final Map<FamilyChart.Union, Integer> level = new HashMap<>();
 			for(final Span span : row){
 				int chosen = 0;
-				while(chosen < levels.size() && levels.get(chosen).stream().anyMatch(other -> other.max() + 4. >= span.min() && span.max() + 4. >= other.min()))
+				while(chosen < levels.size() && levels.get(chosen) + 4. >= span.min())
 					chosen ++;
 				if(chosen == levels.size())
-					levels.add(new ArrayList<>());
-				levels.get(chosen).add(span);
+					levels.add(span.max());
+				else
+					levels.set(chosen, Math.max(levels.get(chosen), span.max()));
 				level.put(span.union(), chosen);
 			}
 			for(final Span span : row)
@@ -236,7 +239,14 @@ public final class FamilyChartDrawing{
 	/** The text cut, with an ellipsis, to the width. */
 	static String fit(final String text, final double width, final int size){
 		final int chars = (int)Math.max(1, width / (size * CHAR_WIDTH));
-		return (text.length() <= chars? text: text.substring(0, Math.max(1, chars - 1)) + "…");
+		if(text.length() <= chars)
+			return text;
+
+		//(not in the middle of a character made of two chars)
+		int end = Math.max(1, chars - 1);
+		if(end < text.length() && Character.isLowSurrogate(text.charAt(end)) && Character.isHighSurrogate(text.charAt(end - 1)))
+			end --;
+		return text.substring(0, Math.max(1, end)) + "…";
 	}
 
 }

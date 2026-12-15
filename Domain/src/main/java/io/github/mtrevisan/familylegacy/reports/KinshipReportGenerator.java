@@ -41,6 +41,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.TreeMap;
+import java.util.concurrent.CancellationException;
 
 
 /**
@@ -117,7 +118,7 @@ public final class KinshipReportGenerator{
 		final List<Relative> listed = new ArrayList<>(relatives.size());
 		for(final Relative relative : relatives){
 			if(Thread.currentThread().isInterrupted())
-				throw new RuntimeException("Report generation cancelled");
+				throw new CancellationException("Report generation cancelled");
 
 			final String term = ctx.kinship().shortTerm(relative.person().getId(), root.getId());
 			if(ReportFormatters.isUsefulKinshipTerm(term))

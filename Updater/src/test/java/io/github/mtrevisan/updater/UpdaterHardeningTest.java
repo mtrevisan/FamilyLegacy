@@ -44,6 +44,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.CountDownLatch;
+import java.util.stream.Stream;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 
@@ -127,7 +128,7 @@ class UpdaterHardeningTest{
 
 		Assertions.assertEquals(List.of("a.ttf", "b.ttf"), names);
 		Assertions.assertEquals("new", Files.readString(fonts.resolve("a.ttf")));
-		try(final java.util.stream.Stream<Path> list = Files.list(fonts)){
+		try(final Stream<Path> list = Files.list(fonts)){
 			Assertions.assertEquals(2, list.count(), "no staging leftovers");
 		}
 	}
@@ -214,7 +215,10 @@ class UpdaterHardeningTest{
 		Files.write(plugins.resolve("report-x.jar"), jar);
 		final ComponentManager manager = managerOf(jar, plugins);
 
-		Assertions.assertEquals(ComponentManager.State.INSTALLED, manager.list("1.0.0").getFirst().state());
+		final List<ComponentManager.Entry> entries = manager.list("1.0.0");
+		Assertions.assertEquals(ComponentManager.State.INSTALLED, entries.getFirst().state());
+		Assertions.assertFalse(Files.exists(directory.resolve("app").resolve(ComponentManager.REGISTRY)), "listing only reads");
+		manager.adopt(entries);
 		Assertions.assertTrue(Files.readString(directory.resolve("app").resolve(ComponentManager.REGISTRY)).contains(sha256(jar)));
 
 		Files.writeString(plugins.resolve("report-x.jar"), "an older jar");

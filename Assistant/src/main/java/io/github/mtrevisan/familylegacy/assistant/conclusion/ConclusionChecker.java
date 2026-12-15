@@ -43,10 +43,12 @@ import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.Deque;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -328,25 +330,18 @@ public final class ConclusionChecker{
 				parentsOf.computeIfAbsent(link.childId(), k -> new ArrayList<>())
 					.add(link);
 
-		final Map<String, Set<String>> ancestors = new HashMap<>();
-		for(final String id : data.persons().keySet()){
-			if(Thread.currentThread().isInterrupted())
-				throw new CancellationException();
-
-			ancestors.put(id, ancestorsOf(id, parentsOf));
-		}
+		//the individuals that are ancestors of each other are the strongly connected components (linear, not the ancestors of everyone)
+		final Map<String, Set<String>> componentOf = stronglyConnectedComponents(data.persons().keySet(), parentsOf);
 
 		final Set<String> reported = new HashSet<>();
 		for(final String id : data.persons().keySet()){
-			if(reported.contains(id) || !ancestors.get(id).contains(id))
+			if(reported.contains(id) || !isOwnAncestor(id, componentOf.get(id), parentsOf))
 				continue;
 
 			//the cycle: the individuals that are ancestors of each other
 			final Set<String> cycle = new LinkedHashSet<>();
 			cycle.add(id);
-			for(final String other : ancestors.get(id))
-				if(ancestors.get(other).contains(id))
-					cycle.add(other);
+			cycle.addAll(componentOf.get(id));
 			reported.addAll(cycle);
 
 			final Set<String> relationships = new LinkedHashSet<>();
@@ -367,15 +362,98 @@ public final class ConclusionChecker{
 		}
 	}
 
-	private static Set<String> ancestorsOf(final String id, final Map<String, List<ConclusionData.ParentLink>> parentsOf){
-		final Set<String> ancestors = new HashSet<>();
-		final Deque<String> toVisit = new ArrayDeque<>();
-		toVisit.add(id);
-		while(!toVisit.isEmpty())
-			for(final ConclusionData.ParentLink link : parentsOf.getOrDefault(toVisit.poll(), List.of()))
-				if(ancestors.add(link.parentId()))
-					toVisit.add(link.parentId());
-		return ancestors;
+	/** @return whether the individual is an ancestor of themselves: their component has others, or they are a parent of themselves */
+	private static boolean isOwnAncestor(final String id, final Set<String> component,
+			final Map<String, List<ConclusionData.ParentLink>> parentsOf){
+		if(component.size() > 1)
+			return true;
+
+		for(final ConclusionData.ParentLink link : parentsOf.getOrDefault(id, List.of()))
+			if(link.parentId().equals(id))
+				return true;
+		return false;
+	}
+
+	/**
+	 * Tarjan's algorithm, without recursion (a lineage can be thousands of generations long in broken data).
+	 *
+	 * @return the component of each individual, in the order of the individuals
+	 */
+	private static Map<String, Set<String>> stronglyConnectedComponents(final Set<String> persons,
+			final Map<String, List<ConclusionData.ParentLink>> parentsOf){
+		final Map<String, Integer> index = new HashMap<>();
+		final Map<String, Integer> low = new HashMap<>();
+		final Set<String> onStack = new HashSet<>();
+		final Deque<String> stack = new ArrayDeque<>();
+		final Map<String, Set<String>> componentOf = new HashMap<>();
+
+		//(the frames of the visit: the individual and the next parent to look at)
+		final Deque<String> path = new ArrayDeque<>();
+		final Map<String, Integer> next = new HashMap<>();
+		for(final String root : persons){
+			if(index.containsKey(root))
+				continue;
+			if(Thread.currentThread().isInterrupted())
+				throw new CancellationException();
+
+			index.put(root, index.size());
+			low.put(root, index.get(root));
+			stack.push(root);
+			onStack.add(root);
+			path.push(root);
+			while(!path.isEmpty()){
+				final String node = path.peek();
+				final List<ConclusionData.ParentLink> links = parentsOf.getOrDefault(node, List.of());
+				final int position = next.getOrDefault(node, 0);
+				if(position < links.size()){
+					next.put(node, position + 1);
+					final String parent = links.get(position).parentId();
+					if(!index.containsKey(parent)){
+						index.put(parent, index.size());
+						low.put(parent, index.get(parent));
+						stack.push(parent);
+						onStack.add(parent);
+						path.push(parent);
+					}
+					else if(onStack.contains(parent))
+						low.put(node, Math.min(low.get(node), index.get(parent)));
+					continue;
+				}
+
+				path.pop();
+				if(!path.isEmpty())
+					low.put(path.peek(), Math.min(low.get(path.peek()), low.get(node)));
+				if(low.get(node).equals(index.get(node))){
+					final Set<String> component = new HashSet<>();
+					String member;
+					do{
+						member = stack.pop();
+						onStack.remove(member);
+						component.add(member);
+					}while(!member.equals(node));
+					for(final String id : component)
+						componentOf.put(id, component);
+				}
+			}
+		}
+
+		//(in the order of the individuals, as the cycle is listed: only the components with more than one need it)
+		final Map<String, Integer> position = new HashMap<>();
+		for(final String id : persons)
+			position.put(id, position.size());
+		final Map<String, Set<String>> ordered = new HashMap<>();
+		final Set<Set<String>> done = Collections.newSetFromMap(new IdentityHashMap<>());
+		for(final Set<String> component : componentOf.values()){
+			if(!done.add(component))
+				continue;
+
+			final Set<String> inOrder = new LinkedHashSet<>(component.stream()
+				.sorted(Comparator.comparing(position::get))
+				.toList());
+			for(final String id : component)
+				ordered.put(id, inOrder);
+		}
+		return ordered;
 	}
 
 	private static void checkAttributes(final ConclusionData data, final List<Detected> detected){

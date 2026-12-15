@@ -86,7 +86,6 @@ public final class DateConsistency{
 	private static final Set<String> RECORDED_AFTER_TYPES = Set.of(EventReader.ENUM_TYPE_BIRTH, EventReader.ENUM_TYPE_DEATH, EventReader.ENUM_TYPE_BURIAL,
 		EventReader.ENUM_TYPE_CREMATION);
 
-	private static final String ROLE_PRINCIPAL = EventParticipationReader.ENUM_ROLE_PRINCIPAL;
 	private static final Set<String> BIOLOGICAL_TYPES = Set.of(RelationshipReader.ENUM_TYPE_CHILD,
 		RelationshipReader.ENUM_TYPE_BIOLOGICAL_CHILD);
 
@@ -100,7 +99,7 @@ public final class DateConsistency{
 	private record Person(String id, String name, SexType sex, DateRange birth, DateRange death, String birthText, String deathText){}
 
 	/** An event that an individual took part in. */
-	private record LifeEvent(String eventId, String personId, String type, DateRange date, String dateText, boolean principal){}
+	private record LifeEvent(String eventId, String personId, String type, DateRange date, String dateText, boolean principal, boolean witness){}
 
 
 	/**
@@ -124,6 +123,7 @@ public final class DateConsistency{
 				persons.put(individual.getId(), loadPerson(individual, eventsByPerson.getOrDefault(individual.getId(), List.of()),
 					PreferredSex.of(individual, sexes, model)));
 
+		checkMultipleBirths(persons, eventsByPerson, issues);
 		checkLifespans(persons, issues);
 		checkEvents(persons, events, issues);
 		for(final FLEFRecord relationship : model.getRecordsByType(RelationshipReader.TYPE)){
@@ -165,6 +165,8 @@ public final class DateConsistency{
 		for(final FLEFRecord event : model.getRecordsByType(EventReader.TYPE))
 			for(final FLEFRecord date : FLEFRecordHelper.extractStructures(event, EventReader.TAG_DATE))
 				checkReadable(model, event, EventReader.TAG_DATE, date, issues);
+		for(final FLEFRecord source : model.getRecordsByType(SourceReader.TYPE))
+			checkReadable(model, source, SourceReader.TAG_DATE, FLEFRecordHelper.findChild(source, SourceReader.TAG_DATE), issues);
 		for(final String type : List.of(RelationshipReader.TYPE, PlaceRelationshipReader.TYPE, IndividualAttributeReader.TYPE))
 			for(final FLEFRecord relationship : model.getRecordsByType(type))
 				for(final String tag : List.of(RelationshipReader.TAG_VALID_FROM, RelationshipReader.TAG_VALID_TO))
@@ -217,6 +219,24 @@ public final class DateConsistency{
 		}
 	}
 
+	/**
+	 * Two births of the same individual are merged into the days they both cover (see {@link #loadPerson}): said here, as a warning,
+	 * because it is usually one birth entered twice (or two different people).
+	 */
+	private static void checkMultipleBirths(final Map<String, Person> persons, final Map<String, List<LifeEvent>> eventsByPerson,
+			final List<ConsistencyService.Issue> issues){
+		for(final Person person : persons.values()){
+			String second = null;
+			int births = 0;
+			for(final LifeEvent event : eventsByPerson.getOrDefault(person.id(), List.of()))
+				if(event.principal() && EventReader.ENUM_TYPE_BIRTH.equals(event.type()) && ++ births == 2)
+					second = event.eventId();
+			if(births > 1)
+				issues.add(new ConsistencyService.Issue(ConsistencyService.Severity.WARNING, second,
+					I18N.tf(KEY_PREFIX + "multiple_births", person.name(), births), "multiple_births"));
+		}
+	}
+
 	private static void checkLifespans(final Map<String, Person> persons, final List<ConsistencyService.Issue> issues){
 		for(final Person person : persons.values())
 			if(DateRules.deathBeforeBirth(person.death(), person.birth()))
@@ -232,9 +252,12 @@ public final class DateConsistency{
 			final List<ConsistencyService.Issue> issues){
 		for(final LifeEvent event : events){
 			final Person person = persons.get(event.personId());
-			if(person == null || event.date() == null)
+			//(only who is present is judged: the one the event is about and a witness; a father who died before the marriage of his
+			//child is named in it, he is not there)
+			if(person == null || event.date() == null || !(event.principal() || event.witness()))
 				continue;
 
+			//a witness of a birth is not born in it: the birth and the death of the principal are what the others are compared to
 			final String type = event.type();
 			if(event.principal() && (EventReader.ENUM_TYPE_BIRTH.equals(type) || EventReader.ENUM_TYPE_DEATH.equals(type)))
 				continue;
@@ -309,8 +332,13 @@ public final class DateConsistency{
 			final List<ConsistencyService.Issue> issues){
 		final FLEFRecord fromStructure = FLEFRecordHelper.findChild(attribute, IndividualAttributeReader.TAG_VALID_FROM);
 		final FLEFRecord toStructure = FLEFRecordHelper.findChild(attribute, IndividualAttributeReader.TAG_VALID_TO);
+		final List<DateRules.PeriodProblem> problems = DateRules.period(range(fromStructure), range(toStructure), owner.birth(), owner.death());
+		if(problems.isEmpty())
+			return;
+
+		//(described only when there is something to say: it is the slow part)
 		final String description = RecordDisplay.describe(attribute, model);
-		for(final DateRules.PeriodProblem problem : DateRules.period(range(fromStructure), range(toStructure), owner.birth(), owner.death()))
+		for(final DateRules.PeriodProblem problem : problems)
 			switch(problem){
 				case BEGINS_BEFORE_BIRTH -> issues.add(issue("attribute_before_birth", attribute.getId(), owner.name(), description,
 					text(fromStructure), owner.birthText()));
@@ -344,7 +372,7 @@ public final class DateConsistency{
 			final List<FLEFRecord> dates = FLEFRecordHelper.extractStructures(event, EventReader.TAG_DATE);
 			final FLEFRecord date = (dates.isEmpty()? null: dates.getFirst());
 			events.add(new LifeEvent(eventId, personId, EventReader.extractType(event), range(date), text(date),
-				role == null || ROLE_PRINCIPAL.equals(role)));
+				EventParticipationReader.isPrincipalRole(role), EventParticipationReader.ENUM_ROLE_WITNESS.equalsIgnoreCase(role)));
 		}
 		return events;
 	}

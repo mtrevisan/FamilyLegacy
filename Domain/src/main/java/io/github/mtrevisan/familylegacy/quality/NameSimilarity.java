@@ -75,7 +75,9 @@ public final class NameSimilarity{
 
 	/** How many comparisons of two names are remembered before they are forgotten (a few names are most of a file). */
 	private static final int MAX_REMEMBERED = 500_000;
-	private static final Map<TokenPair, Level> FUZZY_LEVELS = new ConcurrentHashMap<>();
+	/** Two generations: when the recent one is full it becomes the old one, and the oldest is forgotten (the hot comparisons are promoted back). */
+	private static volatile Map<TokenPair, Level> recentLevels = new ConcurrentHashMap<>();
+	private static volatile Map<TokenPair, Level> oldLevels = new ConcurrentHashMap<>();
 	private static final JaroWinklerSimilarity JARO_WINKLER = new JaroWinklerSimilarity();
 	private static final String VOWELS = "aeiou";
 
@@ -100,17 +102,28 @@ public final class NameSimilarity{
 
 		//the same few names are compared again and again on a big file: what the letters say is remembered
 		final TokenPair key = new TokenPair(a, b);
-		final Level cached = FUZZY_LEVELS.get(key);
-		if(cached != null)
-			return cached;
+		final Level recent = recentLevels.get(key);
+		if(recent != null)
+			return recent;
+		final Level old = oldLevels.get(key);
+		if(old != null){
+			remember(key, old);
+			return old;
+		}
 
 		final double similarity = JARO_WINKLER.apply(a, b);
 		final Level level = (similarity >= SIMILAR || similarity >= SIMILAR_SAME_SKELETON && skeleton(a).equals(skeleton(b))
 			? Level.SIMILAR: Level.NONE);
-		if(FUZZY_LEVELS.size() >= MAX_REMEMBERED)
-			FUZZY_LEVELS.clear();
-		FUZZY_LEVELS.put(key, level);
+		remember(key, level);
 		return level;
+	}
+
+	private static synchronized void remember(final TokenPair key, final Level level){
+		if(recentLevels.size() >= MAX_REMEMBERED / 2){
+			oldLevels = recentLevels;
+			recentLevels = new ConcurrentHashMap<>();
+		}
+		recentLevels.put(key, level);
 	}
 
 	/** Two names, in the order they were compared. */

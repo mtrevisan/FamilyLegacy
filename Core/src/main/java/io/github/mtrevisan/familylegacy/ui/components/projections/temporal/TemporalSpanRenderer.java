@@ -87,6 +87,12 @@ public final class TemporalSpanRenderer{
 	private static final int NEGATIVE_ALPHA = 90;
 	private static final int ENDED_ALPHA = 150;
 	private static final int HATCH_SPACING = 5;
+	private static final BasicStroke THIN_STROKE = new BasicStroke(1f);
+	private static final BasicStroke BOUNDED_STROKE = new BasicStroke(1f, BasicStroke.CAP_BUTT, BasicStroke.JOIN_ROUND, 10f,
+		new float[]{4f, 3f}, 0f);
+	private static final BasicStroke ENDED_STROKE = new BasicStroke(1.2f, BasicStroke.CAP_BUTT, BasicStroke.JOIN_ROUND, 10f,
+		new float[]{5f, 3f}, 0f);
+	private static final BasicStroke CROSS_STROKE = new BasicStroke(1.5f);
 
 
 	private TemporalSpanRenderer(){
@@ -210,7 +216,7 @@ public final class TemporalSpanRenderer{
 		g.fillRoundRect(rect.x, rect.y, rect.width, rect.height, CORNER_ARC, CORNER_ARC);
 
 		g.setColor(color);
-		g.setStroke(new BasicStroke(1f));
+		g.setStroke(THIN_STROKE);
 		g.drawRoundRect(rect.x, rect.y, rect.width, rect.height, CORNER_ARC, CORNER_ARC);
 	}
 
@@ -219,7 +225,7 @@ public final class TemporalSpanRenderer{
 		g.fillRoundRect(rect.x, rect.y, rect.width, rect.height, CORNER_ARC, CORNER_ARC);
 
 		g.setColor(darken(color, 0.7f));
-		g.setStroke(new BasicStroke(1f));
+		g.setStroke(THIN_STROKE);
 		g.drawRoundRect(rect.x, rect.y, rect.width, rect.height, CORNER_ARC, CORNER_ARC);
 	}
 
@@ -246,14 +252,13 @@ public final class TemporalSpanRenderer{
 
 		// Dashed outline to reinforce the "uncertainty" reading.
 		g.setColor(darken(color, 0.7f));
-		g.setStroke(new BasicStroke(1f, BasicStroke.CAP_BUTT, BasicStroke.JOIN_ROUND,
-			10f, new float[]{4f, 3f}, 0f));
+		g.setStroke(BOUNDED_STROKE);
 		g.drawRoundRect(rect.x, rect.y, rect.width, rect.height, CORNER_ARC, CORNER_ARC);
 	}
 
 	private static void drawEndedOutline(final Graphics2D g, final Rectangle rect, final Color color){
 		g.setColor(darken(withAlpha(color, 255), 0.6f));
-		g.setStroke(new BasicStroke(1.2f, BasicStroke.CAP_BUTT, BasicStroke.JOIN_ROUND, 10f, new float[]{5f, 3f}, 0f));
+		g.setStroke(ENDED_STROKE);
 		g.drawRoundRect(rect.x, rect.y, rect.width, rect.height, CORNER_ARC, CORNER_ARC);
 	}
 
@@ -277,7 +282,7 @@ public final class TemporalSpanRenderer{
 	public static void drawNegativeCross(final Graphics2D g, final int cx, final int cy, final int half, final Color color){
 		final Stroke originalStroke = g.getStroke();
 		g.setColor(darken(withAlpha(color, 255), 0.6f));
-		g.setStroke(new BasicStroke(1.5f));
+		g.setStroke(CROSS_STROKE);
 		g.drawLine(cx - half, cy - half, cx + half, cy + half);
 		g.drawLine(cx - half, cy + half, cx + half, cy - half);
 		g.setStroke(originalStroke);
@@ -301,7 +306,7 @@ public final class TemporalSpanRenderer{
 		final Shape originalClip = g.getClip();
 		g.clipRect(rect.x, rect.y, rect.width + 1, rect.height + 1);
 		g.setColor(darken(withAlpha(color, 255), 0.6f));
-		g.setStroke(new BasicStroke(1f));
+		g.setStroke(THIN_STROKE);
 		for(int x = rect.x - rect.height; x < rect.x + rect.width; x += HATCH_SPACING)
 			g.drawLine(x, rect.y + rect.height, x + rect.height, rect.y);
 		g.setClip(originalClip);

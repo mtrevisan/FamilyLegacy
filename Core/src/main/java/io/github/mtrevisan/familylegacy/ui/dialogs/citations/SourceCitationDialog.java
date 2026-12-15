@@ -42,7 +42,6 @@ import org.apache.commons.lang3.StringUtils;
 
 import javax.swing.JPanel;
 import javax.swing.SwingUtilities;
-import javax.swing.UIManager;
 import java.awt.Window;
 import java.util.List;
 import java.util.StringJoiner;
@@ -243,10 +242,7 @@ public class SourceCitationDialog extends BaseRecordDialog implements CitationHo
 
 
 	static void main(final String[] args){
-		try{
-			UIManager.setLookAndFeel(UIManager.getSystemLookAndFeelClassName());
-		}
-		catch(final Exception ignored){}
+		GUIHelper.useSystemLookAndFeel();
 
 		final FLEFModel model = new FLEFModel();
 

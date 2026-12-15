@@ -35,6 +35,8 @@ import io.github.mtrevisan.familylegacy.ui.components.projections.individual.Ent
 import io.github.mtrevisan.familylegacy.ui.components.projections.individual.EntityPopupMenuFactory;
 import io.github.mtrevisan.familylegacy.ui.helpers.PopupMouseAdapter;
 import io.github.mtrevisan.familylegacy.ui.helpers.ThemedColor;
+import io.github.mtrevisan.familylegacy.ui.helpers.GUIHelper;
+import io.github.mtrevisan.familylegacy.ui.helpers.UiFonts;
 import net.miginfocom.swing.MigLayout;
 import org.apache.commons.lang3.StringUtils;
 
@@ -45,7 +47,6 @@ import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JPopupMenu;
 import javax.swing.SwingUtilities;
-import javax.swing.UIManager;
 import java.awt.BasicStroke;
 import java.awt.BorderLayout;
 import java.awt.Color;
@@ -107,8 +108,8 @@ public class GroupPanel extends JPanel{
 	private static final int NAME_IMAGE_GAP = 5;
 
 	// Fonts
-	private static final Font FONT_PRIMARY = new Font("Tahoma", Font.BOLD, 15);
-	private static final Font FONT_SECONDARY = new Font("Tahoma", Font.PLAIN, 12);
+	private static final Font FONT_PRIMARY = UiFonts.of(Font.BOLD, 15);
+	private static final Font FONT_SECONDARY = UiFonts.of(Font.PLAIN, 12);
 	private static final float INFO_FONT_SIZE_FACTOR = 0.8f;
 
 	// UI components
@@ -426,10 +427,7 @@ public class GroupPanel extends JPanel{
 
 
 	public static void main(final String[] args) throws IOException{
-		try{
-			UIManager.setLookAndFeel(UIManager.getSystemLookAndFeelClassName());
-		}
-		catch(final Exception ignored){}
+		GUIHelper.useSystemLookAndFeel();
 
 		String modelUri = "/tests/TGMZ.flef";
 		String recordId = "G1";

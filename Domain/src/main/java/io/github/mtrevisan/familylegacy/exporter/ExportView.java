@@ -467,9 +467,16 @@ public final class ExportView{
 			if(GroupReader.ENUM_TYPE_FAMILY.equalsIgnoreCase(GroupReader.extractType(group)))
 				familyGroups.add(group);
 
+		//the groups of family type that each individual is a member of, in the order of the groups: a family looks only at the ones of its
+		//first partner
+		final Map<String, List<FLEFRecord>> groupsOf = new HashMap<>();
+		for(final FLEFRecord group : familyGroups)
+			for(final String member : members.getOrDefault(group.getId(), Set.of()))
+				groupsOf.computeIfAbsent(member, k -> new ArrayList<>()).add(group);
+
 		final Set<String> taken = new HashSet<>();
 		for(final Family family : families.values())
-			for(final FLEFRecord group : familyGroups){
+			for(final FLEFRecord group : groupsOf.getOrDefault(family.partnerA, List.of())){
 				if(taken.contains(group.getId()))
 					continue;
 

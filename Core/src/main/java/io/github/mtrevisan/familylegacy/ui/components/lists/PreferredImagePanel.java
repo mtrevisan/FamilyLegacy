@@ -57,6 +57,9 @@ import java.awt.Window;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.util.Arrays;
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.Map;
 
 
 /**
@@ -296,6 +299,26 @@ public class PreferredImagePanel extends JPanel implements ChangeStateHolder{
 		dialog.setVisible(true);
 	}
 
+	/** The thumbnails made, the last used 64 of them. */
+	private static final int MAX_THUMBNAILS = 64;
+	private static final Map<String, ImageIcon> THUMBNAILS = Collections.synchronizedMap(
+		new LinkedHashMap<>(16, 0.75f, true){
+			@Override
+			protected boolean removeEldestEntry(final Map.Entry<String, ImageIcon> eldest){
+				return (size() > MAX_THUMBNAILS);
+			}
+		});
+
+	/** @return	When the file of a local image was last changed (0 for what is not a local file), so that a replaced file is read again. */
+	private static long lastModifiedOf(final String uri){
+		try{
+			return new java.io.File(uri).lastModified();
+		}
+		catch(final RuntimeException ignored){
+			return 0L;
+		}
+	}
+
 	private void updatePreferredImage(){
 		if(documentId == null){
 			imageButton.setIcon(placeholderIcon);
@@ -313,6 +336,16 @@ public class PreferredImagePanel extends JPanel implements ChangeStateHolder{
 		final String uri = MediaReader.extractUri(document);
 		if(uri == null){
 			imageButton.setIcon(placeholderIcon);
+
+			return;
+		}
+
+		//(a thumbnail already made for this image, this crop and this version of the file is not decoded again: opening the records of
+		//a file with big scans would otherwise decode every original each time)
+		final String key = uri + '|' + cropRect + '|' + lastModifiedOf(uri);
+		final ImageIcon known = THUMBNAILS.get(key);
+		if(known != null){
+			imageButton.setIcon(known);
 
 			return;
 		}
@@ -345,7 +378,9 @@ public class PreferredImagePanel extends JPanel implements ChangeStateHolder{
 				g2.drawImage(source, 0, 0, newWidth, newHeight, null);
 				g2.dispose();
 
-				imageButton.setIcon(new ImageIcon(scaled));
+				final ImageIcon icon = new ImageIcon(scaled);
+				THUMBNAILS.put(key, icon);
+				imageButton.setIcon(icon);
 			}
 			else
 				imageButton.setIcon(placeholderIcon);

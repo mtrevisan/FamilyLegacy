@@ -27,6 +27,8 @@ package io.github.mtrevisan.familylegacy.ui.components.markdown;
 import io.github.mtrevisan.familylegacy.i18n.I18N;
 import io.github.mtrevisan.familylegacy.ui.helpers.ShortcutRegistry;
 import org.apache.commons.lang3.StringUtils;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import javax.swing.AbstractAction;
 import javax.swing.Action;
@@ -82,6 +84,8 @@ import java.util.function.Supplier;
  * toolbar above it.
  */
 public class MarkdownEditorPanel extends JPanel{
+
+	private static final Logger LOGGER = LoggerFactory.getLogger(MarkdownEditorPanel.class);
 
 	/** The headings that are in a menu, not buttons: all of them, from the 1st to the 6th. */
 	private static final int FIRST_MENU_HEADING = 1;
@@ -194,7 +198,9 @@ public class MarkdownEditorPanel extends JPanel{
 				try{
 					timecodePlayer.accept(Double.parseDouble(e.getDescription().substring(MarkdownToHtml.TIME_SCHEME.length())));
 				}
-				catch(final NumberFormatException ignored){}
+				catch(final NumberFormatException nfe){
+					LOGGER.debug("Not a time: {}", e.getDescription(), nfe);
+				}
 			}
 		});
 		//Ctrl+click on a sentence of the text opens the recording at the time written before it
@@ -351,7 +357,7 @@ public class MarkdownEditorPanel extends JPanel{
 			headingsMenu.add(item);
 		}
 
-		final JButton button = new JButton("H" + "…");
+		final JButton button = new JButton("H…");
 		button.setFocusable(false);
 		button.setMargin(new Insets(2, 6, 2, 6));
 		button.setToolTipText(I18N.t("text.markdown.headings_more"));
@@ -615,11 +621,12 @@ public class MarkdownEditorPanel extends JPanel{
 			for(final UndoableEditListener listener : listeners)
 				document.addUndoableEditListener(listener);
 			compound.end();
-		}
-		if(compound.canUndo()){
-			final UndoableEditEvent event = new UndoableEditEvent(document, compound);
-			for(final UndoableEditListener listener : listeners)
-				listener.undoableEditHappened(event);
+			//(also when the replacement failed half way: what was changed can still be undone)
+			if(compound.canUndo()){
+				final UndoableEditEvent event = new UndoableEditEvent(document, compound);
+				for(final UndoableEditListener listener : listeners)
+					listener.undoableEditHappened(event);
+			}
 		}
 	}
 

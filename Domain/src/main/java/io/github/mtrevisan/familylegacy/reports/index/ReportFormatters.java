@@ -419,7 +419,11 @@ public final class ReportFormatters{
 
 		final String text = Strings.CS.removeEnd(iso.strip(), "/");
 		//the sign of the latitude, its digits, the sign of the longitude, its digits (an altitude may follow: it is not told)
-		final int second = Math.max(text.indexOf('+', 1), text.indexOf('-', 1));
+		//(the first sign after the latitude: with a west longitude and an altitude above sea level both signs are there)
+		int second = -1;
+		for(int i = 1; i < text.length() && second < 0; i ++)
+			if(text.charAt(i) == '+' || text.charAt(i) == '-')
+				second = i;
 		if(text.isEmpty() || (text.charAt(0) != '+' && text.charAt(0) != '-') || second < 0)
 			return iso;
 		int third = text.length();

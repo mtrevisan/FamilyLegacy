@@ -24,16 +24,14 @@
  */
 package io.github.mtrevisan.familylegacy.io.merger;
 
+import io.github.mtrevisan.familylegacy.util.TextNormalizer;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.text.similarity.JaroWinklerSimilarity;
 
-import java.text.Normalizer;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
-import java.util.Locale;
-import java.util.regex.Pattern;
 
 
 /**
@@ -66,8 +64,6 @@ public final class TextSimilarity{
 
 	private static final double SIMILARITY_THRESHOLD = 0.92;
 
-	private static final Pattern DIACRITICS = Pattern.compile("\\p{M}+");
-	private static final Pattern NON_ALPHANUMERIC = Pattern.compile("[^\\p{L}\\p{N}]+");
 
 	private static final JaroWinklerSimilarity JARO_WINKLER = new JaroWinklerSimilarity();
 
@@ -83,11 +79,7 @@ public final class TextSimilarity{
 		if(ascii != null)
 			return ascii;
 
-		final String decomposed = Normalizer.normalize(text, Normalizer.Form.NFD);
-		final String withoutMarks = DIACRITICS.matcher(decomposed).replaceAll(StringUtils.EMPTY);
-		return NON_ALPHANUMERIC.matcher(withoutMarks.toLowerCase(Locale.ROOT))
-			.replaceAll(StringUtils.SPACE)
-			.strip();
+		return TextNormalizer.foldWords(text);
 	}
 
 	/**

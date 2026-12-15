@@ -69,7 +69,9 @@ final class EntityLinker{
 	private final double reviewThreshold;
 
 	/** By pair: a later round replaces the candidate of an earlier one, scored on less merged records. */
-	private final Map<String, Candidate> reviewCandidates = new LinkedHashMap<>();
+	private final Map<Long, Candidate> reviewCandidates = new LinkedHashMap<>();
+	/** A number for each id, so that a pair is a long (a string for each pair of a big block is a lot of memory). */
+	private final Map<String, Integer> numbers = new HashMap<>();
 
 
 	EntityLinker(final MergeSession session, final double autoThreshold, final double reviewThreshold){
@@ -93,7 +95,7 @@ final class EntityLinker{
 
 		final ModelIndex index = new ModelIndex(session.records(), session.references);
 		final EntityMatcher matcher = new EntityMatcher(index, session.signature, session.isMergeMode());
-		final Map<String, MatchScore> scores = new HashMap<>();
+		final Map<Long, MatchScore> scores = new HashMap<>();
 
 		final List<Candidate> candidates = findCandidates(kind, records, matcher, scores);
 		candidates.sort(Comparator.comparingDouble((Candidate candidate) -> -candidate.score().probability())
@@ -125,7 +127,7 @@ final class EntityLinker{
 	}
 
 	private List<Candidate> findCandidates(final String kind, final List<FLEFRecord> records, final EntityMatcher matcher,
-			final Map<String, MatchScore> scores){
+			final Map<Long, MatchScore> scores){
 		final Map<String, List<FLEFRecord>> blocks = new LinkedHashMap<>();
 		for(final FLEFRecord record : records)
 			for(final String key : matcher.blockingKeys(record))
@@ -155,7 +157,7 @@ final class EntityLinker{
 					if(session.isMergeMode() && session.isIncoming(a.getId()) == session.isIncoming(b.getId()))
 						continue;
 					//the scores are those of the pairs already compared (the map is empty when the candidates are searched): one key for both
-					final String key = pairKey(a.getId(), b.getId());
+					final long key = pairKey(a.getId(), b.getId());
 					if(scores.containsKey(key))
 						continue;
 
@@ -172,7 +174,7 @@ final class EntityLinker{
 	}
 
 	private boolean canJoin(final List<String> clusterA, final List<String> clusterB, final EntityMatcher matcher,
-			final Map<String, MatchScore> scores){
+			final Map<Long, MatchScore> scores){
 		if(session.isMergeMode()){
 			int incoming = 0;
 			for(final String id : clusterA)
@@ -195,7 +197,7 @@ final class EntityLinker{
 	}
 
 	private int mergeClusters(final String kind, final Map<String, List<String>> clusterOf, final ModelIndex index,
-			final EntityMatcher matcher, final Map<String, MatchScore> scores){
+			final EntityMatcher matcher, final Map<Long, MatchScore> scores){
 		// the scores are taken before any field is merged, so that every merge is justified by the records as they were
 		final List<String[]> merges = new ArrayList<>();
 		final Set<List<String>> done = Collections.newSetFromMap(new IdentityHashMap<>());
@@ -261,17 +263,29 @@ final class EntityLinker{
 		return (date != null? date: "~");
 	}
 
-	private MatchScore score(final String idA, final String idB, final EntityMatcher matcher, final Map<String, MatchScore> scores){
+	private MatchScore score(final String idA, final String idB, final EntityMatcher matcher, final Map<Long, MatchScore> scores){
 		return score(pairKey(idA, idB), idA, idB, matcher, scores);
 	}
 
-	private MatchScore score(final String key, final String idA, final String idB, final EntityMatcher matcher,
-			final Map<String, MatchScore> scores){
+	private MatchScore score(final long key, final String idA, final String idB, final EntityMatcher matcher,
+			final Map<Long, MatchScore> scores){
 		return scores.computeIfAbsent(key, k -> matcher.compare(session.record(idA), session.record(idB)));
 	}
 
-	private static String pairKey(final String idA, final String idB){
-		return (idA.compareTo(idB) <= 0? idA + '\u0000' + idB: idB + '\u0000' + idA);
+	/** @return	The same key for the pair whichever the order of the two ids is. */
+	private long pairKey(final String idA, final String idB){
+		final int a = numberOf(idA);
+		final int b = numberOf(idB);
+		return (a <= b? ((long)a << 32) | b: ((long)b << 32) | a);
+	}
+
+	private int numberOf(final String id){
+		Integer number = numbers.get(id);
+		if(number == null){
+			number = numbers.size();
+			numbers.put(id, number);
+		}
+		return number;
 	}
 
 }

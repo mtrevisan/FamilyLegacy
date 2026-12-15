@@ -115,6 +115,8 @@ public final class IgnoredFindings{
 	/** Before the digest of a record: every finding about that record is ignored. */
 	private static final String RECORD_PREFIX = "r:";
 	/** Before the date until which a finding is put aside, then the digest of its key ({@code z:2027-01-31:0123456789abcdef}). */
+	private static final int MAX_DIGESTS = 200_000;
+	private static final Map<String, String> DIGESTS = new java.util.concurrent.ConcurrentHashMap<>();
 	private static final String SNOOZE_PREFIX = "z:";
 	private static final char SNOOZE_SEPARATOR = ':';
 	/** The first line of a file of ignored findings. */
@@ -421,7 +423,10 @@ public final class IgnoredFindings{
 
 	private void add(final String scope, final String entry){
 		final Set<String> keys = new HashSet<>(keys(scope));
-		if(keys.add(entry))
+		//(the findings put aside whose day is past are shown again anyway: their entries are not kept for ever)
+		final LocalDate now = today.get();
+		final boolean purged = keys.removeIf(key -> key.startsWith(SNOOZE_PREFIX) && !snoozedUntil(key).isAfter(now));
+		if(keys.add(entry) || purged)
 			store(scope, keys);
 	}
 
@@ -500,6 +505,19 @@ public final class IgnoredFindings{
 
 	/** @return the first characters of the SHA-256 of a text */
 	static String digest(final String text){
+		//(a refresh asks the digest of the same kinds and records for every finding: SHA-256 is computed once for each text)
+		final String known = DIGESTS.get(text);
+		if(known != null)
+			return known;
+
+		final String result = computeDigest(text);
+		if(DIGESTS.size() >= MAX_DIGESTS)
+			DIGESTS.clear();
+		DIGESTS.put(text, result);
+		return result;
+	}
+
+	private static String computeDigest(final String text){
 		try{
 			final byte[] hash = MessageDigest.getInstance("SHA-256")
 				.digest(text.getBytes(StandardCharsets.UTF_8));

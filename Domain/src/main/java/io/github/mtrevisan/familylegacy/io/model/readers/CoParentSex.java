@@ -55,6 +55,10 @@ public final class CoParentSex{
 	private record Link(String parentId, boolean certain){}
 
 
+	/**
+	 * (The checks of a single clash scan the relationships once per user action, which is what they are asked for; {@link #findAll} builds
+	 * the links of every child once for a whole file.)
+	 */
 	private CoParentSex(){}
 
 

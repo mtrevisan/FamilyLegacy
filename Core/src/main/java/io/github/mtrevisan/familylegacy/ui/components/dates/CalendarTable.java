@@ -106,7 +106,15 @@ final class CalendarTable{
 			rows.add(new Object[]{calendar.label() + (calendar.code.equals(sourceCode)? " *": StringUtils.EMPTY), date});
 		}
 		rows.add(new Object[]{I18N.t("label.julian_day_number"), Long.toString(jdn)});
-		rows.add(new Object[]{I18N.t("label.weekday"), weekday(jdn)});
+		String day;
+		try{
+			day = weekday(jdn);
+		}
+		catch(final RuntimeException ignored){
+			//a day outside what the dates of the platform go to: the other rows stay
+			day = I18N.t("text.tip.unknown_type");
+		}
+		rows.add(new Object[]{I18N.t("label.weekday"), day});
 		return rows;
 	}
 

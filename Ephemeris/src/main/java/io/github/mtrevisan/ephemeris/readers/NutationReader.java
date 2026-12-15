@@ -62,14 +62,19 @@ public final class NutationReader{
 	private NutationReader(){}
 
 
-	public static List<NutationTerm> readIau2000a(final String filename) throws IOException{
-		final ClassLoader classLoader = NutationReader.class.getClassLoader();
+	private static InputStream openResource(final ClassLoader classLoader, final String filename){
 		final InputStream is = classLoader.getResourceAsStream(filename);
 		if(is == null)
 			throw new IllegalArgumentException("Nutation file not found: " + filename);
 
+		return is;
+	}
+
+	public static List<NutationTerm> readIau2000a(final String filename) throws IOException{
+		final ClassLoader classLoader = NutationReader.class.getClassLoader();
 		final List<NutationTerm> terms = new ArrayList<>();
-		try(final InputStreamReader sr = new InputStreamReader(is, StandardCharsets.UTF_8);
+		try(final InputStream is = openResource(classLoader, filename);
+			 final InputStreamReader sr = new InputStreamReader(is, StandardCharsets.UTF_8);
 			 final BufferedReader reader = new BufferedReader(sr)){
 
 			String line;

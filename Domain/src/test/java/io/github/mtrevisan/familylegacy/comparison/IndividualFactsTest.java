@@ -37,12 +37,15 @@ import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecord;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import io.github.mtrevisan.familylegacy.StaticStateExtension;
 
 import java.util.List;
 import java.util.Locale;
 
 
 /** The facts of some individuals one under the other, and how they stand on each. */
+@ExtendWith(StaticStateExtension.class)
 class IndividualFactsTest{
 
 	private FLEFModel model;

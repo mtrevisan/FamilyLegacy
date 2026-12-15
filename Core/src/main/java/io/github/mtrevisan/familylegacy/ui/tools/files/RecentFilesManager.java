@@ -123,7 +123,11 @@ public final class RecentFilesManager{
 
 	/** @return	Whether the file is in the list, whichever path it is written with. */
 	public boolean contains(final File file){
-		return file != null && files.stream().anyMatch(existing -> same(existing, file));
+		if(file == null)
+			return false;
+
+		final Path target = normalized(file).toPath();
+		return files.stream().anyMatch(existing -> existing.toPath().equals(target));
 	}
 
 
@@ -137,7 +141,9 @@ public final class RecentFilesManager{
 			return;
 
 		final File entry = normalized(file);
-		files.removeIf(existing -> same(existing, entry));
+		//(the stored entries are already normalized: only this one costs file system calls)
+		final Path target = entry.toPath();
+		files.removeIf(existing -> existing.toPath().equals(target));
 		files.addFirst(entry);
 
 		while(files.size() > MAX_ENTRIES)
@@ -148,7 +154,11 @@ public final class RecentFilesManager{
 
 	/** Removes the given file from the list, if present. */
 	public void remove(final File file){
-		if(file != null && files.removeIf(existing -> same(existing, file)))
+		if(file == null)
+			return;
+
+		final Path target = normalized(file).toPath();
+		if(files.removeIf(existing -> existing.toPath().equals(target)))
 			save();
 	}
 
@@ -182,10 +192,11 @@ public final class RecentFilesManager{
 			for(int i = 0; i < count; i ++){
 				final String path = preferences.get(KEY_PREFIX + i, null);
 				if(path != null && !path.isBlank()){
-					final File file = new File(path);
+					final File file = normalized(new File(path));
 					//a list written by an older version can have a file twice
-					if(files.stream().noneMatch(existing -> same(existing, file)))
-						files.add(normalized(file));
+					final Path target = file.toPath();
+					if(files.stream().noneMatch(existing -> existing.toPath().equals(target)))
+						files.add(file);
 				}
 			}
 			if(files.size() != count)

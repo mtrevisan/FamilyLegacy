@@ -348,7 +348,7 @@ public class SourceConverter {
 				.addChild(FLEFRecord.createChildWithTagAndValue(NameReader.TAG_VALUE, abbreviation)));
 		if(title == null && abbreviation == null)
 			source.addChild(FLEFRecord.createChildWithTag(SourceReader.TAG_TITLE)
-				.addChild(FLEFRecord.createChildWithTagAndValue(NameReader.TAG_VALUE, "Source " + xref)));
+				.addChild(FLEFRecord.createChildWithTagAndValue(NameReader.TAG_VALUE, GedcomTexts.tf("text.source_placeholder", xref))));
 
 		// ---- 2. AUTH (author), DATA.AGNC (responsible agency) ----
 		final GEDCOMNode dataNode = GEDCOMHelper.findFirstChild(sourNode, GEDCOMMapper.TAG_DATA);
@@ -426,7 +426,7 @@ public class SourceConverter {
 				model.addRecord(FLEFRecord.createMainRecord(repositoryId, RepositoryReader.TYPE)
 					.addChild(FLEFRecord.createChildWithTag(RepositoryReader.TAG_NAME)
 						.addChild(FLEFRecord.createChildWithTagAndValue(NameReader.TAG_VALUE,
-							(description != null? description: "Repository " + repositoryId))))
+							(description != null? description: GedcomTexts.tf("text.repository_placeholder", repositoryId)))))
 					.addChild(AuditBuilder.build(sourNode)));
 			}
 			final FLEFRecord repositoryCitation = FLEFRecord.createChildWithTag(SourceReader.TAG_REPOSITORY)
@@ -449,7 +449,7 @@ public class SourceConverter {
 			// 5b. NOTE inside REPO
 			for(GEDCOMNode noteNode : GEDCOMHelper.findChildren(repoNode, GEDCOMMapper.TAG_NOTE)){
 				final String noteId = GEDCOMHelper.pointer(noteNode.getValue());
-				final String text = GEDCOMHelper.extractFullText(noteId != null? noteRawMap.get(noteId): noteNode);
+				final String text = GEDCOMHelper.extractFullText(noteId != null && noteRawMap != null? noteRawMap.get(noteId): noteNode);
 				if(StringUtils.isNotBlank(text))
 					repositoryCitation.addChild(FLEFRecord.createChildWithTagAndValue(RepositoryCitationReader.TAG_REMARK, text.trim()));
 			}

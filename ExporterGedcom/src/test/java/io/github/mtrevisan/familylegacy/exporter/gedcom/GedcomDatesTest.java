@@ -62,7 +62,7 @@ class GedcomDatesTest{
 		final ExportDate.Single date = single(ExportDate.CALENDAR_GREGORIAN, 44, 3, 15, true, false, null);
 
 		Assertions.assertEquals("@#DGREGORIAN@ 15 MAR 44 B.C.", point(date, false));
-		Assertions.assertEquals("@#DGREGORIAN@ 15 MAR 44 BCE", point(date, true));
+		Assertions.assertEquals("GREGORIAN 15 MAR 44 BCE", point(date, true));
 	}
 
 	@Test
@@ -70,6 +70,20 @@ class GedcomDatesTest{
 		final ExportDate.Single date = single(ExportDate.CALENDAR_JULIAN, 1700, 1, 1, false, false, null);
 
 		Assertions.assertEquals("@#DJULIAN@ 1 JAN 1700", point(date, false));
+	}
+
+	@Test
+	void version7WritesTheCalendarAsAWordBeforeTheDate(){
+		final ExportDate.Single date = single(ExportDate.CALENDAR_JULIAN, 1700, 1, 1, false, false, null);
+
+		Assertions.assertEquals("JULIAN 1 JAN 1700", point(date, true));
+	}
+
+	@Test
+	void version7HasNoDualDating(){
+		final ExportDate.Single date = single(ExportDate.CALENDAR_JULIAN, 1699, 2, 3, false, true, null);
+
+		Assertions.assertEquals("JULIAN 3 FEB 1699", point(date, true));
 	}
 
 	@Test
@@ -84,7 +98,7 @@ class GedcomDatesTest{
 		final ExportDate.Single date = single(ExportDate.CALENDAR_HEBREW, 5700, 1, 15, false, false, null);
 
 		Assertions.assertEquals("@#DHEBREW@ 15 TSH 5700", point(date, false));
-		Assertions.assertEquals("@#DHEBREW@ 15 TSH 5700", point(date, true));
+		Assertions.assertEquals("HEBREW 15 TSH 5700", point(date, true));
 		Assertions.assertEquals("@#DHEBREW@ ELL 5700", point(single(ExportDate.CALENDAR_HEBREW, 5700, 13, 0, false, false, null), false));
 		Assertions.assertEquals("@#DHEBREW@ 5700", point(single(ExportDate.CALENDAR_HEBREW, 5700, 0, 0, false, false, null), false));
 	}
@@ -94,7 +108,7 @@ class GedcomDatesTest{
 		final ExportDate.Single date = single(ExportDate.CALENDAR_FRENCH, 8, 2, 18, false, false, null);
 
 		Assertions.assertEquals("@#DFRENCH R@ 18 BRUM 8", point(date, false));
-		Assertions.assertEquals("@#DFRENCH R@ 1 COMP 3", point(single(ExportDate.CALENDAR_FRENCH, 3, 13, 1, false, false, null), true));
+		Assertions.assertEquals("FRENCH_R 1 COMP 3", point(single(ExportDate.CALENDAR_FRENCH, 3, 13, 1, false, false, null), true));
 	}
 
 	@Test

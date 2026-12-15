@@ -148,9 +148,12 @@ public final class ToVerifyFinder{
 		final List<Finding> out = new ArrayList<>();
 		fileProblems(model, visible, mediaBaseDirectory, out);
 		contradictingCitations(model, visible, out);
-		missingFromTheLife(model, visible, out);
-		missingRelations(model, visible, out);
-		sourcesNotCited(model, visible, out);
+		//(built once: each takes a scan of the whole model)
+		final Map<String, List<EventHelper.Participation>> participations = EventHelper.participationsByEvent(model);
+		final RelationIndex relations = RelationIndex.build(model, visible);
+		missingFromTheLife(model, visible, participations, out);
+		missingRelations(model, visible, relations, participations, out);
+		sourcesNotCited(model, visible, relations, out);
 		openTasks(model, visible, out);
 		progress.accept((assistance != null? 0.1: 1.));
 		if(assistance != null)
@@ -188,8 +191,8 @@ public final class ToVerifyFinder{
 		}
 	}
 
-	private static void missingFromTheLife(final FLEFModel model, final Predicate<FLEFRecord> visible, final List<Finding> out){
-		final Map<String, List<EventHelper.Participation>> participations = EventHelper.participationsByEvent(model);
+	private static void missingFromTheLife(final FLEFModel model, final Predicate<FLEFRecord> visible,
+			final Map<String, List<EventHelper.Participation>> participations, final List<Finding> out){
 		final Set<String> withBirthDate = new HashSet<>();
 
 		for(final FLEFRecord event : EventHelper.listAllEvents(model)){
@@ -220,13 +223,12 @@ public final class ToVerifyFinder{
 	}
 
 	/** The relational gaps: the individuals with no parent, the marriages with no spouse. */
-	private static void missingRelations(final FLEFModel model, final Predicate<FLEFRecord> visible, final List<Finding> out){
-		final RelationIndex index = RelationIndex.build(model, visible);
+	private static void missingRelations(final FLEFModel model, final Predicate<FLEFRecord> visible, final RelationIndex index,
+			final Map<String, List<EventHelper.Participation>> participations, final List<Finding> out){
 		for(final FLEFRecord individual : model.getRecordsByType(IndividualReader.TYPE))
 			if(visible.test(individual) && index.parentsOf(individual).isEmpty())
 				out.add(new Finding(Kind.INDIVIDUAL_NO_PARENTS, individual.getId(), StringUtils.EMPTY));
 
-		final Map<String, List<EventHelper.Participation>> participations = EventHelper.participationsByEvent(model);
 		for(final FLEFRecord event : EventHelper.listAllEvents(model)){
 			if(!visible.test(event) || !EventReader.ENUM_TYPE_MARRIAGE.equals(EventHelper.eventType(event)))
 				continue;
@@ -251,12 +253,12 @@ public final class ToVerifyFinder{
 			&& (StringUtils.isBlank(participation.role()) || EventParticipationReader.ENUM_ROLE_PRINCIPAL.equals(participation.role())));
 	}
 
-	private static void sourcesNotCited(final FLEFModel model, final Predicate<FLEFRecord> visible, final List<Finding> out){
+	private static void sourcesNotCited(final FLEFModel model, final Predicate<FLEFRecord> visible, final RelationIndex index,
+			final List<Finding> out){
 		final List<FLEFRecord> sources = model.getRecordsByType(SourceReader.TYPE);
 		if(sources.isEmpty())
 			return;
 
-		final RelationIndex index = RelationIndex.build(model, visible);
 		for(final FLEFRecord source : sources)
 			if(visible.test(source) && index.citationsOfSource(source).isEmpty())
 				out.add(new Finding(Kind.SOURCE_NOT_CITED, source.getId(), StringUtils.EMPTY));

@@ -118,7 +118,6 @@ public final class AtomicFileWriter{
 					charset), 1 << 16)){
 				content.writeTo(writer);
 			}
-			keepPermissions(absolute, temporary);
 			replace(temporary, absolute);
 		}
 		catch(final IOException | RuntimeException e){
@@ -152,6 +151,8 @@ public final class AtomicFileWriter{
 	 * @param target	The file to replace.
 	 */
 	public static void replace(final Path temporary, final Path target) throws IOException{
+		keepPermissions(target, temporary);
+
 		//the bytes must be on the disk before the old file disappears
 		try(final FileChannel channel = FileChannel.open(temporary, StandardOpenOption.WRITE)){
 			channel.force(true);

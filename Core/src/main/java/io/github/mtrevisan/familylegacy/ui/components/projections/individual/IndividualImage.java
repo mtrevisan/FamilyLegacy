@@ -62,6 +62,7 @@ public final class IndividualImage{
 	/** Image keys whose file was not found, with the time of the check (the failures are not cached by the loader). */
 	private static final Map<String, Long> MISSING_IMAGES = new ConcurrentHashMap<>();
 	private static final long MISSING_IMAGE_RETRY_NANOS = TimeUnit.MINUTES.toNanos(5);
+	private static final int MAX_MISSING_IMAGES = 1_000;
 
 	private static final String DOT = ".";
 	private static final String TAG_PIPE = "|";
@@ -146,7 +147,12 @@ public final class IndividualImage{
 				}
 				else{
 					LOGGER.error("Non-existent individual image for {}", preferredImageUri);
-					MISSING_IMAGES.put(preferredImageKey, System.nanoTime());
+					final long now = System.nanoTime();
+					//(the keys of the images that are not looked for any more would stay for ever: the ones past the delay are dropped)
+					if(MISSING_IMAGES.size() >= MAX_MISSING_IMAGES)
+						MISSING_IMAGES.values()
+							.removeIf(since -> now - since >= MISSING_IMAGE_RETRY_NANOS);
+					MISSING_IMAGES.put(preferredImageKey, now);
 
 					return null;
 				}

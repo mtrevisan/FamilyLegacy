@@ -87,6 +87,9 @@ public final class CiteOnSeveralDialog extends JDialog{
 	private String pickedId;
 	private String pickedText;
 	private CitationBatch.Applied applied;
+	/** The id of the source that the citations were made with. */
+	private String usedSourceId;
+	private final PickerCreations creations;
 
 	private LifeFactRow.Asker asker = (parent, message, title, options) -> {
 		final Object choice = MessageDialogs.choose(parent, message, title, options.toArray(), options.getFirst());
@@ -116,6 +119,7 @@ public final class CiteOnSeveralDialog extends JDialog{
 		super(owner, I18N.t("dialog.cite_on_several.title"), ModalityType.APPLICATION_MODAL);
 
 		this.model = model;
+		this.creations = new PickerCreations(model);
 		this.candidates = List.copyOf(candidates);
 
 		sourceField.setToolTipText(I18N.t("dialog.cite_on_several.source.tooltip"));
@@ -152,6 +156,13 @@ public final class CiteOnSeveralDialog extends JDialog{
 		setLocationRelativeTo(owner);
 	}
 
+
+	/** A source that a picker made and that the citations do not use (the dialog was cancelled, or another source was chosen) is not left in the file. */
+	@Override
+	public void dispose(){
+		creations.discardExcept(usedSourceId != null? List.of(usedSourceId): List.of());
+		super.dispose();
+	}
 
 	/** @return	What was done ({@code null} if the dialog was not confirmed). */
 	CitationBatch.Applied applied(){
@@ -203,6 +214,7 @@ public final class CiteOnSeveralDialog extends JDialog{
 		if(sourceId == null)
 			return;
 
+		usedSourceId = sourceId;
 		applied = CitationBatch.cite(CitationBatch.citation(sourceId, StringUtils.normalizeSpace(locatorField.getText()), List.of()), targets);
 		StatusMessages.shared()
 			.show(I18N.tf("status.cite_on_several", applied.changed().size(), applied.skipped().size()));
@@ -236,10 +248,12 @@ public final class CiteOnSeveralDialog extends JDialog{
 
 	private void pickSource(){
 		final FLEFRecord[] picked = {null};
-		@SuppressWarnings("unchecked")
-		final RecordSelectionDialog dialog = RecordSelectionDialog.createWithAllowRecordCreation(this, model,
-			(record, handler) -> picked[0] = record, SourceHandler.class);
-		dialog.setVisible(true);
+		creations.watch(() -> {
+			@SuppressWarnings("unchecked")
+			final RecordSelectionDialog dialog = RecordSelectionDialog.createWithAllowRecordCreation(this, model,
+				(record, handler) -> picked[0] = record, SourceHandler.class);
+			dialog.setVisible(true);
+		});
 
 		if(picked[0] == null || !SourceHandler.isOfType(picked[0]))
 			return;

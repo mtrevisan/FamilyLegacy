@@ -150,6 +150,8 @@ public class FLEFWriter{
 	 * Writes the FLEF model to an output stream.
 	 * If {@code compress} is {@code true}, the output is wrapped in a GZIP stream.
 	 * <p>The stream is flushed (and the GZIP trailer written) but <b>not closed</b>: it stays open for the caller, that owns it.</p>
+	 * <p>If writing fails, what was already written stays in the stream: the caller that needs a file that is never half written uses
+	 * {@link #write(FLEFModel, java.nio.file.Path, boolean)}, which writes to a temporary file and replaces the target only when it is complete.</p>
 	 *
 	 * @param model    the model to write
 	 * @param out      the output stream
@@ -583,7 +585,7 @@ public class FLEFWriter{
 			case ' ' -> "\\s";
 			case '\t' -> "\\t";
 			case '\f' -> "\\f";
-			default -> String.format("\\u%04x", (int)chr);
+			default -> String.format(java.util.Locale.ROOT, "\\u%04x", (int)chr);
 		};
 	}
 

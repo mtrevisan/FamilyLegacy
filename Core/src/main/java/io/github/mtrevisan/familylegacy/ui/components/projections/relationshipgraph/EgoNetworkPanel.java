@@ -51,7 +51,6 @@ import javax.swing.JViewport;
 import javax.swing.ScrollPaneConstants;
 import javax.swing.Scrollable;
 import javax.swing.SwingUtilities;
-import javax.swing.UIManager;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Component;
@@ -324,9 +323,10 @@ public class EgoNetworkPanel extends JPanel implements TreeChangeListener{
 		for(final FLEFRecord group : groupToPanelMap.keySet())
 			if(group.getId() != null)
 				ids.add(group.getId());
-		timeline.setParticipantFilter(ids);
 		if(timelineVisible)
-			timeline.reloadEvents();
+			timeline.setParticipantFilterAndReload(ids);
+		else
+			timeline.setParticipantFilter(ids);
 	}
 
 	public EgoNetworkPanel withSelectionCallback(final Consumer<String> callback){
@@ -564,10 +564,7 @@ public class EgoNetworkPanel extends JPanel implements TreeChangeListener{
 
 
 	static void main(final String[] args) throws IOException{
-		try{
-			UIManager.setLookAndFeel(UIManager.getSystemLookAndFeelClassName());
-		}
-		catch(final Exception ignored){}
+		GUIHelper.useSystemLookAndFeel();
 
 		final String modelUri = "/tests/TGMZ.flef";
 		final String individualId = "I1";

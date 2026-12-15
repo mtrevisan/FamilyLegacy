@@ -37,6 +37,7 @@ import io.github.mtrevisan.familylegacy.temporal.TemporalRow;
 import io.github.mtrevisan.familylegacy.temporal.TemporalTrackType;
 import io.github.mtrevisan.familylegacy.temporal.TimeLabels;
 import io.github.mtrevisan.familylegacy.ui.components.ReportDialog;
+import io.github.mtrevisan.familylegacy.ui.components.projections.common.RowRanges;
 import org.apache.commons.lang3.StringUtils;
 
 import java.awt.Rectangle;
@@ -59,6 +60,8 @@ public final class TemporalInteractionHandler{
 
 	/** Tolerance, in pixels, on each side of a band: a historic event with a single date is a line. */
 	private static final int BAND_HIT_TOLERANCE = 2;
+	/** Pixels around the vertical extent of a row in which an entry of that row (marker included) can still answer to the mouse. */
+	private static final int ROW_HIT_MARGIN = 16;
 
 
 	private TemporalInteractionHandler(){
@@ -85,7 +88,18 @@ public final class TemporalInteractionHandler{
 
 		// 1. Entries (top layer for clicking purposes)
 		final List<TemporalRow> rows = model.rows();
-		for(final TemporalRow row : rows){
+		//the rows are stacked top to bottom in the layout: those far above or below the point cannot be hit and are not looked at
+		final List<TemporalProjectionLayout.RowLayout> layoutRows = layout.rows();
+		final boolean aligned = (layoutRows.size() == rows.size());
+		final int relativeY = y - contentBounds.y;
+		final int firstRow = (aligned
+			? RowRanges.lowerBound(rows.size(), i -> layoutRows.get(i).bottom(), relativeY - ROW_HIT_MARGIN + 1)
+			: 0);
+		for(int i = firstRow; i < rows.size(); i ++){
+			if(aligned && layoutRows.get(i).y() - ROW_HIT_MARGIN > relativeY)
+				break;
+
+			final TemporalRow row = rows.get(i);
 			final TemporalProjectionLayout.RowLayout rowLayout = layout.findRow(row.entity());
 			if(rowLayout == null)
 				continue;
@@ -183,7 +197,7 @@ public final class TemporalInteractionHandler{
 
 		final String startText = (span.start() != null && span.start().jdn() != Long.MIN_VALUE? formatDate(span.start()): I18N.t("text.tip.open_ended"));
 		final String endText = (span.end() != null && span.end().jdn() != Long.MAX_VALUE? formatDate(span.end()): I18N.t("text.tip.open_ended"));
-		return span.kind() + ": " + startText + " .. " + endText + " [" + span.status() + "]";
+		return I18N.tf("text.tip.span", span.kind(), startText, endText, span.status());
 	}
 
 	/** @return	The date as it was written, if known, otherwise as the Gregorian date at its precision (year, month or day). */
@@ -204,7 +218,8 @@ public final class TemporalInteractionHandler{
 				};
 			}
 		}
-		return text + (date.approximate()? " ~": StringUtils.EMPTY) + (date.isGregorian()? StringUtils.EMPTY: " (" + date.calendar() + ")");
+		final String approximate = (date.approximate()? I18N.tf("text.tip.date_approximate", text): text);
+		return (date.isGregorian()? approximate: I18N.tf("text.tip.date_calendar", approximate, date.calendar()));
 	}
 
 }

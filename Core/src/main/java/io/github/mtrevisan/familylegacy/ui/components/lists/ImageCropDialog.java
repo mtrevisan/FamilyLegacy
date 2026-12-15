@@ -28,6 +28,7 @@ import io.github.mtrevisan.familylegacy.i18n.I18N;
 import io.github.mtrevisan.familylegacy.imaging.FaceDetector;
 import io.github.mtrevisan.familylegacy.imaging.FaceDetectors;
 import io.github.mtrevisan.familylegacy.imaging.PortraitCrops;
+import io.github.mtrevisan.familylegacy.ui.helpers.BackgroundTask;
 import io.github.mtrevisan.familylegacy.ui.helpers.CancellableTask;
 import io.github.mtrevisan.familylegacy.ui.helpers.DialogChangeGuard;
 import io.github.mtrevisan.familylegacy.ui.helpers.FileHelper;
@@ -154,7 +155,8 @@ public class ImageCropDialog extends JDialog{
 	}
 
 	public void loadData(final File file, final Rectangle crop) throws IOException{
-		final BufferedImage newImage = ResourceHelper.readBufferedImage(file);
+		//(a big scan takes seconds to decode: the window is not frozen meanwhile)
+		final BufferedImage newImage = BackgroundTask.run(getOwner(), () -> ResourceHelper.readBufferedImage(file));
 		//the callers show the error, and must not use the previous image
 		if(newImage == null)
 			throw new IOException(I18N.tf("error.image", file.getAbsolutePath()));

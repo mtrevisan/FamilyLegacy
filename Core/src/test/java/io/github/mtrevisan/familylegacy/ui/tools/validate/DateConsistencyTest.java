@@ -729,4 +729,17 @@ class DateConsistencyTest{
 		Assertions.assertTrue(citedKinds().isEmpty());
 	}
 
+	@Test
+	void twoBirthsOfOnePersonAreWarnedAbout(){
+		final String mario = person("I1", IndividualReader.ENUM_SEX_MALE);
+		born(mario, exact("1850-01-01"));
+		born(mario, exact("1850-01-01"));
+
+		final List<String> kinds = ConsistencyService.check(model).issues().stream()
+			.map(ConsistencyService.Issue::kind)
+			.toList();
+
+		Assertions.assertTrue(kinds.contains("multiple_births"), kinds.toString());
+	}
+
 }

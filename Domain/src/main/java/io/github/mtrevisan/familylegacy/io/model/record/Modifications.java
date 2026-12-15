@@ -129,6 +129,8 @@ public final class Modifications{
 		ringHead = 0;
 		ringSize = 0;
 		ringForgotten = count.get();
+		//the model that put a record in two lists is gone with the records forgotten: the optimisation is available again
+		shared = false;
 	}
 
 	/** Tells that a record was put into two lists: from now on a record that was modified does not tell which records contain it. */

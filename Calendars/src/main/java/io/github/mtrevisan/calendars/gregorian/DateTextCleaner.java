@@ -114,9 +114,10 @@ final class DateTextCleaner{
 			normalized = normalized.replace('/', ' ');
 		normalized = StringUtils.normalizeSpace(normalized);
 
-		// Normalize pure numeric ISO formats: "2000 01 22" -> transform to "22 01 2000"
+		// Normalize pure numeric ISO formats: "2000 01 22" -> transform to "22 01 2000" (a first number of three digits is a year too:
+		// "800-01-22")
 		final String[] numericTokens = StringUtils.split(normalized);
-		if(numericTokens.length >= 3 && isPureNumericDataset(numericTokens) && numericTokens[0].length() == 4){
+		if(numericTokens.length >= 3 && isPureNumericDataset(numericTokens) && numericTokens[0].length() >= 3){
 			// Swaps "yyyy MM dd" to "dd MM yyyy"
 			normalized = numericTokens[2] + StringUtils.SPACE + numericTokens[1] + StringUtils.SPACE + numericTokens[0];
 			// keep trailing dual-date fragments if present

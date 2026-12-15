@@ -57,8 +57,17 @@ final class ChildrenStripBuilder{
 	static SiblingsPanel build(final TreeNode rootNode, final FLEFModel model, final boolean showPartner,
 			final TreeLayout treeLayout, final IndividualTreeGraphListener treeListener,
 			final EntityPopupMenuFactory<IndividualPanel, IndividualListener> popupFactory){
-		final FLEFRecord father = extractParentBySex(rootNode, SexType.MALE);
-		final FLEFRecord mother = extractParentBySex(rootNode, SexType.FEMALE);
+		FLEFRecord father = extractParentBySex(rootNode, SexType.MALE);
+		FLEFRecord mother = extractParentBySex(rootNode, SexType.FEMALE);
+		//a parent whose sex is not known (common in imported files) takes the place that is free, so that the children are not shown under
+		//one parent only
+		if(rootNode != null)
+			for(final IndividualSummary summary : new IndividualSummary[]{rootNode.getIndividualData(), rootNode.getPartnerData()})
+				if(summary != null && summary.getIndividual() != null && summary.getSex() != SexType.MALE && summary.getSex() != SexType.FEMALE)
+					if(father == null)
+						father = summary.getIndividual();
+					else if(mother == null)
+						mother = summary.getIndividual();
 
 		final BoxPanelType boxType = BoxPanelType.SECONDARY;
 		final SiblingsPanel siblingsPanel = SiblingsPanel.create(father, mother, boxType, model, showPartner, treeLayout)

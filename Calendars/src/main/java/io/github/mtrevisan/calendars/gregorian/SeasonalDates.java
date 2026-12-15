@@ -25,6 +25,7 @@
 package io.github.mtrevisan.calendars.gregorian;
 
 import io.github.mtrevisan.calendars.astronomy.CalendarSeason;
+import io.github.mtrevisan.calendars.astronomy.JulianDates;
 import io.github.mtrevisan.calendars.spi.SeasonSolver;
 
 import java.time.LocalDate;
@@ -44,7 +45,7 @@ public final class SeasonalDates{
 	/** The day of the month on which the seasons fall, give or take a day. */
 	private static final int SEASON_DAY = 21;
 	/** Julian Day Number of 1970-01-01. */
-	private static final long UNIX_EPOCH_JDN = 2440588L;
+	private static final long UNIX_EPOCH_JDN = JulianDates.UNIX_EPOCH_JDN;
 
 
 	private SeasonalDates(){}

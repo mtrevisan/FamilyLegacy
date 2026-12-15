@@ -29,20 +29,27 @@ import io.github.mtrevisan.familylegacy.reports.ReportPreferences;
 import io.github.mtrevisan.familylegacy.reports.renderers.ReportRenderers;
 import io.github.mtrevisan.familylegacy.ui.helpers.MessageDialogs;
 import io.github.mtrevisan.familylegacy.ui.helpers.SavedFileNotice;
+import io.github.mtrevisan.reports.ReportDocument;
+import io.github.mtrevisan.reports.ReportLayout;
 import io.github.mtrevisan.reports.ReportRenderer;
 import org.apache.commons.lang3.StringUtils;
+import org.apache.commons.lang3.Strings;
 
 import javax.swing.JFileChooser;
 import javax.swing.JOptionPane;
 import javax.swing.filechooser.FileFilter;
 import java.awt.Component;
 import java.io.File;
+import java.io.IOException;
 import java.nio.file.Files;
+import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.BooleanSupplier;
 
 
 /**
@@ -123,11 +130,43 @@ final class ReportTargets{
 		return Map.entry(new File(chosen.getParentFile(), withExtension(chosen.getName(), renderers, renderer)).toPath(), renderer);
 	}
 
+	/**
+	 * Renders into a file beside the target and puts it in place only when the rendering is over (and not cancelled): a failure, or a
+	 * cancel while the renderer is still writing, leaves the previous report untouched and no truncated file. A format that is a
+	 * directory (a website) is rendered in place.
+	 *
+	 * @param cancelled	Tells whether the user gave up (checked before the file is put in place).
+	 */
+	static void render(final ReportRenderer renderer, final ReportDocument doc, final Path target, final String font, final ReportLayout layout,
+			final BooleanSupplier cancelled) throws IOException{
+		if(renderer.isDirectory()){
+			renderer.render(doc, target, font, layout);
+			return;
+		}
+
+		final Path part = target.resolveSibling("~" + target.getFileName());
+		try{
+			renderer.render(doc, part, font, layout);
+			if(cancelled.getAsBoolean())
+				return;
+
+			try{
+				Files.move(part, target, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+			}
+			catch(final AtomicMoveNotSupportedException ignored){
+				Files.move(part, target, StandardCopyOption.REPLACE_EXISTING);
+			}
+		}
+		finally{
+			Files.deleteIfExists(part);
+		}
+	}
+
 	/** @return	The name with the extension of the renderer instead of the one of another format (added if there is none). */
 	private static String withExtension(final String name, final List<ReportRenderer> renderers, final ReportRenderer renderer){
 		String base = name;
 		for(final ReportRenderer candidate : renderers)
-			if(base.endsWith(candidate.extension())){
+			if(Strings.CI.endsWith(base, candidate.extension())){
 				base = base.substring(0, base.length() - candidate.extension().length());
 				break;
 			}

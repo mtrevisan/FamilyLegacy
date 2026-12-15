@@ -161,7 +161,8 @@ class ExportRoundTripTest{
 			export(source, exporter, name, ExportOptions.everything());
 			final String text = Files.readString(directory.resolve(name), StandardCharsets.UTF_8);
 
-			Assertions.assertTrue(text.contains("2 DATE @#DGREGORIAN@ 5 MAR 1500"), exporter + ": " + text);
+			//GEDCOM 7 has the calendar as a word (no escape), 5.5.1 as an escape
+			Assertions.assertTrue(text.contains(exporter.equals("gedcom7")? "2 DATE GREGORIAN 5 MAR 1500": "2 DATE @#DGREGORIAN@ 5 MAR 1500"), exporter + ": " + text);
 			Assertions.assertTrue(text.contains(exporter.equals("gedcom7")? "2 TYPE MAIDEN": "2 TYPE maiden"), exporter + ": " + text);
 			final FLEFModel back = importFile("gedcom", directory.resolve(name));
 			final ExportDate.Value birth = dateOf(back, idOfName(back, "Mary"), EventReader.ENUM_TYPE_BIRTH);

@@ -166,8 +166,12 @@ public class NepaliCalendarStrategy implements CalendarConverterPlugin{
 			if(month == 0)
 				throw new IllegalArgumentException("Month must be between 1 and 12: " + rawDate);
 		}
-		if(!numbers.isEmpty())
+		if(!numbers.isEmpty()){
 			day = numbers.getFirst();
+			//0 means "no day" for the caller: a day written as 0 is not one
+			if(day == 0)
+				throw new IllegalArgumentException("Day must be between 1 and 32: " + rawDate);
+		}
 		if(month < 0 || month > 12)
 			throw new IllegalArgumentException("Month must be between 1 and 12: " + rawDate);
 		return new int[]{year, month, day};

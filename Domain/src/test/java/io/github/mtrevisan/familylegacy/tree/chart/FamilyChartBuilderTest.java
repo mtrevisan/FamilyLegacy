@@ -34,6 +34,8 @@ import io.github.mtrevisan.familylegacy.temporal.TemporalSvgWriter;
 import io.github.mtrevisan.familylegacy.tree.GenealogyRepository;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import io.github.mtrevisan.familylegacy.StaticStateExtension;
 
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -44,6 +46,7 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 
+@ExtendWith(StaticStateExtension.class)
 class FamilyChartBuilderTest{
 
 	private static String person(final String id, final String sex){

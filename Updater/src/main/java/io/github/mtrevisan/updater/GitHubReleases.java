@@ -152,11 +152,9 @@ public final class GitHubReleases{
 				if(!name.equals(Json.asString(candidate.get("name"))) || !isHttps(url))
 					continue;
 
-				String sha256 = digestOf(candidate);
-				if(sha256 == null)
-					sha256 = checksumFile(assets, name);
+				final Checksum checksum = checksumOf(candidate, assets, name);
 				final long size = (candidate.get("size") instanceof final Double value? value.longValue(): -1);
-				return Optional.of(new ReleaseAsset(name, URI.create(url), size, sha256));
+				return Optional.of(new ReleaseAsset(name, URI.create(url), size, checksum));
 			}
 			return Optional.empty();
 		}
@@ -223,18 +221,16 @@ public final class GitHubReleases{
 		String installerName = null;
 		URI installerUrl = null;
 		long installerSize = -1;
-		String sha256 = null;
+		Checksum checksum = Checksum.none();
 		if(installer != null){
 			installerName = Json.asString(installer.get("name"));
 			installerUrl = URI.create(Json.asString(installer.get("browser_download_url")));
 			installerSize = (installer.get("size") instanceof final Double size? size.longValue(): -1);
-			sha256 = digestOf(installer);
-			if(sha256 == null)
-				sha256 = checksumFile(assets, installerName);
+			checksum = checksumOf(installer, assets, installerName);
 		}
 
 		return Optional.of(new ReleaseInfo(version.get(), tag, (name == null || name.isBlank()? tag: name), (notes == null? "": notes),
-			(isHttps(page)? URI.create(page): releasesPage()), installerName, installerUrl, installerSize, sha256));
+			(isHttps(page)? URI.create(page): releasesPage()), installerName, installerUrl, installerSize, checksum));
 	}
 
 	private static boolean isHttps(final String url){
@@ -256,27 +252,42 @@ public final class GitHubReleases{
 		return normalizeSha256(digest.substring(SHA256_PREFIX.length()));
 	}
 
+	/**
+	 * The digest that the API publishes with the asset, else the {@code <asset>.sha256} file of the release (the file is only located here:
+	 * it is read when the checksum is asked for, so a check that finds nothing new makes no extra request).
+	 */
+	private Checksum checksumOf(final Map<String, Object> asset, final List<Object> assets, final String name){
+		final String digest = digestOf(asset);
+		if(digest != null)
+			return Checksum.known(digest);
+
+		final URI url = checksumFileUrl(assets, name);
+		return (url != null? Checksum.lazy(() -> readChecksumFile(url, name)): Checksum.none());
+	}
+
 	/** A release may carry, beside the installer, a {@code <installer>.sha256} file (the output of {@code sha256sum}). */
-	private String checksumFile(final List<Object> assets, final String installerName){
+	private static URI checksumFileUrl(final List<Object> assets, final String installerName){
 		for(final Object asset : assets){
 			final Map<String, Object> candidate = Json.asObject(asset);
 			final String assetName = Json.asString(candidate.get("name"));
 			final String url = Json.asString(candidate.get("browser_download_url"));
-			if(assetName == null || !assetName.equalsIgnoreCase(installerName + ".sha256") || !isHttps(url))
-				continue;
-
-			try{
-				final String content = readText(URI.create(url)).strip();
-				final int end = indexOfWhitespace(content);
-				return normalizeSha256(end < 0? content: content.substring(0, end));
-			}
-			catch(final IOException e){
-				LOGGER.log(System.Logger.Level.WARNING, "The checksum file of " + installerName + " cannot be read: " + e.getMessage());
-				//the checksum is a safeguard, not a requirement
-				return null;
-			}
+			if(assetName != null && assetName.equalsIgnoreCase(installerName + ".sha256") && isHttps(url))
+				return URI.create(url);
 		}
 		return null;
+	}
+
+	private String readChecksumFile(final URI url, final String installerName){
+		try{
+			final String content = readText(url).strip();
+			final int end = indexOfWhitespace(content);
+			return normalizeSha256(end < 0? content: content.substring(0, end));
+		}
+		catch(final IOException e){
+			LOGGER.log(System.Logger.Level.WARNING, "The checksum file of " + installerName + " cannot be read: " + e.getMessage());
+			//the checksum is a safeguard, not a requirement
+			return null;
+		}
 	}
 
 	private static int indexOfWhitespace(final String text){

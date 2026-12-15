@@ -33,6 +33,7 @@ import io.github.mtrevisan.reports.ReportSection;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.concurrent.CancellationException;
 
 
 /**
@@ -94,7 +95,7 @@ public final class ReportGenerator{
 
 		for(int i = 0; i < total; i ++){
 			if(Thread.currentThread().isInterrupted())
-				throw new RuntimeException("Report generation cancelled");
+				throw new CancellationException("Report generation cancelled");
 
 			out.addAll(builders.get(i).build());
 			listener.onProgress((i + 1) * 100 / total, null);

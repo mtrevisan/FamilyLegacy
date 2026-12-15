@@ -24,6 +24,7 @@
  */
 package io.github.mtrevisan.familylegacy.reports;
 
+import io.github.mtrevisan.familylegacy.i18n.I18N;
 import io.github.mtrevisan.familylegacy.reports.i18n.ReportLanguage;
 import org.apache.commons.lang3.StringUtils;
 
@@ -51,6 +52,7 @@ import java.util.Set;
  */
 public final class BookDefinitionFile{
 
+	private static final int MAX_ENTRIES = 10_000;
 	private static final String KEY_TITLE = "title";
 	private static final String KEY_SUBTITLE = "subtitle";
 	private static final String KEY_AUTHOR = "author";
@@ -121,7 +123,7 @@ public final class BookDefinitionFile{
 	static BookDefinition fromProperties(final Properties properties, final ReportConfig defaults) throws IOException{
 		final ReportLanguage language = ReportLanguage.withTag(properties.getProperty(KEY_LANGUAGE), ReportLanguage.available());
 		if(language == null)
-			throw new IOException("Unknown language: " + properties.getProperty(KEY_LANGUAGE));
+			throw new IOException(I18N.tf("error.book.unknown_language", properties.getProperty(KEY_LANGUAGE)));
 
 		final Set<BookIndex> indexes = EnumSet.noneOf(BookIndex.class);
 		for(final String name : StringUtils.split(properties.getProperty(KEY_INDEXES, ""), ','))
@@ -149,7 +151,8 @@ public final class BookDefinitionFile{
 
 	private static int integer(final String text){
 		try{
-			return (text != null? Math.max(0, Integer.parseInt(text.strip())): 0);
+			//(a count written in a damaged or hand-edited file must not ask for billions of entries)
+			return (text != null? Math.min(MAX_ENTRIES, Math.max(0, Integer.parseInt(text.strip()))): 0);
 		}
 		catch(final NumberFormatException ignored){
 			return 0;

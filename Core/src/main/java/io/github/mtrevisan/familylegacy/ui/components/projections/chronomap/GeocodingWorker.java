@@ -31,6 +31,8 @@ import org.slf4j.LoggerFactory;
 
 import javax.swing.SwingWorker;
 import java.util.List;
+import java.util.concurrent.CancellationException;
+import java.util.concurrent.ExecutionException;
 
 /**
  * Background geocoding of the places that are not yet resolved, reporting the progress on an embedded strip.
@@ -119,8 +121,17 @@ final class GeocodingWorker{
 					if(resolved > 0)
 						onResolved.run();
 				}
-				catch(final Exception ignored){
-					LOGGER.debug("Geocoding worker cancelled or interrupted");
+				catch(final InterruptedException ie){
+					Thread.currentThread()
+						.interrupt();
+					LOGGER.debug("Geocoding worker interrupted");
+				}
+				catch(final CancellationException ce){
+					LOGGER.debug("Geocoding worker cancelled");
+				}
+				catch(final ExecutionException ee){
+					//(a failure of the service, not a cancellation: the places stay unresolved and the reason is in the log)
+					LOGGER.error("Geocoding failed", ee.getCause() != null? ee.getCause(): ee);
 				}
 			}
 		};

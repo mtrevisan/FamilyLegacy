@@ -62,7 +62,8 @@ public class FLEFRecord{
 	private static final Map<String, Integer> RESERVED_IDS = new ConcurrentHashMap<>();
 
 	/** Who is told that a record has more than one child where one is expected (the application shows it to the user). */
-	private static volatile Consumer<FLEFRecord> multipleChildrenReporter = record -> LOGGER.error("Record with more than one child: {}", record);
+	private static final Consumer<FLEFRecord> DEFAULT_MULTIPLE_CHILDREN_REPORTER = record -> LOGGER.error("Record with more than one child: {}", record);
+	private static volatile Consumer<FLEFRecord> multipleChildrenReporter = DEFAULT_MULTIPLE_CHILDREN_REPORTER;
 
 
 	private String tag;
@@ -80,6 +81,11 @@ public class FLEFRecord{
 	/** The parent of a record of a model (see {@link TrackedList}): not a record, the mark of the top level. */
 	static final FLEFRecord TOP_LEVEL = new FLEFRecord();
 
+
+	/** @return	The reporter that a fresh start has (it logs the record). */
+	public static Consumer<FLEFRecord> defaultMultipleChildrenReporter(){
+		return DEFAULT_MULTIPLE_CHILDREN_REPORTER;
+	}
 
 	/**
 	 * Sets what to do when {@link #getTheOnlyChild(String)} finds more than one child (by default it is logged).

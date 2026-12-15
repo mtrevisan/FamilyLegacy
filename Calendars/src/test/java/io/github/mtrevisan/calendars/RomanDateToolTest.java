@@ -103,10 +103,39 @@ class RomanDateToolTest{
 		for(final String expression : new String[]{"", "ante diem III Martias", "Kalendis", "ante diem XX Kalendas Martias",
 				"ante diem VII Nonas Ianuarias", "ante diem III Idus Martiis Aprilis", "foo Kalendas Martias"})
 			Assertions.assertThrows(IllegalArgumentException.class, () -> RomanDateTool.interpret(expression, 1501), expression);
-		Assertions.assertThrows(IllegalArgumentException.class, () -> RomanDateTool.interpret("Idibus Martiis", 0));
 		//bis only in a leap year
 		Assertions.assertThrows(IllegalArgumentException.class,
 			() -> RomanDateTool.interpret("ante diem bis sextum Kalendas Martias", 1501));
+	}
+
+	@Test
+	void bissextumAloneIsTheDoubledSixthDay(){
+		Assertions.assertEquals(List.of("24 February 1504"), julian("ante diem bissextum Kalendas Martias", 1504));
+		Assertions.assertThrows(IllegalArgumentException.class,
+			() -> RomanDateTool.interpret("ante diem bissextum Kalendas Martias", 1501));
+	}
+
+
+	@Test
+	void yearsBeforeChristAreAccepted(){
+		//the Ides of March of 44 BC (astronomical year -43), the day of Caesar's death: 15 March, Julian
+		final List<DateSuggestion> ides = RomanDateTool.interpret("Idibus Martiis", -43);
+		final long jdn = CalendarType.JULIAN.parseToJdn("15 March 44 BC");
+		Assertions.assertEquals(jdn, CalendarType.fromCode(ides.getFirst().calendarCode()).parseToJdn(ides.getFirst().normalizedDate()));
+		//the year 0 is 1 BC, a leap year of the Julian calendar: two readings (each as Julian and Gregorian date)
+		Assertions.assertEquals(4, RomanDateTool.interpret("ante diem VI Kalendas Martias", 0).size());
+		//a very old year (a negative Julian Day Number) works as well
+		Assertions.assertFalse(RomanDateTool.interpret("pridie Nonas Maias", -4800).isEmpty());
+	}
+
+	@Test
+	void julianFieldsOfNegativeDayNumbersRoundTrip(){
+		for(final int year : new int[]{-4800, -4713, -4712, -1000, 0}){
+			final long jdn = CalendarType.JULIAN.parseToJdn("15 March " + (year > 0? year: (1 - year) + " BC"));
+			final List<DateSuggestion> back = RomanDateTool.interpret("Idibus Martiis", year);
+			Assertions.assertEquals(jdn, CalendarType.fromCode(back.getFirst().calendarCode()).parseToJdn(back.getFirst().normalizedDate()),
+				"year " + year);
+		}
 	}
 
 }

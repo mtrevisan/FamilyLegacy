@@ -169,6 +169,7 @@ public final class RelationshipChecker{
 		private final Map<String, List<RelationshipData.Relationship>> bySubject = new HashMap<>();
 		private final Map<String, List<RelationshipData.Relationship>> byPerson = new HashMap<>();
 		private final Map<String, List<RelationshipData.Event>> byPairEvents = new HashMap<>();
+		private static final int MAX_PAIR_EVENT_PARTICIPANTS = 30;
 
 
 		Index(final RelationshipData data){
@@ -188,6 +189,10 @@ public final class RelationshipChecker{
 						.add(relationship);
 			}
 			for(final RelationshipData.Event event : data.events()){
+				//an event with a crowd (a census, a parish) says nothing about two of them in particular, and its pairs are quadratic
+				if(event.participants().size() > MAX_PAIR_EVENT_PARTICIPANTS)
+					continue;
+
 				final List<String> people = event.participants().stream()
 					.map(RelationshipData.Participant::personId)
 					.distinct()

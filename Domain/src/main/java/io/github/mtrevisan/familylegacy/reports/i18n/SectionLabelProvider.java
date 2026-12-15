@@ -338,6 +338,11 @@ public final class SectionLabelProvider{
 		return labels.getString("CITED_IN");
 	}
 
+	/** @return	What is written when a source has no year ({@code n.d.}). */
+	public String noYear(){
+		return labels.getString("NO_YEAR");
+	}
+
 	public String description(){
 		return labels.getString("DESCRIPTION");
 	}

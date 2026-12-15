@@ -278,7 +278,8 @@ final class KeptNotes{
 
 	/** Keeps the coordinates of a PLAC that differ from the ones of the (shared) place as a note of the place, once for each value. */
 	static void keepOtherCoordinates(final FLEFRecord place, final String latitude, final String longitude){
-		add(place, TITLE_OTHER_COORDINATES, TITLE_OTHER_COORDINATES + SEPARATOR + latitude + ", " + longitude, null);
+		add(place, TITLE_OTHER_COORDINATES, TITLE_OTHER_COORDINATES + SEPARATOR + StringUtils.defaultString(latitude) + ", "
+			+ StringUtils.defaultString(longitude), null);
 	}
 
 	/**

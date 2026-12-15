@@ -38,8 +38,10 @@ import io.github.mtrevisan.reports.ReportSection;
 import org.apache.commons.lang3.StringUtils;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 
@@ -207,16 +209,28 @@ public final class ContextResearchSection implements SectionBuilder{
 	 *                          Activities
 	 * ====================================================================== */
 
-	private List<FLEFRecord> activitiesForQuestion(final String questionId){
-		final List<FLEFRecord> out = new ArrayList<>();
-		for(final FLEFRecord a : ctx.visibleRecordsByType(ResearchActivityReader.TYPE)){
-			for(final FLEFRecord q : FLEFRecordHelper.findChildren(a, ResearchActivityReader.TAG_QUESTION))
-				if(Objects.equals(questionId, q.getValue())){
-					out.add(a);
-					break;
-				}
+	/** The activities and the tasks by the question they are about, made once (they were searched again for every question). */
+	private Map<String, List<FLEFRecord>> activitiesByQuestion;
+	private Map<String, List<FLEFRecord>> tasksByQuestion;
+	/** The identifiers of the questions that are about what the report is about. */
+	private Set<String> rootQuestionIds;
+
+	private Map<String, List<FLEFRecord>> byQuestion(final String type, final String questionTag){
+		final Map<String, List<FLEFRecord>> result = new HashMap<>();
+		for(final FLEFRecord record : ctx.visibleRecordsByType(type)){
+			//(a record that names a question twice is listed once for it)
+			final Set<String> seen = new HashSet<>();
+			for(final FLEFRecord q : FLEFRecordHelper.findChildren(record, questionTag))
+				if(q.getValue() != null && seen.add(q.getValue()))
+					result.computeIfAbsent(q.getValue(), k -> new ArrayList<>()).add(record);
 		}
-		return out;
+		return result;
+	}
+
+	private List<FLEFRecord> activitiesForQuestion(final String questionId){
+		if(activitiesByQuestion == null)
+			activitiesByQuestion = byQuestion(ResearchActivityReader.TYPE, ResearchActivityReader.TAG_QUESTION);
+		return new ArrayList<>(activitiesByQuestion.getOrDefault(questionId, List.of()));
 	}
 
 	void appendActivity(final List<ReportSection> out, final FLEFRecord a, final int headingLevel){
@@ -300,15 +314,9 @@ public final class ContextResearchSection implements SectionBuilder{
 	 * ====================================================================== */
 
 	private List<FLEFRecord> tasksForQuestion(final String questionId){
-		final List<FLEFRecord> out = new ArrayList<>();
-		for(final FLEFRecord t : ctx.visibleRecordsByType(ResearchTaskReader.TYPE)){
-			for(final FLEFRecord q : FLEFRecordHelper.findChildren(t, ResearchTaskReader.TAG_QUESTION))
-				if(Objects.equals(questionId, q.getValue())){
-					out.add(t);
-					break;
-				}
-		}
-		return out;
+		if(tasksByQuestion == null)
+			tasksByQuestion = byQuestion(ResearchTaskReader.TYPE, ResearchTaskReader.TAG_QUESTION);
+		return new ArrayList<>(tasksByQuestion.getOrDefault(questionId, List.of()));
 	}
 
 	private void appendOrphanTasks(final List<ReportSection> out){
@@ -335,9 +343,13 @@ public final class ContextResearchSection implements SectionBuilder{
 			final FLEFRecord qRec = ctx.model.getRecordById(q.getValue());
 			if(qRec == null)
 				continue;
-			for(final FLEFRecord t : ctx.index.researchQuestionsFor(ctx.relatedRecordIds()))
-				if(Objects.equals(t.getId(), qRec.getId()))
-					return true;
+			if(rootQuestionIds == null){
+				rootQuestionIds = new HashSet<>();
+				for(final FLEFRecord t : ctx.index.researchQuestionsFor(ctx.relatedRecordIds()))
+					rootQuestionIds.add(t.getId());
+			}
+			if(rootQuestionIds.contains(qRec.getId()))
+				return true;
 		}
 		return false;
 	}

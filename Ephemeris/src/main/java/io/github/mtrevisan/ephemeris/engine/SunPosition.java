@@ -62,6 +62,9 @@ public final class SunPosition{
 	private static final int[] MAX_MULTIPLIER = new int[ARGUMENTS];
 	/** The first slot of the table of each argument (the slots of an argument are the multipliers from -max to +max). */
 	private static final int[] SLOT_BASE = new int[ARGUMENTS + 1];
+	/** The multiples (>0) that some kept term uses: argument and multiplier of each, only these are filled by {@link #angleTables(double)}. */
+	private static final int[] USED_ARGUMENT;
+	private static final int[] USED_MULTIPLIER;
 
 	private static final Map<ResourceReader.VariableIndex, List<Series>> EMB_DATA;
 	static{
@@ -89,7 +92,28 @@ public final class SunPosition{
 				converted.add(truncated(series));
 			data.put(entry.getKey(), converted);
 		}
-		EMB_DATA = data;
+			EMB_DATA = data;
+
+		//the multiples that the kept terms use (the largest multiplier of an argument is used by a handful of terms)
+		final boolean[] used = new boolean[SLOT_BASE[ARGUMENTS]];
+		for(final List<Series> seriesList : data.values())
+			for(final Series series : seriesList)
+				for(final int slot : series.slots())
+					used[slot] = true;
+		int count = 0;
+		for(int i = 0; i < ARGUMENTS; i ++)
+			for(int m = 1; m <= MAX_MULTIPLIER[i]; m ++)
+				if(used[SLOT_BASE[i] + MAX_MULTIPLIER[i] + m] || used[SLOT_BASE[i] + MAX_MULTIPLIER[i] - m])
+					count ++;
+		USED_ARGUMENT = new int[count];
+		USED_MULTIPLIER = new int[count];
+		count = 0;
+		for(int i = 0; i < ARGUMENTS; i ++)
+			for(int m = 1; m <= MAX_MULTIPLIER[i]; m ++)
+				if(used[SLOT_BASE[i] + MAX_MULTIPLIER[i] + m] || used[SLOT_BASE[i] + MAX_MULTIPLIER[i] - m]){
+					USED_ARGUMENT[count] = i;
+					USED_MULTIPLIER[count ++] = m;
+				}
 	}
 
 	/**
@@ -252,6 +276,18 @@ public final class SunPosition{
 	 * @return the apparent longitude of the Sun [rad], reduced to the interval [0, 2π)
 	 */
 	public static double apparentSunLongitude(final double jce, final double deltaPsi, final double[] rMoonJ2000Km){
+		return apparentSunLongitudeLatitude(jce, deltaPsi, rMoonJ2000Km)[0];
+	}
+
+	/**
+	 * Computes the apparent ecliptic longitude and the geometric latitude of the Sun with one evaluation of the series.
+	 *
+	 * @param jce          Julian Ephemeris Century of Barycentric Dynamical Time (TDB) from J2000.0
+	 * @param deltaPsi     nutation in longitude [rad]
+	 * @param rMoonJ2000Km the geocentric rectangular coordinates of the Moon at {@code jce} in J2000.0 [km]
+	 * @return the apparent longitude, in [0, 2π), and the latitude of the Sun [rad]
+	 */
+	public static double[] apparentSunLongitudeLatitude(final double jce, final double deltaPsi, final double[] rMoonJ2000Km){
 		final double[] rSunDate = geocentricSunOfDate(jce, rMoonJ2000Km);
 
 		// 7. Extract the mean ecliptic longitude and the true geometric distance (radius vector R)
@@ -262,7 +298,8 @@ public final class SunPosition{
 		// 8. Apply physical corrections for annual aberration and nutation to obtain the final apparent longitude
 		final double aberration = SunPosition.aberrationCorrection(distance);
 
-		return MathHelper.mod2pi(lambdaMean + deltaPsi + aberration);
+		final double latitude = StrictMath.atan2(rSunDate[2], StrictMath.hypot(rSunDate[0], rSunDate[1]));
+		return new double[]{MathHelper.mod2pi(lambdaMean + deltaPsi + aberration), latitude};
 	}
 
 	/**
@@ -330,8 +367,8 @@ public final class SunPosition{
 	}
 
 	/**
-	 * The sines and the cosines of all the multiples of the arguments that the theory uses (the multiples from -max to +max
-	 * of each argument, in the slots of {@link #SLOT_BASE}).
+	 * The sines and the cosines of the multiples of the arguments that the kept terms use (from -max to +max of each argument,
+	 * in the slots of {@link #SLOT_BASE}; the multiples not used are left at zero and never read).
 	 * <p>
 	 * The phase of a term is a sum of multiples of the arguments, so its sine and cosine are obtained by composing the
 	 * ones of the multiples with the angle addition formulas (a few multiplications) instead of calling the sine and the
@@ -344,21 +381,24 @@ public final class SunPosition{
 	private static double[][] angleTables(final double t){
 		final double[] sinTable = new double[SLOT_BASE[ARGUMENTS]];
 		final double[] cosTable = new double[SLOT_BASE[ARGUMENTS]];
+		final double[] arguments = new double[ARGUMENTS];
 		for(int i = 0; i < ARGUMENTS; i ++){
-			final double argument = MathHelper.mod2pi(ARGUMENT_PHASE[i] + ARGUMENT_RATE[i] * t);
-			final int max = MAX_MULTIPLIER[i];
-			final int zero = SLOT_BASE[i] + max;
+			arguments[i] = MathHelper.mod2pi(ARGUMENT_PHASE[i] + ARGUMENT_RATE[i] * t);
+			final int zero = SLOT_BASE[i] + MAX_MULTIPLIER[i];
 			sinTable[zero] = 0.;
 			cosTable[zero] = 1.;
-			for(int m = 1; m <= max; m ++){
-				//StrictMath: the same bits on every JVM and CPU (the tables are small: the cost is negligible)
-				final double sin = StrictMath.sin(m * argument);
-				final double cos = StrictMath.cos(m * argument);
-				sinTable[zero + m] = sin;
-				cosTable[zero + m] = cos;
-				sinTable[zero - m] = -sin;
-				cosTable[zero - m] = cos;
-			}
+		}
+		for(int u = 0; u < USED_ARGUMENT.length; u ++){
+			final int i = USED_ARGUMENT[u];
+			final int m = USED_MULTIPLIER[u];
+			final int zero = SLOT_BASE[i] + MAX_MULTIPLIER[i];
+			//StrictMath: the same bits on every JVM and CPU
+			final double sin = StrictMath.sin(m * arguments[i]);
+			final double cos = StrictMath.cos(m * arguments[i]);
+			sinTable[zero + m] = sin;
+			cosTable[zero + m] = cos;
+			sinTable[zero - m] = -sin;
+			cosTable[zero - m] = cos;
 		}
 		return new double[][]{sinTable, cosTable};
 	}

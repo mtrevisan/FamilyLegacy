@@ -32,6 +32,8 @@ import io.github.mtrevisan.calendars.astronomy.Zenith;
 import io.github.mtrevisan.calendars.cache.BoundedCache;
 import io.github.mtrevisan.calendars.gregorian.GregorianCalendarStrategy;
 
+import java.util.Arrays;
+
 
 
 /**
@@ -79,7 +81,7 @@ public final class IslamicCalendarAstronomicalEngine{
 	private static final long UMM_AL_QURA_PHASE3_START_JDN = GregorianCalendarStrategy.toJdn(2002, 3, 15);
 
 	/** Mean synodic month length [days]. */
-	private static final double MEAN_SYNODIC_MONTH = 29.530588853;
+	private static final double MEAN_SYNODIC_MONTH = JulianDates.MEAN_SYNODIC_MONTH;
 	/**
 	 * Days before the mean start of a month from which the conjunction is searched: the mean lunation drifts from the
 	 * actual one by a couple of days, and the next conjunction after this instant is the one of the month.
@@ -93,6 +95,13 @@ public final class IslamicCalendarAstronomicalEngine{
 	private static final int MAX_CACHED_MONTHS = 4_096;
 	/** The first day of each month computed so far (the most recently used ones), by month index since the epoch. */
 	private static final BoundedCache<Long, Long> MONTH_STARTS = new BoundedCache<>(MAX_CACHED_MONTHS);
+
+	/** The index of the first month after the official table (1 Muharram 1601 AH). */
+	private static final long UPPER_SEAM_INDEX = UmmAlQuraTable.LAST_YEAR * 12L;
+	/** The index of the first month of the official table (1 Muharram 1300 AH). */
+	private static final long LOWER_SEAM_INDEX = (UmmAlQuraTable.FIRST_YEAR - 1L) * 12L;
+	/** The most months over which the computed months are chained to the table. */
+	private static final int MAX_SEAM_MONTHS = 24;
 
 
 	private IslamicCalendarAstronomicalEngine(){}
@@ -147,7 +156,117 @@ public final class IslamicCalendarAstronomicalEngine{
 			return UmmAlQuraTable.monthStartJdn(year, month);
 
 		final long monthIndex = (year - 1L) * 12L + (month - 1L);
+		//the months next to the table are chained to it: without this the month at the edge would be measured between the
+		//table and the computed month (28 or 31 days)
+		if(monthIndex >= UPPER_SEAM_INDEX){
+			final long[] starts = upperSeam();
+			final long k = monthIndex - UPPER_SEAM_INDEX;
+			if(k < starts.length)
+				return starts[(int)k];
+		}
+		else if(monthIndex < LOWER_SEAM_INDEX){
+			final long[] starts = lowerSeam();
+			final long k = LOWER_SEAM_INDEX - monthIndex;
+			if(k < starts.length)
+				return starts[(int)k];
+		}
+		return rawMonthStartJdn(monthIndex);
+	}
+
+	private static long rawMonthStartJdn(final long monthIndex){
 		return MONTH_STARTS.get(monthIndex, IslamicCalendarAstronomicalEngine::computeMonthStartJdn);
+	}
+
+	/**
+	 * Starts of the months after the table: the first one is the end of the table, then each month has the computed length
+	 * (29 or 30 days), changed by a day when this brings the start back onto the computed one; the chain ends there.
+	 */
+	private static long[] chainAfterTable(){
+		long current = UmmAlQuraTable.monthStartJdn(UmmAlQuraTable.LAST_YEAR, 12) + UmmAlQuraTable.monthLength(UmmAlQuraTable.LAST_YEAR, 12);
+		final long[] starts = new long[MAX_SEAM_MONTHS + 1];
+		int count = 0;
+		starts[count ++] = current;
+		boolean closed = false;
+		for(long index = UPPER_SEAM_INDEX; count <= MAX_SEAM_MONTHS; index ++){
+			final long offset = current - rawMonthStartJdn(index);
+			if(offset == 0l){
+				closed = true;
+				break;
+			}
+
+			final long length = rawMonthStartJdn(index + 1) - rawMonthStartJdn(index);
+			current += absorbed(length, -Long.signum(offset));
+			starts[count ++] = current;
+		}
+		if(!closed)
+			throw new IllegalStateException("The Islamic month chain next to the official table does not close within "
+				+ MAX_SEAM_MONTHS + " months");
+		return Arrays.copyOf(starts, count);
+	}
+
+	/**
+	 * Starts of the months before the table, going backwards (index {@code k} is the month {@code k} places before the table):
+	 * the first one is the start of the table, then each month has the computed length changed by a day when this brings the
+	 * start back onto the computed one.
+	 */
+	private static long[] chainBeforeTable(){
+		long current = UmmAlQuraTable.monthStartJdn(UmmAlQuraTable.FIRST_YEAR, 1);
+		final long[] starts = new long[MAX_SEAM_MONTHS + 1];
+		int count = 0;
+		starts[count ++] = current;
+		boolean closed = false;
+		for(long index = LOWER_SEAM_INDEX; count <= MAX_SEAM_MONTHS; index --){
+			final long offset = current - rawMonthStartJdn(index);
+			if(offset == 0l){
+				closed = true;
+				break;
+			}
+
+			final long length = rawMonthStartJdn(index) - rawMonthStartJdn(index - 1);
+			current -= absorbed(length, Long.signum(offset));
+			starts[count ++] = current;
+		}
+		if(!closed)
+			throw new IllegalStateException("The Islamic month chain next to the official table does not close within "
+				+ MAX_SEAM_MONTHS + " months");
+		return Arrays.copyOf(starts, count);
+	}
+
+	/** The length of a month changed by a day in the given direction, if it stays 29 or 30 days. */
+	private static long absorbed(final long length, final long direction){
+		final long changed = length + direction;
+		return (changed == 29l || changed == 30l? changed: length);
+	}
+
+	//the seams are built on first use and not in a static initializer: a failure of the engine would leave a broken class
+	//(NoClassDefFoundError at every later call) instead of the original error
+	private static volatile long[] upperSeamStarts;
+	private static volatile long[] lowerSeamStarts;
+
+	private static long[] upperSeam(){
+		long[] starts = upperSeamStarts;
+		if(starts == null)
+			synchronized(IslamicCalendarAstronomicalEngine.class){
+				starts = upperSeamStarts;
+				if(starts == null){
+					starts = chainAfterTable();
+					upperSeamStarts = starts;
+				}
+			}
+		return starts;
+	}
+
+	private static long[] lowerSeam(){
+		long[] starts = lowerSeamStarts;
+		if(starts == null)
+			synchronized(IslamicCalendarAstronomicalEngine.class){
+				starts = lowerSeamStarts;
+				if(starts == null){
+					starts = chainBeforeTable();
+					lowerSeamStarts = starts;
+				}
+			}
+		return starts;
 	}
 
 	/**

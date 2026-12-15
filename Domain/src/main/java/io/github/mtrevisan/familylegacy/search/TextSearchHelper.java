@@ -24,11 +24,10 @@
  */
 package io.github.mtrevisan.familylegacy.search;
 
+import io.github.mtrevisan.familylegacy.util.TextNormalizer;
 import org.apache.commons.lang3.StringUtils;
 
-import java.text.Normalizer;
 import java.util.HashSet;
-import java.util.Locale;
 import java.util.Set;
 import java.util.regex.Pattern;
 
@@ -49,14 +48,6 @@ public final class TextSearchHelper{
 	 */
 	private static final Pattern DISPLAY_TOKEN_SEPARATOR = Pattern.compile("[^\\p{L}\\p{N}]+");
 
-	/**
-	 * Pre-compiled pattern for combining diacritical marks, used by
-	 * {@link #normalize(String)}. Pre-compiling avoids the cost of
-	 * recompiling the regex on every call to {@code normalize}, which is
-	 * invoked at least twice per record during a search.
-	 */
-	private static final Pattern DIACRITICS = Pattern.compile("\\p{M}");
-
 
 	private TextSearchHelper(){}
 
@@ -72,10 +63,7 @@ public final class TextSearchHelper{
 		if(StringUtils.isEmpty(text))
 			return text;
 
-		final String decomposed = Normalizer.normalize(text, Normalizer.Form.NFD);
-		final String withoutMarks = DIACRITICS.matcher(decomposed)
-			.replaceAll(StringUtils.EMPTY);
-		return withoutMarks.toLowerCase(Locale.ROOT);
+		return TextNormalizer.foldDiacriticsLower(text);
 	}
 
 	/**

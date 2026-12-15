@@ -30,6 +30,7 @@ import io.github.mtrevisan.familylegacy.exporter.ExportReport;
 import io.github.mtrevisan.familylegacy.exporter.FileExporter;
 import io.github.mtrevisan.familylegacy.exporter.FileExporters;
 import io.github.mtrevisan.familylegacy.i18n.I18N;
+import io.github.mtrevisan.familylegacy.io.model.FLEFModel;
 import io.github.mtrevisan.familylegacy.ui.components.projections.actions.ToolContext;
 import io.github.mtrevisan.familylegacy.ui.components.projections.actions.ToolOperation;
 import io.github.mtrevisan.familylegacy.ui.helpers.MessageDialogs;
@@ -122,12 +123,14 @@ public final class ExportFileTool implements ToolOperation{
 		final Window owner = (context.owner() instanceof Window w? w: SwingUtilities.getWindowAncestor(context.owner()));
 		final ProgressDialog progress = new ProgressDialog(owner, exporter.dialogTitle(), I18N.tf("export.progress", target.getName()));
 		final ExportPreparer.Prepared[] prepared = new ExportPreparer.Prepared[1];
+		//what the worker reads is the copy that nobody changes, not the model that the user edits
+		final FLEFModel reading = context.readOnlyModel();
 
 		final SwingWorker<ExportReport, Void> worker = new SwingWorker<>(){
 			@Override
 			protected ExportReport doInBackground() throws Exception{
 				//the records and the data reserved by the privacy policy are not distributed, and the scope is applied, before the format sees them
-				prepared[0] = ExportPreparer.prepare(context.model(), options);
+				prepared[0] = ExportPreparer.prepare(reading, options);
 				return exporter.export(prepared[0].model(), target.toPath(), options, (percent, text) -> {
 						progress.checkCancelled();
 						progress.update(percent, text);

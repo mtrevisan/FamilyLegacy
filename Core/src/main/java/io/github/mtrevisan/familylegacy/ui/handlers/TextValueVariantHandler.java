@@ -82,8 +82,8 @@ public class TextValueVariantHandler extends AbstractRecordTypeHandler<RecordDia
 			if(StringUtils.isNotEmpty(system))
 				details.append(system);
 			if(!details.isEmpty())
-				return String.format("%s [%s: %s]", value, I18N.t("text_value_variant.phonetic"), details);
-			return String.format("%s [%s]", value, I18N.t("text_value_variant.phonetic"));
+				return String.format(java.util.Locale.ROOT, "%s [%s: %s]", value, I18N.t("text_value_variant.phonetic"), details);
+			return String.format(java.util.Locale.ROOT, "%s [%s]", value, I18N.t("text_value_variant.phonetic"));
 		}
 		else if(TextValueVariantReader.isTranscription(tag)){
 			final String system = TextValueVariantReader.extractTranscriptionSystem(variant);
@@ -99,8 +99,8 @@ public class TextValueVariantHandler extends AbstractRecordTypeHandler<RecordDia
 				details.append(type);
 			}
 			if(!details.isEmpty())
-				return String.format("%s [%s: %s]", value, I18N.t("text_value_variant.transcription"), details);
-			return String.format("%s [%s]", value, I18N.t("text_value_variant.transcription"));
+				return String.format(java.util.Locale.ROOT, "%s [%s: %s]", value, I18N.t("text_value_variant.transcription"), details);
+			return String.format(java.util.Locale.ROOT, "%s [%s]", value, I18N.t("text_value_variant.transcription"));
 		}
 
 		return "[--]";

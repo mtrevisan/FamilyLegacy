@@ -121,14 +121,19 @@ final class MissingRecordsDialog extends JDialog{
 			return;
 		}
 
-		final RecordDialog dialog = handler.createEditDialog(this, model, selected);
+		//(the list holds copies of the records, taken for the statistics: the edit must go to the record of the file)
+		final FLEFRecord live = model.getRecordById(selected.getId());
+		if(live == null)
+			return;
+
+		final RecordDialog dialog = handler.createEditDialog(this, model, live);
 		dialog.setVisible(true);
 
 		if(dialog.isSaved()){
 			// Refresh the display text of the edited row.
 			final int index = list.getSelectedIndex();
 			if(index >= 0)
-				listModel.set(index, selected);
+				listModel.set(index, live);
 		}
 	}
 

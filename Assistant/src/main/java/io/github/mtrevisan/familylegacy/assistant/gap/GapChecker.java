@@ -171,7 +171,7 @@ public final class GapChecker{
 			Integer year = person.birthYear();
 			Integer parentYear = null;
 			if(year == null){
-				year = latestBirthYear(person.id(), data, childrenOf, parentsOf, new HashSet<>(), latestBirthYears);
+				year = latestBirthYear(person.id(), data, childrenOf, parentsOf, new HashSet<>(), latestBirthYears, new int[1]);
 				key = "no_death_%s_relatives";
 				if(year == null || thisYear - year < probablyDeadYears){
 					parentYear = latestParentBirthYear(person.id(), data, parentsOf);
@@ -204,19 +204,23 @@ public final class GapChecker{
 	/**
 	 * @return the latest year the individual can have been born, from the dates of their descendants and ancestors (a parent is born no
 	 * later than a child is born or dies, a child is born no later than the year after the death of a parent), or {@code null} if the
-	 * relatives say nothing; {@code visiting} guards against loops
+	 * relatives say nothing; {@code visiting} guards against loops ({@code cuts} counts the times it cut one)
 	 */
 	private static Integer latestBirthYear(final String id, final GapData data, final Map<String, List<String>> childrenOf,
-			final Map<String, List<String>> parentsOf, final Set<String> visiting, final Map<String, Optional<Integer>> memo){
+			final Map<String, List<String>> parentsOf, final Set<String> visiting, final Map<String, Optional<Integer>> memo,
+			final int[] cuts){
 		//a descendant shared by several paths (pedigree collapse) is worked out once: not once for each path, that is exponential
 		final Optional<Integer> known = memo.get(id);
 		if(known != null)
 			return known.orElse(null);
 		if(Thread.currentThread().isInterrupted())
 			return null;
-		if(!visiting.add(id))
+		if(!visiting.add(id)){
+			cuts[0] ++;
 			return null;
+		}
 
+		final int cutsBefore = cuts[0];
 		Integer latest = null;
 		for(final String childId : childrenOf.getOrDefault(id, List.of())){
 			final GapData.Person child = data.persons().get(childId);
@@ -225,7 +229,7 @@ public final class GapChecker{
 
 			latest = min(latest, child.birthYear());
 			latest = min(latest, child.deathYear());
-			latest = min(latest, latestBirthYear(childId, data, childrenOf, parentsOf, visiting, memo));
+			latest = min(latest, latestBirthYear(childId, data, childrenOf, parentsOf, visiting, memo, cuts));
 		}
 		for(final String parentId : parentsOf.getOrDefault(id, List.of())){
 			final GapData.Person parent = data.persons().get(parentId);
@@ -233,7 +237,10 @@ public final class GapChecker{
 				latest = min(latest, parent.deathYear() + 1);
 		}
 		visiting.remove(id);
-		memo.put(id, Optional.ofNullable(latest));
+		//(a value that was cut by the loop guard depends on where the visit started: on a loop it is not kept, so that the result does not
+		//depend on the order of the visits)
+		if(cuts[0] == cutsBefore)
+			memo.put(id, Optional.ofNullable(latest));
 		return latest;
 	}
 

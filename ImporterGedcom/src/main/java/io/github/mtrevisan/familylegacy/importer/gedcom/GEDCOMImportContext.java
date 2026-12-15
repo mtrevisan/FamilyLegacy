@@ -43,7 +43,6 @@ import java.util.Map;
 public final class GEDCOMImportContext{
 
 	private static final int MAX_ITEM_LENGTH = 80;
-	private static final String ELLIPSIS = I18N.t("dialog.ellipsis");
 
 
 	private static ImportReport report = new ImportReport();
@@ -144,7 +143,7 @@ public final class GEDCOMImportContext{
 	public static String describe(final GEDCOMNode node){
 		final String value = StringUtils.normalizeSpace(node.getValue());
 		final String text = (StringUtils.isEmpty(value)? node.getTag(): node.getTag() + StringUtils.SPACE + value);
-		return (text.length() > MAX_ITEM_LENGTH? text.substring(0, MAX_ITEM_LENGTH - 1) + ELLIPSIS: text);
+		return (text.length() > MAX_ITEM_LENGTH? text.substring(0, MAX_ITEM_LENGTH - 1) + I18N.t("dialog.ellipsis"): text);
 	}
 
 }

@@ -36,6 +36,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.StringJoiner;
+import java.util.concurrent.CancellationException;
 
 
 /**
@@ -96,7 +97,7 @@ public final class SurnamesGenerator{
 
 			for(final SurnameDistribution.PlaceGroup group : distribution.places()){
 				if(Thread.currentThread().isInterrupted())
-					throw new RuntimeException("Report generation cancelled");
+					throw new CancellationException("Report generation cancelled");
 
 				final String name = (group.placeId() != null? group.placeName(): ctx.labels.sections().surnamesNoPlace());
 				sections.add(new ReportSection.Heading(2, ReportFormatters.escape(name) + " (" + ctx.formatInt(group.individuals()) + ")"));

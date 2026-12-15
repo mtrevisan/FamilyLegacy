@@ -47,7 +47,21 @@ class SectionBufferTest{
 	}
 
 	@Test
-	void aLongTextGoesToAFileAndComesBackWhole() throws IOException{
+	void aLongTextCanBeCopiedTwice() throws IOException{
+		try(final SectionBuffer buffer = new SectionBuffer()){
+			for(int i = 0; i < 20_000; i ++)
+				buffer.append("<a>x</a>\n");
+
+			final StringWriter first = new StringWriter();
+			buffer.copyTo(first);
+			final StringWriter second = new StringWriter();
+			buffer.copyTo(second);
+			Assertions.assertEquals(first.toString(), second.toString());
+		}
+	}
+
+	@Test
+	void aLongTextGoesToAFileAndComesBackWhole()throws IOException{
 		final String line = "<person handle=\"_p1\">caf\u00E9 \uD83D\uDE00</person>\n";
 		final StringBuilder expected = new StringBuilder();
 		try(final SectionBuffer buffer = new SectionBuffer()){

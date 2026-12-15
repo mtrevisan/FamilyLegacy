@@ -32,6 +32,7 @@ import io.github.mtrevisan.familylegacy.io.model.readers.MediaReader;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecord;
 import io.github.mtrevisan.familylegacy.preferences.MediaPathDisplay;
 import io.github.mtrevisan.familylegacy.ui.handlers.IndividualHandler;
+import io.github.mtrevisan.familylegacy.ui.helpers.BackgroundTask;
 import io.github.mtrevisan.familylegacy.ui.helpers.CancellableTask;
 import io.github.mtrevisan.familylegacy.ui.helpers.FileHelper;
 import io.github.mtrevisan.familylegacy.ui.helpers.GUIHelper;
@@ -235,7 +236,7 @@ public class MediaViewerDialog extends JDialog{
 		int pages = 1;
 		if(isPaged){
 			//(the first page is read now, to know how big the viewer is and how many pages there are; the other ones when they are asked)
-			final PagedDocuments.Page first = PagedDocuments.render(found, 1);
+			final PagedDocuments.Page first = BackgroundTask.run(getOwner(), () -> PagedDocuments.render(found, 1));
 			if(first == null || first.image() == null)
 				throw new IOException(I18N.tf("error.image", found.getAbsolutePath()));
 
@@ -243,7 +244,7 @@ public class MediaViewerDialog extends JDialog{
 			pages = first.pageCount();
 		}
 		else{
-			newImage = ResourceHelper.readBufferedImage(found);
+			newImage = BackgroundTask.run(getOwner(), () -> ResourceHelper.readBufferedImage(found));
 			if(newImage == null)
 				throw new IOException(I18N.tf("error.image", found.getAbsolutePath()));
 		}

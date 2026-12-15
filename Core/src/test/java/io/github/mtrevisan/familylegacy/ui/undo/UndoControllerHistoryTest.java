@@ -91,4 +91,31 @@ class UndoControllerHistoryTest{
 		Assertions.assertEquals(1, undone[0]);
 	}
 
+	/** An edit that cannot be undone is counted as undone: the stack and what it says (can undo, can redo) agree, and nothing is thrown. */
+	@Test
+	void brokenEditLeavesTheStackConsistent(){
+		final UndoController controller = new UndoController();
+		controller.addEdit(new AbstractUndoableEdit(){
+			@Override
+			public void undo(){
+				throw new CannotUndoException();
+			}
+
+			@Override
+			public boolean addEdit(final javax.swing.undo.UndoableEdit anEdit){
+				return false;
+			}
+		});
+
+		Assertions.assertTrue(controller.canUndo());
+
+		controller.undo();
+
+		Assertions.assertFalse(controller.canUndo());
+		Assertions.assertTrue(controller.canRedo());
+		Assertions.assertDoesNotThrow(controller::redo);
+		Assertions.assertTrue(controller.canUndo());
+		Assertions.assertFalse(controller.canRedo());
+	}
+
 }

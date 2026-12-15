@@ -33,6 +33,7 @@ import io.github.mtrevisan.familylegacy.io.model.FLEFModel;
 import io.github.mtrevisan.familylegacy.io.model.readers.GeoCoordinate;
 import io.github.mtrevisan.familylegacy.io.model.readers.PreferredSex;
 import io.github.mtrevisan.familylegacy.io.model.readers.SexType;
+import io.github.mtrevisan.familylegacy.privacy.PrivacyResolver;
 import io.github.mtrevisan.familylegacy.privacy.PrivacyService;
 import io.github.mtrevisan.familylegacy.ui.components.lists.PrivacyBadge;
 import io.github.mtrevisan.familylegacy.ui.handlers.IndividualHandler;
@@ -79,6 +80,23 @@ public final class ChronomapOverlayPainter implements ChronomapLayer{
 	private static final Color LABEL_SHADOW = new Color(255, 255, 255, 235);
 	private static final int MARKER_RADIUS = 6;
 	private static final float SELECTED_BORDER_WIDTH = 2.5f;
+	private static final BasicStroke THIN_STROKE = new BasicStroke(1f);
+	private static final BasicStroke BUBBLE_BORDER_STROKE = new BasicStroke(2f);
+	private static final BasicStroke SELECTED_STROKE = new BasicStroke(SELECTED_BORDER_WIDTH);
+	private static final BasicStroke UNCERTAINTY_STROKE = new BasicStroke(1.2f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND, 10.f,
+		new float[]{4.f, 4.f}, 0.f);
+	private static final BasicStroke ROUTE_STROKE = new BasicStroke(1.5f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND, 10.f,
+		new float[]{5.f, 5.f}, 0.f);
+	private static final BasicStroke MOVING_BORDER_STROKE = new BasicStroke(1.2f, BasicStroke.CAP_BUTT, BasicStroke.JOIN_MITER, 10.f,
+		new float[]{3.f, 3.f}, 0.f);
+	private static final float LABEL_FONT_SIZE = 11f;
+	private static final int UNCERTAINTY_FILL_ALPHA = 35;
+	private static final int UNCERTAINTY_OUTLINE_ALPHA = 160;
+
+	/** Fonts derived from the font of the graphics, made once for each base font (painting happens on the EDT only). */
+	private static Font derivedBase;
+	private static Font derivedBold;
+	private static Font derivedPlain;
 
 	/** Markers closer than this (pixels, grid cell side) are merged into a numbered bubble. */
 	static final int CLUSTER_CELL_PX = 28;
@@ -112,6 +130,8 @@ public final class ChronomapOverlayPainter implements ChronomapLayer{
 	private String selectedId;
 
 	private final Map<String, String> labelCache = new HashMap<>();
+	/** The privacy of the individuals, resolved once for each rebuild of the visible individuals and not for each marker and paint. */
+	private final Map<String, PrivacyResolver.Effective> privacyCache = new HashMap<>();
 	/** The bubbles drawn by the last paint, for the hit test. */
 	private List<ClusterHit> lastClusters = List.of();
 
@@ -140,6 +160,7 @@ public final class ChronomapOverlayPainter implements ChronomapLayer{
 	public void setVisibleIndividuals(final List<String> ids){
 		visibleIds.clear();
 		labelCache.clear();
+		privacyCache.clear();
 		if(ids != null)
 			visibleIds.addAll(ids);
 	}
@@ -198,7 +219,8 @@ public final class ChronomapOverlayPainter implements ChronomapLayer{
 		g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
 
 		final List<MarkerItem> items = new ArrayList<>(visibleIds.size());
-		for(final String id : visibleIds){
+		for(int k = 0; k < visibleIds.size(); k ++){
+			final String id = visibleIds.get(k);
 			final List<GeoAnchor> anchors = anchorsOf(id);
 			if(anchors.isEmpty())
 				continue;
@@ -262,21 +284,30 @@ public final class ChronomapOverlayPainter implements ChronomapLayer{
 			occupied.add(new Rectangle(c.x - c.radius, c.y - c.radius, c.radius * 2, c.radius * 2));
 		}
 
-		for(final MarkerItem item : singles){
+		Color uncertaintyFill = null;
+		Color uncertaintyOutline = null;
+		if(showUncertainty){
+			final Color uncertainty = new Color(ColorPalette.rgb(ColorRole.SELECTION));
+			uncertaintyFill = new Color(uncertainty.getRed(), uncertainty.getGreen(), uncertainty.getBlue(), UNCERTAINTY_FILL_ALPHA);
+			uncertaintyOutline = new Color(uncertainty.getRed(), uncertainty.getGreen(), uncertainty.getBlue(),
+				UNCERTAINTY_OUTLINE_ALPHA);
+		}
+		for(int k = 0; k < singles.size(); k ++){
+			final MarkerItem item = singles.get(k);
 			if(showUncertainty && item.pos.uncertainty() > 0.)
-				drawUncertaintyCircle(g, map, item.pos, new Point2D.Double(item.x, item.y), totalMapZoom, w, h);
+				drawUncertaintyCircle(g, map, item.pos, item.x, item.y, totalMapZoom, w, h, uncertaintyFill, uncertaintyOutline);
 
+			final Color color = colorFor(item.id);
 			if(item.state.isMoving()){
-				drawGreatCircleRoute(g, map, item.state.fromCoordinate(), item.state.toCoordinate(), colorFor(item.id));
+				drawGreatCircleRoute(g, map, item.state.fromCoordinate(), item.state.toCoordinate(), color);
 
-				drawMovingMarker(g, item.x, item.y, item.state.screenHeading(), colorFor(item.id), item.selected);
+				drawMovingMarker(g, item.x, item.y, item.state.screenHeading(), color, item.selected);
 			}
 			else
-				drawMarker(g, item.x, item.y, item.id, colorFor(item.id), item.selected);
+				drawMarker(g, item.x, item.y, item.id, color, item.selected);
 
 			//a ring signals a restricted or confidential individual or group
-			PrivacyBadge.paintRing(g, PrivacyService.resolver(model)
-				.describe(model.getRecordById(item.id)), item.x, item.y, MARKER_RADIUS);
+			PrivacyBadge.paintRing(g, privacyOf(item.id), item.x, item.y, MARKER_RADIUS);
 		}
 
 		drawLabels(g, singles, occupied, w, h);
@@ -291,8 +322,22 @@ public final class ChronomapOverlayPainter implements ChronomapLayer{
 	 * @return	The groups, as indices into the arrays, in order of first appearance.
 	 */
 	static List<List<Integer>> cluster(final int[] xs, final int[] ys, final int cellPx){
+		return cluster(xs, ys, xs.length, cellPx);
+	}
+
+	/**
+	 * Groups the first {@code count} points that fall in the same square cell of the given side (the arrays may be longer, so that
+	 * they can be reused between paints).
+	 *
+	 * @param xs	The x of the points, in pixels.
+	 * @param ys	The y of the points, in pixels.
+	 * @param count	The number of points to take into account.
+	 * @param cellPx	The side of a cell, in pixels.
+	 * @return	The groups, as indices into the arrays, in order of first appearance.
+	 */
+	static List<List<Integer>> cluster(final int[] xs, final int[] ys, final int count, final int cellPx){
 		final Map<Long, List<Integer>> cells = new LinkedHashMap<>();
-		for(int i = 0; i < xs.length; i ++){
+		for(int i = 0; i < count; i ++){
 			final long key = ((long)Math.floorDiv(xs[i], cellPx) << 32) ^ (Math.floorDiv(ys[i], cellPx) & 0xFFFF_FFFFL);
 			cells.computeIfAbsent(key, k -> new ArrayList<>(2)).add(i);
 		}
@@ -320,15 +365,25 @@ public final class ChronomapOverlayPainter implements ChronomapLayer{
 		g.setColor(BUBBLE_FILL);
 		g.fill(shape);
 		g.setColor(BUBBLE_BORDER);
-		g.setStroke(new BasicStroke(2f));
+		g.setStroke(BUBBLE_BORDER_STROKE);
 		g.draw(shape);
-		g.setStroke(new BasicStroke(1f));
+		g.setStroke(THIN_STROKE);
 
 		final String text = Integer.toString(c.ids.size());
-		g.setFont(g.getFont().deriveFont(Font.BOLD, 11f));
+		g.setFont(derivedFont(g.getFont(), true));
 		final FontMetrics fm = g.getFontMetrics();
 		g.setColor(BUBBLE_TEXT);
 		g.drawString(text, c.x - fm.stringWidth(text) / 2, c.y + (fm.getAscent() - fm.getDescent()) / 2);
+	}
+
+	/** @return	The given font in the size of the labels, bold or plain; the same instance as long as the base font does not change. */
+	private static Font derivedFont(final Font base, final boolean bold){
+		if(!base.equals(derivedBase)){
+			derivedBase = base;
+			derivedBold = base.deriveFont(Font.BOLD, LABEL_FONT_SIZE);
+			derivedPlain = base.deriveFont(Font.PLAIN, LABEL_FONT_SIZE);
+		}
+		return (bold? derivedBold: derivedPlain);
 	}
 
 	/** A label to place next to a marker of the given radius; {@code selected} labels are bold and never skipped. */
@@ -358,7 +413,12 @@ public final class ChronomapOverlayPainter implements ChronomapLayer{
 	static void placeLabels(final Graphics2D g, final List<LabelRequest> ordered, final List<Rectangle> occupied, final int w,
 			final int h, final Color textColor, final Color shadowColor){
 		int drawn = 0;
-		for(final LabelRequest item : ordered){
+		final Font boldFont = derivedFont(g.getFont(), true);
+		final Font plainFont = derivedFont(g.getFont(), false);
+		final FontMetrics boldMetrics = g.getFontMetrics(boldFont);
+		final FontMetrics plainMetrics = g.getFontMetrics(plainFont);
+		for(int k = 0; k < ordered.size(); k ++){
+			final LabelRequest item = ordered.get(k);
 			if(item.x < -200 || item.x > w + 200 || item.y < -20 || item.y > h + 20)
 				continue;
 			if(!item.selected && drawn >= MAX_LABELS)
@@ -368,15 +428,15 @@ public final class ChronomapOverlayPainter implements ChronomapLayer{
 			if(label == null || label.isEmpty())
 				continue;
 
-			g.setFont(g.getFont().deriveFont(item.selected? Font.BOLD: Font.PLAIN, 11f));
-			final FontMetrics fm = g.getFontMetrics();
+			g.setFont(item.selected? boldFont: plainFont);
+			final FontMetrics fm = (item.selected? boldMetrics: plainMetrics);
 			final int tx = item.x + item.markerRadius + 3;
 			final int ty = item.y + fm.getAscent() / 2 - 1;
 			final Rectangle box = new Rectangle(tx - 1, ty - fm.getAscent(), fm.stringWidth(label) + 3, fm.getHeight());
 			if(!item.selected){
 				boolean overlaps = false;
-				for(final Rectangle r : occupied)
-					if(r.intersects(box)){
+				for(int m = 0; m < occupied.size(); m ++)
+					if(occupied.get(m).intersects(box)){
 						overlaps = true;
 						break;
 					}
@@ -398,6 +458,12 @@ public final class ChronomapOverlayPainter implements ChronomapLayer{
 	}
 
 	/** The label of the marker: the name alone, without the identifier, shortened, and cached between repaints. */
+	/** The effective privacy of the individual, resolved once until the visible individuals are rebuilt. */
+	private PrivacyResolver.Effective privacyOf(final String id){
+		return privacyCache.computeIfAbsent(id, k -> PrivacyService.resolver(model)
+			.describe(model.getRecordById(k)));
+	}
+
 	String shortLabelFor(final String id){
 		return labelCache.computeIfAbsent(id, k -> {
 			String text = labelFor(k);
@@ -503,23 +569,23 @@ public final class ChronomapOverlayPainter implements ChronomapLayer{
 	}
 
 	private static void drawUncertaintyCircle(final Graphics2D g, final JXMapViewer map,
-			final GeoCoordinate pos, final Point2D center, final int totalMapZoom, final int w, final int h){
+			final GeoCoordinate pos, final int centerX, final int centerY, final int totalMapZoom, final int w, final int h,
+			final Color fillColor, final Color outlineColor){
 		final double pixelRadius = pixelRadius(pos.uncertainty(), pos.latitude(), totalMapZoom - map.getZoom());
 
-		final Shape area = uncertaintyArea((int)center.getX(), (int)center.getY(), pixelRadius, w, h);
+		final Shape area = uncertaintyArea(centerX, centerY, pixelRadius, w, h);
 		if(area == null)
 			return;
 
-		final Color uncertainty = new Color(ColorPalette.rgb(ColorRole.SELECTION));
-		g.setColor(new Color(uncertainty.getRed(), uncertainty.getGreen(), uncertainty.getBlue(), 35));
+		g.setColor(fillColor);
 		g.fill(area);
 
 		//the outline of a circle that covers the whole map cannot be seen
 		if(area instanceof Ellipse2D){
-			g.setColor(new Color(uncertainty.getRed(), uncertainty.getGreen(), uncertainty.getBlue(), 160));
-			g.setStroke(new BasicStroke(1.2f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND, 10.f, new float[]{4.f, 4.f}, 0.f));
+			g.setColor(outlineColor);
+			g.setStroke(UNCERTAINTY_STROKE);
 			g.draw(area);
-			g.setStroke(new BasicStroke(1.f));
+			g.setStroke(THIN_STROKE);
 		}
 	}
 
@@ -576,7 +642,7 @@ public final class ChronomapOverlayPainter implements ChronomapLayer{
 		g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
 
 		g2.setColor(new Color(color.getRed(), color.getGreen(), color.getBlue(), 90));
-		g2.setStroke(new BasicStroke(1.5f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND, 10.f, new float[]{5.f, 5.f}, 0.f));
+		g2.setStroke(ROUTE_STROKE);
 
 		final int steps = 30;
 		Point2D prevPoint = null;
@@ -626,9 +692,7 @@ public final class ChronomapOverlayPainter implements ChronomapLayer{
 
 		// 3. Border: thicker and orange when selected.
 		g2.setColor(selected? SELECTED_BORDER: MARKER_BORDER);
-		g2.setStroke(selected
-			? new BasicStroke(SELECTED_BORDER_WIDTH)
-			: new BasicStroke(1.2f, BasicStroke.CAP_BUTT, BasicStroke.JOIN_MITER, 10.f, new float[]{3.f, 3.f}, 0.f));
+		g2.setStroke(selected? SELECTED_STROKE: MOVING_BORDER_STROKE);
 		g2.draw(ellipse);
 
 		g2.dispose();
@@ -643,9 +707,9 @@ public final class ChronomapOverlayPainter implements ChronomapLayer{
 		// Selection ring: thicker and orange, otherwise the default thin
 		// dark border.
 		g.setColor(selected? SELECTED_BORDER: MARKER_BORDER);
-		g.setStroke(new BasicStroke(selected? SELECTED_BORDER_WIDTH: 1f));
+		g.setStroke(selected? SELECTED_STROKE: THIN_STROKE);
 		g.draw(shape);
-		g.setStroke(new BasicStroke(1f));
+		g.setStroke(THIN_STROKE);
 	}
 
 	/** @return	The outline of a marker: a dot. */

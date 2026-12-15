@@ -49,6 +49,7 @@ import io.github.mtrevisan.familylegacy.ui.helpers.SavedFileNotice;
 import io.github.mtrevisan.familylegacy.ui.helpers.SymbolIcon;
 import io.github.mtrevisan.familylegacy.ui.helpers.SymbolIcon.Symbol;
 import io.github.mtrevisan.familylegacy.ui.helpers.ThemeColors;
+import io.github.mtrevisan.familylegacy.util.AtomicFileWriter;
 import org.apache.commons.lang3.StringUtils;
 
 import javax.swing.BorderFactory;
@@ -79,11 +80,13 @@ import java.awt.FlowLayout;
 import java.awt.Font;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
+import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.nio.file.Path;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.EnumMap;
@@ -471,10 +474,21 @@ public final class HistoricalTimelineDialog extends JDialog{
 				!= JOptionPane.YES_OPTION)
 			return;
 
-		try(final OutputStream out = Files.newOutputStream(target.toPath())){
-			writer.write(out);
+		//the drawing is made in memory and put in place at the end: a failure does not leave a truncated file where the user agreed to overwrite
+		final ByteArrayOutputStream buffer = new ByteArrayOutputStream();
+		final Path temporary = target.toPath().resolveSibling("~" + target.getName());
+		try{
+			writer.write(buffer);
+			Files.write(temporary, buffer.toByteArray());
+			AtomicFileWriter.replace(temporary, target.toPath());
 		}
-		catch(final IOException e){
+		catch(final IOException | RuntimeException e){
+			try{
+				Files.deleteIfExists(temporary);
+			}
+			catch(final IOException ignored){
+				//a file that cannot be removed stays
+			}
 			MessageDialogs.show(this, I18N.tf("error.file.write", target.getAbsolutePath(), e.getMessage()),
 				I18N.t("error.title"), JOptionPane.ERROR_MESSAGE);
 			return;

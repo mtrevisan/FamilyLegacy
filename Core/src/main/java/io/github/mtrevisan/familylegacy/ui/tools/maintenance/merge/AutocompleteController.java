@@ -778,7 +778,7 @@ public final class AutocompleteController{
 		}
 
 		private static String hex(final Color c){
-			return String.format("%02X%02X%02X", c.getRed(), c.getGreen(), c.getBlue());
+			return String.format(java.util.Locale.ROOT, "%02X%02X%02X", c.getRed(), c.getGreen(), c.getBlue());
 		}
 	}
 

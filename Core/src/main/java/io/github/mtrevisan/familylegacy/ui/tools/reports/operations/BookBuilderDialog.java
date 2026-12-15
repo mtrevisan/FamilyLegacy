@@ -96,6 +96,7 @@ import java.util.EnumSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.concurrent.CancellationException;
 
 
 /**
@@ -580,7 +581,7 @@ public final class BookBuilderDialog extends JDialog{
 				try{
 					final ReportProgressListener listener = (percent, text) -> {
 						if(isCancelled())
-							throw new RuntimeException("Report generation cancelled");
+							throw new CancellationException("Report generation cancelled");
 						if(text != null)
 							message = text;
 						progressDialog.update(percent / 2, message);
@@ -590,21 +591,15 @@ public final class BookBuilderDialog extends JDialog{
 					final ReportDocument document = BookBuilder.build(model, book, listener);
 
 					if(isCancelled())
-						throw new RuntimeException("Report generation cancelled");
+						throw new CancellationException("Report generation cancelled");
 					progressDialog.update(50, I18N.tf("text.report.writing", file.getFileName()));
 					//(the font is the automatic one: the one that has what the book needs)
-					renderer.render(document, file, null, layout);
+					ReportTargets.render(renderer, document, file, null, layout, this::isCancelled);
 					progressDialog.update(100, I18N.t("text.report.done"));
 					return file;
 				}
 				catch(final Exception e){
-					if(isCancelled())
-						try{
-							Files.deleteIfExists(file);
-						}
-						catch(final Exception ignored){
-							//a file that cannot be removed stays: nothing else can be done
-						}
+					//(the rendering goes to a file beside the target, removed on failure: nothing to clean up here)
 					throw e;
 				}
 			}

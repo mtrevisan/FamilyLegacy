@@ -62,6 +62,8 @@ import io.github.mtrevisan.familylegacy.tree.OrderPreferences;
 import io.github.mtrevisan.familylegacy.tree.PresentationOrder;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.Strings;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -87,6 +89,8 @@ import java.util.Set;
  * it from the Swing Event Dispatch Thread.
  */
 public final class IndividualDossierService{
+
+	private static final Logger LOGGER = LoggerFactory.getLogger(IndividualDossierService.class);
 
 	private static final String TAG_SOURCE = SourceCitationReader.TAG_SOURCE;
 	private static final String TAG_LOCATOR = SourceCitationReader.TAG_LOCATOR;
@@ -1016,7 +1020,8 @@ public final class IndividualDossierService{
 
 			return IndividualReader.displayText(record);
 		}
-		catch(final RuntimeException ignored){
+		catch(final RuntimeException e){
+			LOGGER.debug("Cannot compose the display text of {}", id, e);
 			return id;
 		}
 	}

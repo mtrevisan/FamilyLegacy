@@ -49,11 +49,10 @@ import java.util.Map;
  */
 public final class ResearchSummary{
 
-	private static final long CACHE_MILLIS = 2_000L;
 	private static final int MAX_TEXT_LENGTH = 80;
 
 
-	private record Index(WeakReference<FLEFModel> model, int recordCount, long builtAt, Map<String, Integer> activities,
+	private record Index(WeakReference<FLEFModel> model, long stamp, Map<String, Integer> activities,
 		Map<String, Integer> tasks, Map<String, Integer> conclusions){}
 
 
@@ -109,10 +108,10 @@ public final class ResearchSummary{
 
 
 	private static Index indexOf(final FLEFModel model){
-		final long now = System.currentTimeMillis();
+		//(the index is exact: it is the one of this model as long as nothing in it changed, not for a while)
+		final long stamp = model.modificationStamp();
 		final Index current = cache;
-		if(current != null && current.model().get() == model && current.recordCount() == model.getRecordCount()
-				&& now - current.builtAt() < CACHE_MILLIS)
+		if(current != null && current.model().get() == model && current.stamp() == stamp)
 			return current;
 
 		final Map<String, Integer> conclusions = new HashMap<>();
@@ -125,7 +124,7 @@ public final class ResearchSummary{
 					conclusions.merge(questionId, 1, Integer::sum);
 			}
 
-		final Index index = new Index(new WeakReference<>(model), model.getRecordCount(), now,
+		final Index index = new Index(new WeakReference<>(model), stamp,
 			ResearchHelper.countReferences(ResearchHelper.listActivities(model), ResearchActivityReader.TAG_QUESTION),
 			ResearchHelper.countReferences(ResearchHelper.listTasks(model), ResearchTaskReader.TAG_QUESTION), conclusions);
 		cache = index;

@@ -59,6 +59,8 @@ public class CrossingReducer{
 	/** Above this number of edges the other starts are not tried (the count of the crossings is quadratic). */
 	private static final int MAX_EDGES_FOR_STARTS = 4000;
 	private static final int TRANSPOSE_PASSES = 6;
+	/** The layers with more boxes than this are not improved by swapping neighbours (the other steps still order them). */
+	private static final int MAX_TRANSPOSE_LAYER = 1000;
 
 
 	public static void reduceCrossings(final List<List<Graph.Node>> layers){
@@ -180,6 +182,10 @@ public class CrossingReducer{
 			boolean improved = false;
 			for(int l = 0; l < layers.size(); l ++){
 				final List<Graph.Node> layer = layers.get(l);
+				//(each swap counts the crossings of the whole layer again: for a layer of thousands of boxes it does not end in a useful time)
+				if(layer.size() > MAX_TRANSPOSE_LAYER)
+					continue;
+
 				for(int i = 0; i + 1 < layer.size(); i ++){
 					final long before = around(layers, l);
 					Collections.swap(layer, i, i + 1);

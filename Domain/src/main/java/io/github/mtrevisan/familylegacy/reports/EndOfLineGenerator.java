@@ -37,6 +37,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
+import java.util.concurrent.CancellationException;
 
 
 /**
@@ -91,7 +92,7 @@ public final class EndOfLineGenerator{
 			ends.sort(Comparator.comparing(ctx::displayText, ReportCollation.of(labels.language().locale())));
 			for(final FLEFRecord person : ends){
 				if(Thread.currentThread().isInterrupted())
-					throw new RuntimeException("Report generation cancelled");
+					throw new CancellationException("Report generation cancelled");
 
 				rows.add(row(ctx, person, generation));
 			}

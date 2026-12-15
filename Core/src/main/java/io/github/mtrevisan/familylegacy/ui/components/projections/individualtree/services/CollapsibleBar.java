@@ -25,6 +25,7 @@
 package io.github.mtrevisan.familylegacy.ui.components.projections.individualtree.services;
 
 import io.github.mtrevisan.familylegacy.ui.helpers.ThemedColor;
+import io.github.mtrevisan.familylegacy.ui.helpers.UiFonts;
 
 import javax.swing.JPanel;
 import java.awt.Color;
@@ -72,7 +73,7 @@ public final class CollapsibleBar extends JPanel{
 	private static final Color BG_HOVER = ThemedColor.of(230, 225, 214);
 	private static final Color BORDER = ThemedColor.of(210, 205, 195);
 	private static final Color TEXT = ThemedColor.of(70, 60, 40);
-	private static final Font FONT = new Font("Tahoma", Font.PLAIN, 11);
+	private static final Font FONT = UiFonts.of(Font.PLAIN, 11);
 
 
 	/**

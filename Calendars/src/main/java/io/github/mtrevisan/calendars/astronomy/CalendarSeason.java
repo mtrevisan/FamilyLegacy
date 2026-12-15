@@ -52,7 +52,7 @@ public final class CalendarSeason{
 			case SEASON_WINTER -> 1.5 * Math.PI;
 			case SEASON_SPRING -> 0.;
 			case SEASON_SUMMER -> 0.5 * Math.PI;
-			default -> 0.;
+			default -> throw new IllegalArgumentException("Not a season: " + month);
 		};
 	}
 

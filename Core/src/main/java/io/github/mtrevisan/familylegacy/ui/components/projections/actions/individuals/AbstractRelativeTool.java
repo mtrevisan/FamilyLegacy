@@ -188,19 +188,23 @@ abstract class AbstractRelativeTool implements ToolOperation{
 		//the subject of a child type is the child, the target is the parent; the other types have the selected individual as subject
 		final String subjectId = (role == Role.CHILD? other.getId(): selectedId);
 		final String targetId = (role == Role.CHILD? selectedId: other.getId());
-		if(role != Role.PARTNER && !ParentSexGuard.confirm(owner, CoParentSex.findClashingParent(subjectId, targetId, type, null, model),
+		//the two questions come before anything is changed (a person who is moved must not be left detached if the user declines), and a
+		//declined one is like a cancelled dialog: a new individual is not left in the file with no link, the tree is refreshed
+		if((role != Role.PARTNER && !ParentSexGuard.confirm(owner, CoParentSex.findClashingParent(subjectId, targetId, type, null, model),
 				targetId, model))
+				|| (otherParentId != null && !ParentSexGuard.confirm(owner,
+				CoParentSex.findClashBetween(subjectId, targetId, type, otherParentId, otherParentType, model), targetId, model))){
+			discardUnlinked(owner, model, other, label);
+			mutator.invalidateAndNotifyTreeChanged(selectedId);
+
 			return;
+		}
 
 		if(source == Source.CLIPBOARD){
 			//moving a person is: detach from everyone, then reattach in the new place
 			mutator.removeRelationships(individualRelationshipIds(other.getId(), model));
 			context.clearClippedRecord();
 		}
-
-		if(otherParentId != null && !ParentSexGuard.confirm(owner,
-				CoParentSex.findClashBetween(subjectId, targetId, type, otherParentId, otherParentType, model), targetId, model))
-			return;
 
 		mutator.createRelationship(subjectId, targetId, type);
 		//the relationship and the event that began it are different records: the event is added to the relationship, not instead of it
@@ -389,6 +393,26 @@ abstract class AbstractRelativeTool implements ToolOperation{
 
 	/** @return	Whether the other individual already has, with the selected one, the very role this tool would give (nothing would change). */
 	private boolean isAlreadyLinked(final String selectedId, final String otherId, final FLEFModel model){
+		//(asked for every menu build and selection change: the scan is repeated only when the model or the pair changes)
+		final String key = selectedId + '|' + otherId;
+		final long stamp = model.modificationStamp();
+		if(linkedStamp == stamp && linkedModel == model && key.equals(linkedKey))
+			return linkedResult;
+
+		final boolean result = scanLinked(selectedId, otherId, model);
+		linkedModel = model;
+		linkedStamp = stamp;
+		linkedKey = key;
+		linkedResult = result;
+		return result;
+	}
+
+	private FLEFModel linkedModel;
+	private long linkedStamp = -1;
+	private String linkedKey;
+	private boolean linkedResult;
+
+	private boolean scanLinked(final String selectedId, final String otherId, final FLEFModel model){
 		for(final FLEFRecord relationship : model.getRecordsByType(RelationshipReader.TYPE)){
 			final String subjectId = relationship.extractReferencedId(RelationshipReader.TAG_SUBJECT, IndividualReader.TYPE);
 			final String targetId = relationship.extractReferencedId(RelationshipReader.TAG_TARGET, IndividualReader.TYPE);

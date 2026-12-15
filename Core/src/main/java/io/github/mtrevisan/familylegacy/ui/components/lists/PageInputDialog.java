@@ -429,7 +429,11 @@ public class PageInputDialog extends JDialog{
 
 		// Update spinner maximum on the EDT thread
 		final int totalPages = rendered.pageCount();
-		SwingUtilities.invokeLater(() -> updatePageLimit(totalPages));
+		//(only if the document is still the same: a late callback of a replaced document must not set its limit)
+		SwingUtilities.invokeLater(() -> {
+			if(uri.equals(documentUri))
+				updatePageLimit(totalPages);
+		});
 		return rendered.image();
 	}
 	private void closeCurrentDocument(){

@@ -151,6 +151,8 @@ final class GedcomExport{
 	private Set<String> citedExtracts;
 	private Map<String, List<FLEFRecord>> extractsBySource;
 	private final Set<String> citedSources = new HashSet<>();
+	/** The sources whose date cannot be written as the date of their citations (counted once). */
+	private final Set<String> entryDatesLost = new HashSet<>();
 	private Map<String, List<FLEFRecord>> groupAttributes;
 	private Map<String, List<String>> aliases;
 	/** The kind of marriage (civil or religious) of the family being written. */
@@ -941,9 +943,9 @@ final class GedcomExport{
 			husband = wife;
 			wife = swap;
 		}
-		if(husband != null)
+		if(husband != null && individualX.containsKey(husband))
 			w.pointer(1, GedcomTags.HUSB, individualX.get(husband));
-		if(wife != null)
+		if(wife != null && individualX.containsKey(wife))
 			w.pointer(1, GedcomTags.WIFE, individualX.get(wife));
 		for(final ExportView.ChildLink child : family.children())
 			if(individualX.containsKey(child.childId()))
@@ -1214,6 +1216,9 @@ final class GedcomExport{
 		final GedcomDates.Text date = GedcomDates.format(ExportDate.read(FLEFRecordHelper.findChild(media, MediaReader.TAG_DATE)), version7);
 		if(date != null && date.text() != null)
 			w.verbatim(1, GedcomTags.CUSTOM_DATE, date.text());
+		//(a date that GEDCOM cannot say is not written at all in GEDCOM 7.0, and is a phrase in parentheses in GEDCOM 5.5.1)
+		if(date != null && (date.text() == null || date.text().startsWith("(")))
+			lost.merge("phrases", 1, Integer::sum);
 		final Set<String> publishedBy = titlesOf("import.gedcom.title.published_by");
 		for(final FLEFRecord note : FLEFRecordHelper.findChildren(media, NoteReader.TAG_NOTE))
 			if(publishedBy.contains(FLEFRecordHelper.getChildValue(note, NoteReader.TAG_TITLE))
@@ -1391,6 +1396,8 @@ final class GedcomExport{
 					quality = assessed;
 			}
 			final boolean hasEntryDate = (entryDate != null && entryDate.text() != null && !entryDate.text().startsWith("("));
+			if(entryDate != null && !hasEntryDate && entryDatesLost.add(source))
+				lost.merge("phrases", 1, Integer::sum);
 			if(hasEntryDate || !texts.isEmpty()){
 				w.line(level + 1, GedcomTags.DATA);
 				if(hasEntryDate)

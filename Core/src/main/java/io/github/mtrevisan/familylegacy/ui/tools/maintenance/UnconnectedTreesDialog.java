@@ -34,6 +34,7 @@ import io.github.mtrevisan.familylegacy.ui.components.projections.actions.Sortab
 import io.github.mtrevisan.familylegacy.ui.components.projections.actions.ToolContext;
 import io.github.mtrevisan.familylegacy.ui.components.projections.actions.ToolDialogs;
 import io.github.mtrevisan.familylegacy.ui.tools.maintenance.merge.RecordMergeWorkflow;
+import io.github.mtrevisan.familylegacy.ui.helpers.BackgroundTask;
 
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
@@ -81,7 +82,7 @@ final class UnconnectedTreesDialog extends JDialog{
 
 		this.context = context;
 		model = context.model();
-		trees = UnconnectedTrees.of(model);
+		trees = BackgroundTask.compute(getOwner(), () -> UnconnectedTrees.of(model));
 
 		final DefaultTableModel treesModel = readOnly(I18N.t("dialog.trees.column.tree"), I18N.t("dialog.trees.column.id"),
 			I18N.t("dialog.trees.column.people"));

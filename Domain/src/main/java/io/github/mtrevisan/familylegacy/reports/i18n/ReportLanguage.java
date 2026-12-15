@@ -83,6 +83,12 @@ public final class ReportLanguage{
 	 * 	{@code report_messages_<language>[_<COUNTRY>].properties} file found, English first and then sorted by name.
 	 */
 	public static List<ReportLanguage> available(){
+		//(finding them scans the bundles: the answer is kept for a short time, the dialogs and the generators ask for it many times)
+		final Found last = found;
+		final long now = System.nanoTime();
+		if(last != null && now - last.at() < CACHE_NANOS)
+			return last.languages();
+
 		final List<ReportLanguage> languages = new ArrayList<>();
 		for(final Locale found : AvailableLanguages.findLocales(BUNDLE_DIRECTORY, BUNDLE_BASE_NAME))
 			if(!Locale.ENGLISH.equals(found))
@@ -92,8 +98,15 @@ public final class ReportLanguage{
 			return (byName != 0? byName: a.locale.toLanguageTag().compareTo(b.locale.toLanguageTag()));
 		});
 		languages.addFirst(ENGLISH);
-		return languages;
+		final List<ReportLanguage> result = List.copyOf(languages);
+		found = new Found(now, result);
+		return result;
 	}
+
+	private record Found(long at, List<ReportLanguage> languages){}
+
+	private static final long CACHE_NANOS = 30_000_000_000L;
+	private static volatile Found found;
 
 	/** @return	{@code language} if a report can be written in it, English otherwise. */
 	public static ReportLanguage orEnglish(final ReportLanguage language){

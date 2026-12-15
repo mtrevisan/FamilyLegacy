@@ -131,8 +131,8 @@ class FaceDetectorTest{
 	@Test
 	void isProvidedAsAService(){
 		//(the service is the interface of the application; in this package FaceDetector is the implementation)
-		final io.github.mtrevisan.familylegacy.imaging.FaceDetector detector = ServiceLoader
-			.load(io.github.mtrevisan.familylegacy.imaging.FaceDetector.class)
+		final FaceDetector detector = ServiceLoader
+			.load(FaceDetector.class)
 			.findFirst()
 			.orElseThrow();
 

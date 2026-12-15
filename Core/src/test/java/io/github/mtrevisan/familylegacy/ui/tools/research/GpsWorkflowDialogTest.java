@@ -24,7 +24,11 @@
  */
 package io.github.mtrevisan.familylegacy.ui.tools.research;
 
+import io.github.mtrevisan.familylegacy.io.FLEFValidator;
+import io.github.mtrevisan.familylegacy.io.merger.manual.MergeGrammar;
 import io.github.mtrevisan.familylegacy.io.model.FLEFModel;
+import io.github.mtrevisan.familylegacy.io.model.readers.AuditReader;
+import io.github.mtrevisan.familylegacy.io.model.readers.AuditStamp;
 import io.github.mtrevisan.familylegacy.io.model.readers.ConclusionReader;
 import io.github.mtrevisan.familylegacy.io.model.readers.NoteReader;
 import io.github.mtrevisan.familylegacy.io.model.readers.ResearchQuestionReader;
@@ -97,12 +101,11 @@ class GpsWorkflowDialogTest{
 	void theProofStatementNoteHasTheAuditTheProtocolRequires(){
 		final FLEFModel model = model();
 		model.getRecordById("RS1").addChild(GpsProofStatementDialog.createNote("Proof statement", "Text"))
-			.addChild(io.github.mtrevisan.familylegacy.io.model.readers.AuditStamp.now());
+			.addChild(AuditStamp.now());
 
 		final FLEFRecord note = FLEFRecordHelper.findChild(model.getRecordById("RS1"), NoteReader.TAG_NOTE);
-		Assertions.assertNotNull(FLEFRecordHelper.findChild(note, io.github.mtrevisan.familylegacy.io.model.readers.AuditReader.TAG_AUDIT));
-		final java.util.List<io.github.mtrevisan.familylegacy.io.FLEFValidator.ValidationError> errors = new io.github.mtrevisan.familylegacy.io.FLEFValidator(
-			io.github.mtrevisan.familylegacy.io.merger.manual.MergeGrammar.instance()).validateAllStructured(model).stream()
+		Assertions.assertNotNull(FLEFRecordHelper.findChild(note, AuditReader.TAG_AUDIT));
+		final List<FLEFValidator.ValidationError> errors = new FLEFValidator(MergeGrammar.instance()).validateAllStructured(model).stream()
 			.filter(error -> error.toString().toLowerCase(java.util.Locale.ROOT).contains("audit"))
 			.toList();
 		Assertions.assertTrue(errors.isEmpty(), errors.toString());

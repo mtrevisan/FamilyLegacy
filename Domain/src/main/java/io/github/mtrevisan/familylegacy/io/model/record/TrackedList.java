@@ -30,6 +30,7 @@ import java.util.Collection;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.ConcurrentModificationException;
+import java.util.HashSet;
 import java.util.IdentityHashMap;
 import java.util.Iterator;
 import java.util.List;
@@ -54,6 +55,8 @@ public final class TrackedList<E> extends ArrayList<E>{
 
 	/** The value of the counter of the changes at the last change of the list. */
 	private long lastChange;
+	/** Set when a record that is already a child was added: only then a removal has to look for it in the rest of the list. */
+	private boolean duplicatesPossible;
 
 
 	public TrackedList(final int capacity){
@@ -73,7 +76,9 @@ public final class TrackedList<E> extends ArrayList<E>{
 	/** The element is in this list from now on: it is a record of a model. */
 	private void attach(final Object element){
 		if(element instanceof final FLEFRecord record){
-			if(record.parent != null && record.parent != FLEFRecord.TOP_LEVEL)
+			if(record.parent == FLEFRecord.TOP_LEVEL)
+				duplicatesPossible = true;
+			else if(record.parent != null)
 				Modifications.markShared();
 			record.parent = FLEFRecord.TOP_LEVEL;
 		}
@@ -82,9 +87,11 @@ public final class TrackedList<E> extends ArrayList<E>{
 	/** The element has been taken out of this list: if it is not in it any more (it may have been put in twice), it is not a record of a model. */
 	private void detach(final Object element){
 		if(element instanceof final FLEFRecord record && record.parent == FLEFRecord.TOP_LEVEL){
-			for(int i = 0, size = size(); i < size; i ++)
-				if(get(i) == element)
-					return;
+			//(the scan is needed only if the same record may be in the list twice: otherwise a removal is O(1))
+			if(duplicatesPossible)
+				for(int i = 0, size = size(); i < size; i ++)
+					if(get(i) == element)
+						return;
 
 			record.parent = null;
 		}
@@ -202,13 +209,20 @@ public final class TrackedList<E> extends ArrayList<E>{
 	@Override
 	public boolean removeAll(final Collection<?> elements){
 		Objects.requireNonNull(elements);
-		return removeIf(elements::contains);
+		final Collection<?> lookup = lookup(elements);
+		return removeIf(lookup::contains);
+	}
+
+	/** A big collection is copied into a hash set, so that each test is not a scan of it. */
+	private static Collection<?> lookup(final Collection<?> elements){
+		return (elements instanceof Set || elements.size() < 16? elements: new HashSet<>(elements));
 	}
 
 	@Override
 	public boolean retainAll(final Collection<?> elements){
 		Objects.requireNonNull(elements);
-		return removeIf(element -> !elements.contains(element));
+		final Collection<?> lookup = lookup(elements);
+		return removeIf(element -> !lookup.contains(element));
 	}
 
 	@Override

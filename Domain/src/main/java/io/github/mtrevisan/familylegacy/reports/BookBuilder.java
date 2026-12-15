@@ -24,6 +24,7 @@
  */
 package io.github.mtrevisan.familylegacy.reports;
 
+import io.github.mtrevisan.familylegacy.i18n.I18N;
 import io.github.mtrevisan.familylegacy.io.model.FLEFModel;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecord;
 import io.github.mtrevisan.familylegacy.reports.i18n.ReportLabels;
@@ -39,6 +40,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.CancellationException;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -83,7 +85,7 @@ public final class BookBuilder{
 	 */
 	public static ReportDocument build(final FLEFModel model, final BookDefinition book, final ReportProgressListener listener){
 		if(book.entries().isEmpty())
-			throw new IllegalArgumentException("A book needs at least one report");
+			throw new IllegalArgumentException(I18N.t("error.book.empty"));
 
 		final ReportLabels labels = new ReportLabels(book.language(), book.entries().getFirst().config().dateFormat());
 		final Locale locale = labels.language().locale();
@@ -107,7 +109,7 @@ public final class BookBuilder{
 		try(final CitedSources.Scope cited = new CitedSources.Scope(); final ReportFootnotes.Scope footnotes = new ReportFootnotes.Scope()){
 			for(int i = 0; i < count; i ++){
 				if(Thread.currentThread().isInterrupted())
-					throw new RuntimeException("Report generation cancelled");
+					throw new CancellationException("Report generation cancelled");
 
 				final BookEntry entry = book.entries().get(i);
 				final FLEFRecord root = rootOf(model, entry);
@@ -137,7 +139,7 @@ public final class BookBuilder{
 			}
 			final List<ReportSection> bibliography = CitedBibliography.sectionsOf(cited, model, labels, CitedBibliography.anchorsOf(sections), style);
 			if(!bibliography.isEmpty()){
-				final List<ReportSection> relabeled = CitedBibliography.relabel(sections, cited, model, style);
+				final List<ReportSection> relabeled = CitedBibliography.relabel(sections, cited, model, style, labels);
 				sections.clear();
 				sections.addAll(relabeled);
 				addPageBreak(sections);
@@ -160,7 +162,7 @@ public final class BookBuilder{
 
 		final FLEFRecord root = model.getRecordById(entry.subjectId());
 		if(root == null)
-			throw new IllegalArgumentException("The record " + entry.subjectId() + " of the report " + entry.type() + " is not in the file");
+			throw new IllegalArgumentException(I18N.tf("error.book.record_missing", entry.subjectId(), entry.type()));
 		return root;
 	}
 

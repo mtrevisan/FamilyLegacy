@@ -29,15 +29,12 @@ import io.github.mtrevisan.familylegacy.exporter.ExportReport;
 import io.github.mtrevisan.familylegacy.exporter.FileExporter;
 import io.github.mtrevisan.familylegacy.i18n.I18N;
 import io.github.mtrevisan.familylegacy.io.model.FLEFModel;
+import io.github.mtrevisan.familylegacy.util.AtomicFileWriter;
 
 import java.io.IOException;
-import java.io.OutputStreamWriter;
-import java.io.Writer;
+import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
-import java.util.zip.GZIPOutputStream;
 
 
 /** The exporter to Gramps XML files ({@code .gramps}: an XML document compressed with gzip). */
@@ -79,19 +76,14 @@ public final class GrampsFileExporter implements FileExporter{
 		try(final GrampsExport export = new GrampsExport(model, options, progress)){
 			final ExportReport report = export.write();
 
-			//written aside and moved over the target at the end: a failure does not damage an existing file
-			final Path temporary = target.resolveSibling(target.getFileName() + ".tmp");
-			try{
-				try(final Writer out = new OutputStreamWriter(new GZIPOutputStream(Files.newOutputStream(temporary)), StandardCharsets.UTF_8)){
-					export.writeTo(out);
-				}
-				Files.move(temporary, target, StandardCopyOption.REPLACE_EXISTING);
-			}
-			catch(final IOException | RuntimeException e){
-				Files.deleteIfExists(temporary);
-				throw e;
-			}
+			//written aside (in a file of its own name, never one of the user) and moved over the target at the end: a failure does not
+			//damage an existing file
+			AtomicFileWriter.write(target, StandardCharsets.UTF_8, true, export::writeTo);
 			return report;
+		}
+		catch(final UncheckedIOException uioe){
+			//(the temporary files of the sections report their failures this way)
+			throw uioe.getCause();
 		}
 	}
 

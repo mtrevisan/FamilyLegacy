@@ -33,6 +33,8 @@ import io.github.mtrevisan.calendars.swedish.SwedishCalendarStrategy;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
+
 
 class CalendarsReviewFixesTest{
 
@@ -78,6 +80,18 @@ class CalendarsReviewFixesTest{
 		for(final String token : new String[]{"ek", "kan", "chac", "sac", "yax"})
 			Assertions.assertFalse(MayanCalendarParser.knownNames().contains(token), token);
 		Assertions.assertTrue(MayanCalendarParser.knownNames().containsAll(java.util.List.of("xaman", "nohol", "likin", "chikin")));
+	}
+
+	@Test
+	void aYearMissingInTheTableOfAJurisdictionGivesTheUsualEaster(){
+		//Sweden has no 1825 in its table (only Finland, that kept the astronomical Easter longer, has it): the usual Easter
+		final CalendarReform sweden = CalendarReforms.resolve("Sweden").orElseThrow();
+		Assertions.assertEquals(Computus.easterJdn(1825, sweden), Computus.easterJdn(1825, sweden, "Sweden"));
+		final CalendarReform finland = CalendarReforms.resolve("Finland").orElseThrow();
+		Assertions.assertEquals(CalendarType.GREGORIAN.parseToJdn("10 April 1825"), Computus.easterJdn(1825, finland, "Finland"));
+		//a year that the table does not have, for a jurisdiction below the one of the table
+		Assertions.assertEquals(Computus.easterJdn(1760, sweden), Computus.easterJdn(1760, sweden, "Sweden/Stockholm"));
+		Assertions.assertEquals(CalendarType.GREGORIAN.parseToJdn("29 March 1744"), Computus.easterJdn(1744, sweden, "Sweden/Stockholm"));
 	}
 
 	@Test
@@ -251,13 +265,13 @@ class CalendarsReviewFixesTest{
 	@Test
 	void theClassicalLeapYearCandidateMustFollowThePreviousReferenceDay(){
 		//1500 is a Julian leap year: a.d. XVII Kal. Mart. is the 14th (arithmetic); the 13th would be the Ides themselves
-		final java.util.List<String> days = io.github.mtrevisan.calendars.assistant.RomanDateTool.interpret("a.d. XVII Kal. Mart.", 1500)
+		final List<String> days = io.github.mtrevisan.calendars.assistant.RomanDateTool.interpret("a.d. XVII Kal. Mart.", 1500)
 			.stream()
 			.filter(s -> "julian".equals(s.calendarCode()))
 			.map(io.github.mtrevisan.calendars.assistant.DateSuggestion::normalizedDate)
 			.toList();
 
-		Assertions.assertEquals(java.util.List.of("14 February 1500"), days);
+		Assertions.assertEquals(List.of("14 February 1500"), days);
 	}
 
 	@Test

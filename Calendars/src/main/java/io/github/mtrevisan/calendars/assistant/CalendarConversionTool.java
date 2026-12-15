@@ -58,7 +58,11 @@ public final class CalendarConversionTool{
 	 */
 	public static List<DateSuggestion> convert(final String calendarCode, final String rawDate){
 		final CalendarType type = CalendarType.fromCode(calendarCode);
-		final long jdn = type.parseToJdn(rawDate);
+		return convert(type, rawDate, type.parseToJdn(rawDate));
+	}
+
+	private static List<DateSuggestion> convert(final CalendarType type, final String rawDate, final long jdn){
+		final String calendarCode = type.getCode();
 		final Message.Calendar calendar = Message.calendar(type.getCode());
 
 		final List<Message> steps = new ArrayList<>();
@@ -103,8 +107,10 @@ public final class CalendarConversionTool{
 	 * @throws IllegalArgumentException if the date cannot be parsed
 	 */
 	public static List<DateSuggestion> convertWithDualDating(final String calendarCode, final String rawDate){
-		final List<DateSuggestion> result = new ArrayList<>(convert(calendarCode, rawDate));
-		final DateSuggestion dual = dualDate(CalendarType.fromCode(calendarCode).parseToJdn(rawDate));
+		final CalendarType type = CalendarType.fromCode(calendarCode);
+		final long jdn = type.parseToJdn(rawDate);
+		final List<DateSuggestion> result = new ArrayList<>(convert(type, rawDate, jdn));
+		final DateSuggestion dual = dualDate(jdn);
 		if(dual != null)
 			result.add(dual);
 		return result;
@@ -130,15 +136,15 @@ public final class CalendarConversionTool{
 		return (julianFirst? List.of(julian, gregorian): List.of(gregorian, julian));
 	}
 
+	/** The first Julian year written with a double year: the Gregorian reform of 1582 made the difference of the usages visible. */
+	private static final int FIRST_DUAL_DATING_YEAR = 1583;
+
 	/**
 	 * The old style / new style writing of a day from 1 January to 24 March, before the year started on 1 January everywhere:
 	 * where the year began on 25 March, a source gives the previous year.
 	 *
 	 * @return the suggestion, or {@code null} if the day is not in that period
 	 */
-	/** The first Julian year written with a double year: the Gregorian reform of 1582 made the difference of the usages visible. */
-	private static final int FIRST_DUAL_DATING_YEAR = 1583;
-
 	private static DateSuggestion dualDate(final long jdn){
 		if(jdn >= CalendarReform.BRITAIN.firstGregorianJdn())
 			return null;

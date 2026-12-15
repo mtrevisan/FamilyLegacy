@@ -34,6 +34,7 @@ import io.github.mtrevisan.familylegacy.ui.helpers.ThemeColors;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 
 import javax.swing.JColorChooser;
 import javax.swing.JComboBox;
@@ -50,6 +51,7 @@ import java.util.Locale;
 
 
 /** The dialog of the custom colours lists what is wrong with the set as the user changes it, and for the deficiency that is chosen. */
+@ExtendWith(StaticStateExtension.class)
 class ColorThemeDialogTest{
 
 	private static <T extends Component> List<T> all(final Container container, final Class<T> type){

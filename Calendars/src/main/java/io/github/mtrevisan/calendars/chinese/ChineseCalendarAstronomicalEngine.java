@@ -53,9 +53,9 @@ public final class ChineseCalendarAstronomicalEngine{
 	/** The lunar years of the Datong calendar (the Ming dynasty: from the first one that has the winter solstice of 1368). */
 	private static final int DATONG_FIRST_YEAR = 1369;
 	private static final int DATONG_LAST_YEAR = 1644;
-	// JD of the midnight starting January 29, 1645 (Astronomical Shixian Calendar Reform boundary)
 	/** The Ming moved the capital, and the Imperial Observatory, from Nanjing to Beijing: 2 February 1421 (Julian). */
 	private static final double JD1421_BEIJING_CAPITAL = JulianCalendarStrategy.toJdn(1421, 2, 2) - 0.5;
+	// JD of the midnight starting January 29, 1645 (Astronomical Shixian Calendar Reform boundary)
 	private static final double JD1645_SHIXIAN = GregorianCalendarStrategy.toJdn(1645, 1, 29) - 0.5;
 	// JD of the midnight starting January 1, 1929 (Official adoption of modern Standard Time UTC+8)
 	private static final double JD1929_STANDARD_TIME = GregorianCalendarStrategy.toJdn(1929, 1, 1) - 0.5;

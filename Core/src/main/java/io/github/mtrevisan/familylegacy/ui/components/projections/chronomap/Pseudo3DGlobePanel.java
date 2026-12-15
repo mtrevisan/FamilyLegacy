@@ -51,6 +51,7 @@ import java.awt.geom.Line2D;
 import java.awt.geom.Path2D;
 import java.awt.image.BufferedImage;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.Set;
@@ -104,6 +105,22 @@ public final class Pseudo3DGlobePanel extends JPanel{
 	private static final Color MARKER_LABEL = Color.WHITE;
 	private static final Color MARKER_LABEL_SHADOW = new Color(0, 0, 0, 200);
 	private static final int MARKER_RADIUS = 5;
+	private static final BasicStroke LIMB_STROKE = new BasicStroke(1.5f);
+	private static final BasicStroke ROUTE_STROKE = new BasicStroke(1.5f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND, 10.f,
+		new float[]{5.f, 5.f}, 0.f);
+	private static final int ROUTE_STEPS = 40;
+	private static final int ROUTE_ALPHA = 160;
+	private static final float[] VIGNETTE_FRACTIONS = {0.f, 1.f};
+	private static final Color[] VIGNETTE_COLORS = {BACKGROUND_CENTER, BACKGROUND};
+	private static final float[] HALO_FRACTIONS = {0.f, (float)(1. / HALO_EXTENT), 1.f};
+	private static final Color[] HALO_COLORS = {HALO_COLOR, HALO_COLOR, HALO_TRANSPARENT};
+	private static final int GRID = SUBDIVISIONS + 1;
+	/** Corner is on the visible side. */
+	private static final byte CORNER_VISIBLE = 0;
+	/** Corner is on the far side, projected onto the limb. */
+	private static final byte CORNER_LIMB = 1;
+	/** Corner is on the far side and cannot be projected onto the limb. */
+	private static final byte CORNER_NONE = 2;
 
 	/**
 	 * Pixels by which each projected sub-quad is expanded outward from its
@@ -160,6 +177,29 @@ public final class Pseudo3DGlobePanel extends JPanel{
 	/** Tiles already subscribed for "loaded" events, to avoid duplicates. */
 	private final Set<Tile> listenedTiles = Collections.synchronizedSet(Collections.newSetFromMap(new WeakHashMap<>()));
 
+	//buffers reused by every paint (the EDT is the only thread that paints)
+	private final Ellipse2D.Double disk = new Ellipse2D.Double();
+	private final int[] tileRange = new int[4];
+	private final Path2D.Double capPath = new Path2D.Double();
+	private final double[] scratchPoint = new double[2];
+	private final double[] gridLat = new double[GRID];
+	private final double[] gridLon = new double[GRID];
+	private final double[] gridX = new double[GRID * GRID];
+	private final double[] gridY = new double[GRID * GRID];
+	private final byte[] gridState = new byte[GRID * GRID];
+	private final double[] quad = new double[8];
+	private final Path2D.Double clipQuad = new Path2D.Double();
+	private final AffineTransform quadTransform = new AffineTransform();
+	private final Line2D.Double routeSegment = new Line2D.Double();
+	private final Ellipse2D.Double selectionHalo = new Ellipse2D.Double();
+	private final Ellipse2D.Double markerDot = new Ellipse2D.Double();
+	private Color[] routeColors = new Color[0];
+	private GlobeMarker[] shownMarkers = new GlobeMarker[0];
+	private double[] shownX = new double[0];
+	private double[] shownY = new double[0];
+	private int[] clusterX = new int[0];
+	private int[] clusterY = new int[0];
+
 
 	public Pseudo3DGlobePanel(final DefaultTileFactory tileFactory){
 		//a map, a globe, a time axis: drawn the same way whatever the language is
@@ -200,6 +240,12 @@ public final class Pseudo3DGlobePanel extends JPanel{
 
 	public void setRoutes(final List<GlobeRoute> routes){
 		this.routes = (routes != null? List.copyOf(routes): List.of());
+		//the translucent colour of each route is made once, not at every paint
+		routeColors = new Color[this.routes.size()];
+		for(int i = 0; i < routeColors.length; i ++){
+			final Color c = this.routes.get(i).color();
+			routeColors[i] = new Color(c.getRed(), c.getGreen(), c.getBlue(), ROUTE_ALPHA);
+		}
 
 		repaint();
 	}
@@ -271,16 +317,14 @@ public final class Pseudo3DGlobePanel extends JPanel{
 		g2.setColor(BACKGROUND);
 		g2.fillRect(0, 0, w, h);
 		final float vignetteRadius = (float)Math.max(1., Math.hypot(cx, cy));
-		g2.setPaint(new RadialGradientPaint((float)cx, (float)cy, vignetteRadius, new float[]{0.f, 1.f},
-			new Color[]{BACKGROUND_CENTER, BACKGROUND}));
+		g2.setPaint(new RadialGradientPaint((float)cx, (float)cy, vignetteRadius, VIGNETTE_FRACTIONS, VIGNETTE_COLORS));
 		g2.fillRect(0, 0, w, h);
 
 		// 1b. Atmosphere halo around the globe. The part under the globe is covered by the ocean disk and the tiles.
 		final float haloRadius = (float)(radiusPx * HALO_EXTENT);
-		final float haloInner = (float)(1. / HALO_EXTENT);
-		g2.setPaint(new RadialGradientPaint((float)cx, (float)cy, haloRadius, new float[]{0.f, haloInner, 1.f},
-			new Color[]{HALO_COLOR, HALO_COLOR, HALO_TRANSPARENT}));
-		g2.fill(new Ellipse2D.Double(cx - haloRadius, cy - haloRadius, 2. * haloRadius, 2. * haloRadius));
+		g2.setPaint(new RadialGradientPaint((float)cx, (float)cy, haloRadius, HALO_FRACTIONS, HALO_COLORS));
+		disk.setFrame(cx - haloRadius, cy - haloRadius, 2. * haloRadius, 2. * haloRadius);
+		g2.fill(disk);
 
 		// 2. Ocean disk. The Web Mercator tile pyramid stops at ±85.0511°,
 		//    so the polar caps have no tiles. Filling the visible hemisphere
@@ -288,7 +332,8 @@ public final class Pseudo3DGlobePanel extends JPanel{
 		//    appear as a flat "no data" area instead of showing the dark
 		//    panel background through the gaps (the black ellipse at the pole).
 		g2.setColor(OCEAN_COLOR);
-		g2.fill(new Ellipse2D.Double(cx - radiusPx, cy - radiusPx, 2 * radiusPx, 2 * radiusPx));
+		disk.setFrame(cx - radiusPx, cy - radiusPx, 2 * radiusPx, 2 * radiusPx);
+		g2.fill(disk);
 
 		// 3. Pre-compute the rotation constants once per frame.
 		final int osmZoom = computeZoomForRadius(radiusPx);
@@ -303,11 +348,11 @@ public final class Pseudo3DGlobePanel extends JPanel{
 		// 4. Only iterate over the tiles that can possibly intersect the
 		//    visible portion of the globe. At high zoom levels this reduces
 		//    the number of iterations from tens of thousands to a few dozen.
-		final int[] range = computeVisibleTileRange(osmZoom, w, h);
-		final int txMin = range[0];
-		final int txMax = range[1];
-		final int tyMin = range[2];
-		final int tyMax = range[3];
+		computeVisibleTileRange(osmZoom, w, h, tileRange);
+		final int txMin = tileRange[0];
+		final int txMax = tileRange[1];
+		final int tyMin = tileRange[2];
+		final int tyMax = tileRange[3];
 
 		for(int ty = tyMin; ty <= tyMax; ty ++)
 			for(int tx = txMin; tx <= txMax; tx ++)
@@ -315,8 +360,9 @@ public final class Pseudo3DGlobePanel extends JPanel{
 
 		// 5. Sphere limb: a thin ring at the outer edge.
 		g2.setColor(LIMB_COLOR);
-		g2.setStroke(new BasicStroke(1.5f));
-		g2.draw(new Ellipse2D.Double(cx - radiusPx, cy - radiusPx, 2 * radiusPx, 2 * radiusPx));
+		g2.setStroke(LIMB_STROKE);
+		disk.setFrame(cx - radiusPx, cy - radiusPx, 2 * radiusPx, 2 * radiusPx);
+		g2.draw(disk);
 
 		// 6. Markers on top.
 		drawMarkers(g2, cosL, sinL, cosP, sinP, cx, cy);
@@ -330,16 +376,15 @@ public final class Pseudo3DGlobePanel extends JPanel{
 	 */
 	private void fillSouthPolarCap(final Graphics2D g2, final double cosL, final double sinL, final double cosP, final double sinP,
 			final double cx, final double cy){
-		final Path2D cap = new Path2D.Double();
+		final Path2D cap = capPath;
+		cap.reset();
+		final double[] p = scratchPoint;
 		int visible = 0;
 		for(int i = 0; i < SOUTH_CAP_STEPS; i ++){
 			final double lon = -180. + 360. * i / SOUTH_CAP_STEPS;
-			double[] p = projectToScreen(SOUTH_CAP_LATITUDE, lon, cosL, sinL, cosP, sinP, cx, cy, radiusPx);
-			if(p != null)
+			if(projectToScreen(SOUTH_CAP_LATITUDE, lon, cosL, sinL, cosP, sinP, cx, cy, radiusPx, p))
 				visible ++;
-			else
-				p = projectToLimb(SOUTH_CAP_LATITUDE, lon, cosL, sinL, cosP, sinP, cx, cy, radiusPx);
-			if(p == null)
+			else if(!projectToLimb(SOUTH_CAP_LATITUDE, lon, cosL, sinL, cosP, sinP, cx, cy, radiusPx, p))
 				continue;
 
 			if(i == 0)
@@ -398,54 +443,66 @@ public final class Pseudo3DGlobePanel extends JPanel{
 		final double pxBase = tx * (double)TILE_SIZE;
 		final double pyBase = ty * (double)TILE_SIZE;
 
+		//each corner of the grid is shared by up to four sub-quads: it is projected once
+		for(int k = 0; k < GRID; k ++){
+			gridLon[k] = pixelToLon(pxBase + k * (double)sub, osmZoom);
+			gridLat[k] = pixelToLat(pyBase + k * (double)sub, osmZoom);
+		}
+		final double[] p = scratchPoint;
+		for(int j = 0; j < GRID; j ++)
+			for(int i = 0; i < GRID; i ++){
+				final int idx = j * GRID + i;
+				if(projectToScreen(gridLat[j], gridLon[i], cosL, sinL, cosP, sinP, cx, cy, radiusPx, p))
+					gridState[idx] = CORNER_VISIBLE;
+				else if(projectToLimb(gridLat[j], gridLon[i], cosL, sinL, cosP, sinP, cx, cy, radiusPx, p))
+					gridState[idx] = CORNER_LIMB;
+				else{
+					gridState[idx] = CORNER_NONE;
+					continue;
+				}
+				gridX[idx] = p[0];
+				gridY[idx] = p[1];
+			}
+
 		for(int j = 0; j < SUBDIVISIONS; j ++)
 			for(int i = 0; i < SUBDIVISIONS; i ++){
-				final double sx0 = i * (double)sub;
-				final double sy0 = j * (double)sub;
-				final double sx1 = sx0 + sub;
-				final double sy1 = sy0 + sub;
-
-				final double[] llTL = pixelToLatLon(pxBase + sx0, pyBase + sy0, osmZoom);
-				final double[] llTR = pixelToLatLon(pxBase + sx1, pyBase + sy0, osmZoom);
-				final double[] llBR = pixelToLatLon(pxBase + sx1, pyBase + sy1, osmZoom);
-				final double[] llBL = pixelToLatLon(pxBase + sx0, pyBase + sy1, osmZoom);
-
-				final double[] tl = projectToScreen(llTL[0], llTL[1], cosL, sinL, cosP, sinP, cx, cy, radiusPx);
-				final double[] tr = projectToScreen(llTR[0], llTR[1], cosL, sinL, cosP, sinP, cx, cy, radiusPx);
-				final double[] br = projectToScreen(llBR[0], llBR[1], cosL, sinL, cosP, sinP, cx, cy, radiusPx);
-				final double[] bl = projectToScreen(llBL[0], llBL[1], cosL, sinL, cosP, sinP, cx, cy, radiusPx);
+				final int tl = j * GRID + i;
+				final int tr = tl + 1;
+				final int bl = tl + GRID;
+				final int br = bl + 1;
 
 				// Count how many corners are on the visible side.
 				int visible = 0;
-				if(tl != null) visible ++;
-				if(tr != null) visible ++;
-				if(br != null) visible ++;
-				if(bl != null) visible ++;
+				if(gridState[tl] == CORNER_VISIBLE) visible ++;
+				if(gridState[tr] == CORNER_VISIBLE) visible ++;
+				if(gridState[br] == CORNER_VISIBLE) visible ++;
+				if(gridState[bl] == CORNER_VISIBLE) visible ++;
 
 				// All four corners on the far side: the sub-quad is completely
 				// behind the globe and contributes nothing.
 				if(visible == 0)
 					continue;
 
-				// Some corners are on the far side: project them onto the limb
+				// Some corners are on the far side: they were projected onto the limb
 				// so the visible portion of the sub-quad still reaches the edge
 				// of the disk, instead of being dropped entirely.
-				final double[] tlF = (tl != null? tl: projectToLimb(llTL[0], llTL[1], cosL, sinL, cosP, sinP, cx, cy, radiusPx));
-				final double[] trF = (tr != null? tr: projectToLimb(llTR[0], llTR[1], cosL, sinL, cosP, sinP, cx, cy, radiusPx));
-				final double[] brF = (br != null? br: projectToLimb(llBR[0], llBR[1], cosL, sinL, cosP, sinP, cx, cy, radiusPx));
-				final double[] blF = (bl != null? bl: projectToLimb(llBL[0], llBL[1], cosL, sinL, cosP, sinP, cx, cy, radiusPx));
-
-				if(tlF == null || trF == null || brF == null || blF == null)
+				if(gridState[tl] == CORNER_NONE || gridState[tr] == CORNER_NONE || gridState[br] == CORNER_NONE
+						|| gridState[bl] == CORNER_NONE)
 					continue;
 
+				final double sx0 = i * (double)sub;
+				final double sy0 = j * (double)sub;
+				final double sx1 = sx0 + sub;
+				final double sy1 = sy0 + sub;
+
 				drawTexturedQuad(g2, img, sx0, sy0, sx1, sy1, (offsetX + (int)sx0) >> shift, (offsetY + (int)sy0) >> shift,
-					(offsetX + (int)sx1) >> shift, (offsetY + (int)sy1) >> shift, tlF, trF, brF, blF);
+					(offsetX + (int)sx1) >> shift, (offsetY + (int)sy1) >> shift, tl, tr, br, bl);
 			}
 	}
 
 	/**
 	 * Draws the sub-rectangle {@code (sx0, sy0)-(sx1, sy1)} of the given
-	 * image onto the parallelogram defined by the four projected corners.
+	 * image onto the parallelogram defined by the four projected corners (indices into the corner grid of the tile being drawn).
 	 * <p>
 	 * The transform is an affine approximation built from three corners
 	 * (top-left, top-right, bottom-left); the fourth corner
@@ -458,10 +515,10 @@ public final class Pseudo3DGlobePanel extends JPanel{
 	 * antialiased boundaries of neighboring quads do not leave a
 	 * background-colored seam between them.
 	 */
-	private static void drawTexturedQuad(final Graphics2D g2, final BufferedImage img,
+	private void drawTexturedQuad(final Graphics2D g2, final BufferedImage img,
 		final double sx0, final double sy0, final double sx1, final double sy1,
 		final int srcX0, final int srcY0, final int srcX1, final int srcY1,
-		final double[] tl, final double[] tr, final double[] br, final double[] bl){
+		final int tl, final int tr, final int br, final int bl){
 		final double dw = sx1 - sx0;
 		final double dh = sy1 - sy0;
 		if(dw <= 0. || dh <= 0.)
@@ -469,34 +526,35 @@ public final class Pseudo3DGlobePanel extends JPanel{
 
 		// Expand the destination quad outward from its centroid. The source
 		// rectangle is left unchanged, so the image content is scaled up
-		// very slightly — imperceptible at the expansion magnitude used here.
-		final double[][] quad = expandQuad(tl, tr, br, bl, QUAD_EXPANSION_PX);
-		final double[] eTL = quad[0];
-		final double[] eTR = quad[1];
-		final double[] eBR = quad[2];
-		final double[] eBL = quad[3];
+		// very slightly - imperceptible at the expansion magnitude used here.
+		final double[] q = quad;
+		expandQuad(tl, tr, br, bl, QUAD_EXPANSION_PX, q);
+		final double eTLx = q[0], eTLy = q[1];
+		final double eTRx = q[2], eTRy = q[3];
+		final double eBRx = q[4], eBRy = q[5];
+		final double eBLx = q[6], eBLy = q[7];
 
-		final double m00 = (eTR[0] - eTL[0]) / dw;
-		final double m10 = (eTR[1] - eTL[1]) / dw;
-		final double m01 = (eBL[0] - eTL[0]) / dh;
-		final double m11 = (eBL[1] - eTL[1]) / dh;
-		final double b0 = eTL[0] - m00 * sx0 - m01 * sy0;
-		final double b1 = eTL[1] - m10 * sx0 - m11 * sy0;
+		final double m00 = (eTRx - eTLx) / dw;
+		final double m10 = (eTRy - eTLy) / dw;
+		final double m01 = (eBLx - eTLx) / dh;
+		final double m11 = (eBLy - eTLy) / dh;
+		final double b0 = eTLx - m00 * sx0 - m01 * sy0;
+		final double b1 = eTLy - m10 * sx0 - m11 * sy0;
 
-		final AffineTransform at = new AffineTransform(m00, m10, m01, m11, b0, b1);
+		quadTransform.setTransform(m00, m10, m01, m11, b0, b1);
 
-		final Path2D clipQuad = new Path2D.Double();
-		clipQuad.moveTo(eTL[0], eTL[1]);
-		clipQuad.lineTo(eTR[0], eTR[1]);
-		clipQuad.lineTo(eBR[0], eBR[1]);
-		clipQuad.lineTo(eBL[0], eBL[1]);
+		clipQuad.reset();
+		clipQuad.moveTo(eTLx, eTLy);
+		clipQuad.lineTo(eTRx, eTRy);
+		clipQuad.lineTo(eBRx, eBRy);
+		clipQuad.lineTo(eBLx, eBLy);
 		clipQuad.closePath();
 
 		final Shape oldClip = g2.getClip();
 		final AffineTransform oldTransform = g2.getTransform();
 		try{
 			g2.clip(clipQuad);
-			g2.transform(at);
+			g2.transform(quadTransform);
 			g2.drawImage(img,
 				(int)sx0, (int)sy0, (int)sx1, (int)sy1,
 				srcX0, srcY0, srcX1, srcY1,
@@ -509,47 +567,47 @@ public final class Pseudo3DGlobePanel extends JPanel{
 	}
 
 	/**
-	 * Expands a quadrilateral outward from its centroid by the given number
+	 * Expands a quadrilateral of the corner grid outward from its centroid by the given number
 	 * of pixels. Each corner is moved along the ray that connects the
 	 * centroid to the corner itself, so the shape stays similar to the
 	 * original and no corner crosses another.
 	 *
-	 * @param tl       top-left corner
-	 * @param tr       top-right corner
-	 * @param br       bottom-right corner
-	 * @param bl       bottom-left corner
+	 * @param tl       index of the top-left corner
+	 * @param tr       index of the top-right corner
+	 * @param br       index of the bottom-right corner
+	 * @param bl       index of the bottom-left corner
 	 * @param expandPx expansion distance, in pixels; may be zero
-	 * @return the four expanded corners, in the order
-	 *         {@code [tl, tr, br, bl]}
+	 * @param out      receives the four expanded corners as {@code [tlx, tly, trx, try, brx, bry, blx, bly]}
 	 */
-	private static double[][] expandQuad(final double[] tl, final double[] tr,
-		final double[] br, final double[] bl, final double expandPx){
-		final double cx = (tl[0] + tr[0] + br[0] + bl[0]) / 4.;
-		final double cy = (tl[1] + tr[1] + br[1] + bl[1]) / 4.;
+	private void expandQuad(final int tl, final int tr, final int br, final int bl, final double expandPx, final double[] out){
+		final double cx = (gridX[tl] + gridX[tr] + gridX[br] + gridX[bl]) / 4.;
+		final double cy = (gridY[tl] + gridY[tr] + gridY[br] + gridY[bl]) / 4.;
 
-		return new double[][]{
-			expandCorner(tl, cx, cy, expandPx),
-			expandCorner(tr, cx, cy, expandPx),
-			expandCorner(br, cx, cy, expandPx),
-			expandCorner(bl, cx, cy, expandPx),
-		};
+		expandCorner(gridX[tl], gridY[tl], cx, cy, expandPx, out, 0);
+		expandCorner(gridX[tr], gridY[tr], cx, cy, expandPx, out, 2);
+		expandCorner(gridX[br], gridY[br], cx, cy, expandPx, out, 4);
+		expandCorner(gridX[bl], gridY[bl], cx, cy, expandPx, out, 6);
 	}
 
 	/**
 	 * Moves a single corner outward from the given center by the given
 	 * number of pixels. When the corner coincides with the center (a
-	 * degenerate quad), it is returned unchanged.
+	 * degenerate quad), it is left unchanged.
 	 */
-	private static double[] expandCorner(final double[] p, final double cx, final double cy,
-		final double expandPx){
-		final double dx = p[0] - cx;
-		final double dy = p[1] - cy;
+	private static void expandCorner(final double px, final double py, final double cx, final double cy, final double expandPx,
+			final double[] out, final int offset){
+		final double dx = px - cx;
+		final double dy = py - cy;
 		final double len = Math.hypot(dx, dy);
-		if(len < 1.e-9)
-			return p;
+		if(len < 1.e-9){
+			out[offset] = px;
+			out[offset + 1] = py;
+			return;
+		}
 
 		final double scale = (len + expandPx) / len;
-		return new double[]{cx + dx * scale, cy + dy * scale};
+		out[offset] = cx + dx * scale;
+		out[offset + 1] = cy + dy * scale;
 	}
 
 
@@ -561,55 +619,64 @@ public final class Pseudo3DGlobePanel extends JPanel{
 		final double cosP, final double sinP, final double cx, final double cy){
 		drawRoutes(g2, cosL, sinL, cosP, sinP, cx, cy);
 
+		//the buffers grow only when there are more markers than ever before
+		final int total = markers.size();
+		if(shownMarkers.length < total){
+			shownMarkers = new GlobeMarker[total];
+			shownX = new double[total];
+			shownY = new double[total];
+			clusterX = new int[total];
+			clusterY = new int[total];
+		}
+
 		//only the near hemisphere
-		final List<GlobeMarker> shown = new ArrayList<>(markers.size());
-		final List<double[]> positions = new ArrayList<>(markers.size());
+		final double[] p = scratchPoint;
+		int n = 0;
 		GlobeMarker selected = null;
-		double[] selectedScreen = null;
-		for(final GlobeMarker m : markers){
-			final double[] screen = projectToScreen(m.latitude(), m.longitude(), cosL, sinL, cosP, sinP, cx, cy, radiusPx);
-			if(screen == null)
+		double selectedX = 0., selectedY = 0.;
+		for(int k = 0; k < total; k ++){
+			final GlobeMarker m = markers.get(k);
+			if(!projectToScreen(m.latitude(), m.longitude(), cosL, sinL, cosP, sinP, cx, cy, radiusPx, p))
 				continue;
 
 			//the selected marker is always drawn on its own, as in the 2D map
 			if(selectedId != null && selectedId.equals(m.id())){
 				selected = m;
-				selectedScreen = screen;
+				selectedX = p[0];
+				selectedY = p[1];
 				continue;
 			}
-			shown.add(m);
-			positions.add(screen);
+			shownMarkers[n] = m;
+			shownX[n] = p[0];
+			shownY[n] = p[1];
+			n ++;
 		}
 
 		//the cells are laid on the sphere (in degrees, so many degrees as a cell is wide at the centre of the view), not on the window:
 		//rotating the globe must not move a marker from a cell to the next one
-		final int n = shown.size();
-		final int[] xs = new int[n];
-		final int[] ys = new int[n];
 		final double pxPerDeg = radiusPx / 90.;
 		for(int i = 0; i < n; i ++){
-			final GlobeMarker m = shown.get(i);
-			ys[i] = (int)Math.floor(m.latitude() * pxPerDeg);
-			final int band = Math.floorDiv(ys[i], ChronomapOverlayPainter.CLUSTER_CELL_PX);
+			final GlobeMarker m = shownMarkers[i];
+			clusterY[i] = (int)Math.floor(m.latitude() * pxPerDeg);
+			final int band = Math.floorDiv(clusterY[i], ChronomapOverlayPainter.CLUSTER_CELL_PX);
 			final double bandLat = (band + 0.5) * ChronomapOverlayPainter.CLUSTER_CELL_PX / pxPerDeg;
-			xs[i] = (int)Math.floor(m.longitude() * pxPerDeg * Math.max(Math.cos(Math.toRadians(bandLat)), 0.05));
+			clusterX[i] = (int)Math.floor(m.longitude() * pxPerDeg * Math.max(Math.cos(Math.toRadians(bandLat)), 0.05));
 		}
 
 		final List<GlobeBubble> bubbles = new ArrayList<>();
 		final List<DrawnMarker> singles = new ArrayList<>();
 		final List<ChronomapOverlayPainter.LabelRequest> labels = new ArrayList<>();
-		for(final List<Integer> group : ChronomapOverlayPainter.cluster(xs, ys, ChronomapOverlayPainter.CLUSTER_CELL_PX)){
+		for(final List<Integer> group : ChronomapOverlayPainter.cluster(clusterX, clusterY, n, ChronomapOverlayPainter.CLUSTER_CELL_PX)){
 			if(group.size() == 1){
 				final int i = group.getFirst();
-				final GlobeMarker m = shown.get(i);
-				final double[] p = positions.get(i);
-				final double x = p[0];
-				final double y = p[1];
+				final GlobeMarker m = shownMarkers[i];
+				final double x = shownX[i];
+				final double y = shownY[i];
 				g2.setColor(m.color());
-				final Shape markerShape = ChronomapOverlayPainter.markerShape(x, y, MARKER_RADIUS);
-				g2.fill(markerShape);
+				markerDot.setFrame(x - MARKER_RADIUS, y - MARKER_RADIUS, 2. * MARKER_RADIUS, 2. * MARKER_RADIUS);
+				g2.fill(markerDot);
 				g2.setColor(MARKER_BORDER);
-				g2.draw(markerShape);
+				g2.draw(markerDot);
 
 				singles.add(new DrawnMarker((int)x, (int)y, m.id(), m.tooltip()));
 				labels.add(new ChronomapOverlayPainter.LabelRequest((int)x, (int)y, MARKER_RADIUS, m.label(), false));
@@ -618,16 +685,17 @@ public final class Pseudo3DGlobePanel extends JPanel{
 
 			double sumX = 0., sumY = 0., sumLat = 0., sumLon = 0.;
 			final List<String> ids = new ArrayList<>(group.size());
-			final GlobeMarker first = shown.get(group.getFirst());
+			final GlobeMarker first = shownMarkers[group.getFirst()];
 			boolean sameSpot = true;
 			for(final int i : group){
-				sameSpot &= (Math.abs(shown.get(i).latitude() - first.latitude()) < 1.e-6
-					&& Math.abs(shown.get(i).longitude() - first.longitude()) < 1.e-6);
-				sumX += positions.get(i)[0];
-				sumY += positions.get(i)[1];
-				sumLat += shown.get(i).latitude();
-				sumLon += shown.get(i).longitude();
-				ids.add(shown.get(i).id());
+				final GlobeMarker gm = shownMarkers[i];
+				sameSpot &= (Math.abs(gm.latitude() - first.latitude()) < 1.e-6
+					&& Math.abs(gm.longitude() - first.longitude()) < 1.e-6);
+				sumX += shownX[i];
+				sumY += shownY[i];
+				sumLat += gm.latitude();
+				sumLon += gm.longitude();
+				ids.add(gm.id());
 			}
 			final int size = group.size();
 			final ChronomapOverlayPainter.ClusterHit hit = new ChronomapOverlayPainter.ClusterHit((int)(sumX / size),
@@ -635,17 +703,19 @@ public final class Pseudo3DGlobePanel extends JPanel{
 			bubbles.add(new GlobeBubble(hit.x(), hit.y(), hit.radius(), sumLat / size, sumLon / size, ids, sameSpot));
 			ChronomapOverlayPainter.drawBubble(g2, hit);
 		}
+		Arrays.fill(shownMarkers, 0, n, null);
 		if(selected != null){
-			final double x = selectedScreen[0];
-			final double y = selectedScreen[1];
+			final double x = selectedX;
+			final double y = selectedY;
 			g2.setColor(Color.WHITE);
-			g2.fill(new Ellipse2D.Double(x - MARKER_RADIUS - 4., y - MARKER_RADIUS - 4., 2. * (MARKER_RADIUS + 4.),
-				2. * (MARKER_RADIUS + 4.)));
+			selectionHalo.setFrame(x - MARKER_RADIUS - 4., y - MARKER_RADIUS - 4., 2. * (MARKER_RADIUS + 4.),
+				2. * (MARKER_RADIUS + 4.));
+			g2.fill(selectionHalo);
 			g2.setColor(selected.color());
-			final Shape markerShape = ChronomapOverlayPainter.markerShape(x, y, MARKER_RADIUS + 1);
-			g2.fill(markerShape);
+			markerDot.setFrame(x - (MARKER_RADIUS + 1), y - (MARKER_RADIUS + 1), 2 * (MARKER_RADIUS + 1), 2 * (MARKER_RADIUS + 1));
+			g2.fill(markerDot);
 			g2.setColor(MARKER_BORDER);
-			g2.draw(markerShape);
+			g2.draw(markerDot);
 
 			singles.add(new DrawnMarker((int)x, (int)y, selected.id(), selected.tooltip()));
 			labels.add(new ChronomapOverlayPainter.LabelRequest((int)x, (int)y, MARKER_RADIUS, selected.label(), false));
@@ -667,9 +737,10 @@ public final class Pseudo3DGlobePanel extends JPanel{
 
 		final Graphics2D g = (Graphics2D)g2.create();
 		g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-		g.setStroke(new BasicStroke(1.5f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND, 10.f, new float[]{5.f, 5.f}, 0.f));
-		final int steps = 40;
-		for(final GlobeRoute r : routes){
+		g.setStroke(ROUTE_STROKE);
+		final double[] p = scratchPoint;
+		for(int k = 0; k < routes.size(); k ++){
+			final GlobeRoute r = routes.get(k);
 			final double phi1 = Math.toRadians(r.fromLatitude()), lam1 = Math.toRadians(r.fromLongitude());
 			final double phi2 = Math.toRadians(r.toLatitude()), lam2 = Math.toRadians(r.toLongitude());
 			final double x1 = Math.cos(phi1) * Math.cos(lam1), y1 = Math.cos(phi1) * Math.sin(lam1), z1 = Math.sin(phi1);
@@ -678,21 +749,25 @@ public final class Pseudo3DGlobePanel extends JPanel{
 			if(omega < 1.e-9)
 				continue;
 
-			final Color c = r.color();
-			g.setColor(new Color(c.getRed(), c.getGreen(), c.getBlue(), 160));
+			g.setColor(routeColors[k]);
 			final double sinOmega = Math.sin(omega);
-			double[] prev = null;
-			for(int i = 0; i <= steps; i ++){
-				final double t = i / (double)steps;
+			boolean hasPrev = false;
+			double prevX = 0., prevY = 0.;
+			for(int i = 0; i <= ROUTE_STEPS; i ++){
+				final double t = i / (double)ROUTE_STEPS;
 				final double a = Math.sin((1. - t) * omega) / sinOmega;
 				final double b = Math.sin(t * omega) / sinOmega;
 				final double x = a * x1 + b * x2, y = a * y1 + b * y2, z = a * z1 + b * z2;
 				final double lat = Math.toDegrees(Math.atan2(z, Math.hypot(x, y)));
 				final double lon = Math.toDegrees(Math.atan2(y, x));
-				final double[] p = projectToScreen(lat, lon, cosL, sinL, cosP, sinP, cx, cy, radiusPx);
-				if(p != null && prev != null)
-					g.draw(new Line2D.Double(prev[0], prev[1], p[0], p[1]));
-				prev = p;
+				final boolean onNearSide = projectToScreen(lat, lon, cosL, sinL, cosP, sinP, cx, cy, radiusPx, p);
+				if(onNearSide && hasPrev){
+					routeSegment.setLine(prevX, prevY, p[0], p[1]);
+					g.draw(routeSegment);
+				}
+				hasPrev = onNearSide;
+				prevX = p[0];
+				prevY = p[1];
 			}
 		}
 		g.dispose();
@@ -763,9 +838,9 @@ public final class Pseudo3DGlobePanel extends JPanel{
 	 * {@code x2 > 0}. Screen X is the rotated Y axis, screen Y is the
 	 * negated rotated Z axis (so the globe's north is up).
 	 */
-	private static double[] projectToScreen(final double latDeg, final double lonDeg,
+	private static boolean projectToScreen(final double latDeg, final double lonDeg,
 			final double cosL, final double sinL, final double cosP, final double sinP,
-			final double cx, final double cy, final double R){
+			final double cx, final double cy, final double R, final double[] out){
 		final double phi = Math.toRadians(latDeg);
 		final double lambda = Math.toRadians(lonDeg);
 		final double cosPhi = Math.cos(phi);
@@ -784,9 +859,11 @@ public final class Pseudo3DGlobePanel extends JPanel{
 		final double z2 = -sinP * x1 + cosP * z1;
 
 		if(x2 <= 0.)
-			return null;
+			return false;
 
-		return new double[]{cx + R * y2, cy - R * z2};
+		out[0] = cx + R * y2;
+		out[1] = cy - R * z2;
+		return true;
 	}
 
 	/**
@@ -805,9 +882,9 @@ public final class Pseudo3DGlobePanel extends JPanel{
 	 * @return the screen coordinates of the limb point, or {@code null}
 	 *         when the direction is degenerate
 	 */
-	private static double[] projectToLimb(final double latDeg, final double lonDeg,
+	private static boolean projectToLimb(final double latDeg, final double lonDeg,
 			final double cosL, final double sinL, final double cosP, final double sinP,
-			final double cx, final double cy, final double R){
+			final double cx, final double cy, final double R, final double[] out){
 		final double phi = Math.toRadians(latDeg);
 		final double lambda = Math.toRadians(lonDeg);
 		final double cosPhi = Math.cos(phi);
@@ -825,21 +902,27 @@ public final class Pseudo3DGlobePanel extends JPanel{
 
 		final double norm = Math.hypot(y2, z2);
 		if(norm < 1.e-9)
-			return null;
+			return false;
 
-		return new double[]{cx + R * (y2 / norm), cy - R * (z2 / norm)};
+		out[0] = cx + R * (y2 / norm);
+		out[1] = cy - R * (z2 / norm);
+		return true;
 	}
 
 	/**
-	 * Web Mercator inverse: world-pixel coordinates at the given OSM zoom
-	 * level to {@code [latDeg, lonDeg]}.
+	 * Web Mercator inverse of the horizontal axis: world-pixel column at the given OSM zoom
+	 * level to the longitude (degrees).
 	 */
-	private static double[] pixelToLatLon(final double px, final double py, final int osmZoom){
+	private static double pixelToLon(final double px, final int osmZoom){
 		final double worldSize = TILE_SIZE * (double)(1 << osmZoom);
-		final double lon = (px / worldSize) * 360. - 180.;
+		return (px / worldSize) * 360. - 180.;
+	}
+
+	/** Web Mercator inverse of the vertical axis: world-pixel row at the given OSM zoom level to the latitude (degrees). */
+	private static double pixelToLat(final double py, final int osmZoom){
+		final double worldSize = TILE_SIZE * (double)(1 << osmZoom);
 		final double n = Math.PI - 2. * Math.PI * py / worldSize;
-		final double lat = Math.toDegrees(Math.atan(Math.sinh(n)));
-		return new double[]{lat, lon};
+		return Math.toDegrees(Math.atan(Math.sinh(n)));
 	}
 
 	/**
@@ -877,20 +960,22 @@ public final class Pseudo3DGlobePanel extends JPanel{
 	 * The bounding box is deliberately over-inclusive (one tile of margin
 	 * on each side, and the longitude extent is computed at the latitude
 	 * closest to the pole), so no tile that should be drawn is excluded.
-	 * The result is an array {@code [txMin, txMax, tyMin, tyMax]}.
+	 * The result is stored as {@code [txMin, txMax, tyMin, tyMax]}.
 	 *
 	 * @param osmZoom the OSM zoom level
 	 * @param w       the panel width
 	 * @param h       the panel height
-	 * @return the tile range, never {@code null}
+	 * @param out     receives the tile range
 	 */
-	private int[] computeVisibleTileRange(final int osmZoom, final int w, final int h){
+	private void computeVisibleTileRange(final int osmZoom, final int w, final int h, final int[] out){
 		final int numTiles = 1 << osmZoom;
 
 		// Full range: no filtering needed at low zoom levels, where the
 		// number of tiles is small.
-		if(osmZoom <= 3)
-			return new int[]{0, numTiles - 1, 0, numTiles - 1};
+		if(osmZoom <= 3){
+			setRange(out, 0, numTiles - 1, 0, numTiles - 1);
+			return;
+		}
 
 		final double cx = w / 2.;
 		final double cy = h / 2.;
@@ -905,7 +990,8 @@ public final class Pseudo3DGlobePanel extends JPanel{
 		// If the cap spans almost the entire visible hemisphere, skip the
 		// filter: it would not reduce the count.
 		if(deltaDeg >= 89.){
-			return new int[]{0, numTiles - 1, 0, numTiles - 1};
+			setRange(out, 0, numTiles - 1, 0, numTiles - 1);
+			return;
 		}
 
 		// One tile of margin, in degrees, on each side.
@@ -945,7 +1031,14 @@ public final class Pseudo3DGlobePanel extends JPanel{
 			}
 		}
 
-		return new int[]{txMin, txMax, tyMin, tyMax};
+		setRange(out, txMin, txMax, tyMin, tyMax);
+	}
+
+	private static void setRange(final int[] out, final int txMin, final int txMax, final int tyMin, final int tyMax){
+		out[0] = txMin;
+		out[1] = txMax;
+		out[2] = tyMin;
+		out[3] = tyMax;
 	}
 
 

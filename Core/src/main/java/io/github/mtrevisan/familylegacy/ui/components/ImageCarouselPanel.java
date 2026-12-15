@@ -30,6 +30,8 @@ import io.github.mtrevisan.familylegacy.ui.helpers.CancellableTask;
 import io.github.mtrevisan.familylegacy.ui.helpers.ResourceHelper;
 import io.github.mtrevisan.familylegacy.ui.helpers.TextRendering;
 import io.github.mtrevisan.familylegacy.ui.helpers.ThemedColor;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import javax.swing.BorderFactory;
 import javax.swing.DefaultListCellRenderer;
@@ -56,7 +58,9 @@ import java.awt.event.MouseEvent;
 import java.awt.image.BufferedImage;
 import java.io.File;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.function.Consumer;
 
 
@@ -65,6 +69,8 @@ import java.util.function.Consumer;
  * The thumbnails are loaded in the background to avoid blocking the UI.
  */
 public class ImageCarouselPanel extends JPanel{
+
+	private static final Logger LOGGER = LoggerFactory.getLogger(ImageCarouselPanel.class);
 
 	private static final int THUMBNAIL_SIZE = 80;
 	private static final int GAP = 4;
@@ -200,15 +206,14 @@ public class ImageCarouselPanel extends JPanel{
 				if(isCancelled())
 					return;
 
+				//(the places of the images are looked up once for all the thumbnails that arrived, not scanned for each one)
+				final Map<String, List<Integer>> indexes = new HashMap<>();
+				for(int i = 0, size = model.size(); i < size; i ++)
+					indexes.computeIfAbsent(model.get(i).uri, key -> new ArrayList<>())
+						.add(i);
 				for(final ThumbnailInfo info : chunks)
-					for(int i = 0, size = model.size(); i < size; i ++){
-						final ThumbnailInfo existing = model.get(i);
-						if(existing.uri.equals(info.uri)){
-							model.set(i, info);
-
-							break;
-						}
-					}
+					for(final int i : indexes.getOrDefault(info.uri, List.of()))
+						model.set(i, info);
 			}
 
 			@Override
@@ -231,6 +236,8 @@ public class ImageCarouselPanel extends JPanel{
 			return new ImageIcon(ResourceHelper.resize(img, targetSize, targetSize, false));
 		}
 		catch(final Exception e){
+			//(a damaged or unsupported image is shown as a placeholder, as a missing one is: the reason is in the log)
+			LOGGER.debug("Cannot read the image {}", uri, e);
 			return createPlaceholderIcon(THUMBNAIL_SIZE);
 		}
 	}

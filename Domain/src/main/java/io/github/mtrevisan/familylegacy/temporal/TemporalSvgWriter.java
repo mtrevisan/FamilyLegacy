@@ -123,8 +123,12 @@ public final class TemporalSvgWriter{
 				case '"' -> sb.append("&quot;");
 				case '\'' -> sb.append("&apos;");
 				default -> {
-					//the characters that XML 1.0 does not allow are dropped
-					if(c >= 0x20 || c == '\t' || c == '\n' || c == '\r')
+					//the characters that XML 1.0 does not allow are dropped (a surrogate is allowed only as the pair of a character above U+FFFF)
+					if(Character.isHighSurrogate(c) && i + 1 < text.length() && Character.isLowSurrogate(text.charAt(i + 1))){
+						sb.append(c).append(text.charAt(i + 1));
+						i ++;
+					}
+					else if(!Character.isSurrogate(c) && c != '\uFFFE' && c != '\uFFFF' && (c >= 0x20 || c == '\t' || c == '\n' || c == '\r'))
 						sb.append(c);
 				}
 			}

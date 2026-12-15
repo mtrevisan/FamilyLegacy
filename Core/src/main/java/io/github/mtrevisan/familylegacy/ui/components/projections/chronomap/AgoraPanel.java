@@ -43,6 +43,7 @@ import io.github.mtrevisan.familylegacy.ui.handlers.IndividualHandler;
 import io.github.mtrevisan.familylegacy.ui.handlers.RecordTypeHandler;
 import io.github.mtrevisan.familylegacy.ui.helpers.GUIHelper;
 import io.github.mtrevisan.familylegacy.ui.helpers.ThemedColor;
+import io.github.mtrevisan.familylegacy.ui.helpers.UiFonts;
 import net.miginfocom.swing.MigLayout;
 import org.apache.commons.lang3.StringUtils;
 
@@ -108,11 +109,31 @@ public final class AgoraPanel extends JPanel{
 
 	private static final Color HEADER_BACKGROUND = ThemedColor.of(240, 236, 228);
 	private static final Color SUBTITLE_COLOR = ThemedColor.of(120, 115, 100);
-	private static final Font DATE_FONT = new Font("Tahoma", Font.BOLD, 18);
-	private static final Font COUNT_FONT = new Font("Tahoma", Font.PLAIN, 12);
+	private static final Font DATE_FONT = UiFonts.of(Font.BOLD, 18);
+	private static final Font COUNT_FONT = UiFonts.of(Font.PLAIN, 12);
 
 	private static final Border CELL_BORDER = BorderFactory.createMatteBorder(
 		0, 0, 1, 1, ThemedColor.of(200, 195, 185));
+
+	private void scheduleRefresh(){
+		refreshTimer.restart();
+	}
+
+	@Override
+	public void addNotify(){
+		super.addNotify();
+
+		//(a panel that is shown again is told again)
+		index.removeRebuildListener(rebuildListener);
+		index.addRebuildListener(rebuildListener);
+	}
+
+	@Override
+	public void removeNotify(){
+		index.removeRebuildListener(rebuildListener);
+
+		super.removeNotify();
+	}
 
 	private static final class BorderedCellRenderer extends DefaultTableCellRenderer{
 
@@ -134,6 +155,8 @@ public final class AgoraPanel extends JPanel{
 
 	private final FLEFModel model;
 	private final ChronomapIndex index;
+	/** Told when the index is rebuilt; taken off the index when the panel leaves the screen (the index may be shared and outlive it). */
+	private final Runnable rebuildListener = () -> SwingUtilities.invokeLater(this::scheduleRefresh);
 	private final ChronomapTimeline timeline;
 	private final WorkspaceSelection selection;
 
@@ -198,7 +221,7 @@ public final class AgoraPanel extends JPanel{
 		wireSelection();
 
 		//the places geocoded (or the data edited) change who can be placed on the map
-		index.addRebuildListener(() -> SwingUtilities.invokeLater(this.refreshTimer::restart));
+		index.addRebuildListener(rebuildListener);
 
 		final long[] range = index.computeGlobalDateRange();
 		if(range != null && range[0] < range[1]){

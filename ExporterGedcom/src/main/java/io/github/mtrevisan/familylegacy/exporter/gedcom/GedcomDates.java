@@ -140,7 +140,10 @@ final class GedcomDates{
 		return (start != null? "FROM " + start: "TO " + end);
 	}
 
-	/** @return	One date with the escape of its calendar, {@code null} if GEDCOM has no calendar for it. */
+	/**
+	 * @return	One date with its calendar ({@code @#DJULIAN@} before the date in GEDCOM 5.5.1, {@code JULIAN} in GEDCOM 7), {@code null} if
+	 * 	GEDCOM has no calendar for it.
+	 */
 	private static String single(final ExportDate.Single single, final boolean version7){
 		final String calendar = single.calendar();
 		final String escape;
@@ -148,22 +151,22 @@ final class GedcomDates{
 		final boolean eraAllowed;
 		if(ExportDate.CALENDAR_GREGORIAN.equals(calendar)){
 			//a reader takes a date with no escape before the reform as Julian: mark it
-			escape = (single.year() < GREGORIAN_REFORM_YEAR || single.bce()? "@#DGREGORIAN@ ": "");
+			escape = (single.year() < GREGORIAN_REFORM_YEAR || single.bce()? (version7? "GREGORIAN ": "@#DGREGORIAN@ "): "");
 			months = ExportDate.MONTHS;
 			eraAllowed = true;
 		}
 		else if(ExportDate.CALENDAR_JULIAN.equals(calendar)){
-			escape = "@#DJULIAN@ ";
+			escape = (version7? "JULIAN ": "@#DJULIAN@ ");
 			months = ExportDate.MONTHS;
 			eraAllowed = true;
 		}
 		else if(ExportDate.CALENDAR_HEBREW.equals(calendar)){
-			escape = "@#DHEBREW@ ";
+			escape = (version7? "HEBREW ": "@#DHEBREW@ ");
 			months = ExportDate.GEDCOM_HEBREW_MONTHS;
 			eraAllowed = false;
 		}
 		else if(ExportDate.CALENDAR_FRENCH.equals(calendar)){
-			escape = "@#DFRENCH R@ ";
+			escape = (version7? "FRENCH_R ": "@#DFRENCH R@ ");
 			months = ExportDate.GEDCOM_FRENCH_MONTHS;
 			eraAllowed = false;
 		}
@@ -181,7 +184,8 @@ final class GedcomDates{
 			sb.append(months.get(single.month() - 1)).append(' ');
 		}
 		sb.append(single.year());
-		if(single.dual())
+		//(GEDCOM 7 has no dual dating: the year is the one of the calendar of the date)
+		if(single.dual() && !version7)
 			sb.append('/').append(String.format(Locale.ROOT, "%02d", (single.year() + 1) % 100));
 		if(single.bce())
 			sb.append(version7? " BCE": " B.C.");

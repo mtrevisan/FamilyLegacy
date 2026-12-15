@@ -50,7 +50,6 @@ import javax.swing.BorderFactory;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.SwingUtilities;
-import javax.swing.UIManager;
 import java.awt.Window;
 
 
@@ -271,10 +270,7 @@ public class PersonalNameStructureDialog extends BaseRecordDialog{
 
 
 	static void main(final String[] args){
-		try{
-			UIManager.setLookAndFeel(UIManager.getSystemLookAndFeelClassName());
-		}
-		catch(final Exception ignored){}
+		GUIHelper.useSystemLookAndFeel();
 
 		final FLEFModel model = new FLEFModel();
 

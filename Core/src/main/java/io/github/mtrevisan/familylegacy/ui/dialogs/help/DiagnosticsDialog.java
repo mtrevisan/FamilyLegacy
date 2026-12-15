@@ -209,7 +209,7 @@ public final class DiagnosticsDialog extends JDialog{
 			ReportText.line(sb, "text.diagnostics.gc_name", String.join(", ", gcNames));
 		}
 		catch(final Exception e){
-			ReportText.line(sb, "text.diagnostics.gc_name", "unavailable");
+			ReportText.line(sb, "text.diagnostics.gc_name", I18N.t("text.diagnostics.unavailable"));
 		}
 		ReportText.blank(sb);
 	}

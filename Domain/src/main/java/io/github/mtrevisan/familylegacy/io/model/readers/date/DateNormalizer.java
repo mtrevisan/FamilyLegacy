@@ -29,6 +29,8 @@ import io.github.mtrevisan.calendars.spi.CalendarMetadata;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecord;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecordHelper;
 import org.apache.commons.lang3.StringUtils;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -46,6 +48,8 @@ import java.util.Locale;
  * root {@code SingleDate} struct level.
  */
 public final class DateNormalizer{
+
+	private static final Logger LOGGER = LoggerFactory.getLogger(DateNormalizer.class);
 
 	private DateNormalizer(){}
 
@@ -93,7 +97,8 @@ public final class DateNormalizer{
 		try{
 			return normalize(dateStructure);
 		}
-		catch(final RuntimeException ignored){
+		catch(final RuntimeException e){
+			LOGGER.debug("Cannot normalize a date", e);
 			return null;
 		}
 	}

@@ -45,6 +45,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.CancellationException;
 
 
 /**
@@ -134,7 +135,7 @@ public final class ConflictReportGenerator{
 						+ " (" + ctx.formatInt(entry.getValue().size()) + ")"));
 					for(final ReportConflict conflict : sorted(ctx, entry.getValue())){
 						if(Thread.currentThread().isInterrupted())
-							throw new RuntimeException("Report generation cancelled");
+							throw new CancellationException("Report generation cancelled");
 
 						describe(ctx, research, conflict, sections);
 						listener.onProgress(60 + 40 * (++ done) / shown.size(), null);

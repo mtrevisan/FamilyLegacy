@@ -72,7 +72,9 @@ import java.awt.Insets;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 
@@ -367,7 +369,8 @@ public final class DuplicateFinderDialog extends JDialog{
 					showComputed(options);
 				}
 				catch(final Exception ex){
-					statusLabel.setText(I18N.tf("text.search.failed", ex.getMessage()));
+					LOGGER.error("Cannot search for duplicates", ex);
+					statusLabel.setText(I18N.tf("text.search.failed", String.valueOf(ex.getCause() != null? ex.getCause().getMessage(): ex.getMessage())));
 				}
 			}
 		};
@@ -403,13 +406,16 @@ public final class DuplicateFinderDialog extends JDialog{
 		else{
 			final String query = searchBox.query();
 			final Set<SearchMode> modes = searchBox.modes();
+			//(the sorter asks again for every row when the order or the table changes: the answer for a row is kept for this query)
+			final Map<Integer, Boolean> answers = new HashMap<>();
 			sorter.setRowFilter(new RowFilter<>(){
 				@Override
 				public boolean include(final Entry<? extends CandidateTableModel, ? extends Integer> entry){
-					final DuplicateFinderService.Candidate c =
-						tableModel.getRow(entry.getIdentifier());
-					return SearchBox.matches(query, modes, c.left().displayName(), c.right().displayName(), c.left().id(), c.right().id())
-						|| matchesAnyFeature(c, query, modes);
+					return answers.computeIfAbsent(entry.getIdentifier(), row -> {
+						final DuplicateFinderService.Candidate c = tableModel.getRow(row);
+						return (SearchBox.matches(query, modes, c.left().displayName(), c.right().displayName(), c.left().id(), c.right().id())
+							|| matchesAnyFeature(c, query, modes));
+					});
 				}
 			});
 		}
@@ -477,7 +483,7 @@ public final class DuplicateFinderDialog extends JDialog{
 		sb.append(I18N.l("text.duplicates.matched_features"))
 			.append(StringUtils.LF);
 		for(final DuplicateFinderService.FeatureMatch m : c.matches())
-			sb.append("  ").append(String.format("%+d", m.score())).append("  ")
+			sb.append("  ").append(String.format(java.util.Locale.ROOT, "%+d", m.score())).append("  ")
 				.append(m.feature())
 				.append(" — ")
 				.append(m.detail())
@@ -581,8 +587,11 @@ public final class DuplicateFinderDialog extends JDialog{
 		final boolean resolved = (asDifferent
 			? RecordMergeWorkflow.recordAsDifferent(this, model, source, target)
 			: RecordMergeWorkflow.merge(this, model, source, target));
-		if(resolved)
+		if(resolved){
+			//the pair is not a candidate any more, and the individual that was merged is gone: what was found cannot be reused
+			computedWith = null;
 			runSearch();
+		}
 	}
 
 	/* ======================================================================

@@ -469,7 +469,7 @@ public class IndividualConverter {
 				.addChild(FLEFRecord.createChildWithTagAndValue(IdentityHypothesisReader.TAG_IDENTITY_INDIVIDUAL, individual.getId())))
 			.addChild(FLEFRecord.createChildWithTag(IdentityHypothesisReader.TAG_IDENTITY)
 				.addChild(FLEFRecord.createChildWithTagAndValue(IdentityHypothesisReader.TAG_IDENTITY_INDIVIDUAL, aliasId)))
-			.addChild(FLEFRecord.createChildWithTagAndValue(IdentityHypothesisReader.TAG_RATIONALE, "Linked as alias (ALIA) in the GEDCOM file"))
+			.addChild(FLEFRecord.createChildWithTagAndValue(IdentityHypothesisReader.TAG_RATIONALE, GedcomTexts.t("text.alias_hypothesis")))
 			.addChild(AuditBuilder.build(indiNode));
 
 		// check for duplicates before adding (A ALIA B and B ALIA A give the same hypothesis)

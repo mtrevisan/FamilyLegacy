@@ -34,7 +34,6 @@ import io.github.mtrevisan.familylegacy.ui.tools.files.importation.ImportFileToo
 import io.github.mtrevisan.familylegacy.ui.tools.files.importation.ImportIntoOpenFileTool;
 import io.github.mtrevisan.familylegacy.ui.tools.files.importation.LastImportReportTool;
 import io.github.mtrevisan.familylegacy.ui.tools.maintenance.BackupTool;
-import io.github.mtrevisan.familylegacy.ui.tools.maintenance.RestoreFromBackupTool;
 
 import java.util.ArrayList;
 import java.util.HashSet;

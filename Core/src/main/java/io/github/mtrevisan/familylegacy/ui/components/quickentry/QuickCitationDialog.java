@@ -78,6 +78,7 @@ public final class QuickCitationDialog extends JDialog{
 	private String pickedId;
 	private String pickedText;
 	private Result result;
+	private final PickerCreations creations;
 
 	private LifeFactRow.Asker asker = (parent, message, title, options) -> {
 		final Object choice = MessageDialogs.choose(parent, message, title, options.toArray(), options.getFirst());
@@ -106,6 +107,7 @@ public final class QuickCitationDialog extends JDialog{
 		super(owner, I18N.t("dialog.quick_citation.title"), ModalityType.APPLICATION_MODAL);
 
 		this.model = model;
+		this.creations = new PickerCreations(model);
 
 		titleField.setToolTipText(I18N.t("dialog.quick_citation.source_title.tooltip"));
 		locatorField.setToolTipText(I18N.t("dialog.quick_citation.locator.tooltip"));
@@ -126,6 +128,13 @@ public final class QuickCitationDialog extends JDialog{
 		setLocationRelativeTo(owner);
 	}
 
+
+	/** A repository that a picker made and that the result does not name (the dialog was cancelled, or another one was chosen) is not left in the file. */
+	@Override
+	public void dispose(){
+		creations.discardExcept(result != null? List.of(StringUtils.defaultString(result.repository().existingId())): List.of());
+		super.dispose();
+	}
 
 	/** @return	What the user asked for ({@code null} if the dialog was not confirmed). */
 	Result result(){
@@ -184,10 +193,12 @@ public final class QuickCitationDialog extends JDialog{
 
 	private void pickRepository(){
 		final FLEFRecord[] picked = {null};
-		@SuppressWarnings("unchecked")
-		final RecordSelectionDialog dialog = RecordSelectionDialog.createWithAllowRecordCreation(this, model,
-			(record, handler) -> picked[0] = record, RepositoryHandler.class);
-		dialog.setVisible(true);
+		creations.watch(() -> {
+			@SuppressWarnings("unchecked")
+			final RecordSelectionDialog dialog = RecordSelectionDialog.createWithAllowRecordCreation(this, model,
+				(record, handler) -> picked[0] = record, RepositoryHandler.class);
+			dialog.setVisible(true);
+		});
 
 		if(picked[0] == null || !RepositoryHandler.isOfType(picked[0]))
 			return;

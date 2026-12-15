@@ -48,6 +48,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.CancellationException;
 
 
 /**
@@ -139,7 +140,7 @@ public final class IdentityHypothesesGenerator{
 					sections.add(new ReportSection.Heading(2, text.hypothesesStatusHeading(status.name()) + " (" + ctx.formatInt(group.size()) + ")"));
 					for(final Entry entry : group){
 						if(Thread.currentThread().isInterrupted())
-							throw new RuntimeException("Report generation cancelled");
+							throw new CancellationException("Report generation cancelled");
 
 						describe(ctx, research, entry, sections);
 						listener.onProgress(40 + 60 * (++ done) / shown.size(), null);

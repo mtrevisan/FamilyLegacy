@@ -71,8 +71,6 @@ final class FanSectionPanel extends JPanel{
 	private static final int ROW_HEIGHT = 20;
 	/** The width asked for: the table is stretched to the width of the dossier. */
 	private static final int MINIMUM_WIDTH = 100;
-	/** The most people listed: the strongest ones. */
-	private static final int MAX_ROWS = 100;
 	/** The most events listed in the tooltip of a row. */
 	private static final int MAX_TOOLTIP_EVENTS = 8;
 
@@ -105,7 +103,7 @@ final class FanSectionPanel extends JPanel{
 			final Consumer<Boolean> onToggle){
 		this.model = model;
 		this.fan = fan;
-		this.shown = (fan.entries().size() > MAX_ROWS? fan.entries().subList(0, MAX_ROWS): fan.entries());
+		this.shown = fan.entries();
 
 		setLayout(new BorderLayout());
 		setBackground(DossierStyle.SECTION_BACKGROUND);

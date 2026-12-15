@@ -289,15 +289,15 @@ public class UnlinkDialog extends JDialog implements UnlinkPrompt{
 			add(tabbedPane, BorderLayout.CENTER);
 
 		final JPanel buttonPanel = new JPanel(new MigLayout("ins 5 10 5 10, fillx", "[left][grow,right]", "[]"));
-		final JButton selectAllButton = new JButton(I18N.t("button.select_all", "Select all"));
+		final JButton selectAllButton = new JButton(I18N.t("button.select_all"));
 		selectAllButton.addActionListener(e -> {
 			final boolean select = checkboxes.stream().anyMatch(rc -> !rc.checkbox.isSelected());
 			for(final RelationshipCheckbox rc : checkboxes)
 				rc.checkbox.setSelected(select);
 
 			selectAllButton.setText(select
-				? I18N.t("button.deselect_all", "Deselect all")
-				: I18N.t("button.select_all", "Select all"));
+				? I18N.t("button.deselect_all")
+				: I18N.t("button.select_all"));
 		});
 		//without links there is nothing to select
 		selectAllButton.setEnabled(!checkboxes.isEmpty());

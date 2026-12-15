@@ -37,12 +37,15 @@ import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecord;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import io.github.mtrevisan.familylegacy.StaticStateExtension;
 
 import java.util.List;
 import java.util.Set;
 
 
 /** The rows of the people list and its filters. */
+@ExtendWith(StaticStateExtension.class)
 class PeopleListTest{
 
 	private FLEFModel model;

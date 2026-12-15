@@ -140,6 +140,43 @@ class DateStructurePanelQuickEntryTest{
 	}
 
 
+	@Test
+	void originalTextWithoutDateIsNotSavedSilently() throws Exception{
+		Assumptions.assumeFalse(GraphicsEnvironment.isHeadless(), "The panel needs a display");
+
+		onEdt(() -> {
+			final FLEFRecord record = FLEFRecord.createEmpty();
+			FLEFRecordHelper.addChildValue(record, "original_text", "the day of Saint John");
+			final DateStructurePanel panel = new DateStructurePanel(null, new FLEFModel());
+			panel.load(record);
+
+			//load keeps the original text, and the panel refuses to save it without a date
+			Assertions.assertTrue(panel.hasExtraData());
+			Assertions.assertFalse(panel.hasData());
+			Assertions.assertTrue(panel.requiresDate());
+		});
+	}
+
+	@Test
+	void emptyPanelDoesNotRequireADate() throws Exception{
+		Assumptions.assumeFalse(GraphicsEnvironment.isHeadless(), "The panel needs a display");
+
+		onEdt(() -> {
+			final DateStructurePanel panel = new DateStructurePanel(null, new FLEFModel());
+
+			Assertions.assertFalse(panel.hasExtraData());
+			Assertions.assertFalse(panel.requiresDate());
+		});
+	}
+
+	@Test
+	void originalTextWithDateIsSaved() throws Exception{
+		final FLEFRecord record = quickEntry("abt 1850");
+
+		Assertions.assertEquals("abt 1850", value(record, "original_text"));
+	}
+
+
 	/** Types the expression in the quick entry of a new panel, validates it as the OK button does and gives what would be saved. */
 	private static FLEFRecord quickEntry(final String text) throws Exception{
 		Assumptions.assumeFalse(GraphicsEnvironment.isHeadless(), "The panel needs a display");

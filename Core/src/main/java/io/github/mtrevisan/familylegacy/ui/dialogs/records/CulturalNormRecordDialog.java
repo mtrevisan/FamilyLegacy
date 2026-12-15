@@ -89,6 +89,7 @@ public class CulturalNormRecordDialog extends BaseRecordDialog{
 	private final BoundComboBox<String> typeCombo;
 	private final EntityField placeField;
 	private final EvidenceQualifiersPanel placeEvidencePanel;
+	private JPanel propertiesPanel;
 	private final DateField validFromField;
 	private final DateField validToField;
 	private final BoundComboBox<String> confidenceCombo;
@@ -137,7 +138,7 @@ public class CulturalNormRecordDialog extends BaseRecordDialog{
 
 	@Override
 	protected JPanel createPropertiesPanel(){
-		final JPanel propertiesPanel = GUIHelper.createLabelFieldPanel(10, "[]5[]10[]10[]10[]");
+		propertiesPanel = GUIHelper.createLabelFieldPanel(10, "[]5[]10[]10[]10[]");
 
 		// title
 		GUIHelper.addLabeledComponent(propertiesPanel, I18N.l("dialog.cultural_norm.title"), GUIHelper.withTooltip(titleField, "tooltip.cultural_norm.title"));
@@ -213,6 +214,19 @@ public class CulturalNormRecordDialog extends BaseRecordDialog{
 
 		// Initially, update carousel based on the first selected source (if any)
 		updateCarouselFromSelectedSource();
+	}
+
+	@Override
+	protected boolean validData(){
+		//(the end of the validity cannot come before its start, as in the relationships)
+		final String validityProblem = ValidityDates.problem(validFromField.getRecord(), validToField.getRecord());
+		if(validityProblem != null){
+			GUIHelper.showValidationErrorAndFocus(this, validityProblem, tabbedPane, propertiesPanel, validToField);
+
+			return false;
+		}
+
+		return true;
 	}
 
 	@Override

@@ -27,11 +27,14 @@ package io.github.mtrevisan.familylegacy.preferences;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import io.github.mtrevisan.familylegacy.StaticStateExtension;
 
 import java.io.File;
 import java.nio.file.Path;
 
 
+@ExtendWith(StaticStateExtension.class)
 class MediaPathDisplayTest{
 
 	private static final String BASE = Path.of("media", "archive").toAbsolutePath().toString();

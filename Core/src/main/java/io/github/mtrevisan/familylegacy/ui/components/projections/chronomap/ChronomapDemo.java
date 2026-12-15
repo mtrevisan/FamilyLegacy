@@ -26,8 +26,8 @@ package io.github.mtrevisan.familylegacy.ui.components.projections.chronomap;
 
 import io.github.mtrevisan.familylegacy.io.FLEFParser;
 import io.github.mtrevisan.familylegacy.io.model.FLEFModel;
+import io.github.mtrevisan.familylegacy.ui.helpers.GUIHelper;
 
-import javax.swing.UIManager;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
@@ -44,10 +44,7 @@ final class ChronomapDemo{
 
 	/** Sets the system look and feel (if available) and parses the demo file. */
 	static FLEFModel load() throws IOException{
-		try{
-			UIManager.setLookAndFeel(UIManager.getSystemLookAndFeelClassName());
-		}
-		catch(final Exception ignored){}
+		GUIHelper.useSystemLookAndFeel();
 
 		final String content;
 		try(final InputStream is = ChronomapDemo.class.getResourceAsStream(DEMO_RESOURCE)){

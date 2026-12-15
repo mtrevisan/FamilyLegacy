@@ -37,6 +37,7 @@ import io.github.mtrevisan.reports.ReportSection;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.concurrent.CancellationException;
 
 
 /**
@@ -99,7 +100,7 @@ public final class FullBibliographyGenerator{
 		String currentKind = null;
 		for(int i = 0; i < sources.size(); i ++){
 			if(Thread.currentThread().isInterrupted())
-				throw new RuntimeException("Report generation cancelled");
+				throw new CancellationException("Report generation cancelled");
 
 			final FLEFRecord source = sources.get(i);
 			if(byKind && !SourceKindGrouping.kindOf(source).equals(currentKind)){

@@ -36,6 +36,7 @@ import javax.swing.SwingUtilities;
 import javax.swing.Timer;
 import java.awt.AlphaComposite;
 import java.awt.Composite;
+import java.awt.Dimension;
 import java.awt.Graphics2D;
 import java.awt.Rectangle;
 import java.awt.geom.Point2D;
@@ -339,7 +340,7 @@ public final class MapWarperTileOverlayPainter implements ChronomapLayer{
 				|| mapMaxY < viewportBounds.getY() || mapMinY > viewportBounds.getY() + viewportBounds.getHeight())
 			return;
 
-		final java.awt.Dimension mapSizeInTiles = mapFactory.getMapSize(jxZoom);
+		final Dimension mapSizeInTiles = mapFactory.getMapSize(jxZoom);
 		final int minX = Math.max((int)Math.floor(mapMinX / tileSize), 0);
 		final int maxX = Math.min((int)Math.ceil(mapMaxX / tileSize), mapSizeInTiles.width - 1);
 		final int minY = Math.max((int)Math.floor(mapMinY / tileSize), 0);

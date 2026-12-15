@@ -96,6 +96,27 @@ public final class EventIndex{
 	}
 
 
+	/** The last index made by {@link #of(FLEFModel)}: the model it was made from (weakly held), its stamp and the index. */
+	private record Cached(java.lang.ref.WeakReference<FLEFModel> model, long stamp, EventIndex index){}
+
+	private static volatile Cached cached;
+
+
+	/**
+	 * @return	The index of the model as it is now: the one made before if the model has not changed since (the views ask for it at every
+	 * 	navigation, and building it scans the whole model), otherwise a new one.
+	 */
+	public static EventIndex of(final FLEFModel model){
+		final long stamp = model.modificationStamp();
+		final Cached last = cached;
+		if(last != null && last.model().get() == model && last.stamp() == stamp)
+			return last.index();
+
+		final EventIndex index = build(model);
+		cached = new Cached(new java.lang.ref.WeakReference<>(model), stamp, index);
+		return index;
+	}
+
 	public static EventIndex build(final FLEFModel model){
 		// Collect participations grouped by event.
 		final Map<String, List<FLEFRecord>> participationsByEvent = new LinkedHashMap<>();

@@ -26,6 +26,9 @@ package io.github.mtrevisan.familylegacy.ui.tools.sources;
 
 import io.github.mtrevisan.familylegacy.i18n.I18N;
 import io.github.mtrevisan.familylegacy.imaging.MediaRegions;
+import io.github.mtrevisan.familylegacy.io.grammar.typedefinitions.FLEFGrammar;
+import io.github.mtrevisan.familylegacy.io.merger.RecordDeleter;
+import io.github.mtrevisan.familylegacy.io.merger.manual.MergeGrammar;
 import io.github.mtrevisan.familylegacy.io.model.FLEFModel;
 import io.github.mtrevisan.familylegacy.io.model.readers.MediaReader;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecord;
@@ -329,8 +332,12 @@ public final class MediaManagementDialog extends JDialog{
 	}
 
 	private long previewTicket;
+	/** The reading of the preview in progress: a new selection cancels it (one that has not started is not run at all). */
+	private SwingWorker<ImageIcon, Void> previewWorker;
 
 	private void updatePreview(){
+		if(previewWorker != null)
+			previewWorker.cancel(true);
 		final FLEFRecord document = selectedDocument();
 		if(document == null){
 			previewTicket ++;
@@ -345,16 +352,19 @@ public final class MediaManagementDialog extends JDialog{
 		final long ticket = ++previewTicket;
 		previewLabel.setIcon(null);
 		previewLabel.setText(StringUtils.EMPTY);
-		new SwingWorker<ImageIcon, Void>(){
+		previewWorker = new SwingWorker<ImageIcon, Void>(){
 			@Override
 			protected ImageIcon doInBackground(){
+				if(isCancelled())
+					return null;
+
 				final ImageIcon icon = tryLoadImage(uri);
 				return (icon != null? scaleIcon(icon, PREVIEW_WIDTH, PREVIEW_HEIGHT): null);
 			}
 
 			@Override
 			protected void done(){
-				if(ticket != previewTicket)
+				if(ticket != previewTicket || isCancelled())
 					return;
 
 				ImageIcon icon = null;
@@ -377,7 +387,8 @@ public final class MediaManagementDialog extends JDialog{
 						: "<html><center>" + I18N.t("label.no_uri") + "</center></html>");
 				}
 			}
-		}.execute();
+		};
+		previewWorker.execute();
 	}
 
 	/**
@@ -453,7 +464,12 @@ public final class MediaManagementDialog extends JDialog{
 			return;
 
 		final FLEFModel model = context.model();
-		model.removeRecord(document.getId());
+		//(the references to the media are removed too: nothing keeps pointing to a record that is gone)
+		final FLEFGrammar grammar = MergeGrammar.instance();
+		if(grammar != null)
+			new RecordDeleter(grammar).deleteReporting(model, document.getId());
+		else
+			model.removeRecord(document.getId());
 
 		reload();
 	}

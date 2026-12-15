@@ -30,11 +30,13 @@ import io.github.mtrevisan.familylegacy.io.model.readers.date.TemporalSpan;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 
+import java.time.LocalDate;
+
 
 class DossierFormattingTest{
 
 	private static long jdn(final int year){
-		return java.time.LocalDate.of(year, 6, 15).toEpochDay() + 2_440_588l;
+		return LocalDate.of(year, 6, 15).toEpochDay() + 2_440_588l;
 	}
 
 	private static NormalizedDate year(final int year){

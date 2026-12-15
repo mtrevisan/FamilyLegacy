@@ -28,6 +28,7 @@ import io.github.mtrevisan.familylegacy.importer.gedcom.GEDCOMHelper;
 import io.github.mtrevisan.familylegacy.importer.gedcom.GEDCOMImportContext;
 import io.github.mtrevisan.familylegacy.importer.gedcom.GEDCOMMapper;
 import io.github.mtrevisan.familylegacy.importer.gedcom.GEDCOMNode;
+import io.github.mtrevisan.familylegacy.importer.gedcom.GedcomTexts;
 import io.github.mtrevisan.familylegacy.importer.gedcom.IDGenerator;
 import io.github.mtrevisan.familylegacy.io.model.FLEFModel;
 import io.github.mtrevisan.familylegacy.io.model.readers.NameReader;
@@ -92,7 +93,7 @@ public class RepositoryConverter{
 		// ---- 1. NAME (name+: NameStructure) ----
 		final String name = GEDCOMHelper.findFirstValue(repoNode, GEDCOMMapper.TAG_NAME);
 		repository.addChild(FLEFRecord.createChildWithTag(RepositoryReader.TAG_NAME)
-			.addChild(FLEFRecord.createChildWithTagAndValue(NameReader.TAG_VALUE, (name != null? name: "Repository " + xref))));
+			.addChild(FLEFRecord.createChildWithTagAndValue(NameReader.TAG_VALUE, (name != null? name: GedcomTexts.tf("text.repository_placeholder", xref)))));
 
 		// ---- 2. PLAC (place: PlaceCitation) ----
 		GEDCOMRecordBuilder.attachPlaceCitation(repository, model, GEDCOMHelper.findFirstChild(repoNode, GEDCOMMapper.TAG_PLACE), null, noteRawMap,

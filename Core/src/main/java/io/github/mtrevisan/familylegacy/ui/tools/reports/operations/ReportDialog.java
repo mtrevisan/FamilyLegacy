@@ -116,7 +116,8 @@ public final class ReportDialog extends JDialog{
 
 	private final JComboBox<ReportLanguage> language = ComboBoxSearch.searchable(new JComboBox<>(ReportLanguage.available().toArray(ReportLanguage[]::new)));
 	/** The font the user chose the last time ({@code null} for the automatic one): it is offered again when the report needs one. */
-	private String rememberedFont;
+	//(written by a worker thread, read on the event thread)
+	private volatile String rememberedFont;
 	/** What the user chose the last time: the language, the formats, the options and the folder. */
 	private final ReportPreferences preferences = ReportPreferences.application();
 
@@ -493,9 +494,9 @@ public final class ReportDialog extends JDialog{
 							throw new CancellationException("Report generation cancelled");
 
 						final Path targetFile = outDir.resolve(entry.getKey());
-						written.add(targetFile);
-						entry.getValue()
-							.render(doc, targetFile, (entry.getValue().choosesFont()? font: null), layout);
+						//(rendered beside the target and moved in place at the end: a cancel or a failure leaves what was there)
+						ReportTargets.render(entry.getValue(), doc, targetFile, (entry.getValue().choosesFont()? font: null), layout,
+							this::isCancelled);
 						generatedFiles.add(targetFile);
 
 						i ++;

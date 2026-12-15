@@ -31,6 +31,7 @@ import io.github.mtrevisan.familylegacy.io.FLEFParser;
 import io.github.mtrevisan.familylegacy.io.model.FLEFModel;
 import io.github.mtrevisan.familylegacy.io.model.readers.date.NormalizedDate;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecord;
+import io.github.mtrevisan.familylegacy.privacy.PrivacyResolver;
 import io.github.mtrevisan.familylegacy.privacy.PrivacyService;
 import io.github.mtrevisan.familylegacy.temporal.TimeLabels;
 import io.github.mtrevisan.familylegacy.tree.EventIndex;
@@ -42,6 +43,7 @@ import io.github.mtrevisan.familylegacy.ui.handlers.EventHandler;
 import io.github.mtrevisan.familylegacy.ui.helpers.GUIHelper;
 import io.github.mtrevisan.familylegacy.ui.helpers.ThemeColors;
 import io.github.mtrevisan.familylegacy.ui.helpers.ThemedColor;
+import io.github.mtrevisan.familylegacy.ui.helpers.UiFonts;
 import org.apache.commons.lang3.StringUtils;
 
 import javax.swing.JFrame;
@@ -51,7 +53,6 @@ import javax.swing.JScrollPane;
 import javax.swing.ScrollPaneConstants;
 import javax.swing.SwingUtilities;
 import javax.swing.ToolTipManager;
-import javax.swing.UIManager;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Cursor;
@@ -71,6 +72,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -119,13 +121,15 @@ public class GlobalEventTimelinePanel extends JPanel{
 	private static final int AXIS_HEIGHT = 30;
 	/** Radius of an event marker, in pixels. */
 	private static final int MARKER_RADIUS = 5;
+	/** Pixels around a marker that can be painted: the marker (selected: two pixels bigger) and the privacy rings. */
+	private static final int MARKER_CLIP_MARGIN = MARKER_RADIUS + 12;
 	/** Dead zone for the drag, in pixels. */
 	private static final int DRAG_DEAD_ZONE_PX = 3;
 	/** Zoom multiplier applied to the visible span on each wheel rotation. */
 	private static final double ZOOM_STEP = 1.15;
 
-	private static final Font HEADER_FONT = new Font("Tahoma", Font.PLAIN, 12);
-	private static final Font AXIS_FONT = new Font("Tahoma", Font.PLAIN, 11);
+	private static final Font HEADER_FONT = UiFonts.of(Font.PLAIN, 12);
+	private static final Font AXIS_FONT = UiFonts.of(Font.PLAIN, 11);
 
 	private static final Color BACKGROUND = ThemedColor.of(250, 249, 245);
 	private static final Color HEADER_BG = ThemedColor.of(244, 240, 232);
@@ -159,6 +163,10 @@ public class GlobalEventTimelinePanel extends JPanel{
 	 * {@link #rebuildView()}.
 	 */
 	private List<EventIndex.EventDatum> visibleEvents = List.of();
+	/** The privacy of the events, resolved once for each rebuild of the view and not for each marker at every paint. */
+	private final Map<String, PrivacyResolver.Effective> privacyCache = new HashMap<>();
+	/** The colour of each event type, valid for one paint (the colour theme may change between paints). */
+	private final Map<String, Color> typeColorCache = new HashMap<>();
 
 	/**
 	 * Event types present in {@link #visibleEvents}, sorted
@@ -199,7 +207,7 @@ public class GlobalEventTimelinePanel extends JPanel{
 	 */
 	public GlobalEventTimelinePanel(final FLEFModel model){
 		this.model = model;
-		this.index = EventIndex.build(model);
+		this.index = EventIndex.of(model);
 
 		// Create the canvas before rebuilding the view, because rebuildView() calls revalidate() and repaint() on it
 		this.canvas = new Canvas();
@@ -249,12 +257,20 @@ public class GlobalEventTimelinePanel extends JPanel{
 		rebuildView();
 	}
 
+	/** Installs the filter and reads the events again, rebuilding the view once (not once for each). */
+	public void setParticipantFilterAndReload(final Set<String> participantIds){
+		this.participantFilter = (participantIds != null? new HashSet<>(participantIds): null);
+		index = EventIndex.of(model);
+
+		rebuildView();
+	}
+
 	/**
 	 * Rebuilds the event index from the model (the events may have been added, edited or removed since the index was built) and
 	 * re-applies the current filter.
 	 */
 	public void reloadEvents(){
-		index = EventIndex.build(model);
+		index = EventIndex.of(model);
 
 		rebuildView();
 	}
@@ -276,13 +292,14 @@ public class GlobalEventTimelinePanel extends JPanel{
 			if(matchesFilter(e))
 				visible.add(e);
 		this.visibleEvents = List.copyOf(visible);
+		privacyCache.clear();
 
 		// Rebuild the type rows from the visible events.
 		final Map<String, Integer> counts = new LinkedHashMap<>();
 		final Map<String, String> labels = new LinkedHashMap<>();
 		for(final EventIndex.EventDatum e : visible){
 			counts.merge(typeKey(e.type()), 1, Integer::sum);
-			labels.putIfAbsent(typeKey(e.type()), (e.type() == null? "?": e.type()));
+			labels.putIfAbsent(typeKey(e.type()), (e.type() == null? I18N.t("text.tip.unknown_type"): e.type()));
 		}
 		final List<String> order = new ArrayList<>(counts.keySet());
 		order.sort(String::compareTo);
@@ -553,7 +570,7 @@ public class GlobalEventTimelinePanel extends JPanel{
 		if(dialog.isSaved()){
 			// Rebuild the event index and re-apply the current view state (participant filter, zoom, selection) so that
 			// the display reflects the updated event
-			this.index = EventIndex.build(model);
+			this.index = EventIndex.of(model);
 
 			rebuildView();
 		}
@@ -585,8 +602,10 @@ public class GlobalEventTimelinePanel extends JPanel{
 			final StringBuilder sb = new StringBuilder("<html><b>")
 				.append(escape(hit.type()))
 				.append("</b>");
-			if(hit.hasDate())
-				sb.append(" — ").append(escape(formatDate(hit.date())));
+			if(hit.hasDate()){
+				sb.setLength(sb.length() - "</b>".length());
+				sb.append("</b>").append(I18N.tf("text.tip.joined", StringUtils.EMPTY, escape(formatDate(hit.date()))));
+			}
 			if(hit.hasPlace())
 				sb.append("<br>").append(I18N.l("tooltip.field.place")).append(StringUtils.SPACE).append(escape(hit.placeName()));
 			if(!hit.participants().isEmpty()){
@@ -616,6 +635,7 @@ public class GlobalEventTimelinePanel extends JPanel{
 			final int height = getHeight();
 			g2.setColor(BACKGROUND);
 			g2.fillRect(0, 0, width, height);
+			typeColorCache.clear();
 
 			final Rectangle headerBounds = new Rectangle(0, AXIS_HEIGHT, HEADER_WIDTH, height - AXIS_HEIGHT);
 			final Rectangle contentBounds = new Rectangle(HEADER_WIDTH, AXIS_HEIGHT,
@@ -666,7 +686,7 @@ public class GlobalEventTimelinePanel extends JPanel{
 				g2.drawLine(headerBounds.x, y + ROW_HEIGHT,
 					headerBounds.x + headerBounds.width, y + ROW_HEIGHT);
 
-				g2.setColor(typeColor(type));
+				g2.setColor(typeColorCache.computeIfAbsent(type, GlobalEventTimelinePanel::typeColor));
 				g2.fillRect(4, y + ROW_HEIGHT / 2 - 3, 6, 6);
 
 				g2.setColor(LABEL);
@@ -684,7 +704,10 @@ public class GlobalEventTimelinePanel extends JPanel{
 					x, contentBounds.y + contentBounds.height);
 			}
 
-			for(final EventIndex.EventDatum event : visibleEvents){
+			final Rectangle clip = g2.getClipBounds();
+			final Color markerBorder = ThemedColor.of(Color.WHITE);
+			for(int k = 0; k < visibleEvents.size(); k ++){
+				final EventIndex.EventDatum event = visibleEvents.get(k);
 				if(!event.hasDate())
 					continue;
 				final Integer row = typeRow.get(typeKey(event.type()));
@@ -694,19 +717,21 @@ public class GlobalEventTimelinePanel extends JPanel{
 				if(x < contentBounds.x || x > contentBounds.x + contentBounds.width)
 					continue;
 				final int y = contentBounds.y + row * ROW_HEIGHT + ROW_HEIGHT / 2;
+				//a marker (privacy rings included) farther from the clip than its size cannot be seen
+				if(clip != null && (y + MARKER_CLIP_MARGIN < clip.y || y - MARKER_CLIP_MARGIN > clip.y + clip.height))
+					continue;
 
 				final boolean isSelected = (selectedEvent != null && selectedEvent.id().equals(event.id()));
 				final boolean isHovered = (hoveredEvent != null && hoveredEvent.id().equals(event.id()));
-				final Color base = isSelected? SELECTED: typeColor(event.type());
+				final Color base = (isSelected? SELECTED: typeColorCache.computeIfAbsent(event.type(), GlobalEventTimelinePanel::typeColor));
 				final int r = MARKER_RADIUS + (isHovered || isSelected? 2: 0);
 
 				g2.setColor(base);
 				g2.fillOval(x - r, y - r, 2 * r, 2 * r);
-				g2.setColor(ThemedColor.of(Color.WHITE));
+				g2.setColor(markerBorder);
 				g2.drawOval(x - r, y - r, 2 * r, 2 * r);
 				//a ring signals a restricted or confidential event
-				PrivacyBadge.paintRing(g2, PrivacyService.resolver(model)
-					.describe(model.getRecordById(event.id())), x, y, r);
+				PrivacyBadge.paintRing(g2, privacyOf(event.id()), x, y, r);
 			}
 		}
 	}
@@ -715,6 +740,12 @@ public class GlobalEventTimelinePanel extends JPanel{
 	/* ======================================================================
 	 *                          Palette and formatting
 	 * ====================================================================== */
+
+	/** The effective privacy of the event, resolved once until the view is rebuilt. */
+	private PrivacyResolver.Effective privacyOf(final String id){
+		return privacyCache.computeIfAbsent(id, k -> PrivacyService.resolver(model)
+			.describe(model.getRecordById(k)));
+	}
 
 	private static Color typeColor(final String type){
 		if(type == null)
@@ -734,10 +765,7 @@ public class GlobalEventTimelinePanel extends JPanel{
 
 
 	static void main(final String[] args) throws IOException{
-		try{
-			UIManager.setLookAndFeel(UIManager.getSystemLookAndFeelClassName());
-		}
-		catch(final Exception ignored){}
+		GUIHelper.useSystemLookAndFeel();
 
 		final String content;
 		try(final InputStream is = GlobalEventTimelinePanel.class.getResourceAsStream("/tests/TGMZ.flef")){

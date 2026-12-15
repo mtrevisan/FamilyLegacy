@@ -35,6 +35,7 @@ import org.apache.commons.lang3.StringUtils;
 
 import java.awt.Rectangle;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 
@@ -353,6 +354,10 @@ public final class TemporalAxis{
 		if(empty || viewportWidth <= 0)
 			return List.of();
 
+		//(a repaint asks for them more than once: the same window and width give the same ticks)
+		if(cachedTicks != null && cachedStart == visibleStartJdn && cachedEnd == visibleEndJdn && cachedWidth == viewportWidth)
+			return cachedTicks;
+
 		final List<Tick> ticks = new ArrayList<>();
 		switch(zoomLevel()){
 			case MILLENNIUM -> addYearTicks(ticks, 1000);
@@ -362,8 +367,17 @@ public final class TemporalAxis{
 			case MONTH -> addMonthTicks(ticks);
 			case DAY -> addDayTicks(ticks);
 		}
-		return ticks;
+		cachedTicks = Collections.unmodifiableList(ticks);
+		cachedStart = visibleStartJdn;
+		cachedEnd = visibleEndJdn;
+		cachedWidth = viewportWidth;
+		return cachedTicks;
 	}
+
+	private List<Tick> cachedTicks;
+	private long cachedStart;
+	private long cachedEnd;
+	private int cachedWidth;
 
 	private void addYearTicks(final List<Tick> ticks, final int intervalYears){
 		final int startYear = jdnToGregorianYear(visibleStartJdn);

@@ -37,7 +37,13 @@ import java.util.HexFormat;
 import java.util.function.BooleanSupplier;
 
 
-/** Downloads the installer of a release, or another file attached to it, and checks it. */
+/**
+ * Downloads the installer of a release, or another file attached to it, and checks it.
+ * <p>
+ * The SHA-256 comes from the same release as the file (the digest of the GitHub API, or a {@code .sha256} asset): it protects against a
+ * corrupted or truncated download, not against a compromised release, whose attacker can replace the file and its checksum together.
+ * </p>
+ */
 public final class InstallerDownloader{
 
 	private static final int BUFFER_SIZE = 64 * 1024;
@@ -96,11 +102,13 @@ public final class InstallerDownloader{
 			throws IOException{
 		if(!release.hasInstaller())
 			throw new IOException("The release " + release.tag() + " has no installer for this system");
-		//(the digest comes with the release, never from the downloaded file: without it nothing tells a good installer from a bad one)
-		if(release.sha256() == null)
+		//(the digest comes with the release, never from the downloaded file: without it nothing tells a good installer from a bad one;
+		//it is read here, once, because a check that finds nothing new does not need it)
+		final String sha256 = release.sha256();
+		if(sha256 == null)
 			throw new IOException("The release " + release.tag() + " does not publish the SHA-256 of its installer");
 
-		return download(new ReleaseAsset(release.installerName(), release.installerUrl(), release.installerSize(), release.sha256()),
+		return download(new ReleaseAsset(release.installerName(), release.installerUrl(), release.installerSize(), sha256),
 			directory, progress, cancelled);
 	}
 
@@ -119,7 +127,8 @@ public final class InstallerDownloader{
 			throws IOException{
 		if(!"https".equalsIgnoreCase(asset.url().getScheme()))
 			throw new IOException("The file is not served over HTTPS: " + asset.url());
-		if(asset.sha256() == null)
+		final String expected = asset.sha256();
+		if(expected == null)
 			throw new IOException("The SHA-256 of " + asset.name() + " is not published");
 
 		final String fileName = asset.name();
@@ -165,7 +174,7 @@ public final class InstallerDownloader{
 		try{
 			if(asset.size() >= 0 && done != asset.size())
 				throw new IOException("Incomplete download: " + done + " bytes of " + asset.size());
-			if(!asset.sha256().equalsIgnoreCase(HexFormat.of().formatHex(digest.digest())))
+			if(!expected.equalsIgnoreCase(HexFormat.of().formatHex(digest.digest())))
 				throw new IOException("The downloaded file does not match its published SHA-256");
 
 			Files.move(partial, target, StandardCopyOption.REPLACE_EXISTING);

@@ -48,6 +48,7 @@ import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.Deque;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -214,7 +215,8 @@ public final class PlaceHistory{
 		if(!PlaceReader.isOfType(place) || PrivacyService.isHidden(model, place))
 			return Result.empty();
 
-		final List<Relation> relations = relationsOf(model);
+		final Scan scan = scan(model);
+		final List<Relation> relations = scan.relations();
 		final Set<String> scope = new LinkedHashSet<>();
 		scope.add(placeId);
 		if(includeInside)
@@ -222,9 +224,9 @@ public final class PlaceHistory{
 
 		final List<Item> items = new ArrayList<>();
 		final Map<String, List<Fact>> factsByIndividual = new LinkedHashMap<>();
-		addEvents(model, placeId, scope, items, factsByIndividual);
-		addAttributes(model, placeId, scope, items, factsByIndividual);
-		addHistoricEvents(model, placeId, scope, items);
+		addEvents(model, scan, placeId, scope, items, factsByIndividual);
+		addAttributes(model, scan, placeId, scope, items, factsByIndividual);
+		addHistoricEvents(model, scan, placeId, scope, items);
 		addJurisdictions(model, placeId, relations, items);
 		items.sort(Comparator.comparingLong(PlaceHistory::sortKey)
 			.thenComparingInt((Item item) -> item.kind().ordinal())
@@ -246,6 +248,56 @@ public final class PlaceHistory{
 	/* ======================================================================
 	 *                          Scope
 	 * ====================================================================== */
+
+	/**
+	 * What the history of any place of a file reads, made once for each state of the file: the events, the attributes and the historic
+	 * events by the place they are at, the participations, the relationships between places. A book that tells the story of every place
+	 * would scan the whole file for each of them.
+	 */
+	private record Scan(java.lang.ref.WeakReference<FLEFModel> model, long stamp, List<Relation> relations,
+			Map<String, List<EventHelper.Participation>> participations, List<FLEFRecord> events, Map<String, List<Integer>> eventsByPlace,
+			List<FLEFRecord> attributes, Map<String, List<Integer>> attributesByPlace, List<FLEFRecord> historic,
+			Map<String, List<Integer>> historicByPlace){
+
+		/** @return	The records that are at one of the places of the scope, in the order of the file. */
+		List<FLEFRecord> inScope(final List<FLEFRecord> records, final Map<String, List<Integer>> byPlace, final Set<String> scope){
+			final TreeSet<Integer> indexes = new TreeSet<>();
+			for(final String place : scope)
+				indexes.addAll(byPlace.getOrDefault(place, List.of()));
+			final List<FLEFRecord> found = new ArrayList<>(indexes.size());
+			for(final int index : indexes)
+				found.add(records.get(index));
+			return found;
+		}
+	}
+
+	private static volatile Scan lastScan;
+
+	private static Scan scan(final FLEFModel model){
+		final long stamp = model.modificationStamp();
+		final Scan last = lastScan;
+		if(last != null && last.model().get() == model && last.stamp() == stamp)
+			return last;
+
+		final List<FLEFRecord> events = new ArrayList<>(EventHelper.listAllEvents(model));
+		final List<FLEFRecord> attributes = new ArrayList<>(PrivacyService.visible(model, model.getRecordsByType(IndividualAttributeReader.TYPE)));
+		final List<FLEFRecord> historic = new ArrayList<>(PrivacyService.visible(model, model.getRecordsByType(HistoricEventReader.TYPE)));
+		final Scan scan = new Scan(new java.lang.ref.WeakReference<>(model), stamp, relationsOf(model),
+			EventHelper.participationsByEvent(model), events, indexByPlace(events), attributes, indexByPlace(attributes), historic,
+			indexByPlace(historic));
+		lastScan = scan;
+		return scan;
+	}
+
+	private static Map<String, List<Integer>> indexByPlace(final List<FLEFRecord> records){
+		final Map<String, List<Integer>> byPlace = new HashMap<>();
+		for(int i = 0; i < records.size(); i ++){
+			final String place = EventHelper.eventPlaceId(records.get(i));
+			if(place != null)
+				byPlace.computeIfAbsent(place, k -> new ArrayList<>()).add(i);
+		}
+		return byPlace;
+	}
 
 	private static List<Relation> relationsOf(final FLEFModel model){
 		final List<Relation> relations = new ArrayList<>();
@@ -292,13 +344,11 @@ public final class PlaceHistory{
 	 *                          Chronology
 	 * ====================================================================== */
 
-	private static void addEvents(final FLEFModel model, final String placeId, final Set<String> scope, final List<Item> items,
+	private static void addEvents(final FLEFModel model, final Scan scan, final String placeId, final Set<String> scope, final List<Item> items,
 			final Map<String, List<Fact>> factsByIndividual){
-		final Map<String, List<EventHelper.Participation>> participations = EventHelper.participationsByEvent(model);
-		for(final FLEFRecord event : EventHelper.listAllEvents(model)){
+		final Map<String, List<EventHelper.Participation>> participations = scan.participations();
+		for(final FLEFRecord event : scan.inScope(scan.events(), scan.eventsByPlace(), scope)){
 			final String eventPlace = EventHelper.eventPlaceId(event);
-			if(eventPlace == null || !scope.contains(eventPlace))
-				continue;
 
 			final FLEFRecord dateStructure = FLEFRecordHelper.findChild(event, EventReader.TAG_DATE);
 			final TemporalSpan span = (dateStructure != null? DateNormalizer.normalize(dateStructure): null);
@@ -325,12 +375,10 @@ public final class PlaceHistory{
 		return (role == null || EventParticipationReader.ROLES[0].equalsIgnoreCase(role));
 	}
 
-	private static void addAttributes(final FLEFModel model, final String placeId, final Set<String> scope, final List<Item> items,
-			final Map<String, List<Fact>> factsByIndividual){
-		for(final FLEFRecord attribute : PrivacyService.visible(model, model.getRecordsByType(IndividualAttributeReader.TYPE))){
+	private static void addAttributes(final FLEFModel model, final Scan scan, final String placeId, final Set<String> scope,
+			final List<Item> items, final Map<String, List<Fact>> factsByIndividual){
+		for(final FLEFRecord attribute : scan.inScope(scan.attributes(), scan.attributesByPlace(), scope)){
 			final String attributePlace = EventHelper.eventPlaceId(attribute);
-			if(attributePlace == null || !scope.contains(attributePlace))
-				continue;
 
 			final String individualId = IndividualAttributeReader.extractIndividualId(attribute);
 			final FLEFRecord individual = (individualId != null? model.getRecordById(individualId): null);
@@ -351,11 +399,10 @@ public final class PlaceHistory{
 		}
 	}
 
-	private static void addHistoricEvents(final FLEFModel model, final String placeId, final Set<String> scope, final List<Item> items){
-		for(final FLEFRecord record : PrivacyService.visible(model, model.getRecordsByType(HistoricEventReader.TYPE))){
+	private static void addHistoricEvents(final FLEFModel model, final Scan scan, final String placeId, final Set<String> scope,
+			final List<Item> items){
+		for(final FLEFRecord record : scan.inScope(scan.historic(), scan.historicByPlace(), scope)){
 			final String recordPlace = EventHelper.eventPlaceId(record);
-			if(recordPlace == null || !scope.contains(recordPlace))
-				continue;
 
 			final FLEFRecord dateStructure = FLEFRecordHelper.findChild(record, HistoricEventReader.TAG_DATE);
 			final TemporalSpan span = (dateStructure != null? DateNormalizer.normalize(dateStructure): null);

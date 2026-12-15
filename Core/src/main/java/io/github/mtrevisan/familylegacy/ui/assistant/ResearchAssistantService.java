@@ -120,6 +120,9 @@ public final class ResearchAssistantService{
 	private Computation computation;
 	/** The palette opened last, if it is still there (event dispatch thread only). */
 	private WeakReference<ResearchAssistantPalette> openPalette;
+	/** When the palette last closed because it lost the focus ({@link System#nanoTime()}, 0 if never; event dispatch thread only). */
+	private long closedByFocusLossAt;
+	private static final long REOPEN_GRACE_NANOS = 400_000_000L;
 
 	/** The base of the score of a text that matches by words: far above the ones of the abbreviations, that come after. */
 	private static final int WORD_MATCH = 100_000;
@@ -654,7 +657,22 @@ public final class ResearchAssistantService{
 		lastState = state;
 	}
 
+	/**
+	 * Called by the palette that closes because the user clicked elsewhere: if what they clicked is the button (or the shortcut) of the
+	 * assistant, that click is the one that closes the palette, as for any popup, and must not open it again at once.
+	 */
+	void paletteClosedByFocusLoss(){
+		closedByFocusLossAt = System.nanoTime();
+	}
+
 	public void open(final AssistantContext context){
+		//the click on the button of the assistant takes the focus away (and the palette closes) just before the button acts: opening it again
+		//would be a flicker (closed, then open), and the click is meant to close it
+		if(closedByFocusLossAt != 0L && System.nanoTime() - closedByFocusLossAt < REOPEN_GRACE_NANOS){
+			closedByFocusLossAt = 0L;
+			return;
+		}
+
 		//a palette already open is brought to the front instead of stacking another one, each with its own timer and computation
 		final ResearchAssistantPalette open = (openPalette != null? openPalette.get(): null);
 		if(open != null && open.isDisplayable() && open.isVisible()){

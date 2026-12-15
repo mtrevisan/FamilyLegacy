@@ -40,6 +40,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.TreeSet;
+import java.util.concurrent.CancellationException;
 
 
 /**
@@ -191,7 +192,7 @@ public final class PedigreeCollapseGenerator{
 		records.put(root.getId(), root);
 		for(int generation = 1; generation <= limit; generation ++){
 			if(Thread.currentThread().isInterrupted())
-				throw new RuntimeException("Report generation cancelled");
+				throw new CancellationException("Report generation cancelled");
 
 			final Map<String, Long> next = new LinkedHashMap<>();
 			for(final Map.Entry<String, Long> entry : current.entrySet())

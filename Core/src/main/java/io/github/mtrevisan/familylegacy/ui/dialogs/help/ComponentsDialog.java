@@ -212,7 +212,10 @@ public final class ComponentsDialog extends JDialog{
 		new SwingWorker<List<ComponentManager.Entry>, Void>(){
 			@Override
 			protected List<ComponentManager.Entry> doInBackground() throws IOException{
-				return manager.list(version);
+				final List<ComponentManager.Entry> entries = manager.list(version);
+				//(the listing only reads: the files that the registry does not know are written in it here, best effort)
+				manager.adopt(entries);
+				return entries;
 			}
 
 			@Override

@@ -38,6 +38,7 @@ import io.github.mtrevisan.familylegacy.ui.components.projections.actions.ToolDi
 import io.github.mtrevisan.familylegacy.ui.components.searches.SearchBox;
 import io.github.mtrevisan.familylegacy.ui.handlers.HandlerRegistry;
 import io.github.mtrevisan.familylegacy.ui.handlers.RecordTypeHandler;
+import io.github.mtrevisan.familylegacy.ui.helpers.BackgroundTask;
 import io.github.mtrevisan.familylegacy.ui.helpers.ComponentOrientations;
 import io.github.mtrevisan.familylegacy.ui.helpers.GUIHelper;
 import io.github.mtrevisan.familylegacy.ui.helpers.MessageDialogs;
@@ -184,7 +185,8 @@ final class CitationAnalysisDialog extends JDialog{
 		if(searchWorker != null && !searchWorker.isDone())
 			searchWorker.cancel(true);
 
-		final CitationAnalysisTool.Analysis analysis = CitationAnalysisTool.analyze(model);
+		//(the whole model is scanned: the window stays alive meanwhile)
+		final CitationAnalysisTool.Analysis analysis = BackgroundTask.compute(this, () -> CitationAnalysisTool.analyze(model));
 
 		final int selectedTab = Math.max(tabs.getSelectedIndex(), 0);
 		tabs.removeAll();

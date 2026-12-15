@@ -106,7 +106,7 @@ class PluginLoaderTest{
 	void theLoadersAreClosedAtTheEndAfterTheShutdownTasks(@TempDir final Path plugins) throws IOException{
 		jar(plugins.resolve("report-pdf.jar"));
 		System.setProperty(PLUGINS_DIR_PROPERTY, plugins.toString());
-		final java.net.URLClassLoader loader = (java.net.URLClassLoader)PluginLoader.classLoader("report-", "reports",
+		final URLClassLoader loader = (URLClassLoader)PluginLoader.classLoader("report-", "reports",
 			PluginLoaderTest.class.getClassLoader());
 		final boolean[] stillOpenWhenTheTaskRan = {false};
 		final int[] ran = {0};

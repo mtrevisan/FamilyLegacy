@@ -33,13 +33,23 @@ import java.net.URI;
  * @param name	The file name.
  * @param url	Where to download it from (HTTPS).
  * @param size	The size in bytes, or -1 if unknown.
- * @param sha256	The SHA-256 in hexadecimal lower case; {@code null} if the release does not publish it.
+ * @param checksum	The SHA-256 of the file, that may be read only when needed.
  */
-public record ReleaseAsset(String name, URI url, long size, String sha256){
+public record ReleaseAsset(String name, URI url, long size, Checksum checksum){
 
-	/** @return	Whether the file can be downloaded and checked: it has a published SHA-256. */
+	/** With a SHA-256 that is already known ({@code null} if the release does not publish it). */
+	public ReleaseAsset(final String name, final URI url, final long size, final String sha256){
+		this(name, url, size, Checksum.known(sha256));
+	}
+
+	/** @return	The SHA-256 in hexadecimal lower case; {@code null} if the release does not publish it (may read it from the network the first time). */
+	public String sha256(){
+		return checksum.sha256();
+	}
+
+	/** @return	Whether the file can be downloaded and checked: it has a published SHA-256 (not read by this call). */
 	public boolean isDownloadable(){
-		return (sha256 != null);
+		return checksum.isPublished();
 	}
 
 }

@@ -84,12 +84,13 @@ class ConnectivityTest{
 	@Test
 	void descends(){
 		final Map<String, DuplicateFinderService.Profile> profiles = family();
+		final Connectivity connectivity = Connectivity.of(profiles);
 
-		Assertions.assertTrue(Connectivity.descends(profiles, profiles.get("S"), "G"));
-		Assertions.assertTrue(Connectivity.descends(profiles, profiles.get("S"), "F"));
-		Assertions.assertFalse(Connectivity.descends(profiles, profiles.get("G"), "S"));
+		Assertions.assertTrue(connectivity.descends(profiles, profiles.get("S"), "G"));
+		Assertions.assertTrue(connectivity.descends(profiles, profiles.get("S"), "F"));
+		Assertions.assertFalse(connectivity.descends(profiles, profiles.get("G"), "S"));
 		//a spouse is not an ancestor
-		Assertions.assertFalse(Connectivity.descends(profiles, profiles.get("F"), "M"));
+		Assertions.assertFalse(connectivity.descends(profiles, profiles.get("F"), "M"));
 	}
 
 }

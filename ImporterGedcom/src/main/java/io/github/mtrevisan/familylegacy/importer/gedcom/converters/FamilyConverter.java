@@ -259,11 +259,20 @@ public class FamilyConverter{
 			// ---- Set group name ----
 			String husbandName = getDisplayName(link.husbandId);
 			String wifeName = getDisplayName(link.wifeId);
-			String groupName = (husbandName.isEmpty()? "?": husbandName) + " and " + (wifeName.isEmpty()? "?": wifeName);
+			final String unnamed = GedcomTexts.t("text.family_name_unnamed");
 			FLEFRecord nameRec = FLEFRecord.createChildWithTag(GroupReader.TAG_NAME)
-				.addChild(FLEFRecord.createChildWithTagAndValue(NameReader.TAG_VALUE, groupName + " family"));
+				.addChild(FLEFRecord.createChildWithTagAndValue(NameReader.TAG_VALUE, GedcomTexts.tf("text.family_name",
+					(husbandName.isEmpty()? unnamed: husbandName), (wifeName.isEmpty()? unnamed: wifeName))));
 			group.getChildren()
 				.addFirst(nameRec);
+
+			//a husband, a wife or a child that is not in the file is not linked: it is reported, not lost in silence
+			for(final String tag : new String[]{GEDCOMMapper.TAG_HUSBAND, GEDCOMMapper.TAG_WIFE, GEDCOMMapper.TAG_CHILD})
+				for(final GEDCOMNode memberNode : GEDCOMHelper.findChildren(link.famNode, tag)){
+					final String memberId = GEDCOMHelper.pointer(memberNode.getValue());
+					if(memberId != null && !individualMap.containsKey(memberId))
+						GEDCOMImportContext.discard(ImportReasons.OTHER, memberNode, StringUtils.EMPTY);
+				}
 
 			// ---- Group memberships: every family member belongs to the family group ----
 			// A family is a group in the FLEF model, and the group only
@@ -730,7 +739,7 @@ public class FamilyConverter{
 				}
 			}
 		}
-		return "Unknown";
+		return GedcomTexts.t("text.family_name_unknown");
 	}
 
 }

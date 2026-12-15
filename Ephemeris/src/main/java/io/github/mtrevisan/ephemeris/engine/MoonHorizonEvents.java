@@ -147,17 +147,8 @@ public final class MoonHorizonEvents{
 
 		// 3. At high latitudes a rise and a set can both fall between two samples (same sign of the height at both)
 		if(Double.isNaN(rise) || Double.isNaN(set)){
-			// one sample beyond each midnight, for a pair of crossings in the first or last interval of the day
-			final double[] extendedTimes = new double[SAMPLES + 2];
-			final double[] extendedHeights = new double[SAMPLES + 2];
-			System.arraycopy(times, 0, extendedTimes, 1, SAMPLES);
-			System.arraycopy(heights, 0, extendedHeights, 1, SAMPLES);
-			extendedTimes[0] = midnightUtJd - SCAN_STEP;
-			extendedHeights[0] = moonState(extendedTimes[0], track).height;
-			extendedTimes[SAMPLES + 1] = midnightUtJd + 1. + SCAN_STEP;
-			extendedHeights[SAMPLES + 1] = moonState(extendedTimes[SAMPLES + 1], track).height;
-			final double[] hidden = HorizonScan.hiddenCrossings(extendedTimes, extendedHeights,
-				jd -> moonState(jd, track).height, ACCURACY, MAX_ITERATIONS, midnightUtJd, midnightUtJd + 1.);
+			final double[] hidden = HorizonScan.hiddenCrossingsOfDay(times, heights,
+				jd -> moonState(jd, track).height, SCAN_STEP, ACCURACY, MAX_ITERATIONS);
 			if(Double.isNaN(rise))
 				rise = hidden[0];
 			if(Double.isNaN(set))

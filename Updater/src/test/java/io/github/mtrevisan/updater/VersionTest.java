@@ -67,6 +67,25 @@ class VersionTest{
 	}
 
 	@Test
+	void aQualifierWithoutHyphenIsAPreRelease(){
+		Assertions.assertTrue(v("1.0rc1").compareTo(v("1.0")) < 0);
+		Assertions.assertTrue(v("1.0.0.RC1").compareTo(v("1.0.0")) < 0);
+		Assertions.assertTrue(v("1.0.0.RC1").isPreRelease());
+		Assertions.assertEquals(v("1.0.0-rc1"), v("1.0.0.RC1"));
+		Assertions.assertEquals(v("1.0.0-rc1"), v("1.0rc1"));
+		Assertions.assertEquals(v("1.0"), v("1.0--"));
+	}
+
+	@Test
+	void aPostReleaseComesAfterTheFinalVersion(){
+		Assertions.assertTrue(v("1.0-sp1").compareTo(v("1.0")) > 0);
+		Assertions.assertTrue(v("1.0-sp1").compareTo(v("1.0-rc1")) > 0);
+		Assertions.assertTrue(v("1.0-sp2").compareTo(v("1.0-sp1")) > 0);
+		Assertions.assertTrue(v("1.0.1").compareTo(v("1.0-sp1")) > 0);
+		Assertions.assertFalse(v("1.0-sp1").isPreRelease());
+	}
+
+	@Test
 	void aPreReleaseComesBeforeTheFinalVersion(){
 		Assertions.assertTrue(v("1.0.0-rc1").compareTo(v("1.0.0")) < 0);
 		Assertions.assertTrue(v("1.0.0-rc2").compareTo(v("1.0.0-rc1")) > 0);

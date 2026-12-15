@@ -27,6 +27,7 @@ package io.github.mtrevisan.calendars;
 import io.github.mtrevisan.calendars.armenian.ArmenianCalendarStrategy;
 import io.github.mtrevisan.calendars.astronomy.EphemerisEngine;
 import io.github.mtrevisan.calendars.astronomy.EphemerisEngineFactory;
+import io.github.mtrevisan.calendars.astronomy.JulianDates;
 import io.github.mtrevisan.calendars.astronomy.SunlightPhase;
 import io.github.mtrevisan.calendars.astronomy.ZenithInterface;
 import io.github.mtrevisan.calendars.bahai.BahaiCalendarStrategy;
@@ -212,7 +213,7 @@ public enum CalendarType implements CalendarConverterPlugin{
 	 * i.e. the JDN that corresponds to {@link LocalDate#ofEpochDay(long)}
 	 * day {@code 0}. Used to convert a JDN into a {@link LocalDate}.
 	 */
-	private static final long UNIX_EPOCH_JDN = 2440588L;
+	private static final long UNIX_EPOCH_JDN = JulianDates.UNIX_EPOCH_JDN;
 
 	/**
 	 * Converts an absolute Julian Day Number (JDN) into a local proleptic Gregorian LocalDate.

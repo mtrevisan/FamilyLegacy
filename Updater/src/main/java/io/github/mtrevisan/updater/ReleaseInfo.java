@@ -38,14 +38,29 @@ import java.net.URI;
  * @param installerName	The file name of the installer; {@code null} if the release has none for this system.
  * @param installerUrl	Where to download the installer from; {@code null} if the release has none for this system.
  * @param installerSize	The size of the installer in bytes, or -1 if unknown.
- * @param sha256	The SHA-256 of the installer, in hexadecimal lower case; {@code null} if the release does not publish it.
+ * @param checksum	The SHA-256 of the installer; read from the release only when the installation starts (a check that finds nothing new
+ * 	does not fetch it).
  */
 public record ReleaseInfo(Version version, String tag, String name, String notes, URI pageUrl, String installerName, URI installerUrl,
-		long installerSize, String sha256){
+		long installerSize, Checksum checksum){
 
-	/** @return	Whether the installer can be downloaded and checked: it has a published SHA-256. */
+	/** With a SHA-256 that is already known ({@code null} if the release does not publish it). */
+	public ReleaseInfo(final Version version, final String tag, final String name, final String notes, final URI pageUrl,
+			final String installerName, final URI installerUrl, final long installerSize, final String sha256){
+		this(version, tag, name, notes, pageUrl, installerName, installerUrl, installerSize, Checksum.known(sha256));
+	}
+
+	/**
+	 * @return	The SHA-256 of the installer, in hexadecimal lower case; {@code null} if the release does not publish it or it cannot be
+	 * 	read. The first call may read it from the network: do not call it on the event thread.
+	 */
+	public String sha256(){
+		return checksum.sha256();
+	}
+
+	/** @return	Whether the installer can be downloaded and checked: it has a published SHA-256 (not read by this call). */
 	public boolean isInstallable(){
-		return (hasInstaller() && sha256 != null);
+		return (hasInstaller() && checksum.isPublished());
 	}
 
 	/** @return	Whether the release carries an installer that can be downloaded. */

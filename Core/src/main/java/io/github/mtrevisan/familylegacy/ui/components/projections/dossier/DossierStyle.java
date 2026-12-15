@@ -25,6 +25,7 @@
 package io.github.mtrevisan.familylegacy.ui.components.projections.dossier;
 
 import io.github.mtrevisan.familylegacy.ui.helpers.ThemedColor;
+import io.github.mtrevisan.familylegacy.ui.helpers.UiFonts;
 
 import java.awt.Color;
 import java.awt.Font;
@@ -47,13 +48,13 @@ final class DossierStyle{
 	static final Color LINK_COLOR = ThemedColor.of(30, 80, 180);
 	static final Color EMPTY_COLOR = ThemedColor.of(140, 130, 120);
 
-	static final Font HEADER_FONT = new Font("Tahoma", Font.BOLD, 12);
-	static final Font LABEL_FONT = new Font("Tahoma", Font.BOLD, 11);
-	static final Font VALUE_FONT = new Font("Tahoma", Font.PLAIN, 12);
-	static final Font SUBTITLE_FONT = new Font("Tahoma", Font.ITALIC, 10);
-	static final Font EVIDENCE_FONT = new Font("Tahoma", Font.PLAIN, 9);
-	static final Font TITLE_FONT = new Font("Tahoma", Font.BOLD, 14);
-	static final Font EMPTY_FONT = new Font("Tahoma", Font.ITALIC, 12);
+	static final Font HEADER_FONT = UiFonts.of(Font.BOLD, 12);
+	static final Font LABEL_FONT = UiFonts.of(Font.BOLD, 11);
+	static final Font VALUE_FONT = UiFonts.of(Font.PLAIN, 12);
+	static final Font SUBTITLE_FONT = UiFonts.of(Font.ITALIC, 10);
+	static final Font EVIDENCE_FONT = UiFonts.of(Font.PLAIN, 9);
+	static final Font TITLE_FONT = UiFonts.of(Font.BOLD, 14);
+	static final Font EMPTY_FONT = UiFonts.of(Font.ITALIC, 12);
 
 	static final int LABEL_WIDTH = 110;
 

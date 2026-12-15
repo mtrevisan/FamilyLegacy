@@ -32,11 +32,14 @@ import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecord;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import io.github.mtrevisan.familylegacy.StaticStateExtension;
 
 import java.time.LocalDate;
 import java.util.List;
 
 
+@ExtendWith(StaticStateExtension.class)
 class EventTimelineTest{
 
 	private FLEFModel model;

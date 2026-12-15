@@ -25,6 +25,7 @@
 package io.github.mtrevisan.ephemeris;
 
 import io.github.mtrevisan.calendars.astronomy.EphemerisEngine;
+import io.github.mtrevisan.calendars.astronomy.JulianDates;
 import io.github.mtrevisan.calendars.astronomy.SunlightPhase;
 import io.github.mtrevisan.calendars.astronomy.Zenith;
 import io.github.mtrevisan.calendars.astronomy.ZenithInterface;
@@ -58,7 +59,7 @@ public final class AstronomicalEngineAdapter implements EphemerisEngine{
 	private static final double MAX_ROOT_RESIDUAL = 1.e-5;
 
 	// Mean angular rates used to seed the secant iterations [rad/day]
-	private static final double MEAN_ELONGATION_RATE = 2. * StrictMath.PI / 29.530588853;
+	private static final double MEAN_ELONGATION_RATE = 2. * StrictMath.PI / JulianDates.MEAN_SYNODIC_MONTH;
 	private static final double MEAN_SOLAR_RATE = 2. * StrictMath.PI / 365.242189;
 	private static final int MAX_SECANT_ITERATIONS = 10;
 	// A secant root farther than this from its starting guess is rejected in favour of the bracketing scan [day]
@@ -66,8 +67,6 @@ public final class AstronomicalEngineAdapter implements EphemerisEngine{
 	// The solar longitude event nearest to a guess is at most half a tropical year away from it [day]
 	private static final double HALF_TROPICAL_YEAR = 365.242189 / 2.;
 
-	// Julian Date of 1970-01-01T00:00Z
-	private static final double UNIX_EPOCH_JD = 2_440_587.5;
 
 
 	@Override
@@ -250,7 +249,7 @@ public final class AstronomicalEngineAdapter implements EphemerisEngine{
 
 	@Override
 	public double deltaTUncertaintySeconds(final double jdUT){
-		return DeltaT.deltaTUncertaintySeconds(2000. + JulianDate.centuryJ2000Of(jdUT) * 100.);
+		return DeltaT.deltaTUncertaintySecondsFromJd(jdUT);
 	}
 
 	private static double apparentSunLongitude(final double jdUT){
@@ -331,7 +330,7 @@ public final class AstronomicalEngineAdapter implements EphemerisEngine{
 		if(Double.isNaN(jdUT))
 			return null;
 
-		final long epochMillis = StrictMath.round((jdUT - UNIX_EPOCH_JD) * JulianDate.MILLISECONDS_PER_DAY);
+		final long epochMillis = StrictMath.round((jdUT - JulianDates.UNIX_EPOCH_JD) * JulianDate.MILLISECONDS_PER_DAY);
 		return Instant.ofEpochMilli(epochMillis)
 			.atZone(ZoneOffset.UTC);
 	}

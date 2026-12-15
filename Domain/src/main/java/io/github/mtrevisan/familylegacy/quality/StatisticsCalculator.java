@@ -117,6 +117,9 @@ public final class StatisticsCalculator{
 			final String eventId = FLEFRecordHelper.getChildValue(eventParticipation, EventParticipationReader.TAG_EVENT);
 			if(eventId == null)
 				continue;
+			//(a witness, a midwife or a parent at an event is not the one who is born or dies there)
+			if(!EventParticipationReader.isPrincipalRole(FLEFRecordHelper.getChildValue(eventParticipation, EventParticipationReader.TAG_ROLE)))
+				continue;
 			final String type = eventTypeById.get(eventId);
 			if(EventReader.ENUM_TYPE_BIRTH.equals(type))
 				hasBirth.add(indId);

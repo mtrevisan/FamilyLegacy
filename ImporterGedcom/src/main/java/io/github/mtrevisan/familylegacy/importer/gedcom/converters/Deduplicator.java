@@ -55,15 +55,17 @@ import java.util.Set;
  */
 public final class Deduplicator{
 
-	private static final Map<String, FLEFRecord> CANONICAL_MAP = new HashMap<>();
-	private static final Map<String, FLEFRecord> CANONICAL_MAP_RELATIONSHIP = new HashMap<>();
+	/** The state of one conversion run; one per thread, so that runs on different threads (parallel tests) do not share records. */
+	private static final class RunState{
+		final Map<String, FLEFRecord> canonicalMap = new HashMap<>();
+		final Map<String, FLEFRecord> canonicalMapRelationship = new HashMap<>();
+		/** The ids of the records merged into another one (duplicate id -> surviving id). */
+		final Map<String, String> aliases = new HashMap<>();
+		/** The media by uri. */
+		final Map<String, FLEFRecord> mediaByUri = new HashMap<>();
+	}
 
-
-	/** The ids of the records merged into another one (duplicate id → surviving id). */
-	private static final Map<String, String> ALIASES = new HashMap<>();
-
-	/** The media by uri. */
-	private static final Map<String, FLEFRecord> MEDIA_BY_URI = new HashMap<>();
+	private static final ThreadLocal<RunState> STATE = ThreadLocal.withInitial(RunState::new);
 
 
 	private Deduplicator(){}
@@ -71,22 +73,18 @@ public final class Deduplicator{
 
 	/** Forgets the records seen so far; to be called before each conversion, as they belong to the model being built. */
 	public static void reset(){
-		CANONICAL_MAP.clear();
-		CANONICAL_MAP_RELATIONSHIP.clear();
-		ALIASES.clear();
-		MEDIA_BY_URI.clear();
+		STATE.set(new RunState());
 	}
 
 	/** Registers a record as merged into another one, so that the references to it can follow. */
 	public static void registerAlias(final String duplicateId, final String survivingId){
-		ALIASES.put(duplicateId, survivingId);
+		STATE.get().aliases.put(duplicateId, survivingId);
 	}
 
 	/** Returns the id of the record that survived in place of the given one, which is the given one itself if it was not merged. */
 	public static String resolveAlias(final String id){
-		return ALIASES.getOrDefault(id, id);
+		return STATE.get().aliases.getOrDefault(id, id);
 	}
-
 	public static String getDeduplicatedRecordId(FLEFModel model, FLEFRecord record){
 		if(record.getTag().equalsIgnoreCase(RelationshipReader.TYPE)){
 			String type = FLEFRecordHelper.getChildValue(record, RelationshipReader.TAG_TYPE);
@@ -105,9 +103,9 @@ public final class Deduplicator{
 				linkSignature = associateSignature(record, type);
 
 			if(linkSignature != null){
-				FLEFRecord existingRecord = CANONICAL_MAP_RELATIONSHIP.get(linkSignature);
+				FLEFRecord existingRecord = STATE.get().canonicalMapRelationship.get(linkSignature);
 				if(existingRecord == null){
-					CANONICAL_MAP_RELATIONSHIP.put(linkSignature, record);
+					STATE.get().canonicalMapRelationship.put(linkSignature, record);
 
 					model.addRecord(record);
 
@@ -133,9 +131,9 @@ public final class Deduplicator{
 		}
 
 		String thisSignature = computeSignature(record);
-		FLEFRecord existingRecord = CANONICAL_MAP.get(thisSignature);
+		FLEFRecord existingRecord = STATE.get().canonicalMap.get(thisSignature);
 		if(existingRecord == null){
-			CANONICAL_MAP.put(thisSignature, record);
+			STATE.get().canonicalMap.put(thisSignature, record);
 
 			model.addRecord(record);
 
@@ -170,7 +168,7 @@ public final class Deduplicator{
 
 	/** What the second statement of a link says that the first does not (a source, a note, a date) is not lost: it is added to the first. */
 	private static void mergeInto(FLEFRecord existing, FLEFRecord duplicate){
-		List<String> known = new ArrayList<>();
+		Set<String> known = new HashSet<>();
 		for(FLEFRecord child : existing.getChildren())
 			known.add(computeSignature(child));
 		for(FLEFRecord child : new ArrayList<>(duplicate.getChildren()))
@@ -253,9 +251,9 @@ public final class Deduplicator{
 		if(uri == null || "unknown".equals(uri))
 			return null;
 
-		final FLEFRecord existing = MEDIA_BY_URI.get(uri);
+		final FLEFRecord existing = STATE.get().mediaByUri.get(uri);
 		if(existing == null){
-			MEDIA_BY_URI.put(uri, media);
+			STATE.get().mediaByUri.put(uri, media);
 			return null;
 		}
 

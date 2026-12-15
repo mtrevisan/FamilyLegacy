@@ -115,4 +115,19 @@ class IslamicUmmAlQuraTableTest{
 		Assertions.fail("No month of 29 days in 1445");
 	}
 
+
+	@Test
+	void monthsNextToTheTableAreContiguousAndOfOneLength(){
+		for(final int[] range : new int[][]{{1290, 1301}, {1599, 1612}})
+			for(int year = range[0]; year <= range[1]; year ++)
+				for(int month = 1; month <= 12; month ++){
+					final long start = IslamicCalendarAstronomicalEngine.monthStartJdn(year, month);
+					final long next = (month == 12? IslamicCalendarAstronomicalEngine.monthStartJdn(year + 1, 1)
+						: IslamicCalendarAstronomicalEngine.monthStartJdn(year, month + 1));
+					final int length = IslamicCalendarAstronomicalEngine.monthLength(year, month);
+					Assertions.assertEquals(next - start, length, "length " + year + "/" + month);
+					Assertions.assertTrue(length == 29 || length == 30, "length " + length + " at " + year + "/" + month);
+				}
+	}
+
 }

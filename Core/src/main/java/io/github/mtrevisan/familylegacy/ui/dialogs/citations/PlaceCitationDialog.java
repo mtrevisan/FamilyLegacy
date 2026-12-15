@@ -43,7 +43,6 @@ import org.apache.commons.lang3.StringUtils;
 
 import javax.swing.JPanel;
 import javax.swing.SwingUtilities;
-import javax.swing.UIManager;
 import java.awt.Window;
 
 
@@ -184,10 +183,7 @@ public class PlaceCitationDialog extends BaseRecordDialog{
 
 
 	static void main(final String[] args){
-		try{
-			UIManager.setLookAndFeel(UIManager.getSystemLookAndFeelClassName());
-		}
-		catch(final Exception ignored){}
+		GUIHelper.useSystemLookAndFeel();
 
 		final FLEFModel model = new FLEFModel();
 

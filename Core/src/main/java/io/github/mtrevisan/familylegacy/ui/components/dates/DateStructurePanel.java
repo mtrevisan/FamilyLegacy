@@ -204,6 +204,8 @@ public class DateStructurePanel extends JPanel implements HistoricalDateAssistan
 	 */
 	public void load(final FLEFRecord record){
 		clear();
+		//(the tab of the date that was edited before must not stay selected)
+		tabbedPane.setSelectedIndex(0);
 
 		if(record == null || record.isEmpty())
 			return;
@@ -440,10 +442,32 @@ public class DateStructurePanel extends JPanel implements HistoricalDateAssistan
 		};
 	}
 
+	/** @return	Whether the original text, the sources or the confidence are filled. */
+	boolean hasExtraData(){
+		return (!originalTextField.isEmpty() || !sourcePanel.isEmpty() || StringUtils.isNotBlank(confidenceCombo.getText()));
+	}
+
+	/**
+	 * A date structure needs its value (see the {@code DateStructure} grammar): the original text, the sources and the confidence
+	 * cannot be saved alone, so the user is not allowed to confirm them without a date.
+	 *
+	 * @return	Whether the selected tab holds no date while the original text, the sources or the confidence are filled.
+	 */
+	boolean requiresDate(){
+		return (!hasData() && hasExtraData());
+	}
+
 	public boolean validateData(){
 		//what is typed in the quick entry and not yet applied is not lost
 		if(!applyQuickEntry())
 			return false;
+
+		//the original text, the sources and the confidence would be lost without a date to attach them to
+		if(requiresDate()){
+			MessageDialogs.show(this, I18N.t("dialog.date.value_required"), I18N.t("validation.title"), JOptionPane.ERROR_MESSAGE);
+
+			return false;
+		}
 
 		//what is in the tabs that are not selected is not saved: the user is told
 		final List<String> unsaved = unsavedTabTitles();

@@ -28,6 +28,8 @@ import io.github.mtrevisan.calendars.CalendarType;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.Strings;
 
+import java.time.LocalDate;
+import java.time.temporal.TemporalAdjusters;
 import java.util.Objects;
 
 
@@ -221,8 +223,8 @@ public record NormalizedDate(
 					return end;
 			}
 			if(CalendarType.GREGORIAN.getCode().equalsIgnoreCase(calendar)){
-				final java.time.LocalDate start = CalendarType.jdnToProlepticGregorianLocalDate(jdn);
-				return jdn + (start.with(java.time.temporal.TemporalAdjusters.lastDayOfYear()).toEpochDay() - start.toEpochDay());
+				final LocalDate start = CalendarType.jdnToProlepticGregorianLocalDate(jdn);
+				return jdn + (start.with(TemporalAdjusters.lastDayOfYear()).toEpochDay() - start.toEpochDay());
 			}
 		}
 		//a decade or a century ends the day before the year after it starts, in its calendar
@@ -238,8 +240,8 @@ public record NormalizedDate(
 				return end;
 		}
 		if(precision == DatePrecision.MONTH && (calendar == null || CalendarType.GREGORIAN.getCode().equalsIgnoreCase(calendar))){
-			final java.time.LocalDate start = CalendarType.jdnToProlepticGregorianLocalDate(jdn);
-			return jdn + (start.with(java.time.temporal.TemporalAdjusters.lastDayOfMonth()).toEpochDay() - start.toEpochDay());
+			final LocalDate start = CalendarType.jdnToProlepticGregorianLocalDate(jdn);
+			return jdn + (start.with(TemporalAdjusters.lastDayOfMonth()).toEpochDay() - start.toEpochDay());
 		}
 		return jdn + span - 1;
 	}

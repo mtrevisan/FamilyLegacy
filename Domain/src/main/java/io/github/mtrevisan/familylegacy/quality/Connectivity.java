@@ -47,6 +47,8 @@ final class Connectivity{
 
 	private final Map<String, String> parents = new HashMap<>();
 	private final Map<String, Integer> sizes = new HashMap<>();
+	/** The ancestors of the individuals asked for so far (see {@link #descends}). */
+	private final Map<String, Set<String>> ancestors = new HashMap<>();
 
 
 	static Connectivity of(final Map<String, DuplicateFinderService.Profile> profiles){
@@ -152,13 +154,24 @@ final class Connectivity{
 		return false;
 	}
 
-	/** @return	Whether the ancestor is one of the ancestors of the descendant (the parents, their parents, ...). */
-	static boolean descends(final Map<String, DuplicateFinderService.Profile> profiles, final DuplicateFinderService.Profile descendant, final String ancestorId){
+	/**
+	 * @return	Whether the ancestor is one of the ancestors of the descendant (the parents, their parents, ...). The ancestors of each
+	 * 	individual are walked once, and kept for the next questions about the same individual.
+	 */
+	boolean descends(final Map<String, DuplicateFinderService.Profile> profiles, final DuplicateFinderService.Profile descendant, final String ancestorId){
+		return ancestorsOf(profiles, descendant).contains(ancestorId);
+	}
+
+	private Set<String> ancestorsOf(final Map<String, DuplicateFinderService.Profile> profiles, final DuplicateFinderService.Profile descendant){
+		final Set<String> cached = ancestors.get(descendant.id());
+		if(cached != null)
+			return cached;
+
 		Set<String> frontier = descendant.parentIds();
+		final Set<String> found = new HashSet<>();
 		final Set<String> seen = new HashSet<>();
 		for(int depth = 0; depth < MAX_ANCESTRY_DEPTH && !frontier.isEmpty(); depth ++){
-			if(frontier.contains(ancestorId))
-				return true;
+			found.addAll(frontier);
 
 			final Set<String> next = new HashSet<>();
 			for(final String id : frontier){
@@ -171,7 +184,8 @@ final class Connectivity{
 			}
 			frontier = next;
 		}
-		return false;
+		ancestors.put(descendant.id(), found);
+		return found;
 	}
 
 }

@@ -869,6 +869,16 @@ public final class GUIHelper{
 	 *
 	 * @param dialogFactory	Reference to the dialog's own {@code createNew(Dialog, FLEFModel)} factory method.
 	 */
+	/** Sets the system look and feel; if it is not available, the default one stays. */
+	public static void useSystemLookAndFeel(){
+		try{
+			UIManager.setLookAndFeel(UIManager.getSystemLookAndFeelClassName());
+		}
+		catch(final Exception ignored){
+			//(the default look and feel stays)
+		}
+	}
+
 	public static void launch(final CreateNewFunction dialogFactory){
 		final FLEFModel model = new FLEFModel();
 
@@ -931,10 +941,7 @@ public final class GUIHelper{
 	}
 
 	public static void launch(final CreateNewFunction dialogFactory, final FLEFModel model){
-		try{
-			UIManager.setLookAndFeel(UIManager.getSystemLookAndFeelClassName());
-		}
-		catch(final Exception ignored){}
+		useSystemLookAndFeel();
 
 		SwingUtilities.invokeLater(() -> {
 			final RecordDialog dialog = dialogFactory.apply(null, model);

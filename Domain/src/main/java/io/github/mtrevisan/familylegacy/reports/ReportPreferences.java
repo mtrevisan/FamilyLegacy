@@ -259,9 +259,11 @@ public final class ReportPreferences{
 	}
 
 	public void deletePreset(final ReportType type, final String name){
-		store.put(presetKey(type, name), StringUtils.EMPTY);
+		//(the same name as when it was stored: without the surrounding blanks and the separator)
+		final String clean = cleanName(name);
+		store.put(presetKey(type, clean), StringUtils.EMPTY);
 		final List<String> names = new ArrayList<>(presetNames(type));
-		if(names.removeIf(name::equalsIgnoreCase))
+		if(names.removeIf(clean::equalsIgnoreCase))
 			store.put(KEY_PRESETS + typeKey(type), String.join(String.valueOf(NAME_SEPARATOR), names));
 	}
 

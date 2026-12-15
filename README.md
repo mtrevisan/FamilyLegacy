@@ -21,27 +21,17 @@ Every major feature should reinforce those capabilities.
 
 ### HIGH
 
-- controlla se ci sono errori o migliorie che si possono applicare nei moduli Ephemeris e Calendars, scrivili nel README sezione HIGH
-- controlla se ci sono errori o migliorie che si possono applicare nel modulo Core, scrivili nel README sezione HIGH
-- controlla se ci sono errori o migliorie che si possono applicare nel modulo Domain, scrivili nel README sezione HIGH
-- controlla se ci sono errori o migliorie che si possono applicare nei moduli Assistant, Updater, FaceDetector, scrivili nel README sezione HIGH
-
-- **Review of Core and Domain (2026-12-14), what is still open.** Read by now: the whole of Domain `io` (grammar, merger, model/readers) and the
-  handlers, markdown and quick-entry rows of Core, besides the first pass. NOT read yet: `reports/sections`, `ReportEpub`/`ReportDocx`/`ReportPdf`/
-  `ReportSite`, `Calendars`, `Ephemeris`, the large dialogs `DuplicateFinderDialog`, `ValidationReportDialog`. Most important first:
-  1. **Optimisations or design decisions.** `IndividualTreeGraphPanel.refreshTree()` builds the tree on the EDT (a `SwingWorker` needs the repository
-     read safely while the model is edited). `DuplicateBlocking`: a block of people without birth year is not split (about 50M pairs) and the undated
-     ones are copied into every decade block. `RelativesList` cuts at `MAX_ROWS` after the full kinship of every relative and restarts
-     `collectDescendants` from each ancestor (one multi-source BFS changes what the depth means: decide first); the layer 2/3 expansions of
-     `RelationIndex` repeat the descendants of each sibling; explicit exports (`FileMenuController.writeTo`, `BackupTool`, `ExportFileTool`) serialise
-     the live model on a worker, safe today because the progress dialog is modal and only reads (`readOnlyModel()` would make it robust, at the price
-     of a copy of the model). Records created by a picker (`CiteOnSeveralDialog`, `QuickCitationDialog`, `RecordEntryDialog`) stay in the model if the
-     outer dialog is cancelled (needs an undo-step design). `PlaceChain` does not match a chain that skips a level. `EntityLinker` keeps every pair
-     with a `String` key. `XrefPathIndex`/`SingularFieldIndex` are process-wide and keep the first grammar of the protocol that is parsed (by design: the application
-     reads it once; a fragment without the `Record` union is not registered). `CoParentSex.findClash*` scan the relationships once per user action
-     (not in a loop). Dates of any calendar are compared on the proleptic Gregorian axis (via the JDN) where one common axis is needed: the timelines, the chronomap,
-     `SurnameDistribution` centuries (a Julian 25 December 1599 is in the 17th century there), `GroupYearFilter`, `SearchHelper`, the assistant checks
-     against historic events, the duplicate finder; the axes say so. Everything shown for one date (year, label, age) is in its own calendar.
+- controlla se ci sono memory leak
+- Large classes (to split, on request): Core `MergeRecordReviewDialog` (1934 lines), `ResearchAssistantPalette` (1584, mixes
+  refresh timer, findings list, ignored-findings import/export), `RecordSelectionDialog` 1472, `MarkdownToHtml` 1260,
+  `FamilyLegacyFrame` 1248, `BaseRecordDialog` 1211, `EntityListPanel` 1200, `MultiLifespanStripPanel` 1188,
+  `HistoricalDateAssistantDialog` 1146, `PlaceHierarchyPanel` 1096, `Pseudo3DGlobePanel` 1049, `ChronomapPanel` 1044; Domain
+  `SectionLabelProvider` 1570 (data: move to a resource bundle), `DuplicateFinderService` 1356, `TagSuggester` 1200,
+  `EntityMatcher` 1175, `IndividualDossierService` 1059, `FamilyChartBuilder` 1045, `FLEFRecordHelper` 980, `FLEFGrammarParser` 964,
+  `FLEFParser` 951, `ReportContext` 860.
+- Accepted (decisions, not to be done): `FamilyChartBuilder.link` cannot draw a parent on the same row as the child (a person who is
+  their own cousin-ancestor in the data); `PlaceChecker` compares at most 200 places of the same name, `RelationshipChecker` does not
+  pair the participants of an event with more than 30.
 
 ### MEDIUM
 

@@ -36,6 +36,7 @@ import io.github.mtrevisan.familylegacy.io.model.readers.date.JulianDay;
 import io.github.mtrevisan.familylegacy.io.model.readers.date.NormalizedDate;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecord;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecordHelper;
+import io.github.mtrevisan.familylegacy.privacy.PrivacyResolver;
 import io.github.mtrevisan.familylegacy.privacy.PrivacyService;
 import io.github.mtrevisan.familylegacy.temporal.TemporalContextBand;
 import io.github.mtrevisan.familylegacy.temporal.TimeLabels;
@@ -43,6 +44,7 @@ import io.github.mtrevisan.familylegacy.tree.EventIndex;
 import io.github.mtrevisan.familylegacy.ui.api.RecordDialog;
 import io.github.mtrevisan.familylegacy.ui.components.ReportDialog;
 import io.github.mtrevisan.familylegacy.ui.components.lists.PrivacyBadge;
+import io.github.mtrevisan.familylegacy.ui.components.projections.common.RowRanges;
 import io.github.mtrevisan.familylegacy.ui.components.projections.temporal.TemporalAxis;
 import io.github.mtrevisan.familylegacy.ui.components.projections.temporal.TemporalContextRenderer;
 import io.github.mtrevisan.familylegacy.ui.components.projections.temporal.TemporalSpanRenderer;
@@ -51,8 +53,10 @@ import io.github.mtrevisan.familylegacy.ui.handlers.HandlerRegistry;
 import io.github.mtrevisan.familylegacy.ui.handlers.IndividualHandler;
 import io.github.mtrevisan.familylegacy.ui.handlers.RecordTypeHandler;
 import io.github.mtrevisan.familylegacy.ui.helpers.GUIHelper;
+import io.github.mtrevisan.familylegacy.ui.helpers.TextTruncation;
 import io.github.mtrevisan.familylegacy.ui.helpers.ThemeColors;
 import io.github.mtrevisan.familylegacy.ui.helpers.ThemedColor;
+import io.github.mtrevisan.familylegacy.ui.helpers.UiFonts;
 import org.apache.commons.lang3.StringUtils;
 
 import javax.swing.JPanel;
@@ -81,10 +85,12 @@ import java.awt.event.MouseWheelEvent;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 
 
@@ -152,9 +158,10 @@ public final class MultiLifespanStripPanel extends JPanel{
 	/** Zoom step multiplier applied to the visible span on each wheel rotation. */
 	private static final double ZOOM_STEP = 1.15;
 
-	private static final Font NAME_FONT = new Font("Tahoma", Font.PLAIN, 11);
-	private static final Font AXIS_FONT = new Font("Tahoma", Font.PLAIN, 10);
-	private static final Font EMPTY_FONT = new Font("Tahoma", Font.ITALIC, 12);
+	private static final Font NAME_FONT = UiFonts.of(Font.PLAIN, 11);
+	private static final Font AXIS_FONT = UiFonts.of(Font.PLAIN, 10);
+	private static final Font EMPTY_FONT = UiFonts.of(Font.ITALIC, 12);
+	private static final BasicStroke GRID_STROKE = new BasicStroke(1f);
 
 	private static final Color BACKGROUND = ThemedColor.of(248, 246, 240);
 	private static final Color NAME_COLOR = ThemedColor.of(50, 40, 30);
@@ -210,6 +217,12 @@ public final class MultiLifespanStripPanel extends JPanel{
 
 	private TemporalAxis axis;
 	private List<Row> rows = List.of();
+	/** The privacy of the individuals and of their events, resolved once for each rebuild of the rows and not at every paint. */
+	private final Map<String, PrivacyResolver.Effective> privacyCache = new HashMap<>();
+	//colours by type, valid for one paint (the colour theme may change between paints)
+	private final Map<String, Color> typeColorCache = new HashMap<>();
+	private final Map<String, Color> attributeColorCache = new HashMap<>();
+	private final Map<String, Color> attributeBorderCache = new HashMap<>();
 	/** The historic events and cultural norms of the places of the individuals, behind the rows. */
 	private List<TemporalContextBand> bands = List.of();
 	private List<String> currentIds = List.of();
@@ -283,7 +296,7 @@ public final class MultiLifespanStripPanel extends JPanel{
 			return;
 
 		//the model may have been edited since the indices were built (by the tree, for example)
-		eventIndex = EventIndex.build(model);
+		eventIndex = EventIndex.of(model);
 		attributeIndex.rebuild();
 
 		final List<Row> newRows = new ArrayList<>(currentIds.size());
@@ -339,6 +352,7 @@ public final class MultiLifespanStripPanel extends JPanel{
 			.thenComparing(Row::name, String.CASE_INSENSITIVE_ORDER));
 
 		this.rows = newRows;
+		privacyCache.clear();
 		bands = (min != null && max != null
 			? LifespanComparisonBuilder.contextBandsOf(model, newRows.stream().map(Row::id).toList(), min, max)
 			: List.of());
@@ -369,6 +383,7 @@ public final class MultiLifespanStripPanel extends JPanel{
 	public void showBusy(){
 		busy = true;
 		rows = List.of();
+		privacyCache.clear();
 		super.setVisible(true);
 		canvas.repaint();
 	}
@@ -970,7 +985,19 @@ public final class MultiLifespanStripPanel extends JPanel{
 			// into the name column, overlapping the labels.
 			final Shape originalClip = g2.getClip();
 
-			for(int i = 0; i < rows.size(); i ++){
+			//only the rows that touch the clip (a scroll repaints the viewport at every step) are painted
+			final Rectangle clipBounds = g2.getClipBounds();
+			final int firstRow = (clipBounds != null? RowRanges.firstRow(clipBounds.y, AXIS_HEIGHT, ROW_HEIGHT): 0);
+			final int lastRow = (clipBounds != null
+				? RowRanges.lastRow(clipBounds.y, clipBounds.height, AXIS_HEIGHT, ROW_HEIGHT, rows.size())
+				: rows.size() - 1);
+			final List<TemporalAxis.Tick> ticks = axis.computeTicks();
+			final Color markerBorder = ThemedColor.of(Color.WHITE);
+			typeColorCache.clear();
+			attributeColorCache.clear();
+			attributeBorderCache.clear();
+
+			for(int i = firstRow; i <= lastRow; i ++){
 				final Row row = rows.get(i);
 				final int y = AXIS_HEIGHT + i * ROW_HEIGHT;
 				final boolean hovered = (i == hoveredRowIndex);
@@ -992,8 +1019,7 @@ public final class MultiLifespanStripPanel extends JPanel{
 				g2.setColor(NAME_COLOR);
 				final FontMetrics fm = g2.getFontMetrics();
 				//a padlock signals a restricted or confidential individual
-				final PrivacyBadge badge = PrivacyBadge.of(PrivacyService.resolver(model)
-					.describe(model.getRecordById(row.id())));
+				final PrivacyBadge badge = PrivacyBadge.of(privacyOf(row.id()));
 				final int badgeWidth = (badge != null? badge.getIconWidth() + 4: 0);
 				final String name = truncate(fm, row.name(), NAME_WIDTH - 10 - badgeWidth);
 				g2.drawString(name, PADDING, y + (ROW_HEIGHT + fm.getAscent()) / 2 - 1);
@@ -1007,9 +1033,9 @@ public final class MultiLifespanStripPanel extends JPanel{
 
 				// Faint vertical grid on the content area.
 				g2.setColor(GRID);
-				g2.setStroke(new BasicStroke(1f));
-				for(final TemporalAxis.Tick tick : axis.computeTicks()){
-					final int x = contentBounds.x + tick.x();
+				g2.setStroke(GRID_STROKE);
+				for(int t = 0; t < ticks.size(); t ++){
+					final int x = contentBounds.x + ticks.get(t).x();
 					g2.drawLine(x, y,
 						x, y + ROW_HEIGHT);
 				}
@@ -1023,10 +1049,10 @@ public final class MultiLifespanStripPanel extends JPanel{
 					final int aw = Math.max(2, ax2 - ax1);
 					final int by = y + BAND_Y_OFFSET;
 					final boolean negative = row.isNegative(a.id());
-					final Color attributeColor = attributeColor(a.type());
+					final Color attributeColor = attributeColorCache.computeIfAbsent(a.type(), MultiLifespanStripPanel::attributeColor);
 					g2.setColor(negative? TemporalSpanRenderer.negativeBody(attributeColor): attributeColor);
 					g2.fillRoundRect(ax1, by, aw, BAND_HEIGHT, BAND_HEIGHT, BAND_HEIGHT);
-					g2.setColor(attributeBorderColor(a.type()));
+					g2.setColor(attributeBorderCache.computeIfAbsent(a.type(), MultiLifespanStripPanel::attributeBorderColor));
 					g2.drawRoundRect(ax1, by, aw, BAND_HEIGHT, BAND_HEIGHT, BAND_HEIGHT);
 					if(negative)
 						TemporalSpanRenderer.drawNegativeHatch(g2, new Rectangle(ax1, by, aw, BAND_HEIGHT), attributeColor);
@@ -1049,16 +1075,15 @@ public final class MultiLifespanStripPanel extends JPanel{
 					final boolean isHovered = (hoveredEvent != null && hoveredEvent.id().equals(e.id()));
 					final int r = MARKER_RADIUS + (isHovered? 2: 0);
 					final boolean negative = row.isNegative(e.id());
-					final Color markerColor = typeColor(e.type());
+					final Color markerColor = typeColorCache.computeIfAbsent(e.type(), MultiLifespanStripPanel::typeColor);
 					g2.setColor(negative? TemporalSpanRenderer.negativeBody(markerColor): markerColor);
 					g2.fillOval(ex - r, centerY - r, 2 * r, 2 * r);
-					g2.setColor(ThemedColor.of(Color.WHITE));
+					g2.setColor(markerBorder);
 					g2.drawOval(ex - r, centerY - r, 2 * r, 2 * r);
 					if(negative)
 						TemporalSpanRenderer.drawNegativeCross(g2, ex, centerY, r + 1, markerColor);
 					//a ring signals a restricted or confidential event
-					PrivacyBadge.paintRing(g2, PrivacyService.resolver(model)
-						.describe(model.getRecordById(e.id())), ex, centerY, r);
+					PrivacyBadge.paintRing(g2, privacyOf(e.id()), ex, centerY, r);
 				}
 
 				// Overlap strip: blue bar on the left edge of the content
@@ -1085,6 +1110,12 @@ public final class MultiLifespanStripPanel extends JPanel{
 	/* ======================================================================
 	 *                          Helpers
 	 * ====================================================================== */
+
+	/** The effective privacy of the record, resolved once until the rows are rebuilt. */
+	private PrivacyResolver.Effective privacyOf(final String id){
+		return privacyCache.computeIfAbsent(id, k -> PrivacyService.resolver(model)
+			.describe(model.getRecordById(k)));
+	}
 
 	private String resolveName(final String id){
 		final FLEFRecord record = model.getRecordById(id);
@@ -1164,10 +1195,7 @@ public final class MultiLifespanStripPanel extends JPanel{
 		if(fm.stringWidth(text) <= maxWidth)
 			return text;
 
-		String current = text;
-		while(current.length() > 1 && fm.stringWidth(current + "…") > maxWidth)
-			current = current.substring(0, current.length() - 1);
-		return current + I18N.t("dialog.ellipsis");
+		return TextTruncation.fit(fm, text, maxWidth, I18N.t("dialog.ellipsis"));
 	}
 
 	private static String escape(final String s){

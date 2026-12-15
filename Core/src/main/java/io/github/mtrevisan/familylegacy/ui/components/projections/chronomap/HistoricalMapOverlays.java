@@ -38,11 +38,13 @@ import java.io.File;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.DoubleSupplier;
 
 
@@ -85,6 +87,7 @@ public final class HistoricalMapOverlays{
 	private final List<MapWarperTileOverlayPainter> historicalMapOverlays = new ArrayList<>();
 	/** Metadata of the maps currently shown, parallel to {@link #historicalMapOverlays}. */
 	private final List<HistoricalMapMetaData> activeHistoricalMaps = new ArrayList<>();
+	private static final int MAX_CACHED_FACTORIES = 8;
 	private final Map<Integer, CancellableTileFactory> mapWarperCache = new LinkedHashMap<>();
 	private final HistoricalMapCatalog historicalMapCatalog = SharedCatalog.INSTANCE;
 
@@ -138,6 +141,8 @@ public final class HistoricalMapOverlays{
 	public void dispose(){
 		for(final CancellableTileFactory factory : mapWarperCache.values())
 			factory.dispose();
+		//(a factory that is needed again is made again: a released one must not stay in the cache, dead)
+		mapWarperCache.clear();
 	}
 
 	/** Creates a tile factory that caches the tiles on disk, in a folder named after the factory. */
@@ -267,8 +272,30 @@ public final class HistoricalMapOverlays{
 
 	/** The factory is built on first use, with the same {@code totalMapZoom} as the base map, so that the overlay aligns with it. */
 	private CancellableTileFactory getOrCreateMapWarperFactory(final int mapId){
-		return mapWarperCache.computeIfAbsent(mapId, id -> createTileFactory(new MapWarperTileFactoryInfo(id, totalMapZoom),
-			HISTORICAL_MAP_THREADS));
+		final CancellableTileFactory factory = mapWarperCache.computeIfAbsent(mapId, id -> createTileFactory(
+			new MapWarperTileFactoryInfo(id, totalMapZoom), HISTORICAL_MAP_THREADS));
+		evictInactiveFactories(mapId);
+		return factory;
+	}
+
+	/** Every factory has a pool of threads and a cache of tiles: the ones of the maps that are not shown are released, oldest first. */
+	private void evictInactiveFactories(final int keep){
+		if(mapWarperCache.size() <= MAX_CACHED_FACTORIES)
+			return;
+
+		final Set<Integer> active = new HashSet<>();
+		for(final HistoricalMapMetaData map : activeHistoricalMaps)
+			active.add(map.mapId());
+		active.add(keep);
+		final Iterator<Map.Entry<Integer, CancellableTileFactory>> iterator = mapWarperCache.entrySet().iterator();
+		while(mapWarperCache.size() > MAX_CACHED_FACTORIES && iterator.hasNext()){
+			final Map.Entry<Integer, CancellableTileFactory> entry = iterator.next();
+			if(active.contains(entry.getKey()))
+				continue;
+
+			entry.getValue().dispose();
+			iterator.remove();
+		}
 	}
 
 

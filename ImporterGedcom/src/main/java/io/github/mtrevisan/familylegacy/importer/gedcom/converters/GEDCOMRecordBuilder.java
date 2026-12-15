@@ -482,7 +482,7 @@ public final class GEDCOMRecordBuilder{
 				// dangling pointer: keep the citation with a placeholder source
 				source = FLEFRecord.createMainRecord(sourceId, SourceReader.TYPE)
 					.addChild(FLEFRecord.createChildWithTag(SourceReader.TAG_TITLE)
-						.addChild(FLEFRecord.createChildWithTagAndValue(NameReader.TAG_VALUE, "Source " + sourceId)))
+						.addChild(FLEFRecord.createChildWithTagAndValue(NameReader.TAG_VALUE, GedcomTexts.tf("text.source_placeholder", sourceId))))
 					.addChild(AuditBuilder.build(node));
 				model.addRecord(source);
 			}
@@ -540,7 +540,10 @@ public final class GEDCOMRecordBuilder{
 		}
 		for(final GEDCOMNode objeNode : GEDCOMHelper.findChildren(node, GEDCOMMapper.TAG_MULTIMEDIA)){
 			final FLEFRecord crop = buildCrop(objeNode);
-			for(final String mediaId : resolveMedia(model, objeNode, noteRawMap)){
+			final List<String> mediaIds = resolveMedia(model, objeNode, noteRawMap);
+			if(crop == null && !mediaIds.isEmpty())
+				reportUnusableCrop(objeNode);
+			for(final String mediaId : mediaIds){
 				// a media of an extract must be a media of the source
 				addMediaReference(source, mediaId);
 				extracts.add(FLEFRecord.createChildWithTag(SourceCitationReader.TAG_EXTRACT)
@@ -778,10 +781,8 @@ public final class GEDCOMRecordBuilder{
 			return;
 		}
 
-		//a CROP without width or height cannot be stored
-		final GEDCOMNode cropNode = GEDCOMHelper.findFirstChild(node, GEDCOMMapper.TAG_CROP);
-		if(!mediaIds.isEmpty() && cropNode != null && buildCrop(node) == null)
-			GEDCOMImportContext.discard(ImportReasons.MEDIA_DETAIL, cropNode, GEDCOMMapper.TAG_MULTIMEDIA);
+		if(!mediaIds.isEmpty() && buildCrop(node) == null)
+			reportUnusableCrop(node);
 
 		final boolean preferred = ("Y".equalsIgnoreCase(GEDCOMHelper.findFirstValue(node, "_PRIMARY"))
 			|| "Y".equalsIgnoreCase(GEDCOMHelper.findFirstValue(node, GEDCOMMapper.TAG_CUSTOM_PREFERRED)));
@@ -803,7 +804,7 @@ public final class GEDCOMRecordBuilder{
 			}
 
 			final String title = ObjectUtils.firstNonNull(FLEFRecordHelper.getChildValue(media, MediaReader.TAG_DESCRIPTION),
-				"Media " + mediaId);
+				GedcomTexts.tf("text.media_placeholder", mediaId));
 			final FLEFRecord source = FLEFRecord.createMainRecord(IDGenerator.nextId(SourceReader.ID_PREFIX), SourceReader.TYPE)
 				.addChild(FLEFRecord.createChildWithTag(SourceReader.TAG_TITLE)
 					.addChild(FLEFRecord.createChildWithTagAndValue(NameReader.TAG_VALUE, title)))
@@ -821,6 +822,15 @@ public final class GEDCOMRecordBuilder{
 		}
 	}
 
+	/** Reports the CROP (or the custom cut) of a multimedia link that cannot be stored (no width or height, not numbers), if it has one. */
+	private static void reportUnusableCrop(final GEDCOMNode objeNode){
+		GEDCOMNode cropNode = GEDCOMHelper.findFirstChild(objeNode, GEDCOMMapper.TAG_CROP);
+		if(cropNode == null)
+			cropNode = GEDCOMHelper.findFirstChild(objeNode, GEDCOMMapper.TAG_CUSTOM_CUT);
+		if(cropNode != null)
+			GEDCOMImportContext.discard(ImportReasons.MEDIA_DETAIL, cropNode, GEDCOMMapper.TAG_MULTIMEDIA);
+	}
+
 	private static boolean canHaveMediaCitation(final FLEFRecord record){
 		return (IndividualReader.isOfType(record) || GroupReader.isOfType(record) || EventReader.isOfType(record));
 	}
@@ -835,8 +845,14 @@ public final class GEDCOMRecordBuilder{
 			final Map<String, GEDCOMNode> noteRawMap){
 		final String pointer = GEDCOMHelper.pointer(node.getValue());
 		final String objeId = (pointer != null? Deduplicator.resolveAlias(pointer): null);
-		if(objeId != null)
-			return (model.hasRecord(objeId)? List.of(objeId): List.of());
+		if(objeId != null){
+			if(model.hasRecord(objeId))
+				return List.of(objeId);
+
+			//a link to a multimedia record that is not there: reported, not lost in silence
+			GEDCOMImportContext.discard(ImportReasons.MEDIA_DETAIL, node, GEDCOMMapper.TAG_MULTIMEDIA);
+			return List.of();
+		}
 
 		final List<String> mediaIds = new ArrayList<>();
 		final List<GEDCOMNode> fileNodes = GEDCOMHelper.findChildren(node, GEDCOMMapper.TAG_FILE);
@@ -1314,15 +1330,18 @@ public final class GEDCOMRecordBuilder{
 	public static FLEFRecord createNonEventActivity(final FLEFModel model, final String targetTag, final String targetId,
 			final GEDCOMNode node, final Map<String, GEDCOMNode> noteRawMap){
 		final String eventTag = StringUtils.trimToNull(node.getValue());
-		if(eventTag == null)
+		if(eventTag == null){
+			//a NO that says no event: nothing to state, but the line is reported
+			GEDCOMImportContext.discard(ImportReasons.OTHER, node, StringUtils.EMPTY);
 			return null;
+		}
 
 		final String eventType = GEDCOMMapper.mapEvent(eventTag, eventTag)
 			.replace('_', ' ');
 		final StringBuilder observation = new StringBuilder();
 		final String period = GEDCOMHelper.findFirstValue(node, GEDCOMMapper.TAG_DATE);
 		if(period != null)
-			observation.append("Period: ").append(period);
+			observation.append(GedcomTexts.tf("text.period", period));
 		//the notes of the GEDCOM structure are notes of the activity (the protocol has note* in ResearchActivityRecord)
 		final List<FLEFRecord> notes = new ArrayList<>();
 		for(GEDCOMNode noteNode : GEDCOMHelper.findChildren(node, GEDCOMMapper.TAG_NOTE)){
@@ -1377,8 +1396,11 @@ public final class GEDCOMRecordBuilder{
 		final Set<String> biologicalParents = biologicalParents(indiNode, recordsById);
 		for(GEDCOMNode famcNode : GEDCOMHelper.findChildren(adoptionNode, GEDCOMMapper.TAG_FAMILY_CHILD)){
 			final GEDCOMNode familyNode = recordsById.get(GEDCOMHelper.pointer(famcNode.getValue()));
-			if(familyNode == null)
+			if(familyNode == null){
+				//the family of the adoption is not in the file
+				GEDCOMImportContext.discard(ImportReasons.OTHER, famcNode, adoptionNode.getTag());
 				continue;
+			}
 
 			final String adoptedBy = ObjectUtils.firstNonNull(GEDCOMHelper.findFirstValue(famcNode, GEDCOMMapper.TAG_ADOPTION), "BOTH")
 				.toUpperCase(Locale.ROOT);

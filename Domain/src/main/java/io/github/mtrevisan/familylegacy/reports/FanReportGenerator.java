@@ -40,6 +40,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
+import java.util.concurrent.CancellationException;
 
 
 /**
@@ -53,8 +54,6 @@ import java.util.Objects;
  */
 public final class FanReportGenerator{
 
-	/** The most people listed: the strongest ones. */
-	static final int MAX_ROWS = 200;
 	private static final String SEPARATOR = " / ";
 
 
@@ -91,15 +90,14 @@ public final class FanReportGenerator{
 		final List<List<String>> rows = new ArrayList<>();
 		for(final FanEntry entry : fan.entries()){
 			if(Thread.currentThread().isInterrupted())
-				throw new RuntimeException("Report generation cancelled");
+				throw new CancellationException("Report generation cancelled");
 
 			final FLEFRecord person = model.getRecordById(entry.personId());
-			if(!ctx.isVisible(person))
+			//(an entry whose record is not in the file is left out, not a reason to lose the whole report)
+			if(person == null || !ctx.isVisible(person))
 				continue;
 
 			rows.add(row(ctx, person, entry));
-			if(rows.size() == MAX_ROWS)
-				break;
 		}
 		listener.onProgress(90, null);
 

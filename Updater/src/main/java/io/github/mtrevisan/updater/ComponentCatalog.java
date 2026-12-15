@@ -180,7 +180,7 @@ public final class ComponentCatalog{
 			if(url == null || sha256 == null || !isPlainFileName(fileName(url)))
 				return null;
 			//a plugin is code that runs with the rights of the application: it is only taken from the host of the project
-			if("plugins".equals(target) && !isTrustedHost(url.getHost()))
+			if("plugins".equals(target) && !isTrustedHost(url))
 				return null;
 		}
 		else
@@ -245,11 +245,17 @@ public final class ComponentCatalog{
 			&& name.indexOf(':') < 0 && !name.startsWith(".") && name.indexOf('\0') < 0);
 	}
 
-	/** @return	Whether the host is the one of GitHub, where the project publishes its files. */
-	static boolean isTrustedHost(final String host){
+	/** @return	Whether the address is a file of the repository of the project on GitHub (not any other user of the same hosts). */
+	static boolean isTrustedHost(final URI uri){
+		final String host = uri.getHost();
+		if(host == null)
+			return false;
+
 		final String lower = host.toLowerCase(Locale.ROOT);
-		return (lower.equals("github.com") || lower.endsWith(".github.com") || lower.equals("githubusercontent.com")
-			|| lower.endsWith(".githubusercontent.com"));
+		final String prefix = "/" + GitHubReleases.REPOSITORY + "/";
+		final String path = uri.normalize().getPath();
+		return ((lower.equals("github.com") || lower.equals("raw.githubusercontent.com"))
+			&& path != null && path.regionMatches(true, 0, prefix, 0, prefix.length()));
 	}
 
 	private static URI httpsUri(final String text){

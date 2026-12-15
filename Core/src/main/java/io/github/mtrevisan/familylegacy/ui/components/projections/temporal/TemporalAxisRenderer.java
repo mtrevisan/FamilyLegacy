@@ -25,6 +25,7 @@
 package io.github.mtrevisan.familylegacy.ui.components.projections.temporal;
 
 import io.github.mtrevisan.familylegacy.ui.helpers.ThemedColor;
+import io.github.mtrevisan.familylegacy.ui.helpers.UiFonts;
 
 import java.awt.BasicStroke;
 import java.awt.Color;
@@ -60,7 +61,7 @@ public final class TemporalAxisRenderer{
 	public static final Color COLOR_GRID_MINOR = ThemedColor.of(225, 220, 210);
 
 	/** Font for the axis tick labels. */
-	private static final Font FONT_TICK = new Font("Tahoma", Font.PLAIN, 11);
+	private static final Font FONT_TICK = UiFonts.of(Font.PLAIN, 11);
 
 
 	private static final int STRIP_BASELINE_THICKNESS = 1;

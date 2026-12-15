@@ -47,6 +47,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Properties;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.stream.Stream;
@@ -62,7 +63,14 @@ import java.util.zip.ZipInputStream;
  * What the application installs is remembered (with the SHA-256 of the file and the names of the files it put in the folder, as
  * {@code sha256;name;name...}; a value that is only the SHA-256 is still read) in {@code components.properties}, beside the folders of the
  * targets, so that a new file in the release is told as an update. A single file that is already in the folder, and that the registry does not
- * know, is adopted: its SHA-256 is computed and remembered.
+ * know, is told by its SHA-256 (computed once and remembered in memory by path, size and modification time, so a listing never hashes the
+ * same file twice); {@link #list(String)} only reads. {@link #adopt(List)} is the explicit step that writes it in the registry (best effort,
+ * tried once for each component and logged when it fails).
+ * </p>
+ * <p>
+ * Trust: the SHA-256 of a file comes from the same release (or catalog) the file is downloaded from. It protects against a corrupted or
+ * truncated download, not against a compromised release or catalog, whose attacker can replace the file and its checksum together. A
+ * component of the catalog that points to another site than GitHub is ignored for plugins, which are code.
  * </p>
  */
 public final class ComponentManager{
@@ -74,6 +82,8 @@ public final class ComponentManager{
 	private static final Map<String, Set<String>> ACCEPTED = Map.of(
 		"fonts", Set.of("ttf", "otf", "ttc", "txt"),
 		"plugins", Set.of("jar", "txt"));
+	private static final System.Logger LOGGER = System.getLogger(ComponentManager.class.getName());
+	private static final long LEFTOVER_AGE_MILLIS = 60L * 60 * 1000;
 	private static final int MAX_FILES = 200;
 	private static final long MAX_UNPACKED_BYTES = 512L * 1024 * 1024;
 	private static final char FILES_SEPARATOR = ';';
@@ -123,6 +133,13 @@ public final class ComponentManager{
 	private final Transport transport;
 	private final Map<String, Path> directories;
 	private final URI catalogUrl;
+	/** The SHA-256 of the installed files, by path, valid while the size and the modification time are the same. */
+	private final Map<Path, Hashed> hashes = new ConcurrentHashMap<>();
+	/** The registry entries whose adoption was tried ({@code registry|key}): a failure is not retried (nor the file hashed again). */
+	private final Set<String> adoptionTried = ConcurrentHashMap.newKeySet();
+
+
+	private record Hashed(long size, long modified, String sha256){}
 
 
 	/**
@@ -145,11 +162,41 @@ public final class ComponentManager{
 	}
 
 	/**
+	 * Deletes what a process killed in the middle of a download or an installation leaves in the folders of the components: the
+	 * {@code .staging-*} files and folders, the {@code .registry-*.part} and {@code installer-*.part} files. Only the ones that are not
+	 * touched for an hour are taken, so that what another running instance is writing is left alone.
+	 */
+	void sweepLeftovers(){
+		final long limit = System.currentTimeMillis() - LEFTOVER_AGE_MILLIS;
+		for(final Path directory : directories.values()){
+			if(directory == null || !Files.isDirectory(directory))
+				continue;
+
+			try(final Stream<Path> children = Files.list(directory)){
+				for(final Path child : children.toList()){
+					final String name = child.getFileName().toString();
+					if((name.startsWith(".staging-") || name.startsWith(".registry-") && name.endsWith(".part")
+							|| name.startsWith("installer-") && name.endsWith(".part")) && Files.getLastModifiedTime(child).toMillis() < limit)
+						deleteTree(child);
+				}
+			}
+			catch(final IOException ignored){
+				//(a leftover is harmless: the next listing tries again)
+			}
+		}
+	}
+
+	/**
+	 * Lists the components; it only reads (it hashes an installed file that the registry does not know, once for each version of the file,
+	 * but writes nothing: see {@link #adopt(List)}).
+	 *
 	 * @param applicationVersion	The version of the application: the components that need a newer one are left out; may be {@code null}.
 	 * @return	The components of the catalog.
 	 * @throws IOException	If the catalog cannot be read.
 	 */
 	public List<Entry> list(final String applicationVersion) throws IOException{
+		sweepLeftovers();
+
 		final ComponentCatalog catalog = ComponentCatalog.read(transport, catalogUrl);
 		final Optional<Version> current = (applicationVersion != null? Version.parse(applicationVersion): Optional.empty());
 
@@ -208,7 +255,7 @@ public final class ComponentManager{
 			filesPresent &= Files.isRegularFile(directory.resolve(file));
 
 		if(installedSha == null && (filesPresent || expected.isEmpty()))
-			installedSha = adopt(component, directory, registry);
+			installedSha = hashOfSingleFile(component, directory);
 
 		final boolean installed = (installedSha != null? (expected.isEmpty() || filesPresent): filesPresent);
 		if(!installed)
@@ -220,44 +267,79 @@ public final class ComponentManager{
 
 	/**
 	 * A single file of the component that is in the folder but not in the registry (installed by hand, or by an older version of the
-	 * application): its SHA-256 is computed and remembered, so that it can be told as an update when the release has another.
+	 * application): its SHA-256 is computed, without writing anything.
 	 *
-	 * @return	The SHA-256 that was remembered; {@code null} if the component is a zip (nothing can tell which version it is), the file cannot
-	 * 	be read or the registry cannot be written.
+	 * @return	The SHA-256; {@code null} if the component is a zip (nothing can tell which version it is) or the file cannot be read.
 	 */
-	private static String adopt(final Component component, final Path directory, final Properties registry){
+	private String hashOfSingleFile(final Component component, final Path directory){
 		final List<String> single = removableFiles(component);
 		if(single.isEmpty())
 			return null;
 
-		final String name = single.getFirst();
-		final Path file = directory.resolve(name);
+		final Path file = directory.resolve(single.getFirst());
 		if(!Files.isRegularFile(file))
 			return null;
 
-		final String sha256;
+		try{
+			final long size = Files.size(file);
+			final long modified = Files.getLastModifiedTime(file).toMillis();
+			final Path key = file.toAbsolutePath().normalize();
+			final Hashed known = hashes.get(key);
+			if(known != null && known.size() == size && known.modified() == modified)
+				return known.sha256();
+
+			final String sha256 = sha256Of(file);
+			hashes.put(key, new Hashed(size, modified, sha256));
+			return sha256;
+		}
+		catch(final IOException ignored){
+			return null;
+		}
+	}
+
+	/**
+	 * Writes in the registry the installed single files that it does not know (installed by hand, or by an older version of the
+	 * application), so that they are told as an update when the release has another. Best effort: it is tried once for each component
+	 * while the manager lives, a failure is logged and neither stops the others nor makes a file be hashed again.
+	 *
+	 * @param entries	The components, as {@link #list(String)} gives them.
+	 */
+	public void adopt(final List<Entry> entries){
+		final Map<Path, Properties> registries = new HashMap<>();
+		for(final Entry entry : entries){
+			final Path directory = entry.directory();
+			if(directory == null || entry.state() != State.INSTALLED && entry.state() != State.OUTDATED)
+				continue;
+
+			final Path registryFile = registryFile(directory);
+			final String key = key(entry.component());
+			if(registries.computeIfAbsent(registryFile, ComponentManager::readRegistry).getProperty(key) != null
+					|| !adoptionTried.add(registryFile + "|" + key))
+				continue;
+
+			final String sha256 = hashOfSingleFile(entry.component(), directory);
+			if(sha256 == null)
+				continue;
+
+			try{
+				remember(directory, key, sha256, removableFiles(entry.component()));
+			}
+			catch(final IOException e){
+				LOGGER.log(System.Logger.Level.WARNING, "The component " + key + " cannot be written in the registry " + registryFile + ": "
+					+ e.getMessage());
+			}
+		}
+	}
+
+	private static String sha256Of(final Path file) throws IOException{
 		try(final InputStream in = Files.newInputStream(file)){
 			final MessageDigest digest = newDigest();
 			final byte[] buffer = new byte[64 * 1024];
 			int read;
 			while((read = in.read(buffer)) >= 0)
 				digest.update(buffer, 0, read);
-			sha256 = HexFormat.of().formatHex(digest.digest());
+			return HexFormat.of().formatHex(digest.digest());
 		}
-		catch(final IOException ignored){
-			return null;
-		}
-
-		final String value = entryValue(sha256, single);
-		try{
-			remember(directory, key(component), sha256, single);
-		}
-		catch(final IOException ignored){
-			//it will be adopted again next time
-			return null;
-		}
-		registry.setProperty(key(component), value);
-		return sha256;
 	}
 
 	private static MessageDigest newDigest(){

@@ -75,6 +75,8 @@ public final class RomanDateTool{
 	private static final int JANUARY = 1;
 	private static final int DECEMBER = 12;
 	private static final int FIRST_REGULAR_LEAP_YEAR = 8;
+	/** The first year of the Julian calendar, 45 BC (the astronomical year -44): before it the months and the days were not these. */
+	private static final int FIRST_JULIAN_YEAR = -44;
 
 
 	private RomanDateTool(){}
@@ -84,15 +86,13 @@ public final class RomanDateTool{
 	 * Interprets a Roman expression in a year.
 	 *
 	 * @param expression the expression ("ante diem VI Kal. Mart.", "Idibus Martiis", "pridie Nonas Maias")
-	 * @param year       the year of the day (the Julian one, as written in the source: for a day of the last days of December, written
-	 *                   with the Kalends of January, it is the year of December)
+	 * @param year       the astronomical year of the day (0 is 1 BC, -43 is 44 BC; the Julian one, as written in the source: for a day
+	 *                   of the last days of December, written with the Kalends of January, it is the year of December)
 	 * @return the candidates (the Julian and the Gregorian dates; in a leap year, for the days of February before the 24th
 	 *    also the classical reckoning)
 	 * @throws IllegalArgumentException if the expression is not understood, or names a day that does not exist
 	 */
 	public static List<DateSuggestion> interpret(final String expression, final int year){
-		if(year < 1)
-			throw new AssistantInputException("date_assistant.error.roman.year");
 		if(StringUtils.isBlank(expression))
 			throw new AssistantInputException("date_assistant.error.roman.empty");
 
@@ -114,6 +114,8 @@ public final class RomanDateTool{
 
 		final List<Message> assumptions = new ArrayList<>();
 		assumptions.add(Message.of("date_assistant.assumption.roman_reckoning"));
+		if(year < FIRST_JULIAN_YEAR)
+			assumptions.add(Message.of("date_assistant.assumption.roman_pre_julian"));
 		if(year < FIRST_REGULAR_LEAP_YEAR)
 			assumptions.add(Message.of("date_assistant.assumption.roman_early_leap"));
 		final List<Message> steps = new ArrayList<>();
@@ -231,8 +233,14 @@ public final class RomanDateTool{
 				found = true;
 				continue;
 			}
-			if(DOUBLED.contains(word))
+			if(DOUBLED.contains(word)){
+				//"bissextum" alone names the doubled sixth day ("bis sextum" gets the six from the next word)
+				if(!found && !"bis".equals(word)){
+					count = SIXTH_DAY;
+					found = true;
+				}
 				continue;
+			}
 			if(BEFORE_WORD.equals(word) && i > 0 && DAY_WORD.equals(words[i - 1]) && !found){
 				//"the day before the Nones"
 				count = 2;

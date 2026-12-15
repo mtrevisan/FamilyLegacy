@@ -235,9 +235,11 @@ public class EntityField extends BoundTextField{
 	 */
 	public void setEntity(final FLEFRecord record){
 		if(record != null){
-			final boolean match = isInHandlerTypes(record);
-			if(match)
-				entityRef = record;
+			//a record of a type that this field does not take is refused: the field keeps what it had and says nothing changed
+			if(!isInHandlerTypes(record))
+				return;
+
+			entityRef = record;
 		}
 		else
 			entityRef = null;
@@ -458,6 +460,9 @@ public class EntityField extends BoundTextField{
 		}
 
 		final RecordTypeHandler<?> handler = findHandler(entityRef.getTag());
+		if(handler == null)
+			return;
+
 		final String citedRecordId = FLEFRecordHelper.getChildValue(entityRef, handler.getCitedType());
 		final FLEFRecord citedRecord = model.getRecordById(citedRecordId);
 		if(citedRecord == null)

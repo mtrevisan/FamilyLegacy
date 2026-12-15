@@ -27,6 +27,7 @@ package io.github.mtrevisan.familylegacy.ui.tools.files;
 import io.github.mtrevisan.familylegacy.i18n.I18N;
 import io.github.mtrevisan.familylegacy.ui.components.projections.actions.ToolContext;
 import io.github.mtrevisan.familylegacy.ui.components.projections.actions.ToolOperation;
+import io.github.mtrevisan.familylegacy.ui.helpers.ExistenceCache;
 import io.github.mtrevisan.familylegacy.ui.helpers.MessageDialogs;
 
 import javax.swing.JOptionPane;
@@ -45,7 +46,9 @@ public final class ShowInFolderTool implements ToolOperation{
 	/** Enabled only when the document has a file on the disk (a new, unnamed document has none yet). */
 	@Override
 	public boolean isEnabled(final ToolContext context){
-		return (context != null && existingFile(context.documentPath()) != null);
+		//(not at every change of the document: on a network disk each question stalls the window)
+		return (context != null && context.documentPath() != null
+			&& ExistenceCache.exists("file|" + context.documentPath(), () -> existingFile(context.documentPath()) != null));
 	}
 
 	@Override

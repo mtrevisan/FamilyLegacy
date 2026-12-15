@@ -71,6 +71,19 @@ class GEDCOMDateConverterTest{
 	}
 
 	@Test
+	void calendarsOfGedcom7AreWordsNotEscapes(){
+		final FLEFRecord julian = GEDCOMDateConverter.buildDateStructure("date", "JULIAN 11 FEB 1731");
+		Assertions.assertEquals("11 FEB 1731", FLEFRecordHelper.getChildValue(julian, "value.point.value.full_date"));
+		Assertions.assertEquals("julian", FLEFRecordHelper.getChildValue(julian, "value.point.calendar"));
+
+		final FLEFRecord hebrew = GEDCOMDateConverter.buildDateStructure("date", "HEBREW 2 TVT 5758");
+		Assertions.assertEquals("hebrew", FLEFRecordHelper.getChildValue(hebrew, "value.point.calendar"));
+
+		final FLEFRecord french = GEDCOMDateConverter.buildDateStructure("date", "FRENCH_R 5 VEND 10");
+		Assertions.assertEquals("french_republican", FLEFRecordHelper.getChildValue(french, "value.point.calendar"));
+	}
+
+	@Test
 	void calendarEscapes(){
 		final FLEFRecord julian = GEDCOMDateConverter.buildDateStructure("date", "@#DJULIAN@ 11 FEB 1731/32");
 		Assertions.assertEquals("11 FEB 1731/32", FLEFRecordHelper.getChildValue(julian, "value.point.value.full_date"));

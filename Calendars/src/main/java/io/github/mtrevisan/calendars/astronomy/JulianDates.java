@@ -32,7 +32,15 @@ import java.time.ZonedDateTime;
 public final class JulianDates{
 
 	/** The Julian Date of 1970-01-01T00:00Z. */
-	private static final double UNIX_EPOCH_JD = 2_440_587.5;
+	public static final double UNIX_EPOCH_JD = 2_440_587.5;
+	/** The Julian Day Number of the day that starts at noon of 1970-01-01 (the Unix epoch day 0 starts at the previous midnight). */
+	public static final long UNIX_EPOCH_JDN = 2_440_588L;
+	/** The Julian Date of 1.5 Jan 2000 UT (J2000.0). */
+	public static final double J2000 = 2_451_545.;
+	/** The days of a Julian century. */
+	public static final double DAYS_PER_CENTURY = 36_525.;
+	/** Mean synodic month length [days]. */
+	public static final double MEAN_SYNODIC_MONTH = 29.530588853;
 	private static final double MILLISECONDS_PER_DAY = 86_400_000.;
 	/** The offset of the Iranian standard time from UTC [hours]. */
 	public static final double TEHRAN_UTC_OFFSET_HOURS = 3.5;

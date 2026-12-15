@@ -613,4 +613,29 @@ public class ConclusionCheckerTest{
 			.check().isEmpty());
 	}
 
+	@Test
+	void ownAncestorIsFoundInALongTree(){
+		final String child = RelationshipReader.ENUM_TYPE_BIOLOGICAL_CHILD;
+		final Builder builder = new Builder();
+		//a long line of descent with no loop, a loop of three, and an individual who is their own parent
+		final int length = 3000;
+		for(int i = 0; i < length; i ++)
+			builder.person("n" + i, SexType.MALE);
+		for(int i = 0; i + 1 < length; i ++)
+			builder.parent("n" + i, "n" + (i + 1), child);
+		for(final String id : new String[]{"x", "y", "z", "me"})
+			builder.person(id, SexType.MALE);
+		builder.parent("x", "y", child).parent("y", "z", child).parent("z", "x", child).parent("me", "me", child)
+			//(the loop is entered from the line, which is not part of it)
+			.parent("n0", "x", child);
+
+		final List<Diagnostic> found = builder.check().stream()
+			.filter(diagnostic -> diagnostic.kind().endsWith("own_ancestor"))
+			.toList();
+
+		Assertions.assertEquals(2, found.size());
+		Assertions.assertTrue(found.stream().anyMatch(d -> d.recordIds().containsAll(List.of("x", "y", "z")) && !d.recordIds().contains("n0")));
+		Assertions.assertTrue(found.stream().anyMatch(d -> d.recordIds().contains("me")));
+	}
+
 }

@@ -74,8 +74,6 @@ final class CitedBibliography{
 	private static final Pattern RECORD_ID = Pattern.compile("\\[([A-Za-z]+\\d+)\\]");
 	/** A link to an entry of the bibliography: the text of the link is the first group, the number of the entry the second. */
 	private static final Pattern ENTRY_LINK = Pattern.compile("\\[([^\\[\\]]*)\\]\\(@B(\\d{1,9})@\\)");
-	/** What is written when a source has no year. */
-	private static final String NO_YEAR = "n.d.";
 
 
 	private CitedBibliography(){}
@@ -111,12 +109,12 @@ final class CitedBibliography{
 		final CitationStyle style = config.citationStyle();
 		//(the sources are numbered in the order of the pages: the numbers written while the texts were written follow the order they were found)
 		final List<ReportSection> ordered = renumbered(document.sections(), cited, style);
-		final List<ReportSection> bibliography = sectionsOf(cited, model, new ReportLabels(config.language(), config.dateFormat()),
-			anchorsOf(ordered), style);
+		final ReportLabels labels = new ReportLabels(config.language(), config.dateFormat());
+		final List<ReportSection> bibliography = sectionsOf(cited, model, labels, anchorsOf(ordered), style);
 		if(bibliography.isEmpty())
 			return document;
 
-		final List<ReportSection> sections = new ArrayList<>(relabel(ordered, cited, model, style));
+		final List<ReportSection> sections = new ArrayList<>(relabel(ordered, cited, model, style, labels));
 		sections.addAll(bibliography);
 		return new ReportDocument(document.title(), document.subtitle(), sections, document.language(), document.contentsTitle());
 	}
@@ -128,7 +126,7 @@ final class CitedBibliography{
 	 */
 	static List<ReportSection> sectionsOf(final CitedSources.Scope cited, final FLEFModel model, final ReportLabels labels, final Set<String> anchors,
 			final CitationStyle style){
-		final List<Entry> entries = entriesOf(cited.ids(), model);
+		final List<Entry> entries = entriesOf(cited.ids(), model, labels.sections().noYear());
 		if(style == CitationStyle.AUTHOR_YEAR)
 			entries.sort(Comparator.comparing(Entry::label, ReportCollation.of(labels.language().locale()))
 				.thenComparing(entry -> StringUtils.defaultString(SourceReader.extractPrimaryTitle(entry.source())))
@@ -238,12 +236,13 @@ final class CitedBibliography{
 	 * 	sources of the same author and year apart is known only when every source is (the texts were written with the author and the year alone); the
 	 * 	numbered style needs nothing, and the sections are as they were.
 	 */
-	static List<ReportSection> relabel(final List<ReportSection> sections, final CitedSources.Scope cited, final FLEFModel model, final CitationStyle style){
+	static List<ReportSection> relabel(final List<ReportSection> sections, final CitedSources.Scope cited, final FLEFModel model, final CitationStyle style,
+			final ReportLabels reportLabels){
 		if(style != CitationStyle.AUTHOR_YEAR)
 			return sections;
 
 		final Map<Integer, String> labels = new LinkedHashMap<>();
-		for(final Entry entry : entriesOf(cited.ids(), model))
+		for(final Entry entry : entriesOf(cited.ids(), model, reportLabels.sections().noYear()))
 			labels.put(entry.number(), entry.label());
 
 		final List<ReportSection> relabeled = new ArrayList<>(sections.size());
@@ -267,7 +266,7 @@ final class CitedBibliography{
 	}
 
 	/** @return	The sources cited, in the order they were cited, with what the author and year style needs of each. */
-	private static List<Entry> entriesOf(final List<String> sourceIds, final FLEFModel model){
+	private static List<Entry> entriesOf(final List<String> sourceIds, final FLEFModel model, final String noYear){
 		final List<Entry> entries = new ArrayList<>(sourceIds.size());
 		final Map<String, List<Integer>> sameAuthorAndYear = new LinkedHashMap<>();
 		for(int i = 0; i < sourceIds.size(); i ++){
@@ -281,7 +280,7 @@ final class CitedBibliography{
 			final boolean hasAuthor = StringUtils.isNotBlank(author);
 			final String name = ReportFormatters.escape((hasAuthor? author: StringUtils.defaultIfBlank(title, source.getId())).strip());
 			final String year = DateService.getYearDisplayText(source);
-			final String shownYear = (StringUtils.isNotBlank(year)? year.strip(): NO_YEAR);
+			final String shownYear = (StringUtils.isNotBlank(year)? year.strip(): noYear);
 			entries.add(new Entry(i + 1, source, name, hasAuthor, shownYear));
 			if(StringUtils.isNotBlank(year))
 				sameAuthorAndYear.computeIfAbsent(name + " " + shownYear, key -> new ArrayList<>())
@@ -296,10 +295,21 @@ final class CitedBibliography{
 			group.sort(Comparator.comparing(index -> StringUtils.defaultString(SourceReader.extractPrimaryTitle(entries.get(index).source())).toLowerCase(Locale.ROOT)));
 			for(int i = 0; i < group.size(); i ++){
 				final Entry entry = entries.get(group.get(i));
-				entries.set(group.get(i), new Entry(entry.number(), entry.source(), entry.author(), entry.hasAuthor(), entry.year() + (char)('a' + i % 26)));
+				entries.set(group.get(i), new Entry(entry.number(), entry.source(), entry.author(), entry.hasAuthor(), entry.year() + letters(i)));
 			}
 		}
 		return entries;
+	}
+
+	/** @return	The letters that tell the sources of the same author and year apart: a, b, ... z, aa, ab, ... (never repeated). */
+	private static String letters(final int index){
+		final StringBuilder sb = new StringBuilder();
+		int n = index;
+		do{
+			sb.insert(0, (char)('a' + n % 26));
+			n = n / 26 - 1;
+		}while(n >= 0);
+		return sb.toString();
 	}
 
 	/** @return	The records whose notes cite a source: a link to their section where the report has one, their name where it has not. */
@@ -349,22 +359,23 @@ final class CitedBibliography{
 	/**
 	 * @param number	The number of the source.
 	 * @param source	The source.
+	 * @param labels	The labels of the language of the report (for the text of a source with no year).
 	 * @return	The citation of a source as the texts write it: a link to its entry, {@code [[3](@B3@)]} (numbered) or {@code ([Rossi 1850](@B3@))} (author
 	 * 	and year, before the letter after the year is known).
 	 */
-	static String markerOf(final CitationStyle style, final int number, final FLEFRecord source){
+	static String markerOf(final CitationStyle style, final int number, final FLEFRecord source, final ReportLabels labels){
 		if(style == CitationStyle.AUTHOR_YEAR)
-			return "([" + shortLabelOf(source) + "](@" + anchorOf(number) + "@))";
+			return "([" + shortLabelOf(source, labels.sections().noYear()) + "](@" + anchorOf(number) + "@))";
 		return "[[" + number + "](@" + anchorOf(number) + "@)]";
 	}
 
 	/** @return	The author and the year of a source, as the texts cite it before the sources that need a letter are known. */
-	private static String shortLabelOf(final FLEFRecord source){
+	private static String shortLabelOf(final FLEFRecord source, final String noYear){
 		final String author = ReportFormatters.firstValue(source, SourceReader.TAG_AUTHOR);
 		final String title = SourceReader.extractPrimaryTitle(source);
 		final String name = (StringUtils.isNotBlank(author)? author: StringUtils.defaultIfBlank(title, source.getId())).strip();
 		final String year = DateService.getYearDisplayText(source);
-		return ReportFormatters.escape(name) + " " + (StringUtils.isNotBlank(year)? year.strip(): NO_YEAR);
+		return ReportFormatters.escape(name) + " " + (StringUtils.isNotBlank(year)? year.strip(): noYear);
 	}
 
 	/** @return	The entry of a source in the numbered style: {@code Author. *Title*. Publisher. Date.} (what the source has). */

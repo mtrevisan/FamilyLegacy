@@ -535,6 +535,12 @@ final class GrampsExport implements Closeable{
 		}
 
 		final ExportDate.Single reference = (first != null? first: second);
+		//a calendar that Gramps has no format for is not written as a Gregorian date: the text is kept
+		if(!isKnownCalendar(first) || !isKnownCalendar(second)){
+			lost.merge("phrases", 1, Integer::sum);
+			return "<datestr" + attr("val", (value.originalText() != null? value.originalText()
+				: describe(value) + " (" + reference.calendar() + ")")) + "/>";
+		}
 		final String common = quality(reference) + calendar(reference) + (reference.dual()? " dualdated=\"1\"": "");
 		if(first != null && second != null)
 			return "<" + (value.kind() == ExportDate.Kind.SPANNING? "datespan": "daterange") + attr("start", val(first)) + attr("stop", val(second))
@@ -546,6 +552,15 @@ final class GrampsExport implements Closeable{
 			case SPANNING -> (first != null? "from": "to");
 		};
 		return "<dateval" + attr("val", val(reference)) + attr("type", type) + common + "/>";
+	}
+
+	/** @return	Whether Gramps can say a date of the calendar (a missing date is fine). */
+	private static boolean isKnownCalendar(final ExportDate.Single single){
+		if(single == null)
+			return true;
+
+		final String calendar = single.calendar();
+		return (ExportDate.CALENDAR_GREGORIAN.equals(calendar) || CALENDARS.containsKey(calendar) || NEW_YEAR_RULES.containsKey(calendar));
 	}
 
 	private static String quality(final ExportDate.Single single){
@@ -632,7 +647,7 @@ final class GrampsExport implements Closeable{
 			final String type = (title != null? title: (NoteReader.isResearch(note)? "Research": "General"));
 			String plain = text;
 			String styles = "";
-			if(NoteReader.MIME_MARKDOWN.equals(FLEFRecordHelper.getChildValue(note, NoteReader.TAG_MIME))){
+			if(NoteReader.MIME_MARKDOWN.equals(NoteReader.normalizeMime(FLEFRecordHelper.getChildValue(note, NoteReader.TAG_MIME)))){
 				final StringBuilder out = new StringBuilder();
 				final List<Style> list = new ArrayList<>();
 				parseMarkdown(text, out, list);

@@ -31,6 +31,8 @@ Below the tabs:
 - **Sources with Citations** lists the citations that support the date.
 - **Confidence** is the confidence you place in the date.
 
+These three belong to a date, so they cannot be saved alone: if you fill in the original text, the sources or the confidence and leave the selected tab without a date, **Ok** refuses with a message and the editor stays open. Enter a date or clear them.
+
 Typing words such as *about*, *before* or *between* in the Full Date box does not work: those ideas are expressed with the tabs (*Bounded*, *Spanning*) and with **Approximate**. You do not have to click through the tabs for them: type the date in short form in the **Quick Entry** box above the tabs, and the tabs are filled in for you.
 
 ## Quick entry

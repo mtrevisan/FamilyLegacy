@@ -111,6 +111,8 @@ public final class ConsistencyService{
 	private static final Set<String> MARRIAGE_TYPES = Set.of(RelationshipReader.ENUM_TYPE_SPOUSE, RelationshipReader.ENUM_TYPE_CIVIL_SPOUSE,
 		RelationshipReader.ENUM_TYPE_RELIGIOUS_SPOUSE, RelationshipReader.ENUM_TYPE_CUSTOMARY_SPOUSE);
 	/** The types that can link an individual to an individual: the ones the editor offers. */
+	private static final Set<String> INDIVIDUAL_TO_GROUP_TYPES = Set.of(RelationshipReader.INDIVIDUAL_TO_GROUP_TYPES);
+	private static final Set<String> GROUP_TO_GROUP_TYPES = Set.of(RelationshipReader.GROUP_TO_GROUP_TYPES);
 	private static final Set<String> INDIVIDUAL_TO_INDIVIDUAL_TYPES = Set.of(RelationshipReader.INDIVIDUAL_TO_INDIVIDUAL_TYPES);
 	/** The events of the life of a person: they are about one of the participants, the principal. */
 	private static final Set<String> PRINCIPAL_EVENT_TYPES = Set.of(EventReader.ENUM_TYPE_BIRTH, EventReader.ENUM_TYPE_DEATH, EventReader.ENUM_TYPE_BURIAL, EventReader.ENUM_TYPE_CREMATION);
@@ -481,10 +483,15 @@ public final class ConsistencyService{
 
 			final String type = EventReader.extractType(event);
 			if(type != null && PRINCIPAL_EVENT_TYPES.contains(type.toLowerCase(Locale.ROOT))
-					&& roles.stream().noneMatch(String::isEmpty) && !roles.contains(PRINCIPAL_ROLE))
+					&& roles.stream().noneMatch(String::isEmpty) && roles.stream().noneMatch(ConsistencyService::isPrincipal))
 				issues.add(issue(Severity.WARNING, event.getId(), "text.consistency.issue.event_no_principal", type, name));
 			checkPrincipalCount(event, type, name, roles, issues);
 		}
+	}
+
+	/** @return	Whether the role (as written, in any case) is {@code principal}; a missing role is not (it is not known). */
+	private static boolean isPrincipal(final String role){
+		return PRINCIPAL_ROLE.equalsIgnoreCase(role.strip());
 	}
 
 	/**
@@ -493,7 +500,7 @@ public final class ConsistencyService{
 	 */
 	private static void checkPrincipalCount(final FLEFRecord event, final String type, final String name, final List<String> roles,
 			final List<Issue> issues){
-		final int principals = (int)roles.stream().filter(PRINCIPAL_ROLE::equals).count();
+		final int principals = (int)roles.stream().filter(ConsistencyService::isPrincipal).count();
 		final int unknown = (int)roles.stream().filter(String::isEmpty).count();
 		//too many is certain whatever the participants without a role are, too few (or none) is only if they cannot make up for it
 		final Optional<EventTypeInfoService.ParticipantAdvisory> advisory = EventTypeInfoService.checkPrincipals(type, principals)
@@ -551,11 +558,14 @@ public final class ConsistencyService{
 		if(IndividualReader.TYPE.equalsIgnoreCase(subjectKind) && IndividualReader.TYPE.equalsIgnoreCase(targetKind))
 			return INDIVIDUAL_TO_INDIVIDUAL_TYPES;
 		if(IndividualReader.TYPE.equalsIgnoreCase(subjectKind) && GroupReader.TYPE.equalsIgnoreCase(targetKind))
-			return Set.of(RelationshipReader.INDIVIDUAL_TO_GROUP_TYPES);
+			return INDIVIDUAL_TO_GROUP_TYPES;
 		if(GroupReader.TYPE.equalsIgnoreCase(subjectKind) && GroupReader.TYPE.equalsIgnoreCase(targetKind))
-			return Set.of(RelationshipReader.GROUP_TO_GROUP_TYPES);
+			return GROUP_TO_GROUP_TYPES;
 		return Set.of();
 	}
+
+	/** What makes two relationships the same one (the type, the ends, the role; a place relationship has no role). */
+	private record RelationshipKey(boolean place, String type, String first, String second, String role){}
 
 	private static String kindLabel(final String kind){
 		return I18N.t("confirmation.exist_record." + kind, kind);
@@ -564,7 +574,7 @@ public final class ConsistencyService{
 	/** Relationships (and place relationships) that say the same thing: one issue for each, with the identifiers of all of them. */
 	private static void checkDuplicateRelationships(final FLEFModel model, final List<FLEFRecord> relationships,
 			final List<FLEFRecord> placeRelationships, final List<Issue> issues){
-		final Map<String, List<String>> byKey = new LinkedHashMap<>();
+		final Map<RelationshipKey, List<String>> byKey = new LinkedHashMap<>();
 		for(final FLEFRecord relationship : relationships){
 			final String type = RelationshipReader.extractType(relationship);
 			final String subject = endpoint(relationship, RelationshipReader.TAG_SUBJECT);
@@ -578,7 +588,7 @@ public final class ConsistencyService{
 			final String second = (first.equals(subject) ? target: subject);
 			//the role tells what each one is to the other: "guardian" and "ward", "birth witness" and "birth", are two things, not one written twice
 			final String role = StringUtils.lowerCase(StringUtils.trimToEmpty(RelationshipReader.extractRole(relationship)));
-			byKey.computeIfAbsent("r|" + type + "|" + first + "|" + second + "|" + role, k -> new ArrayList<>())
+			byKey.computeIfAbsent(new RelationshipKey(false, type, first, second, role), k -> new ArrayList<>())
 				.add(relationship.getId());
 		}
 		for(final FLEFRecord relationship : placeRelationships){
@@ -586,15 +596,13 @@ public final class ConsistencyService{
 			final String subject = endpoint(relationship, PlaceRelationshipReader.TAG_SUBJECT);
 			final String target = endpoint(relationship, PlaceRelationshipReader.TAG_TARGET);
 			if(type != null && subject != null && target != null)
-				byKey.computeIfAbsent("p|" + type + "|" + subject + "|" + target, k -> new ArrayList<>())
+				byKey.computeIfAbsent(new RelationshipKey(true, type, subject, target, StringUtils.EMPTY), k -> new ArrayList<>())
 					.add(relationship.getId());
 		}
-		for(final Map.Entry<String, List<String>> entry : byKey.entrySet())
-			if(entry.getValue().size() > 1){
-				final String[] key = StringUtils.splitPreserveAllTokens(entry.getKey(), '|');
+		for(final Map.Entry<RelationshipKey, List<String>> entry : byKey.entrySet())
+			if(entry.getValue().size() > 1)
 				issues.add(issue(Severity.WARNING, entry.getValue().getFirst(), "text.consistency.issue.duplicate_relationship",
-					key[1], entry.getValue().size(), String.join(", ", entry.getValue())));
-			}
+					entry.getKey().type(), entry.getValue().size(), String.join(", ", entry.getValue())));
 	}
 
 

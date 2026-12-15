@@ -89,7 +89,7 @@ public final class FamilyLegacyApplication{
 			WindowSizing.install();
 
 			FLEFRecord.onMultipleChildren(record -> MessageDialogs.show(null,
-				"Record with more than one child: " + record, I18N.t("error.title"), JOptionPane.ERROR_MESSAGE));
+				I18N.tf("error.record_multiple_children", record), I18N.t("error.title"), JOptionPane.ERROR_MESSAGE));
 
 			final SplashWindow splash = new SplashWindow();
 			splash.setProgress(0, WARM_UP_CLASSES.length + 1);

@@ -163,6 +163,9 @@ public abstract class BaseRecordDialog extends JDialog implements RecordDialog{
 	/** Set by the user's input (keys, mouse): the timer looks at the tabs only if something could have changed since the last look. */
 	private boolean tabsMaybeChanged;
 	private AWTEventListener inputListener;
+	/** The list of the sources and what listens to its selection, to take it off when the dialog goes away. */
+	private JList<?> sourceSelectionList;
+	private ListSelectionListener sourceSelectionListener;
 
 	protected BoundTextField parentEntity;
 
@@ -942,12 +945,21 @@ public abstract class BaseRecordDialog extends JDialog implements RecordDialog{
 		if(sourcePanel == null)
 			return;
 
-		final JList<?> sourceList = sourcePanel.getList();
-		final ListSelectionListener sourceSelectionListener = e -> {
+		//(a second call replaces the first listener, it does not add another one)
+		releaseSourceListSelection();
+		sourceSelectionList = sourcePanel.getList();
+		sourceSelectionListener = e -> {
 			if(!e.getValueIsAdjusting())
 				updateCarouselFromSelectedSource();
 		};
-		sourceList.addListSelectionListener(sourceSelectionListener);
+		sourceSelectionList.addListSelectionListener(sourceSelectionListener);
+	}
+
+	private void releaseSourceListSelection(){
+		if(sourceSelectionList != null && sourceSelectionListener != null)
+			sourceSelectionList.removeListSelectionListener(sourceSelectionListener);
+		sourceSelectionList = null;
+		sourceSelectionListener = null;
 	}
 
 	/**
@@ -1073,6 +1085,7 @@ public abstract class BaseRecordDialog extends JDialog implements RecordDialog{
 				.removeAWTEventListener(inputListener);
 			inputListener = null;
 		}
+		releaseSourceListSelection();
 
 		if(!isSaved && originalState != null){
 			record.clear();

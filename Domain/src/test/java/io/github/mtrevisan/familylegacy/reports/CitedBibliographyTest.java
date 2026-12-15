@@ -188,7 +188,7 @@ class CitedBibliographyTest{
 	@Test
 	void theNumberIsALinkAlsoInTheRenderersThatShareTheMarkup(){
 		//(the EPUB, the site, the Word and the PDF take the links from ReportMarkup, that takes no bracket inside the text of a link)
-		final String marked = ReportMarkup.inline("Born (the register " + CitedBibliography.markerOf(CitationStyle.NUMBERED, 1, model("x").getRecordById("S1")) + ").", id -> "chapter-002.html#" + id);
+		final String marked = ReportMarkup.inline("Born (the register " + CitedBibliography.markerOf(CitationStyle.NUMBERED, 1, model("x").getRecordById("S1"), new ReportLabels(ReportLanguage.ENGLISH)) + ").", id -> "chapter-002.html#" + id);
 
 		Assertions.assertTrue(marked.contains("<a href=\"chapter-002.html#B1\">"), marked);
 		Assertions.assertTrue(marked.contains("1</a>]"), marked);

@@ -37,6 +37,8 @@ import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecord;
 import io.github.mtrevisan.familylegacy.io.model.record.FLEFRecordHelper;
 import io.github.mtrevisan.familylegacy.privacy.PrivacyService;
 import org.apache.commons.lang3.StringUtils;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -65,6 +67,8 @@ import java.util.Set;
  * Records that are not visible under the current privacy policy are left out.
  */
 public final class GroupNetworkBuilder{
+
+	private static final Logger LOGGER = LoggerFactory.getLogger(GroupNetworkBuilder.class);
 
 	/** The default number of relationships away from the center. */
 	public static final int DEFAULT_DEPTH = 2;
@@ -239,8 +243,9 @@ public final class GroupNetworkBuilder{
 		try{
 			return StringUtils.defaultString(DateService.getDateDisplayText(FLEFRecordHelper.findChild(relationship, FLEFRecordHelper.composePath(tag, DateReader.TAG_VALUE))));
 		}
-		catch(final RuntimeException ignored){
+		catch(final RuntimeException e){
 			//a date that cannot be read is not shown
+			LOGGER.debug("Cannot read the date {} of a relationship", tag, e);
 			return StringUtils.EMPTY;
 		}
 	}
